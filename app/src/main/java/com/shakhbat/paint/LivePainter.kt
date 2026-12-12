@@ -40,6 +40,7 @@ object LivePainter {
         val plan = job.plan
         val total = plan.sketch.size + plan.ops.size
         var done = 0
+        var failed = 0
         var lastLog = -1
         fun report(stage: String) {
             _progress.value = Progress(job.title, stage, done, total)
@@ -54,10 +55,14 @@ object LivePainter {
             val sy = canvas.second / plan.height.toFloat()
             val k = minOf(sx, sy)
 
+            suspend fun ready(ms: Long) = withTimeoutOrNull(ms) { while (vm.scriptCurrentLayer() == null || !vm.scriptLayerReady()) delay(60); true } == true
             suspend fun newLayer(name: String): Int? {
+                ready(15_000)
                 val before = vm.scriptCurrentLayer()
                 vm.scriptNewLayer(name)
-                withTimeoutOrNull(10_000) { while (vm.scriptCurrentLayer() == before || !vm.scriptLayerReady()) delay(60) }
+                // الطبقة الجديدة تنشأ بالخلفية: ننتظر تصير هي المحددة، وبعدين تجهز للرسم
+                withTimeoutOrNull(10_000) { while (vm.scriptCurrentLayer() == before) delay(60) }
+                if (!ready(15_000)) throw IllegalStateException("طبقة «$name» ما جهزت للرسم")
                 return vm.scriptCurrentLayer()
             }
             suspend fun idle() { withTimeoutOrNull(8_000) { while (vm.scriptBusy()) delay(16) } }
@@ -66,7 +71,11 @@ object LivePainter {
                 vm.scriptBrush(s.color, s.size * k, opacity = opacity, hardness = 0.85f, minSizePercent = 0.25f)
                 idle()
                 val p = s.pts
-                if (!vm.scriptDown(p[0] * sx, p[1] * sy, p[2])) return
+                if (!vm.scriptDown(p[0] * sx, p[1] * sy, p[2])) {
+                    // اللوحة مشغولة أو الطبقة بعدها تتجهز: ننتظر ونحاول مرة ثانية
+                    ready(3_000); idle()
+                    if (!vm.scriptDown(p[0] * sx, p[1] * sy, p[2])) { failed++; return }
+                }
                 // دفعات صغيرة من النقاط في كل إطار: الخط يتمدد قدامك بسرعة يد طبيعية
                 val batch = (4 * speed).toInt().coerceAtLeast(1)
                 var i = 1
@@ -94,7 +103,7 @@ object LivePainter {
                         report("تلوين")
                         idle()
                         val pts = FloatArray(o.poly.size) { i -> if (i % 2 == 0) o.poly[i] * sx else o.poly[i] * sy }
-                        vm.scriptLassoFill(pts, o.color)
+                        if (!vm.scriptLassoFill(pts, o.color)) { ready(3_000); idle(); if (!vm.scriptLassoFill(pts, o.color)) failed++ }
                         idle()
                         delay((60 / speed).toLong())
                     }
@@ -104,8 +113,11 @@ object LivePainter {
             }
             idle()
             if (job.hideSketch && sketchLayer != null && !stop) vm.scriptSetVisible(sketchLayer, false)
-            _progress.value = Progress(job.title, if (stop) "توقف" else "خلص الرسم", done, total, finished = true)
-            android.util.Log.i("MERSAM", "livepaint finished done=$done total=$total stopped=$stop canvas=${canvas.first}x${canvas.second}")
+            // صادق: إذا ضربات كثيرة انرفضت، الرسم ما يعتبر ناجح
+            val bad = failed > total / 10
+            _progress.value = Progress(job.title, if (stop) "توقف" else if (bad) "انرفضت $failed خطوة" else "خلص الرسم", done, total, finished = true,
+                error = if (bad) "المحرك رفض $failed من $total خطوة. أعد المحاولة أو افتح المشروع وكمل بإيدك." else null)
+            android.util.Log.i("MERSAM", "livepaint finished done=$done total=$total failed=$failed stopped=$stop canvas=${canvas.first}x${canvas.second}")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Throwable) {
