@@ -64,7 +64,7 @@ fun FloatingNav(tabs: List<Page>, current: Page, go: (Page) -> Unit) {
     val ux = LocalUx.current
     Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.shadow(10.dp, RoundedCornerShape(26.dp), clip = false).clip(RoundedCornerShape(26.dp)).background(p.surface)
+            Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(26.dp), clip = false).clip(RoundedCornerShape(26.dp)).background(p.surface)
                 .border(1.dp, p.line, RoundedCornerShape(26.dp)).padding(6.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically
         ) {
@@ -72,15 +72,16 @@ fun FloatingNav(tabs: List<Page>, current: Page, go: (Page) -> Unit) {
                 val sel = t == current
                 val haptic = rememberHaptic()
                 val bg by animateColorAsState(if (sel) p.accent else Color.Transparent, tween(ux.ms(200)), label = "nav")
+                // كل زر له حصة ثابتة من العرض (المختار أعرض): ما ينضغط أي زر حتى على الشاشات الضيقة
                 Row(
-                    Modifier.clip(RoundedCornerShape(20.dp)).background(bg)
+                    Modifier.weight(if (sel) 2f else 1f).clip(RoundedCornerShape(20.dp)).background(bg)
                         .clickable(remember { MutableInteractionSource() }, null) { haptic(); go(t) }
-                        .padding(horizontal = if (sel) 14.dp else 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
                 ) {
                     LIcon(t.icon, if (sel) com.mersam.android.ui.Mersam.Ink else p.text2, 20.dp)
                     AnimatedVisibility(sel, enter = fadeIn(tween(ux.ms(160))) + expandHorizontally(spring(stiffness = Spring.StiffnessMediumLow)), exit = fadeOut(tween(90)) + shrinkHorizontally(tween(ux.ms(140)))) {
-                        Row { Spacer(Modifier.width(6.dp)); Text(t.ar, color = com.mersam.android.ui.Mersam.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                        Row { Spacer(Modifier.width(6.dp)); Text(t.ar, color = com.mersam.android.ui.Mersam.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
                     }
                 }
             }
