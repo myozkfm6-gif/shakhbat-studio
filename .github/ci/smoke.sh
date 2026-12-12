@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# يثبت نسخة الاختبار على المحاكي، يمر على كل الأقسام، ويطلب من مكاري: رسمة، سكتش، حركة، فيديو، وتعديل لون.
+# يثبت نسخة الاختبار على المحاكي، يمر على كل الأقسام، ويطلب من أدومي: رسمة (يرسمها بالفرشاة داخل المحرك)، سكتش، حركة، فيديو، وتعديل لون.
 # يفشل إذا انهار التطبيق أو فشل أي إنتاج. الصور والملفات الناتجة تنحفظ في smoke/.
 set -u
 pkg=com.shakhbat.studio
@@ -19,7 +19,7 @@ die() {
 alive || die "the app closed right after launch"
 shot 00-home
 n=1
-for p in MAKARI PROJECTS DRAW ANIMATE VIDEO CHARACTERS BACKGROUNDS SOUNDS TEMPLATES PROVIDERS SETTINGS HELP ERRORS ABOUT; do
+for p in MAKARI DRAW PRODUCTION CENTER PROJECTS ANIMATE VIDEO CHARACTERS BACKGROUNDS SOUNDS TEMPLATES PROVIDERS SETTINGS HELP ERRORS ABOUT; do
   adb shell am start -f 0x20000000 -n $act --es mersam.page $p >/dev/null; sleep 6
   alive || die "the app closed on page $p"
   shot "$(printf %02d $n)-$p"; n=$((n+1))
@@ -41,11 +41,28 @@ ask() { # $1 name, $2 text, $3 timeout seconds
   echo "$1: $line" | tee -a smoke/results.txt
   echo "$line" | grep -q "result=DONE" || die "production failed: $1"
 }
+painted() { adb logcat -d -s MERSAM:* | grep -cE "livepaint (finished|failed)"; }
+paint_wait() { # $1 name, $2 how many paint jobs must have ended, $3 timeout: أدومي يرسم بالفرشاة داخل المحرك
+  local t=0
+  while [ "$(painted)" -lt "$2" ]; do
+    sleep 10; t=$((t+10))
+    alive || die "the app closed while Adomi was painting: $1"
+    [ $((t % 30)) -eq 0 ] && { shot "paint-$1-$(printf %03d $t)"; echo "  ...paint $1 ${t}s: $(adb logcat -d -s MERSAM:* | grep livepaint | tail -1)"; }
+    [ $t -ge "$3" ] && die "timeout while Adomi was painting: $1"
+  done
+  sleep 5; shot "paint-$1-done"
+  local line; line=$(adb logcat -d -s MERSAM:* | grep -E "livepaint (finished|failed)" | tail -1)
+  echo "paint $1: $line" | tee -a smoke/results.txt
+  echo "$line" | grep -q "finished" || die "live painting failed: $1"
+  echo "$line" | grep -q "stopped=false" || die "live painting stopped early: $1"
+}
 ask 1-image  "ارسم أدومي ومكاري بالحديقة" 600
-ask 2-sketch "ارسم سكتش لأدومي يركض" 600
+paint_wait 1-image 1 1500
+ask 2-sketch "ادومي ارسم سكتش لأدومي يركض" 600
+paint_wait 2-sketch 2 1200
 ask 3-walk   "حرك أدومي وهو يمشي" 1500
 ask 4-rig    "جهز شخصية مكاري للتحريك" 1500
-ask 5-video  "أريد فيديو كرتوني عن أدومي ومكاري يروحون للمدرسة ويتأخر أدومي مدته 20 ثانية باللهجة العراقية. مكاري ابدأ الإنتاج" 4200
+ask 5-video  "أريد فيديو كرتوني عن أدومي ومكاري يروحون للمدرسة ويتأخر أدومي مدته 20 ثانية باللهجة العراقية. أدومي ابدأ الإنتاج" 4200
 ask 6-recolor "غير لون قميص أدومي للأزرق بكل المشاهد" 4200
 adb shell am start -f 0x20000000 -n $act --es mersam.page ERRORS >/dev/null; sleep 4; shot zz-errors
 for d in Movies Pictures Music; do adb pull /sdcard/$d/ShakhbatStudio smoke/out/$d >/dev/null 2>&1; done

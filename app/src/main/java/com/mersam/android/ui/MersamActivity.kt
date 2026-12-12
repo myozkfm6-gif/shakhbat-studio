@@ -49,10 +49,18 @@ import com.mersam.android.prod.ProductionManager
 
 /** أقسام التطبيق. */
 enum class Page(val ar: String, val icon: String) {
-    HOME("الرئيسية", "house"), MAKARI("غرفة مكاري", "sparkles"), PROJECTS("المشاريع", "folder-open"), DRAW("استوديو الرسم", "pen-tool"),
-    ANIMATE("استوديو التحريك", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
+    HOME("الرئيسية", "house"), MAKARI("أدومي", "message-circle"), DRAW("الاستوديو", "pen-tool"), PRODUCTION("الإنتاج", "film"), CENTER("المركز", "layers"),
+    PROJECTS("المشاريع", "folder-open"), ANIMATE("استوديو التحريك", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
     SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("مزودو الذكاء", "plug"), SETTINGS("الإعدادات", "settings"),
-    HELP("المساعدة", "circle-help"), ERRORS("مركز الأخطاء", "bug"), ABOUT("حول وحقوق", "info")
+    HELP("المساعدة", "circle-help"), ERRORS("مركز الأخطاء", "bug"), ABOUT("حول وحقوق", "info");
+
+    /** القسم الأب بشريط التنقل (واجهة ڤيلرو: خمسة أقسام ثابتة). */
+    val section: Page get() = when (this) {
+        HOME, MAKARI, DRAW, PRODUCTION, CENTER -> this
+        PROJECTS, ANIMATE -> DRAW
+        VIDEO, CHARACTERS, BACKGROUNDS, SOUNDS, TEMPLATES -> PRODUCTION
+        PROVIDERS, SETTINGS, HELP, ERRORS, ABOUT -> CENTER
+    }
 }
 
 /** الواجهة الرئيسية لاستوديو مرسام: قشرة عربية من اليمين لليسار، وشريط تنقل قابل للتخصيص، وانتقالات سينمائية. */
@@ -94,9 +102,9 @@ class MersamActivity : ComponentActivity() {
     }
 }
 
-private fun navPrefs(c: Context) = c.getSharedPreferences("mersam_nav", Context.MODE_PRIVATE)
+private fun navPrefs(c: Context) = c.getSharedPreferences("shakhbat_nav", Context.MODE_PRIVATE)
 fun navTabs(c: Context): List<Page> = navPrefs(c).getString("tabs", null)?.split(',')?.mapNotNull { runCatching { Page.valueOf(it) }.getOrNull() }?.takeIf { it.isNotEmpty() }
-    ?: listOf(Page.HOME, Page.MAKARI, Page.PROJECTS, Page.VIDEO, Page.CHARACTERS)
+    ?: listOf(Page.HOME, Page.MAKARI, Page.DRAW, Page.PRODUCTION, Page.CENTER)
 fun setNavTabs(c: Context, tabs: List<Page>) = navPrefs(c).edit().putString("tabs", tabs.joinToString(",") { it.name }).apply()
 
 @Composable
@@ -112,46 +120,50 @@ private fun Shell(onTheme: (Boolean) -> Unit, onUx: (Ux) -> Unit) {
     val ux = LocalUx.current
     val req by MersamActivity.pageRequest.collectAsState()
     LaunchedEffect(req) { req?.let { go(it); MersamActivity.pageRequest.value = null } }
+    // كل قسم يحتفظ بحالته (التمرير، الحقول) عند التنقل: الرجوع إليه فوري بدون إعادة تحميل
+    val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
 
-    Column(Modifier.fillMaxSize().background(p.bg).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("استوديو مرسام", color = p.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text(page.ar, color = p.accent, fontSize = 12.sp)
+    Box(Modifier.fillMaxSize().background(p.bg)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (page != page.section) { SpinButton("chevron-right", spin = false, size = 36.dp) { go(page.section) }; Spacer(Modifier.padding(start = 10.dp)) }
+                Column(Modifier.weight(1f)) {
+                    Text(if (page == Page.HOME) "شخبط" else page.ar, color = p.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(if (page == Page.HOME) "استوديو رسم وتحريك ويا أدومي" else "شخبط • ${page.section.ar}", color = p.text2, fontSize = 12.sp)
+                }
+                SpinButton("layers", size = 38.dp) { menu = !menu }
             }
-            SpinButton("layers", size = 40.dp) { menu = !menu }
-        }
-        Box(Modifier.weight(1f)) {
-            AnimatedContent(page, transitionSpec = {
-                (fadeIn(tween(ux.ms(320))) + scaleIn(tween(ux.ms(360)), initialScale = 0.96f) + slideInHorizontally(tween(ux.ms(360))) { -it / 12 }) togetherWith fadeOut(tween(ux.ms(200)))
-            }, label = "page") { pg ->
-                Box(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
-                    when (pg) {
-                        Page.HOME -> HomeScreen(go)
-                        Page.MAKARI -> MakariScreen(go)
-                        Page.PROJECTS -> ProjectsScreen(go)
-                        Page.DRAW -> StudioScreen(Page.DRAW, go)
-                        Page.ANIMATE -> StudioScreen(Page.ANIMATE, go)
-                        Page.VIDEO -> VideoScreen(go)
-                        Page.CHARACTERS -> CharactersScreen(go)
-                        Page.BACKGROUNDS -> BackgroundsScreen(go)
-                        Page.SOUNDS -> SoundsScreen()
-                        Page.TEMPLATES -> TemplatesScreen(go)
-                        Page.PROVIDERS -> ProvidersScreen()
-                        Page.SETTINGS -> SettingsScreen(onTheme, onUx, onTabs = { tabs = it; setNavTabs(ctx, it) }, tabs)
-                        Page.HELP -> HelpScreen()
-                        Page.ERRORS -> ErrorsScreen()
-                        Page.ABOUT -> AboutScreen()
+            Box(Modifier.weight(1f)) {
+                AnimatedContent(page, transitionSpec = {
+                    (fadeIn(tween(ux.ms(180))) + slideInHorizontally(tween(ux.ms(200))) { -it / 28 }) togetherWith fadeOut(tween(ux.ms(110)))
+                }, label = "page") { pg ->
+                    holder.SaveableStateProvider(pg.name) {
+                        Box(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                            when (pg) {
+                                Page.HOME -> HomeScreen(go)
+                                Page.MAKARI -> MakariScreen(go)
+                                Page.DRAW -> StudioScreen(Page.DRAW, go)
+                                Page.PRODUCTION -> com.shakhbat.ui.ProductionHub(go)
+                                Page.CENTER -> com.shakhbat.ui.CenterHub(go)
+                                Page.PROJECTS -> ProjectsScreen(go)
+                                Page.ANIMATE -> StudioScreen(Page.ANIMATE, go)
+                                Page.VIDEO -> VideoScreen(go)
+                                Page.CHARACTERS -> CharactersScreen(go)
+                                Page.BACKGROUNDS -> BackgroundsScreen(go)
+                                Page.SOUNDS -> SoundsScreen()
+                                Page.TEMPLATES -> TemplatesScreen(go)
+                                Page.PROVIDERS -> ProvidersScreen()
+                                Page.SETTINGS -> SettingsScreen(onTheme, onUx, onTabs = { tabs = it; setNavTabs(ctx, it) }, tabs)
+                                Page.HELP -> HelpScreen()
+                                Page.ERRORS -> ErrorsScreen()
+                                Page.ABOUT -> AboutScreen()
+                            }
+                        }
                     }
                 }
+                if (menu) AllPagesMenu(page, go) { menu = false }
             }
-            if (menu) AllPagesMenu(page, go) { menu = false }
-        }
-        Row(Modifier.fillMaxWidth().background(p.surface).padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            for (t in tabs) {
-                val sel = t == page
-                SpinButton(t.icon, t.ar.split(' ').first(), tint = if (sel) Mersam.Ink else p.text2, bg = if (sel) p.accent else p.surface, size = 40.dp) { go(t) }
-            }
+            com.shakhbat.ui.FloatingNav(tabs, page.section, go)
         }
     }
 }

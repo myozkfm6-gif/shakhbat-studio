@@ -158,7 +158,15 @@ class ProductionManager private constructor(private val context: Context) {
             android.util.Log.i("MERSAM", "production ${p.id} result=$r frames=${p.doneFrames.size}/${p.frames.size} video=${p.videoPath} error=${p.error}")
             _live.value = Live(p, p.nextStage(), when (r) { Director.Result.DONE -> "اكتمل"; Director.Result.STOPPED -> "متوقف"; Director.Result.FAILED -> "فشل: ${p.error}" }, false, System.nanoTime())
             when (r) {
-                Director.Result.DONE -> post(ChatMsg(false, doneText(p), productionId = p.id))
+                Director.Result.DONE -> {
+                    post(ChatMsg(false, doneText(p), productionId = p.id))
+                    // شخبط: الصورة الثابتة يرسمها أدومي بنفسه داخل المحرك ضربة ضربة
+                    if (!p.isMotion && livePaint) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        runCatching { com.shakhbat.paint.LivePaintStarter.forProduction(context, p) }
+                            .onSuccess { post(ChatMsg(false, "✏️ فتحت الاستوديو وهسه أرسمها بالفرشاة قدامك: سكتش، بعدين تلوين، بعدين حبر.", productionId = p.id)) }
+                            .onFailure { ErrorCenter.report("الرسم الحي", "تعذر بدء الرسم بالمحرك", it) }
+                    }
+                }
                 Director.Result.FAILED -> {
                     ErrorCenter.report("الإنتاج", "فشلت مرحلة «${p.errorStage?.ar}» في «${p.story.title}»", RuntimeException(p.error), retry = p.id)
                     post(ChatMsg(false, "توقفت عند «${p.errorStage?.ar}»: ${p.error}\nاكتب «اشرح لي سبب الخطأ وأصلحه» وأعيد هذي المرحلة بس.", productionId = p.id))
@@ -175,6 +183,11 @@ class ProductionManager private constructor(private val context: Context) {
         p.videoPath?.let { append("الملف محفوظ بالمعرض بمجلد ShakhbatStudio.\n") }
         append("المشروع القابل للتعديل موجود بالمشاريع، تكدر تفتحه بالاستوديو وتعدل كل طبقة.")
     }
+
+    /** شخبط: الرسم الحي داخل المحرك بعد الصور الثابتة (يمكن إطفاؤه من الإعدادات). */
+    var livePaint: Boolean
+        get() = context.getSharedPreferences("shakhbat", Context.MODE_PRIVATE).getBoolean("live_paint", true)
+        set(v) { context.getSharedPreferences("shakhbat", Context.MODE_PRIVATE).edit().putBoolean("live_paint", v).apply() }
 
     fun stop() { stop.set(true) }
 

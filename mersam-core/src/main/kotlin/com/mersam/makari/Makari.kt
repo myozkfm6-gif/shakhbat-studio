@@ -13,7 +13,7 @@ data class Reply(val text: String, val production: Production? = null, val actio
  * قصة أغنى بصيغة JSON تُفحص بصرامة، وإن فشلت يرجع للكاتب المحلي دون أن يضيع الطلب.
  */
 object Makari {
-    const val NAME = "مكاري"
+    const val NAME = "أدومي"
 
     /** الفكرة المعلقة: فيديو طُلب بلا «ابدأ» فناقشه مكاري، وينتظر كلمة البدء. */
     data class Pending(val text: String, val intent: Intent)
@@ -48,7 +48,7 @@ object Makari {
         // الفيديو الكامل: يناقش أولاً، وينتج عند «ابدأ»
         if (i.mode == Mode.VIDEO && !i.start) {
             val story = StoryWriter.write(i)
-            return Reply("فهمت الفكرة: ${i.summaryAr()}\n\nخطتي المبدئية:\n${story.scriptAr()}\nإذا تمام اكتب «مكاري، ابدأ الإنتاج» وأبدأ أرسم وأحرك وأصدّر الفيديو مباشرة. أو اكتب شنو تريد أغير.") to Pending(text, i)
+            return Reply("فهمت الفكرة: ${i.summaryAr()}\n\nخطتي المبدئية:\n${story.scriptAr()}\nإذا تمام اكتب «أدومي، ابدأ الإنتاج» وأبدأ أرسم وأحرك وأصدّر الفيديو مباشرة. أو اكتب شنو تريد أغير.") to Pending(text, i)
         }
         return start(text, i, newId, output, providerStory) to null
     }
@@ -93,8 +93,8 @@ object Makari {
     fun chat(i: Intent): String {
         val t = Understand.norm(i.text)
         return when {
-            listOf("شلونك", "مرحبا", "هلو", "السلام", "هلا").any { t.contains(it) } -> "هلا بيك! آني مكاري، رسام ومخرج استوديو مرسام. اكتبلي فكرة: صورة، سكتش، شخصية، مشهد، أو فيديو كامل، وأنفذه."
-            listOf("منو انت", "شنو انت", "عرفني", "من انت").any { t.contains(it) } -> "آني مكاري: شخصية كرتونية بطاقية خضرا ونظارات ووشاح برتقالي. أفهم لغة الرسم من الأشكال الهندسية للفيديو النهائي: أخطط القصة، أقسمها لمشاهد ولقطات، أرسم الإطارات، أحرك، أضيف الصوت وأصدّر MP4."
+            listOf("شلونك", "مرحبا", "هلو", "السلام", "هلا").any { t.contains(it) } -> "هلا بيك! آني أدومي، رسام استوديو شخبط. اكتبلي شنو أرسم وأرسمه بالفرشاة قدامك داخل الاستوديو: صورة، سكتش، شخصية، مشهد، أو فيديو كامل."
+            listOf("منو انت", "شنو انت", "عرفني", "من انت").any { t.contains(it) } -> "آني أدومي: شعري مجعد وقميصي عنابي. أرسم داخل محرك الاستوديو نفسه: سكتش أزرق خفيف، بعدين تلوين بالحبل، بعدين حبر أسود بالفرشاة. وأخطط القصة، أقسمها لمشاهد ولقطات، أحرك، أضيف الصوت وأصدّر MP4."
             listOf("شتكدر", "شنو تكدر", "شنو تسوي", "قدراتك", "مساعده").any { t.contains(it) } -> HELP
             listOf("حركات", "شنو الحركات").any { t.contains(it) } -> "الحركات الي أعرفها: " + Poses.ALL.joinToString("، ") { it.ar }
             listOf("اماكن", "خلفيات").any { t.contains(it) } -> "الأماكن الي أرسمها: " + Backgrounds.ALL.joinToString("، ") { it.ar }

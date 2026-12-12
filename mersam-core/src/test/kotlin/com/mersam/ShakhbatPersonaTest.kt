@@ -1,0 +1,27 @@
+package com.mersam
+
+import com.mersam.makari.Makari
+import com.mersam.makari.Mode
+import com.mersam.makari.Understand
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** شخبط: المساعد اسمه أدومي. مناداته لا تجعله يرسم نفسه، وطلب رسمه يرسمه. */
+class ShakhbatPersonaTest {
+    @Test fun calling_adomi_is_not_drawing_him() {
+        val a = Understand.parse("أدومي، ارسم قطة بالحديقة")
+        assertFalse("adomi" in a.characters)
+        val b = Understand.parse("ادومي ارسم سكتش لولد يركض")
+        assertFalse("adomi" in b.characters)
+        assertEquals(Mode.SKETCH, b.mode)
+    }
+    @Test fun drawing_adomi_still_draws_him() {
+        assertTrue("adomi" in Understand.parse("ارسم أدومي بالحديقة").characters)
+        assertTrue("adomi" in Understand.parse("أدومي يرقص بالغرفة").characters)
+    }
+    @Test fun persona_is_adomi() {
+        assertEquals("أدومي", Makari.NAME)
+    }
+}

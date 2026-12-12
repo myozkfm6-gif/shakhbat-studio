@@ -11503,6 +11503,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /** ضربة على مراحل حتى يرى المستخدم الخط ينرسم: بداية، ثم حركات، ثم رفع القلم (إحداثيات اللوحة). */
+    fun scriptDown(x: Float, y: Float, p: Float): Boolean {
+        if (scriptCanvas() == null) return false
+        if (_paintTool.value == null) setPaintTool(PaintTool.BRUSH)
+        strokeStylus = false; tiltNorm = Float.NaN; tiltOrientation = Float.NaN
+        stabilizer = null
+        val s = toScreen(x, y)
+        return paintDownCore(s.first, s.second, p.coerceIn(0.05f, 1f))
+    }
+    fun scriptMove(x: Float, y: Float, p: Float) { val s = toScreen(x, y); paintMoveCore(s.first, s.second, p.coerceIn(0.05f, 1f)) }
+    fun scriptUp() { _livePressure.value = null; paintUpCore() }
+    /** الطبقة الحالية التي يرسم عليها السكربت، وإظهارها أو إخفاؤها. */
+    fun scriptCurrentLayer(): Int? = paintTargetId()
+    fun scriptSetVisible(id: Int, visible: Boolean) = updateLayerProps(id) { it.copy(visible = visible) }
+
     /** تعبئة بالدلو عند نقطة من اللوحة بلون [color] (على الطبقة الحالية، حسب الخطوط فيها). */
     fun scriptFill(x: Float, y: Float, color: Int): Boolean {
         val id = paintTargetId() ?: return false

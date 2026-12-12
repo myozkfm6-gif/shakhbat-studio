@@ -68,12 +68,12 @@ fun HomeScreen(go: (Page) -> Unit) {
         item {
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LiveCharacter(Cast.MAKARI, "wave", modifier = Modifier.size(110.dp, 150.dp))
+                    LiveCharacter(Cast.ADOMI, "wave", modifier = Modifier.size(110.dp, 150.dp))
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                        Text("هلا! آني مكاري", color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("هلا! آني أدومي", color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text("من الفكرة للشخصية، ومن أول إطار للفيديو النهائي. اكتبلي فكرتك وأنفذها.", color = p.text2, fontSize = 13.sp)
                         Spacer(Modifier.height(10.dp))
-                        PrimaryButton("كلّم مكاري", "message-circle") { go(Page.MAKARI) }
+                        PrimaryButton("كلّم أدومي", "message-circle") { go(Page.MAKARI) }
                     }
                 }
             }
@@ -156,9 +156,9 @@ fun MakariScreen(go: (Page) -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LiveCharacter(Cast.MAKARI, if (thinking) "think" else if (live.running) "talk" else "idle", talking = thinking || live.running, expr = if (live.production?.error != null) Expr.WORRIED else Expr.HAPPY, modifier = Modifier.size(64.dp, 88.dp))
+            LiveCharacter(Cast.ADOMI, if (thinking) "think" else if (live.running) "talk" else "idle", talking = thinking || live.running, expr = if (live.production?.error != null) Expr.WORRIED else Expr.HAPPY, modifier = Modifier.size(64.dp, 88.dp))
             Column(Modifier.weight(1f)) {
-                Text("مكاري", color = p.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("أدومي", color = p.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Text(when { thinking -> "يفكر…"; live.running -> "يشتغل: ${live.stage?.ar ?: ""}"; else -> "جاهز" }, color = if (live.running) p.accent else p.text2, fontSize = 12.sp)
             }
             SpinButton("activity", spin = false, bg = if (showPanel) p.accent else p.surface2, tint = if (showPanel) Mersam.Ink else p.text, size = 38.dp) { showPanel = !showPanel }
@@ -177,7 +177,7 @@ fun MakariScreen(go: (Page) -> Unit) {
             SUGGESTIONS.forEach { s -> Chip(s) { input = s } }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(input, { input = it }, Modifier.weight(1f).heightIn(max = 140.dp), placeholder = { Text("اكتب لمكاري… (ابدأ، أوقف، تابع، غيّر لون…)", color = p.text2) },
+            OutlinedTextField(input, { input = it }, Modifier.weight(1f).heightIn(max = 140.dp), placeholder = { Text("اكتب لأدومي… (ابدأ، أوقف، تابع، غيّر لون…)", color = p.text2) },
                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = p.text, unfocusedTextColor = p.text, focusedBorderColor = p.accent, unfocusedBorderColor = p.line, cursorColor = p.accent), shape = RoundedCornerShape(16.dp))
             Spacer(Modifier.width(6.dp))
             SpinButton("mic", size = 44.dp) {

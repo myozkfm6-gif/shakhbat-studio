@@ -170,8 +170,19 @@ object Understand {
     }
 
     /** يستنتج الطلب. [hasProject] هل يوجد مشروع مفتوح (يغير معنى «غير لون...» و«أعد رسم...»). */
+    /** كلمات أمر تأتي بعد مناداة المساعد («أدومي ارسم…»). */
+    private val CALL_VERBS = listOf("ارسم", "ارسملي", "ابدا", "ابدء", "حرك", "سوي", "سويلي", "اريد", "ابي", "لا ", "نفذ", "جهز", "انشي", "اعد", "غير", "اوقف", "وقف", "تابع", "كمل", "اشرح", "صور", "لون", "شنو", "شلون", "هلا", "مرحبا", "شلونك", "منو", "عرفني")
+
+    /** يشيل مناداة المساعد من بداية الرسالة: «أدومي، ارسم قطة» = «ارسم قطة» (أما «ارسم أدومي» فيبقى). */
+    fun stripCall(t: String): String {
+        val name = " " + norm(Makari.NAME).trim() + " "
+        if (!t.startsWith(name)) return t
+        val rest = t.substring(name.length - 1)
+        return if (rest.isBlank() || CALL_VERBS.any { rest.trimStart().startsWith(it) }) " " + rest.trimStart() else t
+    }
+
     fun parse(text: String, hasProject: Boolean = false, failedStage: Boolean = false): Intent {
-        val t = norm(text)
+        val t = stripCall(norm(text))
 
         // الحركة: أول كلمة حركة في النص
         var motion: String? = null; var motionAt = Int.MAX_VALUE

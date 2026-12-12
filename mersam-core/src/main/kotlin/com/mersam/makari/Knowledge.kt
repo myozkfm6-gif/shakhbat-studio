@@ -73,7 +73,7 @@ object Knowledge {
             append("📐 ${d.title}\n\n").append(main.take(700))
             steps?.let { append("\n\nالخطوات:\n").append(it.take(600)) }
             mistakes?.let { append("\n\nانتبه:\n").append(it.take(300)) }
-            append("\n\n📚 من قاعدة معرفة مكاري: ${d.folder}/${d.path.substringAfter('/')}")
+            append("\n\n📚 من قاعدة معرفة أدومي: ${d.folder}/${d.path.substringAfter('/')}")
         }
     }
 

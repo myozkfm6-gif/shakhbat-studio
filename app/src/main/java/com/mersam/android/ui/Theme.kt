@@ -58,10 +58,11 @@ import kotlinx.coroutines.launch
  * وفيروزي (لون طاقية مكاري) للحالات والنجاح. الوضع الفاتح «ورق» بلون الورق الكريمي.
  */
 object Mersam {
-    val Ink = Color(0xFF14161C); val Surface = Color(0xFF1D2028); val Surface2 = Color(0xFF262A34); val Line = Color(0xFF363B47)
-    val Amber = Color(0xFFF2B04C); val AmberSoft = Color(0xFFF6CB86); val Teal = Color(0xFF3FB8A8); val Coral = Color(0xFFE8705A)
-    val Text = Color(0xFFEDEAE3); val Text2 = Color(0xFFA6A39C)
-    val Paper = Color(0xFFF7F3EA); val PaperSurface = Color(0xFFFFFFFF); val PaperSurface2 = Color(0xFFEFE9DC); val PaperLine = Color(0xFFDDD5C4); val InkText = Color(0xFF1E1E24); val InkText2 = Color(0xFF6B6760)
+    // شخبط: «ليل البنفسج والبرتقال» — قريب من ڤيلرو بس أهدأ وأرتب: خلفية بنفسجية فحمية، وبرتقالي ڤيلرو للأفعال
+    val Ink = Color(0xFF17161D); val Surface = Color(0xFF211F29); val Surface2 = Color(0xFF2B2934); val Line = Color(0xFF393644)
+    val Amber = Color(0xFFF28B45); val AmberSoft = Color(0xFFF6B27F); val Teal = Color(0xFF5CC8B0); val Coral = Color(0xFFEF6B6B)
+    val Text = Color(0xFFF3ECE4); val Text2 = Color(0xFFADA4B5)
+    val Paper = Color(0xFFF8F4EE); val PaperSurface = Color(0xFFFFFFFF); val PaperSurface2 = Color(0xFFF0EAE2); val PaperLine = Color(0xFFE0D8CD); val InkText = Color(0xFF221F29); val InkText2 = Color(0xFF6E6775)
 }
 
 class Palette(val bg: Color, val surface: Color, val surface2: Color, val line: Color, val text: Color, val text2: Color, val accent: Color = Mersam.Amber, val ok: Color = Mersam.Teal, val bad: Color = Mersam.Coral)
@@ -136,7 +137,7 @@ fun PrimaryButton(text: String, icon: String? = null, modifier: Modifier = Modif
 @Composable
 fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val p = LocalPal.current
-    val m = modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.surface).border(1.dp, p.line, RoundedCornerShape(18.dp))
+    val m = modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surface).border(1.dp, p.line.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
     Box((if (onClick != null) m.clickable(onClick = onClick) else m).padding(14.dp)) { content() }
 }
 

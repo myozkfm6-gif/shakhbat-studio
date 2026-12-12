@@ -87,6 +87,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** مرسام: معرّف مشروع يفتح مباشرة بالمحرر. */
         const val EXTRA_OPEN = "mersam.open"
+        /** شخبط: مشروع جديد يرسم بيه أدومي الخطة المنتظرة في [com.shakhbat.paint.LivePainter.pending]. */
+        const val EXTRA_PAINT = "shakhbat.paint"
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -99,6 +101,14 @@ class MainActivity : ComponentActivity() {
     private fun handleWorkIntent(intent: android.content.Intent?) {
         // مرسام: فتح مشروع محدد من غرفة مكاري
         intent?.getStringExtra(EXTRA_OPEN)?.let { pid -> intent.removeExtra(EXTRA_OPEN); app.openIfExists(pid); return }
+        if (intent?.getBooleanExtra(EXTRA_PAINT, false) == true) {
+            intent.removeExtra(EXTRA_PAINT)
+            val job = com.shakhbat.paint.LivePainter.pending ?: return
+            val spec = com.vibetoon.domain.project.NewProjectSpec(job.title, job.plan.width, job.plan.height, 12,
+                ((job.plan.background ?: -1).toLong() and 0xFFFFFFFFL))
+            if (app.screen.value is Screen.Editor) editor.closeProject { app.goProjects(); app.create(spec) } else app.create(spec)
+            return
+        }
         if (intent?.action != com.vibetoon.work.BackgroundWorkService.ACTION_OPEN) return
         com.vibetoon.work.BackgroundWork.clearResult(this)
         val pid = intent.getStringExtra(com.vibetoon.work.BackgroundWorkService.EXTRA_PROJECT) ?: return
@@ -218,9 +228,18 @@ class MainActivity : ComponentActivity() {
                 when (val s = screen) {
                     // Сначала список проектов; рабочий экран открывается для выбранного проекта
                     Screen.Projects -> ProjectsScreen(app)
-                    is Screen.Editor -> MainScreen(editor, s.id, s.psd) {
-                        // выход: сохранить проект, снять миниатюру, вернуться к списку
-                        editor.closeProject { app.goProjects() }
+                    is Screen.Editor -> {
+                        MainScreen(editor, s.id, s.psd) {
+                            // выход: сохранить проект, снять миниатюру, вернуться к списку
+                            com.shakhbat.paint.LivePainter.requestStop()
+                            editor.closeProject { app.goProjects() }
+                        }
+                        // شخبط: أدومي يرسم بالمحرك على المشروع الجديد
+                        androidx.compose.runtime.LaunchedEffect(s.id) {
+                            val job = com.shakhbat.paint.LivePainter.pending
+                            if (job != null) { com.shakhbat.paint.LivePainter.pending = null; com.shakhbat.paint.LivePainter.run(editor, job) }
+                        }
+                        com.shakhbat.paint.PaintProgressChip()
                     }
                 }
                 }
