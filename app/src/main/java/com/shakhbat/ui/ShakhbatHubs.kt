@@ -154,6 +154,21 @@ fun CenterHub(go: (Page) -> Unit) {
                 ToggleRow("أدومي يرسم بالفرشاة داخل الاستوديو", "بعد كل صورة، يفتح المحرك ويرسمها قدامك: سكتش ثم تلوين ثم حبر. كلها ضربات حقيقية تنحفظ وتنلغى بالتراجع.", livePaint) { livePaint = it; mgr.livePaint = it }
             }
         }
+        item {
+            var floating by remember { mutableStateOf(com.shakhbat.device.FloatingAdomi.running) }
+            var note by remember { mutableStateOf<String?>(null) }
+            Card {
+                Column {
+                    ToggleRow("أدومي العائم", "فقاعة فوق كل التطبيقات: اكتب لأدومي من أي مكان، ونفس المحادثة والمهام.", floating) { on ->
+                        if (on) {
+                            if (!com.shakhbat.device.FloatingAdomi.canShow(ctx)) { note = "اسمح لشخبط بـ«الظهور فوق التطبيقات» وارجع فعّلها."; com.shakhbat.device.FloatingAdomi.askPermission(ctx) }
+                            else { note = com.shakhbat.device.FloatingAdomi.start(ctx); floating = note == null }
+                        } else { com.shakhbat.device.FloatingAdomi.stop(ctx); floating = false }
+                    }
+                    note?.let { Text(it, color = p.text2, fontSize = 12.sp) }
+                }
+            }
+        }
         item { SectionHeader("النظام") }
         item { Tile("bug", "مركز الأخطاء", if (errors.isEmpty()) "ماكو أخطاء مسجلة." else "${errors.size} سجل: تفاصيل، نسخ، تنزيل TXT وJSON، وإعادة المحاولة.", p.bad) { go(Page.ERRORS) } }
         item { Tile("plug", "مزودو الذكاء", "اختياري: مفاتيح محمية، اختبار الاتصال، النموذج الافتراضي والاحتياطي.", p.ok) { go(Page.PROVIDERS) } }

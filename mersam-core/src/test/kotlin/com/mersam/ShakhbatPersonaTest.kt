@@ -25,3 +25,11 @@ class ShakhbatPersonaTest {
         assertEquals("أدومي", Makari.NAME)
     }
 }
+
+class ShakhbatKnowledgeTest {
+    @Test fun adomi_knows_his_brush() {
+        val hits = com.mersam.makari.Knowledge.search("شلون ترسم بالفرشاة داخل المحرك")
+        assertEquals("vibetoon_tools_reference/live_brush.md", hits[0].first.path)
+        assertTrue(com.mersam.makari.Knowledge.search("منو أدومي").any { it.first.path == "personality/adomi.md" })
+    }
+}
