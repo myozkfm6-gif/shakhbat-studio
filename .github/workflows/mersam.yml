@@ -1,0 +1,85 @@
+name: Mersam build, tests and emulator check
+
+on:
+  push:
+    branches: [ claude/mersam-studio ]
+  workflow_dispatch:
+
+concurrency:
+  group: mersam-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk/2[0-6]* /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules /usr/local/share/powershell /usr/local/share/chromium || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h / | tail -1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '17', cache: gradle }
+      - run: chmod +x ./gradlew
+      - name: Makari and engine tests (mersam-core)
+        run: ./gradlew --no-daemon :mersam-core:test
+      - name: Original app unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Build APK
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Verify APK
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          T="$ANDROID_HOME/build-tools/35.0.0"
+          "$T/aapt" dump badging "$APK" | grep -E "^package|application-label:|launchable-activity"
+          "$T/apksigner" verify --print-certs "$APK" | head -3
+          cp "$APK" mersam-studio.apk; sha256sum mersam-studio.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: mersam-apk, path: mersam-studio.apk, if-no-files-found: error }
+      - name: Test build for the emulator (adb hook on)
+        run: MERSAM_SMOKE=1 ./gradlew --no-daemon assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk smoke.apk
+      - name: Free build caches before the emulator
+        run: |
+          ./gradlew --stop || true
+          rm -rf app/build/intermediates app/build/tmp mersam-core/build ~/.gradle/caches/transforms-* ~/.gradle/caches/build-cache-* || true
+          df -h / | tail -1
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run on Android 13 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/ci/smoke.sh
+      - name: Check videos and keep stills for review
+        if: always()
+        run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
+          mkdir -p smoke/frames
+          for v in smoke/out/Movies/*.mp4; do
+            [ -f "$v" ] || continue
+            b=$(basename "$v" .mp4 | tr -c 'A-Za-z0-9_\n-' '_')
+            echo "== $v"; ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,duration -of compact "$v" || echo "PROBE FAILED"
+            d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$v" | cut -d. -f1); d=${d:-1}
+            for k in 0 1 2 3 4 5; do ffmpeg -v error -y -ss $(( d * k / 6 )) -i "$v" -frames:v 1 -vf scale=640:-1 "smoke/frames/${b}_$k.jpg" || true; done
+          done
+          ls -la smoke/frames | head -40
+      - name: Publish review images to the private ci-smoke branch
+        if: always()
+        run: |
+          mkdir -p /tmp/review && cp -r smoke/*.png smoke/frames smoke/results.txt smoke/mersam-log.txt smoke/out/Pictures /tmp/review/ 2>/dev/null || true
+          cd /tmp/review && git init -q -b ci-smoke && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -q -m "smoke ${GITHUB_SHA::7}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-smoke && echo pushed-review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mersam-smoke, path: smoke/ }

@@ -1,0 +1,155 @@
+package com.mersam.android.ui
+
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+
+/**
+ * هوية مرسام: «حبر وكهرمان». خلفية حبرية زرقاء داكنة مريحة للسهر الطويل، ولون كهرماني دافئ للأفعال الرئيسية،
+ * وفيروزي (لون طاقية مكاري) للحالات والنجاح. الوضع الفاتح «ورق» بلون الورق الكريمي.
+ */
+object Mersam {
+    val Ink = Color(0xFF14161C); val Surface = Color(0xFF1D2028); val Surface2 = Color(0xFF262A34); val Line = Color(0xFF363B47)
+    val Amber = Color(0xFFF2B04C); val AmberSoft = Color(0xFFF6CB86); val Teal = Color(0xFF3FB8A8); val Coral = Color(0xFFE8705A)
+    val Text = Color(0xFFEDEAE3); val Text2 = Color(0xFFA6A39C)
+    val Paper = Color(0xFFF7F3EA); val PaperSurface = Color(0xFFFFFFFF); val PaperSurface2 = Color(0xFFEFE9DC); val PaperLine = Color(0xFFDDD5C4); val InkText = Color(0xFF1E1E24); val InkText2 = Color(0xFF6B6760)
+}
+
+class Palette(val bg: Color, val surface: Color, val surface2: Color, val line: Color, val text: Color, val text2: Color, val accent: Color = Mersam.Amber, val ok: Color = Mersam.Teal, val bad: Color = Mersam.Coral)
+
+val LocalPal = staticCompositionLocalOf { Palette(Mersam.Ink, Mersam.Surface, Mersam.Surface2, Mersam.Line, Mersam.Text, Mersam.Text2) }
+val LocalUx = staticCompositionLocalOf { Ux(true, false) }
+
+/** تفضيلات التفاعل: اهتزاز خفيف قابل للتعطيل، وحركة مخففة (أقصر وأهدأ، لكنها لا تُلغى). */
+data class Ux(val haptics: Boolean, val reduceMotion: Boolean) { fun ms(base: Int) = if (reduceMotion) (base * 0.55f).toInt().coerceAtLeast(90) else base }
+
+@Composable
+fun MersamTheme(dark: Boolean, ux: Ux, content: @Composable () -> Unit) {
+    val pal = if (dark) Palette(Mersam.Ink, Mersam.Surface, Mersam.Surface2, Mersam.Line, Mersam.Text, Mersam.Text2)
+    else Palette(Mersam.Paper, Mersam.PaperSurface, Mersam.PaperSurface2, Mersam.PaperLine, Mersam.InkText, Mersam.InkText2, accent = Color(0xFFC7801C), ok = Color(0xFF1F8F81))
+    val scheme = if (dark) darkColorScheme(primary = pal.accent, onPrimary = Mersam.Ink, secondary = pal.ok, background = pal.bg, surface = pal.surface, onSurface = pal.text, onBackground = pal.text, surfaceVariant = pal.surface2, outline = pal.line, error = pal.bad)
+    else lightColorScheme(primary = pal.accent, onPrimary = Color.White, secondary = pal.ok, background = pal.bg, surface = pal.surface, onSurface = pal.text, onBackground = pal.text, surfaceVariant = pal.surface2, outline = pal.line, error = pal.bad)
+    MaterialTheme(colorScheme = scheme) {
+        CompositionLocalProvider(LocalPal provides pal, LocalUx provides ux, LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
+    }
+}
+
+private val iconCache = HashMap<String, ImageVector>()
+
+/** أيقونة Lucide بخط 2 وأطراف دائرية. */
+fun lucide(name: String): ImageVector = iconCache.getOrPut(name) {
+    val b = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+    for (d in LUCIDE[name] ?: LUCIDE.getValue("circle-help")) b.addPath(addPathNodes(d), stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+    b.build()
+}
+
+@Composable fun LIcon(name: String, tint: Color = LocalPal.current.text, size: Dp = 22.dp, modifier: Modifier = Modifier) = Icon(lucide(name), null, modifier.size(size), tint = tint)
+
+/** يهتز اهتزازاً خفيفاً إن كان مفعلاً. */
+@Composable fun rememberHaptic(): () -> Unit { val v = LocalView.current; val ux = LocalUx.current; return remember(ux) { { if (ux.haptics) v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) } } }
+
+/**
+ * زر بأيقونة متحركة: انضغاط بنابض (Spring) وموجة لمس، ودوران 360° عند اللمس للأيقونات المناسبة.
+ */
+@Composable
+fun SpinButton(icon: String, label: String? = null, spin: Boolean = true, tint: Color = LocalPal.current.text, bg: Color = LocalPal.current.surface2, size: Dp = 44.dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val ux = LocalUx.current
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.88f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "s")
+    val rot = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val haptic = rememberHaptic()
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+        Box(Modifier.size(size).scale(scale).clip(RoundedCornerShape(size / 3)).background(bg).clickable(src, ripple()) {
+            haptic()
+            if (spin) scope.launch { rot.snapTo(0f); rot.animateTo(360f, tween(ux.ms(520))) }
+            onClick()
+        }, contentAlignment = Alignment.Center) { LIcon(icon, tint, size * 0.5f, Modifier.rotate(rot.value)) }
+        if (label != null) { Spacer(Modifier.height(4.dp)); Text(label, color = LocalPal.current.text2, fontSize = 11.sp, maxLines = 1) }
+    }
+}
+
+/** زر رئيسي عريض. */
+@Composable
+fun PrimaryButton(text: String, icon: String? = null, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color = LocalPal.current.accent, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.95f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "p")
+    val haptic = rememberHaptic()
+    Row(modifier.scale(scale).clip(RoundedCornerShape(14.dp)).background(if (enabled) color else LocalPal.current.line).clickable(src, ripple(), enabled = enabled) { haptic(); onClick() }.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        if (icon != null) { LIcon(icon, Mersam.Ink, 18.dp); Spacer(Modifier.width(8.dp)) }
+        Text(text, color = Mersam.Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+    }
+}
+
+@Composable
+fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    val p = LocalPal.current
+    val m = modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.surface).border(1.dp, p.line, RoundedCornerShape(18.dp))
+    Box((if (onClick != null) m.clickable(onClick = onClick) else m).padding(14.dp)) { content() }
+}
+
+@Composable fun Title(t: String, sub: String? = null) {
+    val p = LocalPal.current
+    Column(Modifier.padding(bottom = 10.dp)) {
+        Text(t, color = p.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        if (sub != null) Text(sub, color = p.text2, fontSize = 13.sp)
+    }
+}
+
+@Composable fun Chip(text: String, selected: Boolean = false, onClick: () -> Unit) {
+    val p = LocalPal.current
+    val haptic = rememberHaptic()
+    Text(text, color = if (selected) Mersam.Ink else p.text, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) p.accent else p.surface2).clickable { haptic(); onClick() }.padding(horizontal = 12.dp, vertical = 7.dp))
+}

@@ -1,0 +1,155 @@
+name: Android debug build
+
+on:
+  push:
+    branches:
+      - arena/e0fe5b26-vibetoon-app
+      - arena/037c8549-vibetoon-app
+      - arena/13ba1319-vibetoon-app
+      - arena/212672ed-vibetoon-app
+      - arena/ff5ef11b-vibetoon-app
+      - arena/a484ecf8-vibetoon-app
+      - arena/7cc6e9ee-vibetoon-app
+      - arena/c8a12f61-vibetoon-app
+      - main
+    # спринт 58: тег vX.Y.Z[-суффикс] на коммите main - сборка, тесты и GitHub Release с APK
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+          cache: gradle
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: Run native queue concurrency test
+        run: |
+          g++ -std=c++17 -pthread -I app/src/main/cpp app/src/test/cpp/UploadQueueTest.cpp app/src/main/cpp/render/UploadQueue.cpp -o /tmp/vibetoon-upload-queue-test
+          /tmp/vibetoon-upload-queue-test
+          g++ -std=c++17 -I app/src/main/cpp app/src/test/cpp/LayerBoundsTest.cpp -o /tmp/vibetoon-layer-bounds-test
+          /tmp/vibetoon-layer-bounds-test
+          g++ -std=c++17 -I app/src/main/cpp app/src/test/cpp/FxCachePolicyTest.cpp -o /tmp/vibetoon-fx-cache-test
+          /tmp/vibetoon-fx-cache-test
+          g++ -std=c++17 -I app/src/main/cpp app/src/test/cpp/TexAliasTest.cpp -o /tmp/vibetoon-tex-alias-test
+          /tmp/vibetoon-tex-alias-test
+          g++ -std=c++17 -I app/src/main/cpp app/src/test/cpp/FrameTargetPolicyTest.cpp -o /tmp/vibetoon-frame-target-test
+          /tmp/vibetoon-frame-target-test
+          g++ -std=c++17 -I app/src/main/cpp app/src/test/cpp/MaskPolicyTest.cpp -o /tmp/vibetoon-mask-policy-test
+          /tmp/vibetoon-mask-policy-test
+          g++ -std=c++17 -I app/src/main/cpp app/src/test/cpp/GroupCachePolicyTest.cpp -o /tmp/vibetoon-group-cache-test
+          /tmp/vibetoon-group-cache-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/TextureBudgetPolicyTest.cpp -o /tmp/vibetoon-texture-budget-test
+          /tmp/vibetoon-texture-budget-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/UploadBufferPolicyTest.cpp -o /tmp/vibetoon-upload-buffer-test
+          /tmp/vibetoon-upload-buffer-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/MeshPackPolicyTest.cpp -o /tmp/vibetoon-mesh-pack-test
+          /tmp/vibetoon-mesh-pack-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/BlendBindPolicyTest.cpp -o /tmp/vibetoon-blend-bind-test
+          /tmp/vibetoon-blend-bind-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/CropPolicyTest.cpp -o /tmp/vibetoon-crop-policy-test
+          /tmp/vibetoon-crop-policy-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/GroupFxPolicyTest.cpp -o /tmp/vibetoon-group-fx-test
+          /tmp/vibetoon-group-fx-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/RenderPerfPolicyTest.cpp -o /tmp/vibetoon-render-perf-test
+          /tmp/vibetoon-render-perf-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/PackPolicyTest.cpp -o /tmp/vibetoon-pack-policy-test
+          /tmp/vibetoon-pack-policy-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/BrushExtPolicyTest.cpp -o /tmp/vibetoon-brush-ext-test
+          /tmp/vibetoon-brush-ext-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/UploadBudgetPolicyTest.cpp -o /tmp/vibetoon-upload-budget-test
+          /tmp/vibetoon-upload-budget-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/UploadVerifyPolicyTest.cpp -o /tmp/vibetoon-upload-verify-test
+          /tmp/vibetoon-upload-verify-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/PaintClipPolicyTest.cpp -o /tmp/vibetoon-paint-clip-test
+          /tmp/vibetoon-paint-clip-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/SamplingPolicyTest.cpp -o /tmp/vibetoon-sampling-test
+          /tmp/vibetoon-sampling-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/PlaybackScalePolicyTest.cpp -o /tmp/vibetoon-playback-scale-test
+          /tmp/vibetoon-playback-scale-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/PaintBackupPolicyTest.cpp -o /tmp/vibetoon-paint-backup-test
+          /tmp/vibetoon-paint-backup-test
+      - name: Run native policy tests as 32-bit (armeabi-v7a size_t math)
+        # спринт 66: APK включает armeabi-v7a - политики памяти/упаковки/очереди проверяются и с 32-битным size_t.
+        # -msse2 -mfpmath=sse: числа с плавающей точкой по IEEE, как VFP/NEON у ARMv7 (без 80-битного x87 у i386)
+        run: |
+          sudo apt-get install -y --no-install-recommends g++-multilib > /dev/null
+          F32="-m32 -msse2 -mfpmath=sse -std=c++17 -Wall -Wextra -I app/src/main/cpp"
+          fail=0
+          for t in SamplingPolicyTest TextureBudgetPolicyTest PlaybackScalePolicyTest PaintBackupPolicyTest UploadBufferPolicyTest PackPolicyTest MeshPackPolicyTest UploadVerifyPolicyTest CropPolicyTest LayerBoundsTest PaintClipPolicyTest BrushExtPolicyTest UploadBudgetPolicyTest; do
+            g++ $F32 app/src/test/cpp/$t.cpp -o /tmp/vt32-$t || { echo "::error::32-bit build failed: $t"; fail=1; continue; }
+            out=$(/tmp/vt32-$t 2>&1) || { echo "::error::32-bit test failed: $t: $(echo "$out" | tail -2 | tr '\n' ' ')"; fail=1; }
+          done
+          g++ $F32 -pthread app/src/test/cpp/UploadQueueTest.cpp app/src/main/cpp/render/UploadQueue.cpp -o /tmp/vt32-uq || { echo "::error::32-bit build failed: UploadQueueTest"; fail=1; }
+          if [ -x /tmp/vt32-uq ]; then out=$(/tmp/vt32-uq 2>&1) || { echo "::error::32-bit test failed: UploadQueueTest: $(echo "$out" | tail -2 | tr '\n' ' ')"; fail=1; }; fi
+          exit $fail
+      - name: Test beta publishing guards
+        run: bash tools/ci/tests/publish-beta-test.sh
+      - name: Test release publishing guards
+        run: bash tools/ci/tests/publish-release-test.sh
+      - name: Check RU/EN dictionary
+        run: |
+          python3 tools/i18n/check_pairs.py
+          python3 tools/i18n/gen.py
+          git diff --exit-code -- app/src/main/res/values/strings.xml app/src/main/res/values-en/strings.xml app/src/main/java/com/vibetoon/ui/i18n/I18nTable.kt
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          if ! ./gradlew testDebugUnitTest --no-daemon 2>&1 | tee gradle-unit.log; then
+            # 0.3.9: до 100 строк ошибок в 10 аннотациях (GitHub показывает не больше 10 аннотаций на шаг)
+            grep -E '^e: |FAILED|error:|Exception|tests completed|Execution failed' gradle-unit.log \
+              | sed 's|file:///home/runner/work/VibeToon_app/VibeToon_app/app/src/||' | head -100 \
+              | awk '{ b = b (n ? "%0A" : "") $0; n++; if (n == 10) { print "::error::" b; b = ""; n = 0 } } END { if (n) print "::error::" b }' || true
+            exit 1
+          fi
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Verify debug package and signing certificate
+        run: |
+          set -eu
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.vibetoon'"
+          # спринт 59: тестовая сборка не debuggable (иначе ART не оптимизирует код и прокрутка дёргается)
+          if "$TOOLS/aapt" dump badging "$APK" | grep -q 'application-debuggable'; then echo 'APK must not be debuggable'; exit 1; fi
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/vibetoon-signature.txt
+          grep -Fi 'Signer #1 certificate SHA-256 digest: 02e8a1d469bb32a6cd30e43659e927068a5daa752bd7055b16a81a36f3b88003' /tmp/vibetoon-signature.txt
+          if grep -q 'Signer #2 certificate' /tmp/vibetoon-signature.txt; then echo 'Unexpected second signer'; exit 1; fi
+          sha256sum "$APK"
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibetoon-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Prepare direct APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk vibetoon-debug.apk
+      - name: Upload direct APK without ZIP
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          path: vibetoon-debug.apk
+          archive: false
+          if-no-files-found: error
+      - name: Publish public beta release (opt-in)
+        if: github.event_name == 'push' && vars.PUBLISH_PUBLIC_BETA == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/publish-beta.sh vibetoon-debug.apk
+      - name: Publish GitHub Release (tag v*)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/publish-release.sh vibetoon-debug.apk docs/RELEASE_NOTES_RU.md
