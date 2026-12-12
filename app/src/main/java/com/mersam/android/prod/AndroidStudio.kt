@@ -271,7 +271,7 @@ class AndroidStudio(private val context: Context, private val store: ProductionS
             if (Build.VERSION.SDK_INT >= 29) {
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, f.name); put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "$dirType/MersamStudio"); put(MediaStore.MediaColumns.IS_PENDING, 1)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "$dirType/ShakhbatStudio"); put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
                 val coll = when { mime.startsWith("video") -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI; mime.startsWith("audio") -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI; else -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI }
                 val uri = context.contentResolver.insert(coll, values) ?: return@runCatching

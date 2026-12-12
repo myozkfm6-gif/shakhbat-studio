@@ -11463,6 +11463,84 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ======================================================================================== شخبط
+    // رسم أدومي داخل المحرك: نفس خط الفرشاة الحقيقي (طبقات، إطارات، تراجع) لكن بإحداثيات اللوحة لا الشاشة.
+    // كل نقطة تُحوَّل لإحداثيات الشاشة بكاميرا المحرر الحالية ثم تمر بنفس دوال اللمس، فالضربة تقع بالضبط على اللوحة
+    // مهما كان التكبير. بلا مثبّت ولا منحنى ضغط حتى تبقى الضربة كما خطط لها أدومي.
+
+    /** مقاس اللوحة إن كان المحرر مفتوحاً بمشروع وظاهراً، وإلا null. */
+    fun scriptCanvas(): Pair<Int, Int>? = if (projectId != null && viewW > 1f && viewH > 1f && RenderHost.view != null) canvasW to canvasH else null
+
+    /** هل الطبقة الحالية جاهزة لاستقبال الرسم (مقاسها محمّل). يطلب تحميلها إن لم تكن. */
+    fun scriptLayerReady(): Boolean {
+        val id = paintTargetId() ?: return false
+        if (paintSizes[id] == null) { requestPaintSize(id); return false }
+        return !rasterBusy && stroker == null
+    }
+
+    /** طبقة رسم جديدة فارغة فوق الحالية باسم [name] (تصبح المحددة). */
+    fun scriptNewLayer(name: String) = addBlankLayer(name)
+
+    /** يختار الفرشاة ويضبط لونها وحجمها وشفافيتها وصلابتها. */
+    fun scriptBrush(color: Int, size: Float, opacity: Float = 1f, hardness: Float = 0.9f, minSizePercent: Float = 0.2f) {
+        setPaintTool(PaintTool.BRUSH)
+        _brush.value = _brush.value.copy(color = color, size = size.coerceIn(1f, 400f), opacity = opacity.coerceIn(0.05f, 1f),
+            hardness = hardness.coerceIn(0f, 1f), minSizePercent = minSizePercent.coerceIn(0.01f, 1f), mode = StrokeMode.CAP_OPACITY)
+    }
+
+    /** ضربة كاملة: [pts] ثلاثيات (x, y, ضغط 0..1) بإحداثيات اللوحة. ترجع false إن رفض المحرك البدء. */
+    fun scriptStroke(pts: FloatArray): Boolean {
+        if (pts.size < 6 || scriptCanvas() == null) return false
+        if (_paintTool.value == null) setPaintTool(PaintTool.BRUSH)
+        val s0 = toScreen(pts[0], pts[1])
+        strokeStylus = false; tiltNorm = Float.NaN; tiltOrientation = Float.NaN
+        stabilizer = null
+        if (!paintDownCore(s0.first, s0.second, pts[2].coerceIn(0.05f, 1f))) return false
+        var i = 3
+        while (i + 2 < pts.size) { val s = toScreen(pts[i], pts[i + 1]); paintMoveCore(s.first, s.second, pts[i + 2].coerceIn(0.05f, 1f)); i += 3 }
+        _livePressure.value = null
+        paintUpCore()
+        return true
+    }
+
+    /** تعبئة بالدلو عند نقطة من اللوحة بلون [color] (على الطبقة الحالية، حسب الخطوط فيها). */
+    fun scriptFill(x: Float, y: Float, color: Int): Boolean {
+        val id = paintTargetId() ?: return false
+        if (paintSizes[id] == null) { requestPaintSize(id); return false }
+        if (rasterBusy) return false
+        _brush.value = _brush.value.copy(color = color)
+        val s = toScreen(x, y)
+        fillAt(id, s.first, s.second)
+        return true
+    }
+
+    /** تلوين شكل مغلق بالحبل (Lasso Fill): [pts] أزواج (x, y) بإحداثيات اللوحة لحدود الشكل. نفس أداة المحرك. */
+    fun scriptLassoFill(pts: FloatArray, color: Int, opacity: Float = 1f): Boolean {
+        val id = paintTargetId() ?: return false
+        if (paintSizes[id] == null) { requestPaintSize(id); return false }
+        if (rasterBusy || pts.size < 6) return false
+        lassoFillReset()
+        lassoId = id; lassoQuad = texQuad(id)?.copyOf()
+        val n = pts.size / 2
+        val step = maxOf(1, (n + com.vibetoon.domain.raster.LassoFill.MAX_POINTS - 1) / com.vibetoon.domain.raster.LassoFill.MAX_POINTS)
+        var k = 0
+        while (k < n) {
+            val s = toScreen(pts[k * 2], pts[k * 2 + 1])
+            layerPoint(id, s.first, s.second)?.let { lp -> lassoScreen += s.first; lassoScreen += s.second; lassoLayer += lp.first; lassoLayer += lp.second }
+            k += step
+        }
+        _lassoFillErase.value = false
+        _brush.value = _brush.value.copy(color = color, opacity = opacity.coerceIn(0.05f, 1f))
+        lassoFillUp()
+        return true
+    }
+
+    /** هل عملية تعبئة/حفظ ما زالت جارية. */
+    fun scriptBusy(): Boolean = rasterBusy || stroker != null
+
+    /** تراجع خطوة (نفس زر التراجع). */
+    fun scriptUndo() = undo()
+
     /** Начало штриха; false - рисовать нечем (нет подходящего слоя) и жест идёт обычным путём. */
     private fun paintDownCore(sx: Float, sy: Float, pressure: Float): Boolean {
         swallowTap = false

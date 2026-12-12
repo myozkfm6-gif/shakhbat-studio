@@ -11,12 +11,12 @@ class DebugSigningTest {
     @Test fun checkedInDebugCertificateIsStableAndConfiguredForDebugOnly() {
         val store = KeyStore.getInstance("PKCS12")
         file("debug-signing/mersam-debug.p12").inputStream().use { store.load(it, "android".toCharArray()) }
-        assertTrue(store.isKeyEntry("mersam-debug"))  // مرسام: مفتاح تجربة جديد للمعرف com.mersam.studio
+        assertTrue(store.isKeyEntry("mersam-debug"))  // مرسام: مفتاح تجربة جديد للمعرف com.shakhbat.studio
         val digest = MessageDigest.getInstance("SHA-256").digest(store.getCertificate("mersam-debug").encoded)
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
         assertEquals("c025a1b1446c35d254bb84d8b63f60231e14ae2164a9187257e30a377ebb429e", digest)
         val build = file("debug-signing/mersam-debug.p12").absoluteFile.parentFile.parentFile.resolve("build.gradle.kts").readText()
-        assertTrue(build.contains("applicationId = \"com.mersam.studio\""))
+        assertTrue(build.contains("applicationId = \"com.shakhbat.studio\""))
         assertTrue(build.contains("debug-signing/mersam-debug.p12"))
         assertTrue(build.contains("getByName(\"debug\")"))
     }

@@ -3203,5 +3203,5 @@
     <string name="ui_whole_image">Весь кадр</string>
     <string name="ui_qr_code_not_recognized_try_a_sharper">QR-код не распознан. Попробуйте более чёткий кадр или скриншот либо исходный PNG</string>
     <string name="ui_the_frame_is_too_small_enclose_the_w">Рамка слишком мала: обведите QR-код целиком</string>
-    <string name="mersam_app_name">استوديو مرسام</string>
+    <string name="mersam_app_name">استوديو شخبط</string>
 </resources>

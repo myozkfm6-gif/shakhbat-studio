@@ -13,6 +13,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MersamStudio"
+rootProject.name = "ShakhbatStudio"
 include(":app")
 include(":mersam-core")

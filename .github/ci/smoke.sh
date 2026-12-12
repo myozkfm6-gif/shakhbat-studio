@@ -2,7 +2,7 @@
 # يثبت نسخة الاختبار على المحاكي، يمر على كل الأقسام، ويطلب من مكاري: رسمة، سكتش، حركة، فيديو، وتعديل لون.
 # يفشل إذا انهار التطبيق أو فشل أي إنتاج. الصور والملفات الناتجة تنحفظ في smoke/.
 set -u
-pkg=com.mersam.studio
+pkg=com.shakhbat.studio
 act=$pkg/com.mersam.android.ui.MersamActivity
 mkdir -p smoke/out
 adb install -r smoke.apk || exit 1
@@ -48,7 +48,7 @@ ask 4-rig    "جهز شخصية مكاري للتحريك" 1500
 ask 5-video  "أريد فيديو كرتوني عن أدومي ومكاري يروحون للمدرسة ويتأخر أدومي مدته 20 ثانية باللهجة العراقية. مكاري ابدأ الإنتاج" 4200
 ask 6-recolor "غير لون قميص أدومي للأزرق بكل المشاهد" 4200
 adb shell am start -f 0x20000000 -n $act --es mersam.page ERRORS >/dev/null; sleep 4; shot zz-errors
-for d in Movies Pictures Music; do adb pull /sdcard/$d/MersamStudio smoke/out/$d >/dev/null 2>&1; done
+for d in Movies Pictures Music; do adb pull /sdcard/$d/ShakhbatStudio smoke/out/$d >/dev/null 2>&1; done
 ls -laR smoke/out | head -60
 adb logcat -d -s MERSAM:I > smoke/mersam-log.txt
 adb logcat -d | grep -E "AndroidRuntime|FATAL" > smoke/crashes.txt || true

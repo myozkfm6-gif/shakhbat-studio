@@ -172,7 +172,7 @@ class ProductionManager private constructor(private val context: Context) {
         append("خلصت ✅ «${p.story.title}»\n")
         append(if (p.isMotion) "${p.frames.size} إطار، ${"%.0f".format(p.story.seconds)} ثانية، ${p.output.fps} إطار/ثانية.\n" else "صورة واحدة (${p.output.level.ar}).\n")
         p.log.lastOrNull { it.startsWith("فحص الاستمرارية") }?.let { append(it.lineSequence().first()).append('\n') }
-        p.videoPath?.let { append("الملف محفوظ بالمعرض بمجلد MersamStudio.\n") }
+        p.videoPath?.let { append("الملف محفوظ بالمعرض بمجلد ShakhbatStudio.\n") }
         append("المشروع القابل للتعديل موجود بالمشاريع، تكدر تفتحه بالاستوديو وتعدل كل طبقة.")
     }
 
