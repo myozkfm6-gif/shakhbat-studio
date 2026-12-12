@@ -177,6 +177,8 @@ class MainActivity : ComponentActivity() {
         CrashReporter.install(applicationContext)
         val lastCrash = CrashReporter.take(applicationContext)
         settings = AppSettings(this)
+        // شخبط: المحرر جزء من التطبيق العربي: بلا نافذة ترحيب VibeToon وبلا مشروع تجريبي، وواجهته عربية
+        if (!settings.onboarded) { settings.lang = "ar"; settings.onboarded = true; settings.save() }
         // спринт 56: прошлый запуск закончился посреди экспорта (процесс убит) - сказать об этом; уведомление - открыть проект
         com.vibetoon.work.ExportNotices.recoverAfterRestart(applicationContext)
         if (savedInstanceState == null) handleWorkIntent(intent)
@@ -232,12 +234,14 @@ class MainActivity : ComponentActivity() {
                         MainScreen(editor, s.id, s.psd) {
                             // выход: сохранить проект, снять миниатюру, вернуться к списку
                             com.shakhbat.paint.LivePainter.requestStop()
-                            editor.closeProject { app.goProjects() }
+                            // شخبط: مشروع فتحه أدومي للرسم: الخروج يرجعك لمحادثة أدومي مباشرة (بعد الحفظ)
+                            if (s.id == com.shakhbat.paint.LivePainter.lastProject) editor.closeProject { app.goProjects(); finish() }
+                            else editor.closeProject { app.goProjects() }
                         }
                         // شخبط: أدومي يرسم بالمحرك على المشروع الجديد
                         androidx.compose.runtime.LaunchedEffect(s.id) {
                             val job = com.shakhbat.paint.LivePainter.pending
-                            if (job != null) { com.shakhbat.paint.LivePainter.pending = null; com.shakhbat.paint.LivePainter.run(editor, job) }
+                            if (job != null) { com.shakhbat.paint.LivePainter.pending = null; com.shakhbat.paint.LivePainter.lastProject = s.id; com.shakhbat.paint.LivePainter.run(editor, job) }
                         }
                         com.shakhbat.paint.PaintProgressChip()
                     }

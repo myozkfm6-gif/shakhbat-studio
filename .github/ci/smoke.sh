@@ -55,6 +55,11 @@ paint_wait() { # $1 name, $2 how many paint jobs must have ended, $3 timeout: أ
   echo "paint $1: $line" | tee -a smoke/results.txt
   echo "$line" | grep -q "finished" || die "live painting failed: $1"
   echo "$line" | grep -q "stopped=false" || die "live painting stopped early: $1"
+  # الرجوع مرتين من المحرر يحفظ المشروع ويرجع لمحادثة أدومي
+  adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 6
+  alive || die "the app closed when leaving the studio: $1"
+  shot "paint-$1-back"
+  adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -2
 }
 ask 1-image  "ارسم أدومي ومكاري بالحديقة" 600
 paint_wait 1-image 1 1500

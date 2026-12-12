@@ -17,6 +17,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 object LivePainter {
     /** خطة تنتظر فتح المشروع الجديد بالمحرر. */
     @Volatile var pending: Pending? = null
+    /** المشروع الذي رسم فيه أدومي آخر مرة (الخروج منه يرجع للمحادثة). */
+    @Volatile var lastProject: String? = null
 
     class Pending(val plan: BrushPlan.Plan, val title: String, val hideSketch: Boolean = true)
 
