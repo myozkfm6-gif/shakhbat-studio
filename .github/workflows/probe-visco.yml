@@ -1,0 +1,22 @@
+name: Probe viscodev provider
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Probe (neutral test text only)
+        run: |
+          B="https://viscodev.x10.mx/F-v4/"
+          Q="Reply exactly: SHAKHBAT_CONNECTION_OK"
+          for m in gen-ai google/gemma-4-26b-a4b-it nvidia/nemotron-3.5-super-vl nvidia/nemotron-3-nano-omni-30b-a3b-reasoning openrouter meta/muse-ember-1.1 nvidia/nemotron-3.5-lightning nvidia/nemotron-3-ultra-550b-a55b; do
+            echo "== GET $m"
+            curl -s -m 90 -w "\n[http %{http_code} %{time_total}s]\n" -G "$B" --data-urlencode "text=$Q" --data-urlencode "model=$m" | head -c 500; echo
+          done
+          echo "== headers"; curl -s -m 60 -D - -o /dev/null -G "$B" --data-urlencode "text=hi" --data-urlencode "model=gen-ai" | head -20
+          LONG=$(python3 -c "print('Count the words in this text and reply only with the number. ' + 'apple '*900)")
+          echo "== GET long (~6KB)"; curl -s -m 120 -w "\n[http %{http_code} %{time_total}s]\n" -G "$B" --data-urlencode "text=$LONG" --data-urlencode "model=google/gemma-4-26b-a4b-it" | head -c 400; echo
+          echo "== POST json"; curl -s -m 90 -w "\n[http %{http_code}]\n" -H 'Content-Type: application/json' -d "{\"text\":\"$Q\",\"model\":\"google/gemma-4-26b-a4b-it\"}" "$B" | head -c 400; echo
+          echo "== POST form"; curl -s -m 90 -w "\n[http %{http_code}]\n" --data-urlencode "text=$Q" --data-urlencode "model=google/gemma-4-26b-a4b-it" "$B" | head -c 400; echo
+          echo "== JSON task"; curl -s -m 120 -w "\n[http %{http_code} %{time_total}s]\n" -G "$B" --data-urlencode 'text=Return only this JSON with no other text: {"say":"مرحبا","acts":[{"do":"line","pts":[[10,10],[50,50]]}]}' --data-urlencode "model=google/gemma-4-26b-a4b-it" | head -c 600; echo
+          echo "== 5 rapid calls"; for i in 1 2 3 4 5; do curl -s -m 60 -o /dev/null -w "%{http_code} %{time_total}s\n" -G "$B" --data-urlencode "text=say $i" --data-urlencode "model=gen-ai"; done
