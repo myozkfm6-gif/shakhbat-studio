@@ -11555,6 +11555,52 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** تراجع خطوة (نفس زر التراجع). */
     fun scriptUndo() = undo()
+    /** إعادة خطوة (نفس زر الإعادة). */
+    fun scriptRedo() = redo()
+
+    /** الممحاة بنفس حجم الضربة وصلابتها؛ الضربات التالية تمسح. */
+    fun scriptEraser(size: Float, hardness: Float = 0.9f) {
+        setPaintTool(PaintTool.ERASER)
+        _brush.value = _brush.value.copy(size = size.coerceIn(1f, 400f), hardness = hardness.coerceIn(0f, 1f), opacity = 1f)
+    }
+
+    /** اختيار طبقة موجودة للرسم عليها (للتصحيح الموضعي). false إن لم تعد موجودة. */
+    fun scriptUseLayer(id: Int): Boolean {
+        if (layers.none { it.id == id }) return false
+        selectLayer(id)
+        return true
+    }
+
+    /** مسح محتوى طبقة واحدة (يبقى قابلاً للتراجع). */
+    fun scriptClearLayer(id: Int): Boolean {
+        if (layers.none { it.id == id } || rasterBusy) return false
+        clearLayer(id, "مسح «${layers.first { it.id == id }.name}» للتصحيح")
+        return true
+    }
+
+    /** إطار فارغ جديد بعد الحالي (للرسم إطاراً بإطار). */
+    fun scriptAddFrame() = addEmptyFrame()
+    /** الانتقال للإطار [frame]. */
+    fun scriptGoFrame(frame: Int) = setFrame(frame)
+    fun scriptFrame(): Int = _frame.value
+
+    /**
+     * لقطة مصغرة للوحة كما تظهر (كل الطبقات الظاهرة، الإطار الحالي) للناقد البصري. null إن تعذر الالتقاط
+     * (مثلاً التطبيق بالخلفية).
+     */
+    suspend fun scriptSnapshot(maxSide: Int = 480): android.graphics.Bitmap? {
+        if (projectId == null) return null
+        val k = minOf(1f, maxSide / maxOf(canvasW, canvasH).toFloat())
+        val w = maxOf(1, (canvasW * k).toInt()); val h = maxOf(1, (canvasH * k).toInt())
+        return try {
+            val symC = prerenderSymbols(_frame.value)
+            val scene = withContext(Dispatchers.Default) { buildSceneAt(_animation.value.settings.fps, symCache = symC)(_frame.value) }
+            val bytes = captureNow(scene, false, w, h) ?: return null
+            withContext(Dispatchers.Default) { captureBitmap(bytes, w, h) }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e
+        } catch (e: Exception) { Log.w("VT/Shakhbat", "snapshot failed", e); null
+        } finally { closeExportSessions() }
+    }
 
     /** Начало штриха; false - рисовать нечем (нет подходящего слоя) и жест идёт обычным путём. */
     private fun paintDownCore(sx: Float, sy: Float, pressure: Float): Boolean {

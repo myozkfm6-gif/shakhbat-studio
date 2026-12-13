@@ -1,0 +1,1007 @@
+{
+ "version": 1,
+ "source": "app/src/main/java/com/vibetoon/ui/MainViewModel.kt + com.shakhbat",
+ "status_meaning": {
+  "supported": "شخبط ينفذها بأوامر حقيقية",
+  "ui_only": "موجودة بالمحرك وتعمل يدوياً من واجهته، وشخبط لا ينفذها بعد بأوامره",
+  "production": "تعمل داخل خط الإنتاج (فيديو) لا على اللوحة الحية",
+  "unsupported": "غير موجودة — تحتاج تطوير"
+ },
+ "unsupported": [
+  {
+   "id": "weights.paint",
+   "ar": "رسم الأوزان يدوياً بفرشاة",
+   "note": "المحرك يولّد الشبكة والأوزان تلقائياً؛ لا توجد فرشاة أوزان"
+  },
+  {
+   "id": "format.webp",
+   "ar": "تصدير WebP",
+   "note": "غير موجود بالمحرك"
+  },
+  {
+   "id": "rig.auto",
+   "ar": "توليد هيكل عظمي تلقائي من رسمة على اللوحة",
+   "note": "يوجد في mersam-core للإنتاج فقط، لا على طبقات المحرك"
+  }
+ ],
+ "tools": [
+  {
+   "id": "paint.brush",
+   "ar": "الفرشاة",
+   "function": "رسم ضربة حرة بضغط متغير على الطبقة الحالية",
+   "inputs": [
+    "نقاط (x,y,ضغط) بإحداثيات اللوحة",
+    "اللون",
+    "الحجم",
+    "الشفافية",
+    "الصلابة"
+   ],
+   "outputs": [
+    "ضربة قابلة للتراجع على الطبقة"
+   ],
+   "limits": [
+    "الحجم 1..400",
+    "الضغط 0.05..1",
+    "4000 نقطة كحد أقصى للضربة"
+   ],
+   "failures": [
+    "لا مشروع مفتوح",
+    "الطبقة غير جاهزة",
+    "التشغيل جارٍ (Play)"
+   ],
+   "api": [
+    "scriptBrush",
+    "scriptStroke",
+    "scriptDown",
+    "scriptMove",
+    "scriptUp"
+   ],
+   "validation": "Validator: حدود اللوحة، وجود الطبقة، اختيار الأداة، قيم الضغط",
+   "offline": true,
+   "status": "supported",
+   "dcp": [
+    "tool.brush",
+    "stroke"
+   ]
+  },
+  {
+   "id": "paint.eraser",
+   "ar": "الممحاة",
+   "function": "مسح بضربة حرة على الطبقة الحالية",
+   "inputs": [
+    "نقاط الضربة",
+    "الحجم"
+   ],
+   "outputs": [
+    "مسح قابل للتراجع"
+   ],
+   "limits": [
+    "نفس حدود الفرشاة"
+   ],
+   "failures": [
+    "لا طبقة رسم"
+   ],
+   "api": [
+    "scriptEraser",
+    "scriptStroke"
+   ],
+   "validation": "Validator: tool=eraser",
+   "offline": true,
+   "status": "supported",
+   "dcp": [
+    "tool.brush",
+    "stroke"
+   ]
+  },
+  {
+   "id": "paint.color",
+   "ar": "اللون",
+   "function": "ضبط لون الفرشاة أو التعبئة",
+   "inputs": [
+    "لون ARGB"
+   ],
+   "outputs": [
+    "لون الأداة"
+   ],
+   "limits": [
+    "لون شفاف تماماً مرفوض للفرشاة"
+   ],
+   "failures": [],
+   "api": [
+    "scriptBrush"
+   ],
+   "validation": "Validator: alpha > 0",
+   "offline": true,
+   "status": "supported",
+   "dcp": [
+    "tool.brush"
+   ]
+  },
+  {
+   "id": "fill.lasso",
+   "ar": "التلوين بالحبل",
+   "function": "تعبئة شكل مغلق بلون داخل حدوده بالضبط",
+   "inputs": [
+    "حدود الشكل (x,y)",
+    "اللون",
+    "الشفافية"
+   ],
+   "outputs": [
+    "منطقة ملونة على الطبقة"
+   ],
+   "limits": [
+    "3..4000 نقطة",
+    "مساحة أكبر من صفر"
+   ],
+   "failures": [
+    "الطبقة غير جاهزة",
+    "عملية تعبئة سابقة جارية"
+   ],
+   "api": [
+    "scriptLassoFill"
+   ],
+   "validation": "Validator: نقاط داخل اللوحة ومساحة موجبة",
+   "offline": true,
+   "status": "supported",
+   "dcp": [
+    "fill.lasso"
+   ]
+  },
+  {
+   "id": "fill.bucket",
+   "ar": "الدلو",
+   "function": "تعبئة منطقة مغلقة بالخطوط عند نقطة",
+   "inputs": [
+    "نقطة",
+    "اللون"
+   ],
+   "outputs": [
+    "تعبئة"
+   ],
+   "limits": [
+    "يعتمد على إغلاق الخطوط"
+   ],
+   "failures": [
+    "تسرب اللون إن كان الخط مفتوحاً"
+   ],
+   "api": [
+    "scriptFill"
+   ],
+   "validation": "نقطة داخل اللوحة",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "layer.new",
+   "ar": "طبقة جديدة",
+   "function": "إضافة طبقة رسم فارغة فوق الحالية وتحديدها",
+   "inputs": [
+    "الاسم"
+   ],
+   "outputs": [
+    "معرف الطبقة"
+   ],
+   "limits": [],
+   "failures": [
+    "لا مشروع مفتوح"
+   ],
+   "api": [
+    "scriptNewLayer",
+    "addPaintLayer"
+   ],
+   "validation": "مفتاح طبقة فريد بالمستند",
+   "offline": true,
+   "status": "supported",
+   "dcp": [
+    "layer.new"
+   ]
+  },
+  {
+   "id": "layer.select",
+   "ar": "اختيار طبقة",
+   "function": "تحديد طبقة للرسم عليها",
+   "inputs": [
+    "معرف الطبقة"
+   ],
+   "outputs": [
+    "الطبقة الحالية"
+   ],
+   "limits": [],
+   "failures": [
+    "الطبقة محذوفة"
+   ],
+   "api": [
+    "scriptUseLayer",
+    "selectLayer"
+   ],
+   "validation": "الطبقة معرّفة قبل استخدامها",
+   "offline": true,
+   "status": "supported",
+   "dcp": [
+    "layer.use"
+   ]
+  },
+  {
+   "id": "layer.visible",
+   "ar": "إظهار/إخفاء طبقة",
+   "function": "إخفاء طبقة البناء بعد التنظيف مثلاً",
+   "inputs": [
+    "معرف الطبقة",
+    "ظاهرة؟"
+   ],
+   "outputs": [
+    "حالة الظهور"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "scriptSetVisible",
+    "updateLayerProps"
+   ],
+   "validation": "الطبقة موجودة",
+   "offline": true,
+   "status": "supported",
+   "dcp": [
+    "layer.visible"
+   ]
+  },
+  {
+   "id": "layer.clear",
+   "ar": "مسح طبقة",
+   "function": "مسح محتوى طبقة واحدة (للتصحيح الموضعي)",
+   "inputs": [
+    "معرف الطبقة"
+   ],
+   "outputs": [
+    "طبقة فارغة"
+   ],
+   "limits": [],
+   "failures": [
+    "الطبقة مقفلة"
+   ],
+   "api": [
+    "scriptClearLayer",
+    "clearLayer"
+   ],
+   "validation": "الطبقة موجودة",
+   "offline": true,
+   "status": "supported",
+   "dcp": [
+    "layer.clear"
+   ]
+  },
+  {
+   "id": "layer.rename",
+   "ar": "تسمية طبقة",
+   "function": "تغيير اسم طبقة",
+   "inputs": [
+    "معرف",
+    "اسم"
+   ],
+   "outputs": [],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "renameLayer"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "layer.duplicate",
+   "ar": "نسخ طبقة",
+   "function": "تكرار طبقة",
+   "inputs": [
+    "معرف"
+   ],
+   "outputs": [
+    "طبقة جديدة"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "duplicateLayer"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "layer.merge",
+   "ar": "دمج الطبقات",
+   "function": "دمج طبقات في واحدة",
+   "inputs": [
+    "طبقات"
+   ],
+   "outputs": [
+    "طبقة مدمجة"
+   ],
+   "limits": [],
+   "failures": [
+    "طبقات تغيرت أثناء الدمج"
+   ],
+   "api": [
+    "mergeLayers"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "layer.mask",
+   "ar": "قناع الطبقة",
+   "function": "إضافة قناع لإخفاء أجزاء من طبقة",
+   "inputs": [
+    "الطبقة الهدف"
+   ],
+   "outputs": [
+    "قناع"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "addLayerMask",
+    "maskFromLayerAbove"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "select.to_layer",
+   "ar": "التحديد إلى طبقة",
+   "function": "نقل/نسخ المنطقة المحددة لطبقة جديدة",
+   "inputs": [
+    "تحديد"
+   ],
+   "outputs": [
+    "طبقة"
+   ],
+   "limits": [],
+   "failures": [
+    "لا تحديد"
+   ],
+   "api": [
+    "selectionToNewLayer",
+    "copySelectionToNewLayer"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "transform.layer",
+   "ar": "تحويل الطبقة",
+   "function": "تحريك/تدوير/تكبير طبقة",
+   "inputs": [
+    "إزاحة",
+    "زاوية",
+    "مقياس"
+   ],
+   "outputs": [],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "onTransformLayer",
+    "resetLayerTransform",
+    "skewLayer"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "history.undo",
+   "ar": "تراجع",
+   "function": "التراجع خطوة",
+   "inputs": [],
+   "outputs": [],
+   "limits": [],
+   "failures": [
+    "لا شيء للتراجع"
+   ],
+   "api": [
+    "scriptUndo",
+    "undo"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": []
+  },
+  {
+   "id": "history.redo",
+   "ar": "إعادة",
+   "function": "إعادة خطوة متراجع عنها",
+   "inputs": [],
+   "outputs": [],
+   "limits": [],
+   "failures": [
+    "لا شيء للإعادة"
+   ],
+   "api": [
+    "scriptRedo",
+    "redo"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "frame.add",
+   "ar": "إطار جديد",
+   "function": "إضافة إطار فارغ للرسم إطاراً بإطار",
+   "inputs": [],
+   "outputs": [
+    "إطار"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "scriptAddFrame",
+    "addEmptyFrame"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "frame.duplicate",
+   "ar": "تكرار إطار",
+   "function": "نسخ الإطار الحالي كبداية للإطار التالي",
+   "inputs": [],
+   "outputs": [
+    "إطار"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "duplicateFrame"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "frame.delete",
+   "ar": "حذف إطار",
+   "function": "حذف الإطار الحالي",
+   "inputs": [],
+   "outputs": [],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "deleteFrame"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "frame.goto",
+   "ar": "الانتقال لإطار",
+   "function": "تحديد الإطار الحالي",
+   "inputs": [
+    "رقم الإطار"
+   ],
+   "outputs": [],
+   "limits": [
+    "داخل مدة المشروع"
+   ],
+   "failures": [],
+   "api": [
+    "scriptGoFrame",
+    "setFrame"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "frame.hold",
+   "ar": "مدة الإطار (Exposure)",
+   "function": "كم إطاراً يبقى الرسم ظاهراً (on 1s / on 2s)",
+   "inputs": [
+    "عدد"
+   ],
+   "outputs": [],
+   "limits": [
+    "1..عدة"
+   ],
+   "failures": [],
+   "api": [
+    "setFrameHold"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "onion.skin",
+   "ar": "قشر البصل",
+   "function": "إظهار الإطارات السابقة واللاحقة بشفافية",
+   "inputs": [
+    "تشغيل",
+    "العمق",
+    "الشفافية"
+   ],
+   "outputs": [],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "toggleOnion",
+    "setOnionDepth",
+    "setOnionAlpha"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "bones.layer",
+   "ar": "طبقة عظام",
+   "function": "إنشاء هيكل عظمي للشخصية",
+   "inputs": [],
+   "outputs": [
+    "طبقة عظام"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "addBoneLayer",
+    "editBoneLayer"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "bones.bind",
+   "ar": "ربط بالعظمة",
+   "function": "ربط جزء محدد بالحبل بعظمة (pivot)",
+   "inputs": [
+    "تحديد",
+    "عظمة"
+   ],
+   "outputs": [],
+   "limits": [],
+   "failures": [
+    "لا عظمة محددة"
+   ],
+   "api": [
+    "bindLassoToBone",
+    "boundLayers"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "bones.keys",
+   "ar": "مفاتيح العظام",
+   "function": "مفاتيح حركة للعظام على الخط الزمني",
+   "inputs": [
+    "إطار",
+    "زاوية"
+   ],
+   "outputs": [
+    "مفتاح"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "addBoneKey",
+    "deleteBoneKey",
+    "setBoneKeyEasing",
+    "stepBoneKey"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "bones.mode",
+   "ar": "وضع العظام (IK/FK)",
+   "function": "تحريك أمامي أو عكسي وقوة العظمة",
+   "inputs": [
+    "الوضع",
+    "القوة"
+   ],
+   "outputs": [],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "setBoneMode",
+    "setBoneTool",
+    "setBoneStrength"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "mesh.deform",
+   "ar": "تشويه الشبكة والأوزان",
+   "function": "شبكة تشويه على طبقة تتبع العظام بأوزان",
+   "inputs": [
+    "كثافة الشبكة"
+   ],
+   "outputs": [
+    "شبكة"
+   ],
+   "limits": [
+    "الكثافة 2..40"
+   ],
+   "failures": [
+    "طبقة فارغة"
+   ],
+   "api": [
+    "setMeshMode",
+    "generateMesh",
+    "generateMeshContour",
+    "generateMeshFromAlpha",
+    "setMeshDensity",
+    "resetMesh"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "timeline.keys",
+   "ar": "مفاتيح الخط الزمني",
+   "function": "مفاتيح تحويل وتنعيم الحركة",
+   "inputs": [
+    "طبقة",
+    "إطار"
+   ],
+   "outputs": [
+    "مفتاح"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "addTimeKeyHere",
+    "setTimeKeyEase",
+    "selectAllKeys",
+    "moveSelectedKeys"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "camera",
+   "ar": "الكاميرا",
+   "function": "طبقة كاميرا للتكبير والتحريك",
+   "inputs": [],
+   "outputs": [
+    "طبقة كاميرا"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "addCameraLayer"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "audio.import",
+   "ar": "الصوت",
+   "function": "استيراد ملف صوتي كطبقة على الخط الزمني",
+   "inputs": [
+    "ملف صوت"
+   ],
+   "outputs": [
+    "مسار صوت"
+   ],
+   "limits": [],
+   "failures": [
+    "صيغة غير مدعومة"
+   ],
+   "api": [
+    "importMedia"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "lipsync",
+   "ar": "مزامنة الفم",
+   "function": "أشكال الفم حسب الحوار (في خط الإنتاج)",
+   "inputs": [
+    "نص الحوار",
+    "المدة"
+   ],
+   "outputs": [
+    "إطارات فم"
+   ],
+   "limits": [
+    "تقريبية حسب الحروف"
+   ],
+   "failures": [],
+   "api": [
+    "LipSync.track"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "production",
+   "dcp": null
+  },
+  {
+   "id": "import.image",
+   "ar": "استيراد صورة",
+   "function": "صورة كطبقة (مرجع)",
+   "inputs": [
+    "صورة"
+   ],
+   "outputs": [
+    "طبقة صورة"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "insertImageLayer",
+    "importImages"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "export.png",
+   "ar": "تصدير صورة",
+   "function": "الإطار الحالي PNG/JPEG للمعرض",
+   "inputs": [],
+   "outputs": [
+    "ملف"
+   ],
+   "limits": [
+    "أقصى ضلع 2048"
+   ],
+   "failures": [
+    "فشل الالتقاط"
+   ],
+   "api": [
+    "exportStill"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": []
+  },
+  {
+   "id": "export.gif",
+   "ar": "تصدير GIF",
+   "function": "حركة GIF",
+   "inputs": [
+    "الضلع",
+    "FPS"
+   ],
+   "outputs": [
+    "ملف"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "exportGif"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "export.video",
+   "ar": "تصدير فيديو",
+   "function": "فيديو بصوت أو بدونه",
+   "inputs": [
+    "الضلع",
+    "FPS",
+    "صوت؟"
+   ],
+   "outputs": [
+    "ملف"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "exportMov"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "export.psd",
+   "ar": "تصدير PSD",
+   "function": "ملف طبقات قابل للتحرير",
+   "inputs": [],
+   "outputs": [
+    "PSD"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "exportPsd"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "export.png_seq",
+   "ar": "تسلسل PNG",
+   "function": "إطارات PNG مضغوطة",
+   "inputs": [
+    "الضلع",
+    "FPS"
+   ],
+   "outputs": [
+    "ZIP"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "exportPngZip"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "canvas.snapshot",
+   "ar": "لقطة اللوحة",
+   "function": "صورة مصغرة للوحة الحالية للناقد البصري",
+   "inputs": [
+    "أقصى ضلع"
+   ],
+   "outputs": [
+    "صورة"
+   ],
+   "limits": [],
+   "failures": [
+    "الواجهة الرسومية غير متاحة بالخلفية"
+   ],
+   "api": [
+    "scriptSnapshot"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "supported",
+   "dcp": null
+  },
+  {
+   "id": "symmetry",
+   "ar": "التناظر",
+   "function": "مساعد رسم متناظر (يتجنبه شخبط للوجوه واليدين)",
+   "inputs": [],
+   "outputs": [],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "toggleSymmetryLock"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "vector.layer",
+   "ar": "طبقة متجهات",
+   "function": "رسم بمسارات متجهية",
+   "inputs": [],
+   "outputs": [
+    "طبقة"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "addVectorLayer"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "path.layer",
+   "ar": "طبقة مسار حركة",
+   "function": "مسار يتحرك عليه عنصر",
+   "inputs": [],
+   "outputs": [
+    "طبقة"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "addPathLayer",
+    "addPathKey"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "text",
+   "ar": "نص",
+   "function": "إضافة نص على اللوحة",
+   "inputs": [
+    "نص"
+   ],
+   "outputs": [
+    "طبقة نص"
+   ],
+   "limits": [],
+   "failures": [],
+   "api": [
+    "addText"
+   ],
+   "validation": "",
+   "offline": true,
+   "status": "ui_only",
+   "dcp": null
+  },
+  {
+   "id": "ai.image_gen",
+   "ar": "توليد صورة مرجعية (FreeImgGen)",
+   "function": "صورة مرجعية من خدمة خارجية — ليست رسماً حياً",
+   "inputs": [
+    "وصف",
+    "مقاس"
+   ],
+   "outputs": [
+    "ملف صورة"
+   ],
+   "limits": [
+    "حدود الخدمة اليومية"
+   ],
+   "failures": [
+    "daily_limit",
+    "cooldown",
+    "network",
+    "timeout",
+    "content_blocked"
+   ],
+   "api": [
+    "FreeImgGen.generate"
+   ],
+   "validation": "وصف غير فارغ ومقاس من 5",
+   "offline": false,
+   "status": "supported",
+   "dcp": null
+  }
+ ]
+}
