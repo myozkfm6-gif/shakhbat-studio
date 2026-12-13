@@ -453,7 +453,9 @@
    "validation": "",
    "offline": true,
    "status": "supported",
-   "dcp": null
+   "dcp": [
+    "frame"
+   ]
   },
   {
    "id": "frame.duplicate",
@@ -508,7 +510,9 @@
    "validation": "",
    "offline": true,
    "status": "supported",
-   "dcp": null
+   "dcp": [
+    "frame"
+   ]
   },
   {
    "id": "frame.hold",

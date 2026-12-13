@@ -42,7 +42,10 @@ sealed class Op {
     /** نقطة حفظ: يُحفظ عندها تقدم المهمة حتى تُستكمل لاحقاً. */
     data class Checkpoint(override val seq: Int, override val group: String, val label: String) : Op() { override val code get() = "checkpoint" }
 
-    companion object { val CODES = listOf("layer.new", "layer.use", "layer.visible", "layer.clear", "tool.brush", "stroke", "fill.lasso", "checkpoint") }
+    /** إطار تحريك على الطبقة المختارة: «new» إطار فارغ بعد الحالي، أو «go» الانتقال للإطار [index] (من 0). */
+    data class Frame(override val seq: Int, override val group: String, val action: String, val index: Int = 0) : Op() { override val code get() = "frame" }
+
+    companion object { val CODES = listOf("layer.new", "layer.use", "layer.visible", "layer.clear", "tool.brush", "stroke", "fill.lasso", "frame", "checkpoint") }
 }
 
 /** مستند أوامر: مهمة واحدة على لوحة واحدة. [revision] إصدار المستند (يزيد مع كل تصحيح). */
@@ -94,6 +97,7 @@ class Doc(
                 })
                 "fill.lasso" -> Op.Lasso(seq, g, j.list("poly").map { (it as? Number)?.toFloat() ?: Float.NaN }.toFloatArray(), parseColor(j.str("color", "#FF000000")), j.float("opacity", 1f))
                 "checkpoint" -> Op.Checkpoint(seq, g, j.str("label"))
+                "frame" -> Op.Frame(seq, g, j.str("action", "new"), j.int("index", 0))
                 else -> throw DcpError("أمر غير معروف «$code» في الموضع ${i + 1}: البروتوكول لا يقبل إلا ${Op.CODES.joinToString("، ")}")
             }
         }
@@ -109,6 +113,7 @@ class Doc(
                 is Op.Stroke -> base["pts"] = o.pts.map { listOf(r2(it.x), r2(it.y), r2(it.p), it.t) }
                 is Op.Lasso -> { base["poly"] = o.poly.map { r2(it) }; base["color"] = colorHex(o.color); base["opacity"] = r2(o.opacity) }
                 is Op.Checkpoint -> base["label"] = o.label
+                is Op.Frame -> { base["action"] = o.action; base["index"] = o.index }
             }
             return base
         }
@@ -184,6 +189,11 @@ object Validator {
                     if (n >= 3 && area(o.poly) < 1f) bad(o.seq, "شكل التلوين منهار (مساحته صفر)")
                 }
                 is Op.Checkpoint -> Unit
+                is Op.Frame -> {
+                    if (o.action !in setOf("new", "go")) bad(o.seq, "أمر الإطار «${o.action}» غير معروف (new أو go)")
+                    if (o.index !in 0..2000) bad(o.seq, "رقم الإطار ${o.index} خارج 0..2000")
+                    if (!layerSelected) bad(o.seq, "إطار قبل اختيار طبقة")
+                }
             }
         }
         return out

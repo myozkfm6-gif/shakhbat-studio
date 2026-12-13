@@ -228,6 +228,13 @@ object LivePainter {
                     delay((50 / speed).toLong())
                     ok to null
                 }
+                is Op.Frame -> {
+                    idle()
+                    if (op.action == "new") { val before = vm.scriptFrame(); vm.scriptAddFrame(); idle()
+                        withTimeoutOrNull(8_000) { while (vm.scriptFrame() == before) delay(50) }; idle(); ready(8_000) }
+                    else { vm.scriptGoFrame(op.index); idle(); ready(8_000) }
+                    true to null
+                }
                 is Op.Checkpoint -> { idle(); withContext(Dispatchers.IO) { saveSide(c, projectId, job, r) }; true to null }
             }
 

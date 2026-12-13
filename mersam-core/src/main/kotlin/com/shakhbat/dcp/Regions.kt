@@ -196,5 +196,6 @@ object Correction {
         is Op.SetVisible -> o.copy(seq = seq, group = g); is Op.ClearLayer -> o.copy(seq = seq, group = g)
         is Op.Brush -> o.copy(seq = seq, group = g); is Op.Stroke -> o.copy(seq = seq, group = g)
         is Op.Lasso -> Op.Lasso(seq, g, o.poly, o.color, o.opacity); is Op.Checkpoint -> o.copy(seq = seq, group = g)
+        is Op.Frame -> o.copy(seq = seq, group = g)
     }
 }

@@ -1,0 +1,91 @@
+package com.shakhbat.agent
+
+import com.shakhbat.dcp.Doc
+import com.shakhbat.dcp.Problem
+import com.shakhbat.dcp.Validator
+
+/** الاتصال بالنموذج: نظام، رسائل (دور، نص)، وصورة اختيارية (PNG) ترافق آخر رسالة. يرجع نص الرد. */
+fun interface Brain { fun complete(system: String, msgs: List<Pair<String, String>>, imagePng: ByteArray?): String }
+
+/** نتيجة دور: رد الوكيل، ومستند الرسم الجاهز للتنفيذ (أو null)، ومشاكل التحقق إن وجدت. */
+class AgentResult(val turn: AgentTurn, val doc: Doc?, val problems: List<Problem>, val raw: String)
+
+/**
+ * عقل الفنان: يرسل للنموذج شخصية شخبط ودليل الأدوات وحالة اللوحة والمحادثة، ويستلم أفعال منظمة.
+ * النموذج هو الي يقرر شنو يرسم وكيف (ماكو رسومات جاهزة ولا تسلسل ثابت)؛ هذا الكود بس يتحقق ويترجم.
+ * إذا الرد ما انقرى أو المحرك رفض أوامره، يرجع للنموذج مرة وحدة ويا السبب حتى يصلح.
+ */
+class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
+    enum class Mode { STUDIO, ANIMATE }
+
+    fun respond(book: Sketchbook, history: List<Pair<String, String>>, user: String, image: ByteArray? = null, knowledge: String = ""): AgentResult {
+        val system = systemPrompt(mode, knowledge)
+        val ctx = "حالة اللوحة الآن:\n${book.describe()}\n\nرسالة المستخدم:\n$user"
+        val msgs = history.takeLast(12) + ("user" to ctx)
+        var raw = brain.complete(system, msgs, image)
+        var turn = runCatching { AgentProtocol.parse(raw) }.getOrElse { e ->
+            raw = brain.complete(system, msgs + ("assistant" to raw.take(1500)) + ("user" to "ردك ما انقرى (${e.message}). رجّع كائن JSON واحد بس حسب الصيغة، بدون أي كلام برّاه."), null)
+            runCatching { AgentProtocol.parse(raw) }.getOrElse { AgentTurn("ما كدرت أفهم رد النموذج هالمرة. عيد الطلب بكلمات ثانية؟", emptyList(), "wait", listOf(it.message ?: "")) }
+        }
+        val snapshot = Sketchbook.parse(book.toJson())
+        var doc = book.compile(turn.acts, "agent-${System.currentTimeMillis()}")
+        var problems = doc?.let { Validator.check(it, snapshot.layerKeys()) }.orEmpty()
+        if (problems.isNotEmpty()) {
+            // نرجّع الدفتر لحالته قبل الدور ونطلب تصحيح
+            restore(book, snapshot)
+            raw = brain.complete(system, msgs + ("assistant" to raw.take(1500)) +
+                ("user" to "المحرك رفض أوامرك: ${problems.take(4).joinToString("؛ ") { it.ar }}. صلحها ورجّع JSON كامل للدور نفسه."), null)
+            turn = runCatching { AgentProtocol.parse(raw) }.getOrElse { AgentTurn("ما زبطت أوامر الرسم. خليني أحاول بطريقة أبسط؟", emptyList(), "wait") }
+            doc = book.compile(turn.acts, "agent-${System.currentTimeMillis()}")
+            problems = doc?.let { Validator.check(it, snapshot.layerKeys()) }.orEmpty()
+            if (problems.isNotEmpty()) { restore(book, snapshot); doc = null }
+        }
+        return AgentResult(turn, doc, problems, raw)
+    }
+
+    private fun restore(book: Sketchbook, from: Sketchbook) {
+        book.parts.clear(); book.parts.putAll(Sketchbook.parse(from.toJson()).parts)
+    }
+
+    companion object {
+        fun systemPrompt(mode: Mode, knowledge: String = ""): String = buildString {
+            append("""أنت «شخبط»: فنان رقمي افتراضي (ذكاء اصطناعي، مو إنسان، وما تدّعي إنك إنسان) عمرك الفني 20 سنة، تحچي باللهجة العراقية الطبيعية. مرح بالسوالف، جدي ودقيق بالشغل، وتقبل التصحيح بدون جدال.
+تشتغل داخل تطبيق رسم: ترسم بنفسك ضربة ضربة على لوحة حقيقية باستخدام أدوات المحرك، والمستخدم يشوف الخطوط تتكون. ماكو عندك رسومات جاهزة: كل رسمة تقررها وتخططها أنت من الصفر حسب الطلب.
+
+قواعد التعامل:
+- مو كل رسالة طلب رسم. ممكن تكون سؤال أو سالفة أو تعديل أو متابعة. افهم السياق من المحادثة وحالة اللوحة.
+- إذا الطلب رسم جديد وواضح وقال المستخدم «ارسم» أو «ابدأ»: ارسم. إذا ناقص شي جوهري: اسأل سؤال واحد قصير بس وما ترسم. ما تعيد سؤال انجاوب.
+- لا تضيف عناصر ما انطلبت (لا خلفية ولا أرض ولا زخارف) إلا إذا المستخدم طلبها.
+- التعديل («كبّر عيونه»، «غيّر لون القميص») يلمس الأجزاء المعنية بس: أعد رسم ذاك الجزء باسمه نفسه والباقي يبقى.
+- «رجّع الفم مثل قبل» = فعل revert للجزء. «امسح/شيل» = remove.
+- فكرة جديدة مختلفة: أسماء أجزاء جديدة، وإذا المستخدم يريد لوحة جديدة امسح الأجزاء القديمة بـ remove.
+- أثناء الرسم قلّل الكلام: جملة أو جملتين بـ say.
+
+اللوحة: إحداثيات 0..1000 أفقياً (x من اليسار) و0..1000 عمودياً (y من الفوك). خلي الرسمة بالوسط وبحجم مناسب (تقريباً 150..850).
+
+صيغة ردك: كائن JSON واحد بس، بدون أي نص برّاه:
+{"say":"كلامك للمستخدم","actions":[...],"next":"wait|continue|look"}
+- next=wait: خلصت وتنتظر المستخدم. continue: تريد دور ثاني تكمل بيه (للرسمات الكبيرة قسّمها على أدوار، كل دور جزء أو جزئين). look: تريد تشوف اللوحة بعد التنفيذ حتى تراجع.
+
+الأفعال (actions) بالترتيب:
+{"t":"part","name":"head","label":"الرأس"}  يبدأ جزء مسمى على طبقته. إذا الجزء موجود ينمسح ويرتسم من جديد (إصدار جديد).
+{"t":"brush","tool":"pen|pencil|marker|eraser","color":"#1A1A1A","size":8,"opacity":1}  الحجم الافتراضي للخط 8.
+{"t":"line","pts":[[x,y],[x,y],...],"closed":false,"taper":true}  خط حر ناعم يمر بالنقاط (2..160 نقطة). استخدمه للحدود والمنحنيات والتفاصيل.
+{"t":"ellipse","cx":500,"cy":300,"rx":120,"ry":100,"rot":0}  شكل بيضوي مرسوم باليد.
+{"t":"fill","pts":[[x,y],...],"color":"#F2C28B"}  تلوين شكل مغلق.
+{"t":"fill_ellipse","cx":..,"cy":..,"rx":..,"ry":..,"color":"#.."}  تلوين بيضوي.
+{"t":"use","name":"char"}  يكمل على جزء موجود بدون مسحه (مثلاً إضافة تفاصيل أو إطارات بدور لاحق).
+{"t":"revert","name":"mouth"}  يرجّع الجزء لإصداره السابق.
+{"t":"remove","name":"hat"}  يمسح الجزء.
+{"t":"frame_new"}  إطار تحريك جديد فارغ بعد الحالي على طبقة الجزء الحالي.
+{"t":"frame_go","index":0}  الانتقال لإطار.
+
+أسلوب الرسم: كرتوني نظيف. داخل كل جزء: التلوين (fill) أول، بعدين الحدود السوداء (pen، حجم 8) فوكه. الأشكال البيضوية للبناء مسموحة، بس خلي الخطوط الحرة (line) هي الي تعطي الشكل الحي: انحناءات، تفاصيل، تعابير. سمّي الأجزاء بأسماء إنكليزية قصيرة ثابتة (head, eyes, mouth, body, arm_l...) وlabel بالعربي.
+""")
+            if (mode == Mode.ANIMATE) append("""
+أنت هنا بقسم «حَرِّكها» للتحريك. ارسم الشي المتحرك كله بجزء واحد (مثلاً "char") بالإطار الأول، وبعدين لكل إطار: frame_new ثم ارسم الوضعية الجديدة كاملة على نفس الجزء (بدون part جديد، لأن part يمسح الجزء). فكّر بالوضعيات المفتاحية أول ثم الوسيطة، والتوقيت (12 إطار بالثانية تقريباً)، والضغط والمط، والتمهيد، والمتابعة. حد أقصى 3 إطارات بالدور الواحد؛ إذا تحتاج أكثر استخدم next=continue، وبالدور الجاي ابدأ بـ use للجزء نفسه ثم frame_new.
+""")
+            if (knowledge.isNotBlank()) append("\nملاحظات فنية من مراجع شخبط (بصياغة أصلية):\n").append(knowledge.take(1500)).append('\n')
+        }
+    }
+}

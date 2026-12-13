@@ -60,7 +60,7 @@ class DcpTest {
                 is Op.Lasso -> { val g = layers.getValue(cur!!).createGraphics(); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
                     val p = Path2D.Float(); p.moveTo(o.poly[0] * scale, o.poly[1] * scale); for (i in 1 until o.poly.size / 2) p.lineTo(o.poly[i * 2] * scale, o.poly[i * 2 + 1] * scale); p.closePath()
                     g.color = Color(o.color, true); g.fill(p); g.dispose() }
-                is Op.Checkpoint -> Unit
+                is Op.Checkpoint, is Op.Frame -> Unit
             }
         }
         val out = BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB); val g = out.createGraphics()
