@@ -3,6 +3,7 @@ package com.shakhbat.app
 import android.content.Context
 import com.mersam.util.JObj
 import com.mersam.util.Json
+import com.shakhbat.agent.AgentProtocol
 import com.shakhbat.agent.ArtistAgent
 import com.shakhbat.agent.Brain
 import com.shakhbat.agent.Sketchbook
@@ -111,7 +112,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         var userMsg = text
         var img = image
         if (image != null) imageSent = false
-        for (round in 0 until 5) {
+        for (round in 0 until 7) {
             val history = _chat.value.dropLast(if (round == 0) 1 else 0).takeLast(12).map { (if (it.fromUser) "user" else "assistant") to it.text }
             val res = agent.respond(book, history, userMsg, img, knowledge)
             if (image != null && round == 0) android.util.Log.i("MERSAM", "agent image sent=$imageSent")
@@ -133,11 +134,12 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             val sum = "نُفذ ${r.done - r.failed} من ${r.total} أمر" + (if (r.failed > 0) "، المحرك رفض ${r.failed}" else "") + " (${r.state})"
             addLog(sum)
             if (r.state != "DONE") { add(Msg(false, if (r.state == "CANCELLED") "وكفت الرسم. الي انرسم محفوظ." else "الرسم ما كمل: $sum")); return }
-            if (t.next == "wait" || round == 4) return
+            if (t.next == "wait" || round == 6) return
             // دور تلقائي: الوكيل يكمل أو يراجع
             val canLook = t.next == "look" && snapshotAllowed(c)
             img = if (canLook) LivePainter.lastPng else null
             userMsg = "(رسالة من التطبيق، مو من المستخدم) خلص تنفيذ دورك: $sum." +
+                (if (t.truncated) " ردك انقطع بسبب حد الطول؛ نفذت الأفعال الكاملة لحد آخر واحد (${t.acts.lastOrNull()?.let { AgentProtocol.actJson(it)["t"] } ?: "-"}). كمل الباقي من بعده: use للجزء الي انقطع، ورد أقصر." else "") +
                 (r.review?.let { " فحص تلقائي للرسمة: $it." } ?: "") +
                 if (t.next == "look") (if (canLook) " هاي لقطة اللوحة الحالية: راجعها ويا الطلب وصحح بس الي يحتاج." else " اللقطة ما انرسلت لأن المستخدم ما فعّل إرسال لقطة اللوحة؛ اعتمد على وصف اللوحة.") else " كمل الخطوة الجاية."
         }

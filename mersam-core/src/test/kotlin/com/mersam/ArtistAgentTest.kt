@@ -80,6 +80,15 @@ class ArtistAgentTest {
         assertNull(ArtistAgent(chat).respond(Sketchbook(), emptyList(), "شلونك؟").doc); assertEquals(1, chat.i)
     }
 
+    @Test fun truncated_reply_keeps_complete_actions_and_continues() {
+        val cut = """{"say":"هلا! أرسم \"بطريق\" هسه","plan":"x","actions":[{"t":"part","name":"body","label":"الجسم"},{"t":"fill_ellipse","cx":500,"cy":535,"rx":205,"ry":280,"color":"#242A30"},{"t":"line","pts":[[300,400],[320,""" 
+        val t = AgentProtocol.parse(cut)
+        assertTrue(t.truncated); assertEquals("continue", t.next); assertEquals(2, t.acts.size)
+        assertEquals("هلا! أرسم \"بطريق\" هسه", t.say)
+        val r = ArtistAgent(Fake(cut)).respond(Sketchbook(), emptyList(), "ارسم بطريق")
+        assertNotNull("الأفعال الكاملة تنرسم", r.doc)
+    }
+
     @Test fun broken_reply_is_retried_once_with_reason() {
         val fake = Fake("ما أعرف", """{"say":"تمام","actions":[],"next":"wait"}""")
         val r = ArtistAgent(fake).respond(Sketchbook(), emptyList(), "هلو")

@@ -14,6 +14,8 @@ data class AgentTurn(
     val rejected: List<String> = emptyList(),
     /** true: فكرة جديدة على لوحة فارغة جديدة (الرسمة القديمة تبقى محفوظة بمشروعها). */
     val newCanvas: Boolean = false,
+    /** الرد انقطع (حد طول المزود): انقرت الأفعال الكاملة بس، والباقي بدور ثاني. */
+    val truncated: Boolean = false,
 )
 
 class AgentError(msg: String) : Exception(msg)
@@ -42,7 +44,7 @@ object AgentProtocol {
 
     @Suppress("UNCHECKED_CAST")
     fun parse(text: String): AgentTurn {
-        val js = extractJson(text) ?: throw AgentError("ماكو JSON بالرد")
+        val js = extractJson(text) ?: return salvage(text) ?: throw AgentError("ماكو JSON بالرد")
         val o = runCatching { JObj(Json.parse(js) as Map<String, Any?>) }.getOrElse { throw AgentError("JSON مكسور: ${it.message?.take(80)}") }
         val raw = o.list("actions")
         if (raw.size > MAX_ACTS) throw AgentError("أفعال هواية (${raw.size}) بدور واحد؛ الحد $MAX_ACTS. قسّم الرسم على أدوار.")
@@ -55,6 +57,38 @@ object AgentProtocol {
         }
         val next = o.str("next", "wait").takeIf { it in setOf("wait", "continue", "look") } ?: "wait"
         return AgentTurn(o.str("say").trim(), acts, next, rejected, newCanvas = o.str("canvas") == "new")
+    }
+
+    /**
+     * رد مقطوع (المزودات المجانية تقص الرد عند حد توكنات): ناخذ الكلام والأفعال الكاملة لحد القطع،
+     * والدور ينعلم «مقطوع» حتى الوكيل يكمل الباقي بدور ثاني. ما نخمن أي فعل ناقص.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun salvage(text: String): AgentTurn? {
+        val start = text.indexOf('{').takeIf { it >= 0 } ?: return null
+        val say = Regex("\"say\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").find(text, start)?.groupValues?.get(1)
+            ?.let { runCatching { Json.parse("\"$it\"") as String }.getOrNull() } ?: ""
+        val a = text.indexOf("\"actions\"", start).takeIf { it >= 0 } ?: return if (say.isNotBlank()) AgentTurn(say, emptyList(), "wait", truncated = true) else null
+        val open = text.indexOf('[', a).takeIf { it >= 0 } ?: return null
+        val acts = ArrayList<Act>(); val rejected = ArrayList<String>()
+        var i = open + 1; var depth = 0; var inStr = false; var esc = false; var objStart = -1
+        while (i < text.length) {
+            val c = text[i]
+            if (inStr) { if (esc) esc = false else if (c == '\\') esc = true else if (c == '"') inStr = false }
+            else when (c) {
+                '"' -> inStr = true
+                '{' -> { if (depth == 0) objStart = i; depth++ }
+                '}' -> { depth--; if (depth == 0 && objStart >= 0) {
+                    val m = runCatching { JObj(Json.parse(text.substring(objStart, i + 1)) as Map<String, Any?>) }.getOrNull()
+                    if (m != null) runCatching { act(m) }.fold({ if (it != null) acts += it }, { rejected += "${m.str("t")}: ${it.message}" })
+                    objStart = -1 } }
+                ']' -> if (depth == 0) break
+            }
+            i++
+            if (acts.size >= MAX_ACTS) break
+        }
+        if (say.isBlank() && acts.isEmpty()) return null
+        return AgentTurn(say, acts, "continue", rejected, newCanvas = Regex("\"canvas\"\\s*:\\s*\"new\"").containsMatchIn(text), truncated = true)
     }
 
     private fun num(m: JObj, k: String): Float {
