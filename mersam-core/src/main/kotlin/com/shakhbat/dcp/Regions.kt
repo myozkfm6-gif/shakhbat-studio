@@ -54,7 +54,10 @@ object Regions {
  * الخاصة بترتيب الرسمة من الخلف للأمام (فالذراع الخلفية تبقى خلف الجسم والأمامية أمامه)، ونقطة حفظ بعد كل مقطع.
  */
 object FromPlan {
-    fun build(plan: BrushPlan.Plan, taskId: String, documentId: String, sketchOnly: Boolean = false, inkHardness: Float = 0.9f): Doc {
+    /** أقصى عدد طبقات للرسمة الوحدة (1080² × 4 بايت ≈ 4.7 ميغا لكل طبقة). */
+    const val MAX_LAYERS = 24
+
+    fun build(plan: BrushPlan.Plan, taskId: String, documentId: String, sketchOnly: Boolean = false, inkHardness: Float = 0.9f, maxLayers: Int = MAX_LAYERS): Doc {
         val groups = ArrayList<Group>(); val ops = ArrayList<Op>()
         var seq = 0
         var lastBrush: Triple<String, Int, Float>? = null
@@ -85,6 +88,8 @@ object FromPlan {
         if (!sketchOnly) {
             var curRegion: String? = null; var cur: Group? = null
             val count = HashMap<String, Int>()
+            val regionLayer = HashMap<String, String>()
+            var layersMade = if (plan.sketch.isNotEmpty()) 1 else 0
             for (o in plan.ops) {
                 val part = when (o) { is BrushPlan.Fill -> o.part; is BrushPlan.Stroke -> o.part; else -> "other" }
                 val region = Regions.of(part)
@@ -93,7 +98,10 @@ object FromPlan {
                     val n = (count[region] ?: 0) + 1; count[region] = n
                     val label = Regions.AR[region].orEmpty() + if (n > 1) " $n" else ""
                     cur = Group("g${groups.size}", region, label); groups += cur
-                    ops += Op.NewLayer(++seq, cur.id, "L${groups.size - 1}", label)
+                    // ميزانية الطبقات (ذاكرة الهاتف): بعد الحد، الأجزاء من نفس النوع تشارك طبقة أول جزء منه
+                    val shared = if (layersMade >= maxLayers) regionLayer[region] else null
+                    if (shared != null) ops += Op.UseLayer(++seq, cur.id, shared)
+                    else { val key = "L${groups.size - 1}"; ops += Op.NewLayer(++seq, cur.id, key, label); layersMade++; regionLayer.putIfAbsent(region, key) }
                     lastBrush = null; curRegion = region
                 }
                 val g = cur.id
@@ -114,19 +122,45 @@ object FromPlan {
  * [replacement] بديل اختياري لأوامر منطقة (مثلاً عين بتعبير جديد)؛ وإلا تُعاد نفس الأوامر.
  */
 object Correction {
-    fun ops(doc: Doc, regions: Set<String>, replacement: Map<String, List<Op>> = emptyMap()): Doc {
-        val out = ArrayList<Op>(); var seq = (doc.ops.maxOfOrNull { it.seq } ?: 0)
-        val layerOf = HashMap<String, String>()
-        for (o in doc.ops) if (o is Op.NewLayer) layerOf[o.group] = o.key
-        val touched = doc.groups.filter { it.region in regions && layerOf[it.id] != null }
-        for (g in touched) {
-            val key = layerOf.getValue(g.id)
-            out += Op.ClearLayer(++seq, g.id, key)
-            out += Op.UseLayer(++seq, g.id, key)
-            val body = replacement[g.region] ?: doc.opsOf(g.id).filter { it is Op.Brush || it is Op.Stroke || it is Op.Lasso }
-            for (o in body) out += renumber(o, ++seq, g.id)
-            out += Op.Checkpoint(++seq, g.id, "صُحِّح: ${g.label}")
+    /** طبقة كل مجموعة: طبقتها الجديدة، أو الطبقة المشتركة الي تستخدمها (ميزانية الطبقات). */
+    fun layerOf(doc: Doc): Map<String, String> {
+        val m = LinkedHashMap<String, String>()
+        for (o in doc.ops) when (o) {
+            is Op.NewLayer -> m.putIfAbsent(o.group, o.key)
+            is Op.UseLayer -> m.putIfAbsent(o.group, o.key)
+            else -> {}
         }
+        return m
+    }
+
+    private fun drawOps(d: Doc, g: String) = d.opsOf(g).filter { it is Op.Brush || it is Op.Stroke || it is Op.Lasso }
+
+    /**
+     * يبني أوامر التصحيح: كل طبقة ملموسة تنمسح مرة وحدة، وبعدين تنرسم كل المجموعات الي عليها بالترتيب:
+     * الملموسة من [bodyOf]، وغير الملموسة الشريكة بنفس الطبقة بأوامرها القديمة (حتى ما تضيع).
+     */
+    private fun build(old: Doc, regions: Set<String>, bodyOf: (Group) -> List<Op>?): List<Op>? {
+        val layer = layerOf(old)
+        val touched = old.groups.filter { it.region in regions && layer[it.id] != null }
+        if (touched.isEmpty()) return null
+        var seq = (old.ops.maxOfOrNull { it.seq } ?: 0)
+        val out = ArrayList<Op>()
+        for (key in touched.map { layer.getValue(it.id) }.distinct()) {
+            val on = old.groups.filter { layer[it.id] == key }
+            val first = on.first().id
+            out += Op.ClearLayer(++seq, first, key)
+            for (g in on) {
+                val body = if (g in touched) bodyOf(g) ?: return null else drawOps(old, g.id)
+                out += Op.UseLayer(++seq, g.id, key)
+                for (o in body) out += renumber(o, ++seq, g.id)
+                out += Op.Checkpoint(++seq, g.id, if (g in touched) "صُحِّح: ${g.label}" else "أُعيد: ${g.label}")
+            }
+        }
+        return out
+    }
+
+    fun ops(doc: Doc, regions: Set<String>, replacement: Map<String, List<Op>> = emptyMap()): Doc {
+        val out = build(doc, regions) { g -> replacement[g.region] ?: drawOps(doc, g.id) } ?: emptyList()
         return Doc(doc.taskId, doc.documentId, doc.width, doc.height, doc.groups, out, doc.revision + 1)
     }
 
@@ -136,23 +170,10 @@ object Correction {
      * ترجع null إذا البنية تغيرت (لازم إعادة رسم، مو تصحيح موضعي).
      */
     fun fromNew(old: Doc, new: Doc, regions: Set<String>): Doc? {
-        val layerOf = HashMap<String, String>()
-        for (o in old.ops) if (o is Op.NewLayer) layerOf[o.group] = o.key
-        val touched = old.groups.filter { it.region in regions && layerOf[it.id] != null }
-        if (touched.isEmpty()) return null
-        var seq = (old.ops.maxOfOrNull { it.seq } ?: 0)
-        val out = ArrayList<Op>()
-        for (g in touched) {
-            val ng = new.group(g.id) ?: return null
-            if (ng.region != g.region) return null
-            val body = new.opsOf(g.id).filter { it is Op.Brush || it is Op.Stroke || it is Op.Lasso }
-            if (body.isEmpty()) return null
-            val key = layerOf.getValue(g.id)
-            out += Op.ClearLayer(++seq, g.id, key)
-            out += Op.UseLayer(++seq, g.id, key)
-            for (o in body) out += renumber(o, ++seq, g.id)
-            out += Op.Checkpoint(++seq, g.id, "صُحِّح: ${g.label}")
-        }
+        val out = build(old, regions) { g ->
+            val ng = new.group(g.id)
+            if (ng == null || ng.region != g.region) null else drawOps(new, g.id).ifEmpty { null }
+        } ?: return null
         return Doc(old.taskId + "-fix" + (old.revision + 1), old.documentId, old.width, old.height, old.groups, out, old.revision + 1)
     }
 
@@ -160,10 +181,11 @@ object Correction {
     fun merged(old: Doc, new: Doc, regions: Set<String>): Doc {
         val touched = old.groups.filter { it.region in regions }.map { it.id }.toSet()
         val ops = ArrayList<Op>()
+        val added = HashSet<String>()
         for (o in old.ops) {
             if (o.group in touched && (o is Op.Brush || o is Op.Stroke || o is Op.Lasso)) continue
             ops += o
-            if (o is Op.NewLayer && o.group in touched) ops += new.opsOf(o.group).filter { it is Op.Brush || it is Op.Stroke || it is Op.Lasso }
+            if ((o is Op.NewLayer || o is Op.UseLayer) && o.group in touched && added.add(o.group)) ops += drawOps(new, o.group)
         }
         var seq = 0
         return Doc(old.taskId, old.documentId, old.width, old.height, old.groups, ops.map { renumber(it, ++seq, it.group) }, old.revision + 1)

@@ -89,6 +89,8 @@ class Runner(val doc: Doc) {
         val g = doc.ops.getOrNull(idx)?.group ?: return null
         val first = doc.ops.indexOfFirst { it.group == g && (it is Op.Brush || it is Op.Stroke || it is Op.Lasso) }
         val key = doc.ops.firstOrNull { it.group == g && it is Op.NewLayer }?.let { (it as Op.NewLayer).key } ?: return null
+        // طبقة مشتركة ويا مجموعات ثانية (ميزانية الطبقات): مسحها يضيّع غيرها، فالتراجع يكون ضربة ضربة
+        if (doc.ops.any { it is Op.UseLayer && it.key == key && it.group != g }) return null
         if (first < 0) return null
         for (i in first until doc.ops.size) { val o = doc.ops[i]; if (o.group == g) { okSeqs -= o.seq; undoSteps.remove(o.seq) } }
         cursor = first

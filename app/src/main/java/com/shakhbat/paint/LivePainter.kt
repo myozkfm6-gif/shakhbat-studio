@@ -14,6 +14,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 
 /**
@@ -199,7 +201,7 @@ object LivePainter {
                     delay((50 / speed).toLong())
                     ok to null
                 }
-                is Op.Checkpoint -> { idle(); saveSide(c, projectId, job, r); true to null }
+                is Op.Checkpoint -> { idle(); withContext(Dispatchers.IO) { saveSide(c, projectId, job, r) }; true to null }
             }
 
             if (r.state == Runner.State.READY) r.start()
@@ -225,11 +227,14 @@ object LivePainter {
                 }
                 val op = r.next() ?: continue
                 val (ok, layerId) = try { exec(op) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { false to null }
+                if (!ok) android.util.Log.w("MERSAM", "dcp op rejected seq=${op.seq} op=${op.code} group=${op.group}")
                 r.done(op, ok, layerId, error = if (ok) null else "المحرك رفض ${op.code}")
                 if (op !is Op.Brush) publish()
             }
             idle()
-            saveSide(c, projectId, job, r)
+            withContext(Dispatchers.IO) { saveSide(c, projectId, job, r) }
+            // نرجع للفرشاة (قلم 8) حتى ما يبقى إطار أداة التحويل فوق آخر جزء مرسوم
+            runCatching { vm.scriptBrush(0xFF1A1A1A.toInt(), 8f, 1f, 0.9f, 0.25f) }
 
             var review: String? = null
             var reviewOk = true
@@ -237,13 +242,16 @@ object LivePainter {
                 publish("أراجع الرسمة")
                 val bmp = vm.scriptSnapshot(360)
                 if (bmp != null) {
-                    val px = IntArray(bmp.width * bmp.height)
-                    bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-                    val rev = runCatching { Critic.review(job.doc, Raster(bmp.width, bmp.height, px), paperOf(px)) }.getOrNull()
+                    // المراجعة وحفظ المصغرة ثقيلة: برة خيط الواجهة حتى ما يعلق التطبيق (ANR) بالرسمات الكبيرة
+                    val rev = withContext(Dispatchers.Default) {
+                        val px = IntArray(bmp.width * bmp.height)
+                        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                        runCatching { Critic.review(job.doc, Raster(bmp.width, bmp.height, px), paperOf(px)) }.getOrNull()
+                    }
                     review = rev?.summaryAr(); reviewOk = rev?.ok ?: true
-                    runCatching { works.finishedPainting(job, projectId, bmp, review, r.failed) }
+                    withContext(Dispatchers.IO) { runCatching { works.finishedPainting(job, projectId, bmp, review, r.failed) } }
                     bmp.recycle()
-                } else runCatching { works.finishedPainting(job, projectId, null, null, r.failed) }
+                } else withContext(Dispatchers.IO) { runCatching { works.finishedPainting(job, projectId, null, null, r.failed) } }
             }
             val bad = r.failed > r.total / 10
             val stage = when (r.state) {
