@@ -46,6 +46,9 @@ object Llm {
         Preset("anthropic", "Anthropic", "https://api.anthropic.com/v1", "anthropic", "claude-haiku-4-5", true, keyUrl = "console.anthropic.com"),
         Preset("keylessai", "KeylessAI (مجهول)", "https://keylessai.thryx.workers.dev/v1", "openai", "", false, keyless = true, trust = "low",
             limitNote = "مجهول المصدر", privacy = "معطل افتراضياً: لا ترسل له بيانات خاصة"),
+        Preset("visco", "Viscodev F-v4 (مجهول)", "https://viscodev.x10.mx/F-v4", "visco", "google/gemma-4-26b-a4b-it", false, keyless = true, trust = "low",
+            limitNote = "بدون مفتاح؛ يدعي «بلا حدود» (بالفحص: 5 طلبات متتالية نجحت، 2-5 ثواني). بلا تعليمات نظام ولا صور",
+            privacy = "موقع مجهول المصدر (من تيليغرام): كل نص المحادثة يروح له. معطل افتراضياً؛ لا ترسل بيانات خاصة"),
         Preset("compat", "متوافق مع OpenAI (مخصص)", "", "openai", "", true),
     )
 
@@ -150,6 +153,19 @@ object Llm {
                 val text = o.objs("choices").firstOrNull()?.obj("message")?.str("content") ?: throw LlmError("رد فارغ من المزود")
                 Reply(text, System.currentTimeMillis() - t0, o.obj("usage")?.numOrNull("prompt_tokens")?.toInt(), o.obj("usage")?.numOrNull("completion_tokens")?.toInt(), remaining(h))
             }
+            "visco" -> {
+                // واجهة بسيطة: نص واحد ونموذج، بلا أدوار. نجمع التعليمات والمحادثة بنص واحد (POST حتى النص الطويل ما ينقطع)
+                val text = buildString {
+                    append("### Instructions\n").append(system).append("\n\n")
+                    for (m in msgs) append(if (m.first == "assistant") "### Assistant\n" else "### User\n").append(m.second).append("\n\n")
+                    append("### Assistant\n")
+                }
+                val (c, h, t) = http.send("POST", "$base/", jsonH, Json.write(mapOf("text" to text, "model" to model)), 120_000)
+                val o = json(c, t)
+                val reply = o.str("reply")
+                if (reply.isBlank()) throw LlmError("رد فارغ من المزود" + (o.str("error").takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""))
+                Reply(reply, System.currentTimeMillis() - t0, null, null, remaining(h))
+            }
             "horde" -> throw LlmError("AI Horde واجهته غير متزامنة (طابور)، وما مدعوم للمحادثة هنا؛ تجريبي فقط")
             else -> throw LlmError("بروتوكول غير معروف: $protocol")
         }
@@ -186,6 +202,7 @@ object Llm {
                     }, free)
                 }
             }
+            "visco" -> VISCO_MODELS.map { Model(it, it, setOf("text"), true) }
             else -> throw LlmError("هذا المزود ما يوفر قائمة نماذج")
         }
     }
@@ -236,6 +253,10 @@ object Llm {
             }
         }
     }
+
+    /** نماذج Viscodev كما أعلنها الموقع (ما عنده رابط قائمة). كلها جاوبت بفحص الاتصال. */
+    val VISCO_MODELS = listOf("google/gemma-4-26b-a4b-it", "gen-ai", "nvidia/nemotron-3.5-super-vl", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "openrouter", "meta/muse-ember-1.1", "nvidia/nemotron-3.5-lightning", "nvidia/nemotron-3-ultra-550b-a55b")
 
     const val VISION_PROMPT = "What is the main color of this image? Reply with one English word."
 

@@ -69,4 +69,22 @@ class LlmTest {
         assertTrue(Llm.preset("keylessai")!!.trust == "low" && !Llm.preset("keylessai")!!.defaultOn)
         assertEquals("aion-labs/aion-rp-llama-3.1-8b", Llm.preset("openrouter")!!.model)
     }
+
+    @Test fun visco_posts_one_text_with_instructions_and_history_and_reads_reply() {
+        var url = ""; var sent = ""; var method = ""
+        val http = Llm.Http { m, u, _, b, _ -> method = m; url = u; sent = b ?: ""; Triple(200, emptyMap(), "{\"success\":true,\"model\":\"gen-ai\",\"reply\":\"تمام\"}") }
+        val r = Llm.chat("visco", "https://viscodev.x10.mx/F-v4/", "gen-ai", null, "كن فناناً", listOf("user" to "ارسم قطة", "assistant" to "حاضر", "user" to "ابدأ"), 500, http)
+        assertEquals("تمام", r.text)
+        assertEquals("POST", method)
+        assertEquals("https://viscodev.x10.mx/F-v4/", url)
+        assertTrue(sent.contains("كن فناناً") && sent.contains("ارسم قطة") && sent.contains("ابدأ") && sent.contains("\"model\":\"gen-ai\""))
+        val p = Llm.preset("visco")!!
+        assertTrue(p.trust == "low" && !p.defaultOn && p.keyless)
+    }
+
+    @Test fun visco_empty_reply_is_an_error() {
+        val http = Llm.Http { _, _, _, _, _ -> Triple(200, emptyMap(), "{}") }
+        val e = runCatching { Llm.chat("visco", "https://viscodev.x10.mx/F-v4", "gen-ai", null, "s", listOf("user" to "hi"), 50, http) }.exceptionOrNull()
+        assertTrue(e is Llm.LlmError)
+    }
 }
