@@ -6,6 +6,7 @@ import com.mersam.util.Json
 import com.shakhbat.dcp.Critic
 import com.shakhbat.dcp.Doc
 import com.shakhbat.dcp.Op
+import com.shakhbat.dcp.scanlines
 import com.shakhbat.dcp.Raster
 import com.shakhbat.dcp.Runner
 import com.shakhbat.dcp.Validator
@@ -150,6 +151,30 @@ object LivePainter {
             suspend fun ready(ms: Long) = withTimeoutOrNull(ms) { while (vm.scriptCurrentLayer() == null || !vm.scriptLayerReady()) delay(50); true } == true
             suspend fun idle() { withTimeoutOrNull(8_000) { while (vm.scriptBusy()) delay(16) } }
 
+            // آخر فرشاة مطلوبة، حتى نرجعها بعد بديل التعبئة الصغيرة
+            var lastBrush: Op.Brush? = null
+
+            /** المحرك يرفض تعبئة القطع الصغيرة كلش (أذن، إصبع)؛ نلونها بفرشاة بخطوط أفقية داخل الشكل نفسه. */
+            suspend fun dabFill(op: Op.Lasso): Boolean {
+                val ys = scanlines(op.poly)
+                if (ys.isEmpty()) return false
+                val (col, opa) = opaque(op.color, op.opacity)
+                vm.scriptBrush(col, ys.first().third * k, opa, 1f, 0f)
+                var ok = true
+                for ((y, xs, _) in ys) {
+                    var i = 0
+                    while (i + 1 < xs.size) {
+                        idle()
+                        if (vm.scriptDown(xs[i] * sx, y * sy, 1f)) { vm.scriptMove(xs[i + 1] * sx, y * sy, 1f); vm.scriptUp() } else ok = false
+                        i += 2
+                    }
+                }
+                idle()
+                lastBrush?.let { b -> val (bc, bo) = opaque(b.color, b.opacity)
+                    if (b.tool == "eraser") vm.scriptEraser(b.size * k, b.hardness) else vm.scriptBrush(bc, b.size * k, bo, b.hardness, 0.25f) }
+                return ok
+            }
+
             suspend fun exec(op: Op): Pair<Boolean, Int?> = when (op) {
                 is Op.NewLayer -> {
                     ready(15_000)
@@ -164,6 +189,7 @@ object LivePainter {
                 is Op.Brush -> {
                     // المحرك يقرأ الشفافية من «opacity» بس ويتجاهل ألفا اللون؛ نطويها بالشفافية حتى الظل الشفاف ما يطلع أسود
                     val (col, opa) = opaque(op.color, op.opacity)
+                    lastBrush = op
                     if (op.tool == "eraser") vm.scriptEraser(op.size * k, op.hardness)
                     else vm.scriptBrush(col, op.size * k, opa, op.hardness, 0.25f)
                     true to null
@@ -198,6 +224,7 @@ object LivePainter {
                     var ok = fill()
                     var tries = 0
                     while (!ok && tries < 2) { tries++; delay(300); ready(5_000); idle(); ok = fill() }
+                    if (!ok) ok = dabFill(op)
                     delay((50 / speed).toLong())
                     ok to null
                 }
@@ -332,3 +359,4 @@ internal fun opaque(color: Int, opacity: Float): Pair<Int, Float> {
     val a = (color ushr 24) and 0xFF
     return (color or (0xFF shl 24)) to (opacity * a / 255f).coerceIn(0.05f, 1f)
 }
+
