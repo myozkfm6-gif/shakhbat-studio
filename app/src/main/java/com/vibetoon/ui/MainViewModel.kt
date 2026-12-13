@@ -11481,6 +11481,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** طبقة رسم جديدة فارغة فوق الحالية باسم [name] (تصبح المحددة). */
     fun scriptNewLayer(name: String) = addBlankLayer(name)
 
+    /** يلغي تحديد الطبقة حتى ما يبقى إطار التحديد البرتقالي فوق الرسمة بعد ما يخلص الرسام. */
+    fun scriptDeselect() = selectLayer(null)
+
     /** يختار الفرشاة ويضبط لونها وحجمها وشفافيتها وصلابتها. */
     fun scriptBrush(color: Int, size: Float, opacity: Float = 1f, hardness: Float = 0.9f, minSizePercent: Float = 0.2f) {
         setPaintTool(PaintTool.BRUSH)

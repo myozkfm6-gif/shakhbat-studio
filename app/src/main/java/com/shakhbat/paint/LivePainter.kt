@@ -262,6 +262,7 @@ object LivePainter {
             withContext(Dispatchers.IO) { saveSide(c, projectId, job, r) }
             // نرجع للفرشاة (قلم 8) حتى ما يبقى إطار أداة التحويل فوق آخر جزء مرسوم
             runCatching { vm.scriptBrush(0xFF1A1A1A.toInt(), 8f, 1f, 0.9f, 0.25f) }
+            runCatching { vm.scriptDeselect() }
 
             var review: String? = null
             var reviewOk = true
