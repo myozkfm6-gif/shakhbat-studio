@@ -4870,7 +4870,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val parent = info.parentId
         viewModelScope.launch {
             try {
-                val lp = readLayer(id) ?: run { _state.value = UiState.Message("Слой ещё не загружен, повторите"); return@launch }
+                val lp = readLayer(id) ?: run { scriptFillResult = false; _state.value = UiState.Message("Слой ещё не загружен, повторите"); return@launch }
                 val newId = nextMediaId()
                 val name = "dup_${java.util.UUID.randomUUID()}.png"
                 val saved = withContext(decodeDispatcher) {
@@ -11534,6 +11534,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val id = paintTargetId() ?: return false
         if (paintSizes[id] == null) { requestPaintSize(id); return false }
         if (rasterBusy || pts.size < 6) return false
+        scriptFillResult = null
         lassoFillReset()
         lassoId = id; lassoQuad = texQuad(id)?.copyOf()
         val n = pts.size / 2
@@ -11549,6 +11550,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lassoFillUp()
         return true
     }
+
+    /** نتيجة آخر تعبئة من السكربت: null = ما خلصت بعد، true = انطبقت فعلاً على الطبقة، false = المحرك ألغاها (طبقة ما تحملت، تغير العرض…). */
+    @Volatile var scriptFillResult: Boolean? = null; private set
 
     /** هل عملية تعبئة/حفظ ما زالت جارية. */
     fun scriptBusy(): Boolean = rasterBusy || stroker != null
@@ -12996,11 +13000,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val pts = lassoLayer.toFloatArray()
         val quad = lassoQuad
         lassoFillReset()
-        if (id < 0 || pts.size < 6) return
+        if (id < 0 || pts.size < 6) { scriptFillResult = false; return }
         // камера/кадр сменились во время жеста - контур относится к старому виду, заливку не делаем
-        if (quad == null || !quad.contentEquals(texQuad(id))) { _state.value = UiState.Message("Вид холста изменился во время обводки: заливка отменена"); return }
-        if (rasterBusy) return
-        val size = paintSizes[id] ?: return
+        if (quad == null || !quad.contentEquals(texQuad(id))) { scriptFillResult = false; _state.value = UiState.Message("Вид холста изменился во время обводки: заливка отменена"); return }
+        if (rasterBusy) { scriptFillResult = false; return }
+        val size = paintSizes[id] ?: run { scriptFillResult = false; return }
         val erase = _lassoFillErase.value
         val brush = _brush.value
         val color = brush.color or (0xFF shl 24)
@@ -13018,9 +13022,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val cov = com.vibetoon.domain.raster.LassoFill.coverage(pts, lp.w, lp.h) ?: return@withContext null
                     com.vibetoon.domain.raster.LassoFill.apply(lp.bytes, 8, lp.w, lp.h, cov, color, opacity, erase, alphaLock, selMask, selSoft)
                 }
-                if (res == null) _state.value = UiState.Message("Контур слишком мал или вне слоя: обведите область побольше")
-                else commitRaster(id, res.rect, res.before, res.after, readCell)
-            } finally { rasterBusy = false }
+                if (res == null) { scriptFillResult = false; _state.value = UiState.Message("Контур слишком мал или вне слоя: обведите область побольше") }
+                else { commitRaster(id, res.rect, res.before, res.after, readCell); scriptFillResult = true }
+            } catch (e: Throwable) { scriptFillResult = false; throw e } finally { rasterBusy = false }
         }
     }
 

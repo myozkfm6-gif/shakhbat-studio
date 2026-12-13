@@ -27,7 +27,9 @@ for p in HOME MAKARI HARRIKHA GALLERY CHAR_STUDIO KNOWLEDGE DRAW PRODUCTION CENT
   alive || die "the app closed on page $p"
   shot "$(printf %02d $n)-$p"; n=$((n+1))
 done
-say() { adb shell "am start -f 0x20000000 -n $act --es mersam.page MAKARI --es mersam.say '$1'" >/dev/null; }
+# الأوامر تنرسل ببث (يوصل حتى لو المحرر فوق الدردشة)
+bc() { adb shell "am broadcast -a com.shakhbat.SMOKE -p $pkg $1" >/dev/null; }
+say() { bc "--es mersam.say '$1'"; }
 cnt() { log | grep -cE "$1"; }
 wait_for() { # $1 name, $2 regex, $3 count needed, $4 timeout
   local t=0
@@ -47,21 +49,21 @@ paint() { # $1 name, $2 text, $3 timeout
   echo "$1: $a | $l" | tee -a smoke/results.txt
   echo "$l" | grep -q "state=DONE" || die "painting did not finish: $1"
   echo "$l" | grep -q "failed=0 " || die "the engine rejected strokes: $1"
-  adb shell input keyevent 4; sleep 4; alive || die "the app closed when leaving the studio: $1"
+  adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 5; alive || die "the app closed when leaving the studio: $1"
 }
 # 1) كلب فقط
 paint 1-dog "ارسم كلب" 900
 log | grep "artist action" | tail -1 | grep -q "title=.*كلب" || die "the dog request did not become a dog drawing"
 # 2) وقف وكمل أثناء رسم قطة
 say "ارسم قطة"; painted=$((painted+1))
-wait_for 2-cat-start "dcp control|dcp finished|livepaint" 0 5; sleep 25
+sleep 25
 say "وقف"; wait_for 2-pause "dcp control pause" 1 60; shot paint-2-paused
 c1=$(log | grep "dcp control pause" | tail -1); sleep 15
 say "كمل"; wait_for 2-resume "dcp control resume" 1 60
 wait_for 2-cat "dcp finished" $painted 900; sleep 3; shot paint-2-cat
 l=$(log | grep "dcp finished" | tail -1); echo "2-pause-resume: $c1 | $l" | tee -a smoke/results.txt
 echo "$l" | grep -q "state=DONE" || die "the cat did not finish after resume"
-adb shell input keyevent 4; sleep 4
+adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 5
 # 3) تصحيح موضعي: لون الجسم فقط
 paint 3-fix "صلح لون الجسم للأزرق" 600
 # 4) شخصية جديدة: اتفاق، اعتماد، ورقة زوايا
@@ -77,15 +79,15 @@ produce 5-walk "حرك الولد وهو يمشي" 1500
 produce 6-video "أريد فيديو كرتوني عن ولد يتأخر عن المدرسة مدته 12 ثانية. ابدأ الإنتاج" 3000
 mem after-work
 # 6) FreeImgGen (خدمة خارجية): ننتظر النتيجة ونسجلها
-adb shell "am start -f 0x20000000 -n $act --es mersam.page HARRIKHA --es mersam.img 'a simple red apple, flat cartoon'" >/dev/null
+bc "--es mersam.img 'a simple red apple, flat cartoon'"
 t=0; while [ "$(cnt 'imgjob (done|failed)')" -lt 1 ] && [ $t -lt 300 ]; do sleep 10; t=$((t+10)); alive || die "the app closed during FreeImgGen"; done
 echo "freeimggen: $(log | grep imgjob | tail -1)" | tee -a smoke/results.txt; shot 7-freeimggen
 # 7) المزودين البلا مفتاح بنص الاختبار الثابت
-adb shell "am start -f 0x20000000 -n $act --ez mersam.probe true" >/dev/null
+bc "--ez mersam.probe true"
 t=0; while [ "$(cnt 'probe end')" -lt 1 ] && [ $t -lt 300 ]; do sleep 10; t=$((t+10)); done
 log | grep "probe " | sed 's/^/provider: /' | tee -a smoke/results.txt
 # 8) معرض الشخابيط
-adb shell "am start -f 0x20000000 -n $act --es mersam.page GALLERY --ez mersam.works true" >/dev/null; sleep 8
+adb shell am start -f 0x20000000 -n $act --es mersam.page GALLERY >/dev/null; bc "--ez mersam.works true"; sleep 8
 w=$(log | grep "works n=" | tail -1); echo "gallery: $w" | tee -a smoke/results.txt; shot 8-gallery
 n=$(echo "$w" | sed -E 's/.*works n=([0-9]+).*/\1/'); [ "${n:-0}" -ge 4 ] || die "the gallery does not list the new drawings"
 adb shell am start -f 0x20000000 -n $act --es mersam.page ERRORS >/dev/null; sleep 4; shot zz-errors

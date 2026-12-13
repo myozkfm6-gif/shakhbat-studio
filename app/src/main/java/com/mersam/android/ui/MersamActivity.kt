@@ -76,6 +76,14 @@ class MersamActivity : ComponentActivity() {
         enableEdgeToEdge()
         val mgr = ProductionManager.get(this)
         if (savedInstanceState == null) smokeHook(intent)
+        if (com.vibetoon.BuildConfig.SMOKE && !smokeRx) {
+            // اختبار المحاكي: بث يوصل حتى لو المحرر فوق الدردشة (am start ما يوصل لنشاط تحت نشاط singleTask)
+            smokeRx = true
+            val app = applicationContext
+            androidx.core.content.ContextCompat.registerReceiver(app, object : android.content.BroadcastReceiver() {
+                override fun onReceive(ctx: android.content.Context, i: Intent) { smokeExtras(app, i) }
+            }, android.content.IntentFilter("com.shakhbat.SMOKE"), androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+        }
         setContent {
             var look by remember { mutableStateOf(runCatching { Look.valueOf(mgr.settings.look) }.getOrDefault(Look.B)) }
             var ux by remember { mutableStateOf(Ux(mgr.settings.haptics, mgr.settings.reduceMotion)) }
@@ -92,22 +100,31 @@ class MersamActivity : ComponentActivity() {
         if (!com.vibetoon.BuildConfig.SMOKE || i == null) return
         android.util.Log.i("MERSAM", "smoke hook page=${i.getStringExtra("mersam.page")} say=${i.getStringExtra("mersam.say")}")
         i.getStringExtra("mersam.page")?.let { n -> runCatching { Page.valueOf(n) }.getOrNull()?.let { pageRequest.value = it } }
-        i.getStringExtra("mersam.say")?.let { com.shakhbat.app.ArtistSession.get(this, i.getStringExtra("mersam.session") ?: "studio").send(it) }
-        i.getStringExtra("mersam.img")?.let { com.shakhbat.app.ImageJobs.get(this).submit(it, "1:1") }
+        smokeExtras(applicationContext, i)
+    }
+
+    companion object {
+        @Volatile private var smokeRx = false
+
+        /** أوامر الفحص (نسخة SMOKE بس): رسالة لشخبط، صورة FreeImgGen، عدّ المعرض، فحص المزودين. */
+        fun smokeExtras(c: android.content.Context, i: Intent) {
+            if (!com.vibetoon.BuildConfig.SMOKE) return
+            android.util.Log.i("MERSAM", "smoke extras say=${i.getStringExtra("mersam.say")}")
+        i.getStringExtra("mersam.say")?.let { com.shakhbat.app.ArtistSession.get(c, i.getStringExtra("mersam.session") ?: "studio").send(it) }
+        i.getStringExtra("mersam.img")?.let { com.shakhbat.app.ImageJobs.get(c).submit(it, "1:1") }
         if (i.hasExtra("mersam.works")) Thread {
-            val w = com.shakhbat.data.Works.get(this); w.sync()
+            val w = com.shakhbat.data.Works.get(c); w.sync()
             val all = w.list(null, "", com.shakhbat.data.Works.Sort.NEWEST, null)
             android.util.Log.i("MERSAM", "works n=${all.size} kinds=${all.groupingBy { it.kind }.eachCount()} editable=${all.count { w.projectExists(it.projectId) }}")
         }.start()
         if (i.hasExtra("mersam.probe")) Thread {
             // فحص المزودين البلا مفتاح فقط بنص الاختبار الثابت؛ ما ينرسل أي شي من بيانات المستخدم
-            val st = com.mersam.android.ai.ProviderStore.get(this); st.setKeylessChain(true)
+            val st = com.mersam.android.ai.ProviderStore.get(c); st.setKeylessChain(true)
             for (pr in st.providers.filter { it.keyless }) android.util.Log.i("MERSAM", "probe ${pr.preset} -> ${runCatching { st.test(pr) }.getOrElse { "ERR " + it.message }}")
             android.util.Log.i("MERSAM", "probe end")
         }.start()
-    }
+        }
 
-    companion object {
         /** طلب فتح قسم من خارج الواجهة (اختبار المحاكي). */
         val pageRequest = kotlinx.coroutines.flow.MutableStateFlow<Page?>(null)
 

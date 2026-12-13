@@ -160,8 +160,10 @@ object LivePainter {
                 is Op.SetVisible -> { val id = r.layerIds[op.key]; if (id != null) { vm.scriptSetVisible(id, op.visible); true to null } else false to null }
                 is Op.ClearLayer -> { val id = r.layerIds[op.key]; idle(); val ok = id != null && vm.scriptClearLayer(id); idle(); ok to null }
                 is Op.Brush -> {
+                    // المحرك يقرأ الشفافية من «opacity» بس ويتجاهل ألفا اللون؛ نطويها بالشفافية حتى الظل الشفاف ما يطلع أسود
+                    val (col, opa) = opaque(op.color, op.opacity)
                     if (op.tool == "eraser") vm.scriptEraser(op.size * k, op.hardness)
-                    else vm.scriptBrush(op.color, op.size * k, op.opacity, op.hardness, 0.25f)
+                    else vm.scriptBrush(col, op.size * k, opa, op.hardness, 0.25f)
                     true to null
                 }
                 is Op.Stroke -> {
@@ -183,9 +185,18 @@ object LivePainter {
                 is Op.Lasso -> {
                     idle()
                     val pts = FloatArray(op.poly.size) { i -> if (i % 2 == 0) op.poly[i] * sx else op.poly[i] * sy }
-                    var ok = vm.scriptLassoFill(pts, op.color, op.opacity)
-                    if (!ok) { ready(3_000); idle(); ok = vm.scriptLassoFill(pts, op.color, op.opacity) }
-                    idle(); delay((50 / speed).toLong())
+                    val (col, opa) = opaque(op.color, op.opacity)
+                    // التعبئة غير متزامنة: نستنى نتيجتها الحقيقية، وإذا المحرك ألغاها (طبقة جديدة بعدها ما تحملت مثلاً) نعيد مرتين
+                    suspend fun fill(): Boolean {
+                        if (!vm.scriptLassoFill(pts, col, opa)) { ready(3_000); idle(); if (!vm.scriptLassoFill(pts, col, opa)) return false }
+                        idle()
+                        withTimeoutOrNull(8_000) { while (vm.scriptFillResult == null) delay(16) }
+                        return vm.scriptFillResult == true
+                    }
+                    var ok = fill()
+                    var tries = 0
+                    while (!ok && tries < 2) { tries++; delay(300); ready(5_000); idle(); ok = fill() }
+                    delay((50 / speed).toLong())
                     ok to null
                 }
                 is Op.Checkpoint -> { idle(); saveSide(c, projectId, job, r); true to null }
@@ -306,4 +317,10 @@ object LivePaintStarter {
         }
         start(c, LivePainter.Pending(doc, spec.title, kind, origin, specJson = com.shakhbat.artist.ArtSpecJson.write(spec)))
     }
+}
+
+/** يطوي ألفا اللون داخل الشفافية: المحرك يرسم اللون معتم دائماً ويطبق «opacity» وحدها. */
+internal fun opaque(color: Int, opacity: Float): Pair<Int, Float> {
+    val a = (color ushr 24) and 0xFF
+    return (color or (0xFF shl 24)) to (opacity * a / 255f).coerceIn(0.05f, 1f)
 }
