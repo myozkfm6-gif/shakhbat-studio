@@ -78,7 +78,7 @@ jobs:
       - name: Publish review images to the private ci-smoke branch
         if: always()
         run: |
-          mkdir -p /tmp/review && cp -r smoke/*.png smoke/frames smoke/results.txt smoke/mersam-log.txt smoke/out/Pictures /tmp/review/ 2>/dev/null || true
+          mkdir -p /tmp/review && cp -r smoke/*.png smoke/frames smoke/results.txt smoke/mersam-log.txt smoke/anr-logcat.txt smoke/anr-trace.txt smoke/out/Pictures /tmp/review/ 2>/dev/null || true
           cd /tmp/review && git init -q -b ci-smoke && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -q -m "smoke ${GITHUB_SHA::7}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-smoke && echo pushed-review
       - uses: actions/upload-artifact@v4
         if: always()
