@@ -257,6 +257,8 @@ object LivePainter {
                 if (!ok) android.util.Log.w("MERSAM", "dcp op rejected seq=${op.seq} op=${op.code} group=${op.group}")
                 r.done(op, ok, layerId, error = if (ok) null else "المحرك رفض ${op.code}")
                 if (op !is Op.Brush) publish()
+                // نفسح المجال لخيط الواجهة بين الأوامر حتى اللمس يبقى سريع (بدون تعليق) بالرسمات الطويلة
+                kotlinx.coroutines.yield()
             }
             idle()
             withContext(Dispatchers.IO) { saveSide(c, projectId, job, r) }

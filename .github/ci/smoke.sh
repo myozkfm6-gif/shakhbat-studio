@@ -69,6 +69,11 @@ paint 3-fix "صلح لون الجسم للأزرق" 600
 # 4) شخصية جديدة: اتفاق، اعتماد، ورقة زوايا
 say "رسم شخصية ولد شعره اسود وقميص احمر اسمه سامي"; wait_for 4-draft "artist action=NewCharacter" 1 60
 paint 4-sheet "ابدأ الرسم" 1500
+# أي تعليق (ANR) لحد هنا: نسجله ويا آثار الخيوط حتى نعرف شنو علق خيط الواجهة
+anr_dump() { adb logcat -d | grep -A25 "ANR in" | head -80 > smoke/anr-logcat.txt
+  (adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb shell 'ls -t /data/anr/ 2>/dev/null | head -3; for f in $(ls -t /data/anr/anr_* 2>/dev/null | head -1); do grep -A60 "\"main\"" $f | head -80; done') > smoke/anr-trace.txt 2>&1 || true
+  echo "anr: $(grep -c 'ANR in' smoke/anr-logcat.txt) entries"; head -40 smoke/anr-trace.txt; }
+anr_dump
 # 5) إنتاج: حركة وفيديو قصير
 results() { log | grep -c "result=" ; }
 produce() { local before; before=$(results); say "$2"; local t=0
