@@ -47,7 +47,7 @@ class ProductionStore(context: Context) {
     fun delete(id: String) { File(root, id).deleteRecursively() }
 }
 
-/** رسالة في محادثة مكاري. */
+/** رسالة في محادثة شخبط. */
 data class ChatMsg(val fromUser: Boolean, val text: String, val time: Long = System.currentTimeMillis(), val productionId: String? = null)
 
 data class Live(val production: Production? = null, val stage: Stage? = null, val detail: String = "", val running: Boolean = false, val version: Long = 0)
@@ -85,7 +85,7 @@ class ProductionManager private constructor(private val context: Context) {
     fun send(text: String) {
         val t = text.trim(); if (t.isEmpty()) return
         post(ChatMsg(true, t))
-        ErrorCenter.trace("رسالة إلى مكاري")
+        ErrorCenter.trace("رسالة إلى شخبط")
         _thinking.value = true
         scope.launch {
             try {
@@ -101,7 +101,7 @@ class ProductionManager private constructor(private val context: Context) {
                 var text2 = reply.text
                 // محادثة حرة بمزود (إن وُجد) عندما لا يكون الطلب إنتاجاً ولا تحكماً
                 if (reply.production == null && reply.action == null && nextPending == null && provider.canChat()) {
-                    runCatching { provider.chat(t, _chat.value.takeLast(12)) }.onSuccess { if (it.isNotBlank()) text2 = it }.onFailure { ErrorCenter.report("مكاري", "تعذر الاتصال بالمزود، رددت من معرفتي المحلية", it, ErrorCenter.Severity.WARNING) }
+                    runCatching { provider.chat(t, _chat.value.takeLast(12)) }.onSuccess { if (it.isNotBlank()) text2 = it }.onFailure { ErrorCenter.report("شخبط", "تعذر الاتصال بالمزود، رددت من معرفتي المحلية", it, ErrorCenter.Severity.WARNING) }
                 }
                 post(ChatMsg(false, text2, productionId = reply.production?.id))
                 when (reply.action) {
@@ -119,7 +119,7 @@ class ProductionManager private constructor(private val context: Context) {
                 reply.production?.let { store.save(it); run(it) }
             } catch (e: Throwable) {
                 android.util.Log.e("MERSAM", "send failed", e)
-                ErrorCenter.report("مكاري", "تعذر فهم الرسالة أو بدء العمل", e)
+                ErrorCenter.report("شخبط", "تعذر فهم الرسالة أو بدء العمل", e)
                 post(ChatMsg(false, "صار خطأ: ${e.message}. سجلته بمركز الأخطاء."))
             } finally { _thinking.value = false }
         }
@@ -135,7 +135,7 @@ class ProductionManager private constructor(private val context: Context) {
         ErrorCenter.trace("أداة: $name")
         val r = Tools.run(name, args, ctx)
         ctx.production?.let { p -> store.save(p); _live.value = Live(p, p.nextStage(), r.ar, false, System.nanoTime()) }
-        if (!r.ok) ErrorCenter.report("أدوات مكاري", "فشلت الأداة $name", RuntimeException(r.ar), ErrorCenter.Severity.WARNING)
+        if (!r.ok) ErrorCenter.report("أدوات شخبط", "فشلت الأداة $name", RuntimeException(r.ar), ErrorCenter.Severity.WARNING)
         post(ChatMsg(false, (if (r.ok) "✅ " else "❌ ") + "$name: ${r.ar}", productionId = ctx.production?.id))
     }
 
@@ -160,7 +160,7 @@ class ProductionManager private constructor(private val context: Context) {
             when (r) {
                 Director.Result.DONE -> {
                     post(ChatMsg(false, doneText(p), productionId = p.id))
-                    // شخبط: الصورة الثابتة يرسمها أدومي بنفسه داخل المحرك ضربة ضربة
+                    // شخبط: الصورة الثابتة يرسمها شخبط بنفسه داخل المحرك ضربة ضربة
                     if (!p.isMotion && livePaint) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                         runCatching { com.shakhbat.paint.LivePaintStarter.forProduction(context, p) }
                             .onSuccess { post(ChatMsg(false, "✏️ فتحت الاستوديو وهسه أرسمها بالفرشاة قدامك: سكتش، بعدين تلوين، بعدين حبر.", productionId = p.id)) }
@@ -194,7 +194,7 @@ class ProductionManager private constructor(private val context: Context) {
     /** يتراجع عن آخر تعديل (لون/إعادة رسم): يرجع حالة الإنتاج المحفوظة قبل التعديل ويعيد رسم الإطارات. */
     fun undo(id: String): Boolean {
         val f = java.io.File(store.dir(id), "undo.json"); if (!f.exists()) { post(ChatMsg(false, "ماكو تعديل أتراجع عنه.")); return false }
-        val p = runCatching { Production.fromJson(f.readText()) }.getOrElse { ErrorCenter.report("مكاري", "تعذرت قراءة نسخة التراجع", it); return false }
+        val p = runCatching { Production.fromJson(f.readText()) }.getOrElse { ErrorCenter.report("شخبط", "تعذرت قراءة نسخة التراجع", it); return false }
         f.delete()
         p.doneFrames.clear(); p.reopen(com.mersam.makari.Stage.FRAMES)
         p.note("تراجع عن آخر تعديل")

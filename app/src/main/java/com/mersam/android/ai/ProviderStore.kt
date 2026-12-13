@@ -41,7 +41,7 @@ data class Provider(val id: String, val kind: Kind, val name: String, val baseUr
 
 /**
  * إدارة المزودين: المفاتيح مشفرة بمفتاح AES في Android Keystore (لا تخرج من العتاد)، ولا تعرض كاملة في الواجهة،
- * ولا تُكتب في السجلات. الاتصال المباشر اختياري: بلا مزود يعمل مكاري كاملاً بمعرفته المحلية.
+ * ولا تُكتب في السجلات. الاتصال المباشر اختياري: بلا مزود يعمل شخبط كاملاً بمعرفته المحلية.
  */
 class ProviderStore private constructor(private val context: Context) {
     private val file = File(context.filesDir, "mersam/providers.json")
@@ -132,6 +132,12 @@ class ProviderStore private constructor(private val context: Context) {
         val sys = Prompts.chatSystem(Knowledge.context(text))
         val msgs = history.dropLast(1).takeLast(10).map { (if (it.fromUser) "user" else "assistant") to it.text } + ("user" to text)
         return withFallback(Role.TEXT) { complete(it, sys, msgs, 700) }
+    }
+
+    /** محادثة بشخصية محددة (شخبط). آخر رسالة بالتاريخ هي نفس [text] فتنشال حتى ما تتكرر. */
+    fun chatAs(system: String, text: String, history: List<ChatMsg>): String {
+        val msgs = history.dropLast(1).takeLast(10).map { (if (it.fromUser) "user" else "assistant") to it.text } + ("user" to text)
+        return withFallback(Role.TEXT) { complete(it, system, msgs, 700) }
     }
 
     fun storyJson(i: Intent): String? = withFallback(Role.PLANNING) { complete(it, Prompts.storySystem(), listOf("user" to Prompts.storyUser(i)), 3500) }

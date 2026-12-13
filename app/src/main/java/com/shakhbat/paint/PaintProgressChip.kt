@@ -15,53 +15,88 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.CompositionLocalProvider
+import com.mersam.android.ui.lucide
 import kotlinx.coroutines.delay
 
-/** شريط صغير فوق المحرر: أدومي شنو ديرسم هسه، وزر إيقاف. لا يغطي اللوحة. */
+/**
+ * شريط صغير فوق المحرر (ما يغطي اللوحة): شخبط شنو ديرسم هسه، مع تحكم حقيقي:
+ * إيقاف مؤقت / استكمال / تراجع ضربة / إلغاء، وسرعة (بطيء/متوسط/سريع)، ونتيجة المراجعة بالنهاية.
+ */
 @Composable
 fun PaintProgressChip() {
     val p by LivePainter.progress.collectAsState()
-    if (p?.finished == true) LaunchedEffect(p) { delay(4000); LivePainter.dismiss() }
+    var expanded by remember { mutableStateOf(false) }
+    if (p?.finished == true && p?.review == null && p?.error == null) LaunchedEffect(p) { delay(5000); LivePainter.dismiss() }
     Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 56.dp), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(p != null, enter = fadeIn() + slideInVertically { -it / 2 }, exit = fadeOut() + slideOutVertically { -it / 2 }) {
             val x = p ?: return@AnimatedVisibility
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Column(
-                    Modifier.widthIn(max = 360.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xEE1F2430)).padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("✏️ أدومي: ${x.stage}", color = Color(0xFFF4EDE2), fontSize = 14.sp)
-                        val label = if (x.finished) "إغلاق" else "إيقاف"
-                        Text(label, color = Color(0xFFFFB27A), fontSize = 14.sp,
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { if (x.finished) LivePainter.dismiss() else LivePainter.requestStop() }.padding(horizontal = 10.dp, vertical = 4.dp))
+                Column(Modifier.widthIn(max = 380.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xF0202226)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(lucide("brush"), null, Modifier.size(16.dp), tint = Color(0xFFE7A65A))
+                        Text("شخبط: ${x.stage}" + if (x.paused) " (موقف)" else "", color = Color(0xFFF1ECE4), fontSize = 13.sp, maxLines = 1,
+                            modifier = Modifier.weight(1f).clickable { expanded = !expanded })
+                        if (!x.finished) {
+                            Ctl(if (x.paused) "play" else "pause", if (x.paused) "استكمال" else "إيقاف مؤقت") { if (x.paused) LivePainter.resume() else LivePainter.pause() }
+                            Ctl("undo-2", "تراجع ضربة") { LivePainter.undo() }
+                            Ctl("x", "إلغاء") { LivePainter.cancel() }
+                        } else Ctl("x", "إغلاق") { LivePainter.dismiss() }
                     }
-                    if (x.error != null) Text(x.error, color = Color(0xFFFF8A80), fontSize = 12.sp)
-                    else if (x.finished) Text("خلصت ${x.done} خطوة. تكدر تتراجع أو تعدل بأدوات المحرك.", color = Color(0xFFB9B2A8), fontSize = 12.sp)
                     if (x.total > 0 && !x.finished) LinearProgressIndicator(
                         progress = { x.done / x.total.toFloat() },
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp).clip(RoundedCornerShape(2.dp)),
-                        color = Color(0xFFFF9A52), trackColor = Color(0x33FFFFFF)
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(3.dp).clip(RoundedCornerShape(2.dp)),
+                        color = Color(0xFFE7A65A), trackColor = Color(0x33FFFFFF)
                     )
+                    if (x.error != null) Text(x.error, color = Color(0xFFFF8A80), fontSize = 12.sp)
+                    x.review?.let { Text(it, color = Color(0xFFCFC6BA), fontSize = 12.sp) }
+                    if (x.finished && x.error == null && x.review == null) Text("خلصت ${x.done} خطوة. تكدر تعدل بأدوات المحرك.", color = Color(0xFFB9B2A8), fontSize = 12.sp)
+                    if (expanded && !x.finished) {
+                        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("السرعة:", color = Color(0xFFB9B2A8), fontSize = 12.sp)
+                            for ((v, label) in listOf(0.5f to "بطيء", 1f to "متوسط", 2f to "سريع")) {
+                                val on = LivePainter.speed == v
+                                Text(label, color = if (on) Color(0xFF1A1A1A) else Color(0xFFF1ECE4), fontSize = 12.sp,
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (on) Color(0xFFE7A65A) else Color(0x22FFFFFF))
+                                        .clickable { LivePainter.speed = v; expanded = false }.padding(horizontal = 8.dp, vertical = 3.dp))
+                            }
+                            Text("تراجع المرحلة", color = Color(0xFFF1ECE4), fontSize = 12.sp,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x22FFFFFF)).clickable { LivePainter.undoGroup() }.padding(horizontal = 8.dp, vertical = 3.dp))
+                        }
+                        x.log.takeLast(3).forEach { Text(it, color = Color(0xFF8F887F), fontSize = 11.sp, maxLines = 1) }
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun Ctl(icon: String, label: String, onClick: () -> Unit) {
+    Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Color(0x22FFFFFF)).clickable(onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center) { Icon(lucide(icon), label, Modifier.size(16.dp), tint = Color(0xFFF1ECE4)) }
 }

@@ -52,9 +52,9 @@ import com.mersam.makari.StageState
 import java.io.File
 
 val SUGGESTIONS = listOf(
-    "ارسم سكتش لأدومي يركض", "ارسم مكاري بالحديقة", "ارسم أدومي يتكلم ويا مكاري بالصف", "جهز شخصية مكاري للتحريك",
-    "حرك أدومي وهو يمشي", "حرك مكاري يرقص فريم باي فريم", "أريد فيديو عن أدومي ومكاري يروحون للمدرسة ويتأخر أدومي مدته دقيقة",
-    "ارسم أدومي نايم بغرفته بالليل", "ارسم مكاري ياكل بالمطبخ لا تلون", "شلون أرسم الوجه من دائرة؟", "شنو مبادئ التحريك؟",
+    "ارسم سكتش لشخبط يركض", "ارسم شخبط بالحديقة", "ارسم شخبط يتكلم ويا شخبط بالصف", "جهز شخصية شخبط للتحريك",
+    "حرك شخبط وهو يمشي", "حرك شخبط يرقص فريم باي فريم", "أريد فيديو عن شخبط وشخبط يروحون للمدرسة ويتأخر شخبط مدته دقيقة",
+    "ارسم شخبط نايم بغرفته بالليل", "ارسم شخبط ياكل بالمطبخ لا تلون", "شلون أرسم الوجه من دائرة؟", "شنو مبادئ التحريك؟",
 )
 
 @Composable
@@ -70,10 +70,10 @@ fun HomeScreen(go: (Page) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LiveCharacter(Cast.ADOMI, "wave", modifier = Modifier.size(110.dp, 150.dp))
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                        Text("هلا! آني أدومي", color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("هلا! آني شخبط", color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text("من الفكرة للشخصية، ومن أول إطار للفيديو النهائي. اكتبلي فكرتك وأنفذها.", color = p.text2, fontSize = 13.sp)
                         Spacer(Modifier.height(10.dp))
-                        PrimaryButton("كلّم أدومي", "message-circle") { go(Page.MAKARI) }
+                        PrimaryButton("كلّم شخبط", "message-circle") { go(Page.MAKARI) }
                     }
                 }
             }
@@ -158,7 +158,7 @@ fun MakariScreen(go: (Page) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LiveCharacter(Cast.ADOMI, if (thinking) "think" else if (live.running) "talk" else "idle", talking = thinking || live.running, expr = if (live.production?.error != null) Expr.WORRIED else Expr.HAPPY, modifier = Modifier.size(64.dp, 88.dp))
             Column(Modifier.weight(1f)) {
-                Text("أدومي", color = p.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("شخبط", color = p.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Text(when { thinking -> "يفكر…"; live.running -> "يشتغل: ${live.stage?.ar ?: ""}"; else -> "جاهز" }, color = if (live.running) p.accent else p.text2, fontSize = 12.sp)
             }
             SpinButton("activity", spin = false, bg = if (showPanel) p.accent else p.surface2, tint = if (showPanel) Mersam.Ink else p.text, size = 38.dp) { showPanel = !showPanel }
@@ -177,13 +177,13 @@ fun MakariScreen(go: (Page) -> Unit) {
             SUGGESTIONS.forEach { s -> Chip(s) { input = s } }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(input, { input = it }, Modifier.weight(1f).heightIn(max = 140.dp), placeholder = { Text("اكتب لأدومي… (ابدأ، أوقف، تابع، غيّر لون…)", color = p.text2) },
+            OutlinedTextField(input, { input = it }, Modifier.weight(1f).heightIn(max = 140.dp), placeholder = { Text("اكتب لشخبط… (ابدأ، أوقف، تابع، غيّر لون…)", color = p.text2) },
                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = p.text, unfocusedTextColor = p.text, focusedBorderColor = p.accent, unfocusedBorderColor = p.line, cursorColor = p.accent), shape = RoundedCornerShape(16.dp))
             Spacer(Modifier.width(6.dp))
             SpinButton("mic", size = 44.dp) {
                 runCatching {
-                    voice.launch(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-IQ").putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "احچي لمكاري"))
-                }.onFailure { com.mersam.android.diag.ErrorCenter.report("مكاري", "الإدخال الصوتي غير متوفر على هذا الجهاز", it, com.mersam.android.diag.ErrorCenter.Severity.WARNING) }
+                    voice.launch(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-IQ").putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "احچي لشخبط"))
+                }.onFailure { com.mersam.android.diag.ErrorCenter.report("شخبط", "الإدخال الصوتي غير متوفر على هذا الجهاز", it, com.mersam.android.diag.ErrorCenter.Severity.WARNING) }
             }
             Spacer(Modifier.width(6.dp))
             SpinButton("send", tint = Mersam.Ink, bg = p.accent, size = 48.dp) { if (input.isNotBlank()) { mgr.send(input); input = "" } }

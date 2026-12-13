@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -49,14 +50,17 @@ import com.mersam.android.prod.ProductionManager
 
 /** أقسام التطبيق. */
 enum class Page(val ar: String, val icon: String) {
-    HOME("الرئيسية", "house"), MAKARI("أدومي", "message-circle"), DRAW("الاستوديو", "pen-tool"), PRODUCTION("الإنتاج", "film"), CENTER("المركز", "layers"),
+    HOME("الرئيسية", "house"), MAKARI("شخبط", "message-circle"), HARRIKHA("حَرِّكها", "circle-play"), GALLERY("المعرض", "images"),
+    CHAR_STUDIO("رسم شخصية", "user-round-pen"), KNOWLEDGE("المعرفة الفنية", "book-open"), DRAW("الاستوديو", "pen-tool"), PRODUCTION("الإنتاج", "film"), CENTER("المركز", "layers"),
     PROJECTS("المشاريع", "folder-open"), ANIMATE("استوديو التحريك", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
     SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("مزودو الذكاء", "plug"), SETTINGS("الإعدادات", "settings"),
     HELP("المساعدة", "circle-help"), ERRORS("مركز الأخطاء", "bug"), ABOUT("حول وحقوق", "info");
 
-    /** القسم الأب بشريط التنقل (واجهة ڤيلرو: خمسة أقسام ثابتة). */
+    /** القسم الأب بشريط التنقل . */
     val section: Page get() = when (this) {
-        HOME, MAKARI, DRAW, PRODUCTION, CENTER -> this
+        HOME, MAKARI, DRAW, PRODUCTION, CENTER, HARRIKHA, GALLERY -> this
+        CHAR_STUDIO -> MAKARI
+        KNOWLEDGE -> HARRIKHA
         PROJECTS, ANIMATE -> DRAW
         VIDEO, CHARACTERS, BACKGROUNDS, SOUNDS, TEMPLATES -> PRODUCTION
         PROVIDERS, SETTINGS, HELP, ERRORS, ABOUT -> CENTER
@@ -83,12 +87,12 @@ class MersamActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); smokeHook(intent) }
 
-    /** اختبار المحاكي فقط (BuildConfig.SMOKE): رسالة لمكاري أو فتح قسم عبر adb. */
+    /** اختبار المحاكي فقط (BuildConfig.SMOKE): رسالة لشخبط أو فتح قسم عبر adb. */
     private fun smokeHook(i: Intent?) {
         if (!com.vibetoon.BuildConfig.SMOKE || i == null) return
         android.util.Log.i("MERSAM", "smoke hook page=${i.getStringExtra("mersam.page")} say=${i.getStringExtra("mersam.say")}")
         i.getStringExtra("mersam.page")?.let { n -> runCatching { Page.valueOf(n) }.getOrNull()?.let { pageRequest.value = it } }
-        i.getStringExtra("mersam.say")?.let { ProductionManager.get(this).send(it) }
+        i.getStringExtra("mersam.say")?.let { com.shakhbat.app.ArtistSession.get(this, i.getStringExtra("mersam.session") ?: "studio").send(it) }
     }
 
     companion object {
@@ -104,7 +108,7 @@ class MersamActivity : ComponentActivity() {
 
 private fun navPrefs(c: Context) = c.getSharedPreferences("shakhbat_nav", Context.MODE_PRIVATE)
 fun navTabs(c: Context): List<Page> = navPrefs(c).getString("tabs", null)?.split(',')?.mapNotNull { runCatching { Page.valueOf(it) }.getOrNull() }?.takeIf { it.isNotEmpty() }
-    ?: listOf(Page.HOME, Page.MAKARI, Page.DRAW, Page.PRODUCTION, Page.CENTER)
+    ?: listOf(Page.HOME, Page.MAKARI, Page.HARRIKHA, Page.GALLERY, Page.CENTER)
 fun setNavTabs(c: Context, tabs: List<Page>) = navPrefs(c).edit().putString("tabs", tabs.joinToString(",") { it.name }).apply()
 
 @Composable
@@ -129,8 +133,9 @@ private fun Shell(onTheme: (Boolean) -> Unit, onUx: (Ux) -> Unit) {
                 if (page != page.section) { SpinButton("chevron-right", spin = false, size = 36.dp) { go(page.section) }; Spacer(Modifier.padding(start = 10.dp)) }
                 Column(Modifier.weight(1f)) {
                     Text(if (page == Page.HOME) "شخبط" else page.ar, color = p.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text(if (page == Page.HOME) "استوديو رسم وتحريك ويا أدومي" else "شخبط • ${page.section.ar}", color = p.text2, fontSize = 12.sp)
+                    Text(if (page == Page.HOME) "فنان رقمي يرسم وياك ضربة ضربة" else "شخبط • ${page.section.ar}", color = p.text2, fontSize = 12.sp)
                 }
+                if (page == Page.HOME) { com.shakhbat.ui.SwordMark(Modifier.size(34.dp)); Spacer(Modifier.padding(start = 6.dp)) }
                 SpinButton("layers", size = 38.dp) { menu = !menu }
             }
             Box(Modifier.weight(1f)) {
@@ -140,15 +145,19 @@ private fun Shell(onTheme: (Boolean) -> Unit, onUx: (Ux) -> Unit) {
                     holder.SaveableStateProvider(pg.name) {
                         Box(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                             when (pg) {
-                                Page.HOME -> HomeScreen(go)
-                                Page.MAKARI -> MakariScreen(go)
+                                Page.HOME -> com.shakhbat.ui.ShakhbatHome(go)
+                                Page.MAKARI -> com.shakhbat.ui.ArtistChatScreen("studio", com.shakhbat.ui.STUDIO_IDEAS, go)
+                                Page.HARRIKHA -> com.shakhbat.ui.HarrikhaScreen(go)
+                                Page.GALLERY -> com.shakhbat.ui.GalleryScreen(go)
+                                Page.CHAR_STUDIO -> com.shakhbat.ui.CharacterStudioScreen(go)
+                                Page.KNOWLEDGE -> com.shakhbat.ui.KnowledgeScreen()
                                 Page.DRAW -> StudioScreen(Page.DRAW, go)
                                 Page.PRODUCTION -> com.shakhbat.ui.ProductionHub(go)
                                 Page.CENTER -> com.shakhbat.ui.CenterHub(go)
                                 Page.PROJECTS -> ProjectsScreen(go)
                                 Page.ANIMATE -> StudioScreen(Page.ANIMATE, go)
                                 Page.VIDEO -> VideoScreen(go)
-                                Page.CHARACTERS -> CharactersScreen(go)
+                                Page.CHARACTERS -> com.shakhbat.ui.CharacterStudioScreen(go)
                                 Page.BACKGROUNDS -> BackgroundsScreen(go)
                                 Page.SOUNDS -> SoundsScreen()
                                 Page.TEMPLATES -> TemplatesScreen(go)

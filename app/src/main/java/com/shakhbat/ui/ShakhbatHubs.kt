@@ -106,7 +106,7 @@ private fun Tile(icon: String, title: String, sub: String, tint: Color, onClick:
     }
 }
 
-/** قسم الإنتاج (من ڤيلرو): الفيديو، والشخصيات، والخلفيات، والأصوات، والقوالب، والمشاريع. */
+/** قسم الإنتاج : الفيديو، والشخصيات، والخلفيات، والأصوات، والقوالب، والمشاريع. */
 @Composable
 fun ProductionHub(go: (Page) -> Unit) {
     val ctx = LocalContext.current
@@ -121,16 +121,16 @@ fun ProductionHub(go: (Page) -> Unit) {
         item { SectionHeader("أدوات الإنتاج") }
         item { Tile("clapperboard", "استوديو الفيديو", "من فكرة لفيديو: سيناريو، مشاهد، لقطات، صوت، مزامنة فم، وتصدير MP4.", p.accent) { go(Page.VIDEO) } }
         item { Tile("bone", "استوديو التحريك", "حركات جاهزة إطار بإطار، وتجهيز الشخصية بالعظام.", p.ok) { go(Page.ANIMATE) } }
-        item { Tile("users", "الشخصيات", "أدومي، مكاري وغيرهم: ملف هوية وألوان مقفلة بكل الإطارات.", Color(0xFFB79CF2)) { go(Page.CHARACTERS) } }
+        item { Tile("users", "الشخصيات", "شخبط، شخبط وغيرهم: ملف هوية وألوان مقفلة بكل الإطارات.", Color(0xFFB79CF2)) { go(Page.CHARACTERS) } }
         item { Tile("image", "الخلفيات", "أماكن جاهزة بأوقات اليوم: شارع، مدرسة، حديقة، غرفة…", Color(0xFF7CC4F2)) { go(Page.BACKGROUNDS) } }
         item { Tile("music", "الأصوات", "مؤثرات وأصوات الحوار.", Color(0xFFF2C46B)) { go(Page.SOUNDS) } }
         item { Tile("layout-template", "القوالب", "أفكار جاهزة تبدأ منها فيديو أو مشهد.", Color(0xFFF28BA8)) { go(Page.TEMPLATES) } }
-        item { Tile("folder-open", "أعمال أدومي", "كل الصور والفيديوهات: فتح، إعادة، حذف.", p.text2) { go(Page.PROJECTS) } }
+        item { Tile("folder-open", "أعمال شخبط", "كل الصور والفيديوهات: فتح، إعادة، حذف.", p.text2) { go(Page.PROJECTS) } }
         item { Spacer(Modifier.height(8.dp)) }
     }
 }
 
-/** المركز (من ڤيلرو): المهام، والأخطاء، والمزودون، والإعدادات، والمساعدة، والحقوق. */
+/** المركز : المهام، والأخطاء، والمزودون، والإعدادات، والمساعدة، والحقوق. */
 @Composable
 fun CenterHub(go: (Page) -> Unit) {
     val ctx = LocalContext.current
@@ -152,7 +152,7 @@ fun CenterHub(go: (Page) -> Unit) {
         }
         item {
             Card {
-                ToggleRow("أدومي يرسم بالفرشاة داخل الاستوديو", "بعد كل صورة، يفتح المحرك ويرسمها قدامك: سكتش ثم تلوين ثم حبر. كلها ضربات حقيقية تنحفظ وتنلغى بالتراجع.", livePaint) { livePaint = it; mgr.livePaint = it }
+                ToggleRow("شخبط يرسم بالفرشاة داخل الاستوديو", "بعد كل صورة، يفتح المحرك ويرسمها قدامك: سكتش ثم تلوين ثم حبر. كلها ضربات حقيقية تنحفظ وتنلغى بالتراجع.", livePaint) { livePaint = it; mgr.livePaint = it }
             }
         }
         item {
@@ -160,7 +160,7 @@ fun CenterHub(go: (Page) -> Unit) {
             var note by remember { mutableStateOf<String?>(null) }
             Card {
                 Column {
-                    ToggleRow("أدومي العائم", "فقاعة فوق كل التطبيقات: اكتب لأدومي من أي مكان، ونفس المحادثة والمهام.", floating) { on ->
+                    ToggleRow("شخبط العائم", "فقاعة فوق كل التطبيقات: اكتب لشخبط من أي مكان، ونفس المحادثة والمهام.", floating) { on ->
                         if (on) {
                             if (!com.shakhbat.device.FloatingAdomi.canShow(ctx)) { note = "اسمح لشخبط بـ«الظهور فوق التطبيقات» وارجع فعّلها."; com.shakhbat.device.FloatingAdomi.askPermission(ctx) }
                             else { note = com.shakhbat.device.FloatingAdomi.start(ctx); floating = note == null }
@@ -174,7 +174,7 @@ fun CenterHub(go: (Page) -> Unit) {
         item { Tile("bug", "مركز الأخطاء", if (errors.isEmpty()) "ماكو أخطاء مسجلة." else "${errors.size} سجل: تفاصيل، نسخ، تنزيل TXT وJSON، وإعادة المحاولة.", p.bad) { go(Page.ERRORS) } }
         item { Tile("plug", "مزودو الذكاء", "اختياري: مفاتيح محمية، اختبار الاتصال، النموذج الافتراضي والاحتياطي.", p.ok) { go(Page.PROVIDERS) } }
         item { Tile("settings", "الإعدادات", "الوضع الليلي، الاهتزاز، الحركة، الجودة والتصدير.", p.accent) { go(Page.SETTINGS) } }
-        item { Tile("circle-help", "المساعدة والمعرفة", "شرح الأدوات ومعرفة أدومي من كتب الرسم.", Color(0xFF7CC4F2)) { go(Page.HELP) } }
+        item { Tile("circle-help", "المساعدة والمعرفة", "شرح الأدوات ومعرفة شخبط من كتب الرسم.", Color(0xFF7CC4F2)) { go(Page.HELP) } }
         item { Tile("info", "حول وحقوق", "مبني على VibeToon (استخدام شخصي غير تجاري) والتراخيص.", p.text2) { go(Page.ABOUT) } }
         item { Spacer(Modifier.height(8.dp)) }
     }

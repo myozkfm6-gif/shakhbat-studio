@@ -35,8 +35,8 @@ import com.mersam.android.prod.ProductionManager
 import kotlin.math.abs
 
 /**
- * أدومي العائم: فقاعة برتقالية فوق كل التطبيقات (بإذن «الظهور فوق التطبيقات»). الضغط عليها يفتح لوحة
- * صغيرة للكتابة لأدومي وقراءة آخر رد، والسحب يحركها، وسحبها لأسفل الشاشة يغلقها.
+ * شخبط العائم: فقاعة برتقالية فوق كل التطبيقات (بإذن «الظهور فوق التطبيقات»). الضغط عليها يفتح لوحة
+ * صغيرة للكتابة لشخبط وقراءة آخر رد، والسحب يحركها، وسحبها لأسفل الشاشة يغلقها.
  * المحادثة نفسها هي محادثة التطبيق (نفس الذاكرة والمهام)، فلا تتكرر أو تضيع.
  * خدمة أمامية بإشعار ظاهر، كما يشترط أندرويد لأي نافذة تبقى أثناء استعمال تطبيقات أخرى.
  */
@@ -59,7 +59,7 @@ class FloatingAdomi : Service() {
             return try {
                 c.startForegroundService(Intent(c, FloatingAdomi::class.java)); null
             } catch (e: Exception) {
-                ErrorCenter.report("أدومي العائم", "تعذر تشغيل النافذة العائمة", e); "تعذر تشغيل النافذة العائمة: ${e.message}"
+                ErrorCenter.report("شخبط العائم", "تعذر تشغيل النافذة العائمة", e); "تعذر تشغيل النافذة العائمة: ${e.message}"
             }
         }
 
@@ -86,7 +86,7 @@ class FloatingAdomi : Service() {
         if (!canShow(this)) { stopSelf(); return }
         running = true
         showBubble()
-        ErrorCenter.trace("فُتحت نافذة أدومي العائمة")
+        ErrorCenter.trace("فُتحت نافذة شخبط العائمة")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -111,7 +111,7 @@ class FloatingAdomi : Service() {
         PixelFormat.TRANSLUCENT,
     )
 
-    /** وجه أدومي مرسوم بالكود: دائرة برتقالية، شاشة داكنة، عينان وابتسامة. */
+    /** وجه شخبط مرسوم بالكود: دائرة برتقالية، شاشة داكنة، عينان وابتسامة. */
     private inner class Face(c: Context) : View(c) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         var blink = false
@@ -133,7 +133,7 @@ class FloatingAdomi : Service() {
     @SuppressLint("ClickableViewAccessibility")
     private fun showBubble() {
         val face = Face(this)
-        face.contentDescription = "أدومي"
+        face.contentDescription = "شخبط"
         var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var moved = false
         face.setOnTouchListener { v, e ->
             when (e.action) {
@@ -175,11 +175,11 @@ class FloatingAdomi : Service() {
             orientation = LinearLayout.VERTICAL; background = bg; setPadding(dp(14), dp(12), dp(14), dp(12))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        val title = TextView(this).apply { text = "أدومي"; setTextColor(0xFFF28B45.toInt()); textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        val title = TextView(this).apply { text = "شخبط"; setTextColor(0xFFF28B45.toInt()); textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD) }
         val r = TextView(this).apply { setTextColor(0xFFF3ECE4.toInt()); textSize = 14f; textDirection = View.TEXT_DIRECTION_ANY_RTL; setLineSpacing(0f, 1.15f) }
         val scroll = ScrollView(this).apply { addView(r) }
         val field = EditText(this).apply {
-            hint = "اكتب لأدومي… (مثل: ارسم قطة بالحديقة)"; setHintTextColor(0xFFADA4B5.toInt()); setTextColor(0xFFF3ECE4.toInt())
+            hint = "اكتب لشخبط… (مثل: ارسم قطة بالحديقة)"; setHintTextColor(0xFFADA4B5.toInt()); setTextColor(0xFFF3ECE4.toInt())
             textDirection = View.TEXT_DIRECTION_ANY_RTL; maxLines = 3; imeOptions = EditorInfo.IME_ACTION_SEND
             background = GradientDrawable().apply { setColor(0xFF17161D.toInt()); cornerRadius = dp(12).toFloat() }
             setPadding(dp(10), dp(8), dp(10), dp(8))
@@ -187,8 +187,8 @@ class FloatingAdomi : Service() {
         fun send() {
             val t = field.text.toString().trim()
             if (t.isEmpty()) return
-            if (busy) { r.text = "أدومي مشغول بمهمة. انتظر حتى ينتهي أو أوقفها من التطبيق."; return }
-            mgr.send(t)
+            if (busy) { r.text = "شخبط مشغول بمهمة. انتظر حتى ينتهي أو أوقفها من التطبيق."; return }
+            com.shakhbat.app.ArtistSession.get(this, "studio").send(t)
             field.setText("")
         }
         field.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_SEND) { send(); true } else false }
@@ -202,7 +202,7 @@ class FloatingAdomi : Service() {
         }
         buttons.addView(btn("إرسال", true) { send() })
         buttons.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        buttons.addView(btn("إيقاف", false) { mgr.stop(); com.shakhbat.paint.LivePainter.requestStop() })
+        buttons.addView(btn("إيقاف مؤقت", false) { mgr.stop(); com.shakhbat.paint.LivePainter.pause() })
         buttons.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
         buttons.addView(btn("فتح التطبيق", false) {
             packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
@@ -230,12 +230,13 @@ class FloatingAdomi : Service() {
 
     private fun refreshReply() {
         val r = reply ?: return
-        val last = mgr.chat.value.lastOrNull { !it.fromUser }
+        val ses = com.shakhbat.app.ArtistSession.get(this, "studio")
+        val last = ses.chat.value.lastOrNull { !it.fromUser }
         val paint = com.shakhbat.paint.LivePainter.progress.value
         val text = when {
-            paint != null && !paint.finished -> "✏️ دأرسم بالاستوديو: ${paint.stage} (${paint.done}/${paint.total})"
-            mgr.thinking.value -> "أفكر…"
-            last == null -> "هلا! آني أدومي. اكتبلي شنو أرسم، وأرسمه بالفرشاة داخل الاستوديو."
+            paint != null && !paint.finished -> "دأرسم بالاستوديو: ${paint.stage} (${paint.done}/${paint.total})"
+            ses.thinking.value || mgr.thinking.value -> "أفكر…"
+            last == null -> "هلا! آني شخبط. اكتبلي شنو أرسم، وأرسمه بالفرشاة داخل الاستوديو."
             else -> last.text + (if (mgr.live.value.running) "\n\n⏳ ${mgr.live.value.detail}" else "")
         }
         if (text != lastShown) { lastShown = text; r.text = text; (r.parent as? ScrollView)?.post { (r.parent as ScrollView).fullScroll(View.FOCUS_DOWN) } }
@@ -243,11 +244,11 @@ class FloatingAdomi : Service() {
 
     private fun notification(): Notification {
         val m = getSystemService(NotificationManager::class.java)
-        if (m.getNotificationChannel(CHANNEL) == null) m.createNotificationChannel(NotificationChannel(CHANNEL, "أدومي العائم", NotificationManager.IMPORTANCE_MIN))
+        if (m.getNotificationChannel(CHANNEL) == null) m.createNotificationChannel(NotificationChannel(CHANNEL, "شخبط العائم", NotificationManager.IMPORTANCE_MIN))
         val stop = PendingIntent.getService(this, 1, Intent(this, FloatingAdomi::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("أدومي العائم يعمل")
+            .setContentTitle("شخبط العائم يعمل")
             .setContentText("اضغط «إغلاق» أو اسحب الفقاعة لأسفل الشاشة لإخفائها")
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, "إغلاق", stop).build())

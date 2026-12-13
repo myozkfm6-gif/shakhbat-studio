@@ -1,148 +1,309 @@
 package com.shakhbat.paint
 
-import com.mersam.art.BrushPlan
+import android.content.Context
+import com.mersam.util.JObj
+import com.mersam.util.Json
+import com.shakhbat.dcp.Critic
+import com.shakhbat.dcp.Doc
+import com.shakhbat.dcp.Op
+import com.shakhbat.dcp.Raster
+import com.shakhbat.dcp.Runner
+import com.shakhbat.dcp.Validator
 import com.vibetoon.ui.MainViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 
 /**
- * شخبط: أدومي يرسم داخل المحرك نفسه، ضربة ضربة وأنت تشوف.
- *  1) طبقة «سكتش»: خطوط بناء زرقاء خفيفة.
- *  2) طبقة «رسم»: تلوين كل جزء بأداة الحبل ثم تحبير خطه بالفرشاة بضغط متغير، من الخلف للأمام.
- *  3) إخفاء طبقة السكتش بالنهاية (تبقى موجودة ويمكن إظهارها).
- * كل الضربات أوامر فرشاة حقيقية بالمحرك: تنحفظ بالمشروع، وتنلغى بزر التراجع.
+ * منفذ بروتوكول أوامر الرسم (DCP) على المحرك الحقيقي: شخبط يرسم ضربة وراء ضربة بأدوات المحرك نفسها
+ * (فرشاة، ممحاة، تلوين بالحبل، طبقات) وبإحداثيات اللوحة. كل مستند يمر على [Validator] قبل التنفيذ،
+ * والنموذج ما ينفذ كود حر أبداً: بس أوامر منظمة يتحقق منها المحرك.
+ * إيقاف/استكمال/تراجع/إلغاء حقيقية عبر [Runner]. بعد كل مجموعة نقطة حفظ بملف جانبي للمشروع، فإذا انغلق
+ * التطبيق يكمل الرسم من آخر أمر ناجح. بالنهاية الناقد يقارن لقطة اللوحة بالخطة ويكول المشاكل بصراحة.
  */
 object LivePainter {
-    /** خطة تنتظر فتح المشروع الجديد بالمحرر. */
+    /** مهمة تنتظر فتح المشروع. [projectId] = null: مشروع جديد؛ غيره: تصحيح أو استكمال على مشروع موجود. */
+    class Pending(
+        val doc: Doc, val title: String, val kind: String = "drawing", val origin: String = "studio",
+        val projectId: String? = null, val snapshot: String? = null, val specJson: String? = null,
+        val background: Int = -1, val workId: String? = null,
+        /** للتصحيح الموضعي: طبقات المحرك الموجودة أصلاً بالمشروع (مفتاح البروتوكول ← معرف الطبقة). */
+        val layers: Map<String, Int> = emptyMap(),
+        /** المستند الكامل الذي يُحفظ بعد التصحيح (حتى التصحيح الجاي يبني عليه). */
+        val fullDoc: Doc? = null,
+    )
+
     @Volatile var pending: Pending? = null
-    /** المشروع الذي رسم فيه أدومي آخر مرة (الخروج منه يرجع للمحادثة). */
+    /** المشروع الذي رسم فيه شخبط آخر مرة (الخروج منه يرجع للمحادثة). */
     @Volatile var lastProject: String? = null
 
-    class Pending(val plan: BrushPlan.Plan, val title: String, val hideSketch: Boolean = true)
-
-    data class Progress(val title: String, val stage: String, val done: Int, val total: Int, val finished: Boolean = false, val error: String? = null)
+    data class Progress(
+        val title: String, val stage: String, val done: Int, val total: Int, val finished: Boolean = false, val error: String? = null,
+        val paused: Boolean = false, val review: String? = null, val log: List<String> = emptyList(),
+    )
 
     private val _progress = MutableStateFlow<Progress?>(null)
     val progress: StateFlow<Progress?> = _progress
 
-    @Volatile private var stop = false
-    fun requestStop() { stop = true }
+    @Volatile private var runner: Runner? = null
+    @Volatile private var undoRequests = 0
+    @Volatile private var groupUndo = false
+    private var title = ""
+
+    fun pause() { runner?.pause(); publish() }
+    fun resume() { runner?.resume(); publish() }
+    fun cancel() { runner?.cancel(); publish() }
+    fun undo() { undoRequests++ }
+    fun undoGroup() { groupUndo = true }
+    /** توافق: زر «إيقاف» القديم = إلغاء آمن (الرسم المنجز يبقى محفوظ). */
+    fun requestStop() = cancel()
     fun dismiss() { _progress.value = null }
+    val active: Boolean get() = runner?.state.let { it == Runner.State.RUNNING || it == Runner.State.PAUSED }
+    val paused: Boolean get() = runner?.state == Runner.State.PAUSED
 
-    /** سرعة الرسم: 1 طبيعي، أكبر أسرع. نقاط الضربة الواحدة تنرسم دفعات صغيرة بين كل إطار وإطار. */
-    var speed: Float = 1f
+    /** سرعة الرسم: 1 متوسطة (الافتراضي، الأولوية للدقة)، 0.5 بطيئة، 2 سريعة. */
+    @Volatile var speed: Float = 1f
 
-    /** ينفذ الخطة على المشروع المفتوح. يُستدعى من خيط الواجهة. */
-    suspend fun run(vm: MainViewModel, job: Pending) {
-        stop = false
-        val plan = job.plan
-        val total = plan.sketch.size + plan.ops.size
-        var done = 0
-        var failed = 0
-        var lastLog = -1
-        fun report(stage: String) {
-            _progress.value = Progress(job.title, stage, done, total)
-            val q = if (total == 0) 0 else done * 4 / total
-            if (q != lastLog) { lastLog = q; android.util.Log.i("MERSAM", "livepaint progress $done/$total stage=$stage") }
+    private fun publish(stage: String? = null, error: String? = null, review: String? = null, finished: Boolean = false) {
+        val r = runner ?: return
+        _progress.value = Progress(title, stage ?: r.currentGroup?.label ?: "", r.cursor, r.total, finished, error,
+            paused = r.state == Runner.State.PAUSED, review = review, log = r.log.takeLast(6))
+    }
+
+    // ------------------------------------------------------------ نقاط الاستكمال (ملف جانبي لكل مشروع)
+
+    fun sideFile(c: Context, projectId: String) = File(c.filesDir, "shakhbat/paint/$projectId.json").also { it.parentFile?.mkdirs() }
+
+    class Side(val doc: Doc, val snapshot: String, val title: String, val kind: String, val specJson: String?, val workId: String?) {
+        val finished get() = runCatching { JObj(Json.parse(snapshot) as Map<String, Any?>).str("state") == "DONE" }.getOrDefault(false)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    fun loadSide(c: Context, projectId: String): Side? = runCatching {
+        val f = sideFile(c, projectId)
+        if (!f.isFile) return null
+        val o = JObj(Json.parse(f.readText()) as Map<String, Any?>)
+        Side(Doc.parse(o.str("doc")), o.str("snap"), o.str("title"), o.str("kind", "drawing"), o.strOrNull("spec"), o.strOrNull("work"))
+    }.getOrNull()
+
+    private fun saveSide(c: Context, projectId: String, job: Pending, r: Runner) {
+        val f = sideFile(c, projectId)
+        if (job.fullDoc != null) {
+            // تصحيح: نحفظ المستند الكامل الجديد كأنه منتهي، ويا خريطة الطبقات، بس إذا التصحيح خلص
+            if (r.state != Runner.State.DONE) return
+            val all = Runner(job.fullDoc).also { it.layerIds.putAll(r.layerIds) }
+            val snap = Json.write(mapOf("task" to job.fullDoc.taskId, "revision" to job.fullDoc.revision, "cursor" to job.fullDoc.ops.size,
+                "state" to "DONE", "failed" to r.failed, "layers" to all.layerIds, "ok" to job.fullDoc.ops.map { it.seq }))
+            File(f.path + ".tmp").also { it.writeText(Json.write(mapOf("doc" to job.fullDoc.toJson(), "snap" to snap, "title" to job.title,
+                "kind" to job.kind, "spec" to job.specJson, "work" to job.workId))) }.renameTo(f)
+            return
         }
+        val tmp = File(f.path + ".tmp")
+        tmp.writeText(Json.write(mapOf("doc" to r.doc.toJson(), "snap" to r.snapshot(), "title" to job.title, "kind" to job.kind,
+            "spec" to job.specJson, "work" to job.workId)))
+        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+    }
+
+    /** خريطة طبقات المحرك لمشروع رسمه شخبط (للتصحيح الموضعي). */
+    @Suppress("UNCHECKED_CAST")
+    fun layersOf(side: Side): Map<String, Int> = runCatching {
+        (JObj(Json.parse(side.snapshot) as Map<String, Any?>).obj("layers")?.m ?: emptyMap()).mapNotNull { (k, v) -> (v as? Number)?.let { k to it.toInt() } }.toMap()
+    }.getOrDefault(emptyMap())
+
+    /** مهمة استكمال لمشروع رسمه شخبط وتوقف بالنص، أو null. */
+    fun resumeJob(c: Context, projectId: String): Pending? {
+        val s = loadSide(c, projectId) ?: return null
+        if (s.finished) return null
+        return Pending(s.doc, s.title, s.kind, "resume", projectId, s.snapshot, s.specJson, workId = s.workId)
+    }
+
+    // ------------------------------------------------------------ التنفيذ
+
+    /** ينفذ المهمة على المشروع المفتوح [projectId]. يُستدعى من خيط الواجهة. */
+    suspend fun run(c: Context, vm: MainViewModel, job: Pending, projectId: String) {
+        title = job.title
+        undoRequests = 0; groupUndo = false
+        val problems = Validator.check(job.doc, (job.snapshot?.let { snapLayers(it) } ?: emptySet()) + job.layers.keys)
+        if (problems.isNotEmpty()) {
+            runner = null
+            _progress.value = Progress(job.title, "رفض", 0, job.doc.ops.size, finished = true,
+                error = "أوامر الرسم ما عبرت الفحص: " + problems.take(3).joinToString("؛ ") { it.ar })
+            return
+        }
+        val r = job.snapshot?.let { runCatching { Runner.restore(job.doc, it) }.getOrNull() } ?: Runner(job.doc).also { it.layerIds.putAll(job.layers) }
+        runner = r
+        lastProject = projectId
+        val works = com.shakhbat.data.Works.get(c)
+        runCatching { works.startedPainting(job, projectId) }
         try {
-            report("تجهيز اللوحة")
+            publish("تجهيز اللوحة")
             val canvas = withTimeoutOrNull(20_000) { while (vm.scriptCanvas() == null) delay(100); vm.scriptCanvas() }
                 ?: throw IllegalStateException("اللوحة لم تجهز")
-            val sx = canvas.first / plan.width.toFloat()
-            val sy = canvas.second / plan.height.toFloat()
+            val sx = canvas.first / job.doc.width.toFloat()
+            val sy = canvas.second / job.doc.height.toFloat()
             val k = minOf(sx, sy)
 
-            suspend fun ready(ms: Long) = withTimeoutOrNull(ms) { while (vm.scriptCurrentLayer() == null || !vm.scriptLayerReady()) delay(60); true } == true
-            suspend fun newLayer(name: String): Int? {
-                ready(15_000)
-                val before = vm.scriptCurrentLayer()
-                vm.scriptNewLayer(name)
-                // الطبقة الجديدة تنشأ بالخلفية: ننتظر تصير هي المحددة، وبعدين تجهز للرسم
-                withTimeoutOrNull(10_000) { while (vm.scriptCurrentLayer() == before) delay(60) }
-                if (!ready(15_000)) throw IllegalStateException("طبقة «$name» ما جهزت للرسم")
-                return vm.scriptCurrentLayer()
-            }
+            suspend fun ready(ms: Long) = withTimeoutOrNull(ms) { while (vm.scriptCurrentLayer() == null || !vm.scriptLayerReady()) delay(50); true } == true
             suspend fun idle() { withTimeoutOrNull(8_000) { while (vm.scriptBusy()) delay(16) } }
 
-            suspend fun stroke(s: BrushPlan.Stroke, opacity: Float) {
-                vm.scriptBrush(s.color, s.size * k, opacity = opacity, hardness = 0.85f, minSizePercent = 0.25f)
-                idle()
-                val p = s.pts
-                if (!vm.scriptDown(p[0] * sx, p[1] * sy, p[2])) {
-                    // اللوحة مشغولة أو الطبقة بعدها تتجهز: ننتظر ونحاول مرة ثانية
-                    ready(3_000); idle()
-                    if (!vm.scriptDown(p[0] * sx, p[1] * sy, p[2])) { failed++; return }
+            suspend fun exec(op: Op): Pair<Boolean, Int?> = when (op) {
+                is Op.NewLayer -> {
+                    ready(15_000)
+                    val before = vm.scriptCurrentLayer()
+                    vm.scriptNewLayer(op.label)
+                    withTimeoutOrNull(10_000) { while (vm.scriptCurrentLayer() == before) delay(50) }
+                    if (ready(15_000)) true to vm.scriptCurrentLayer() else false to null
                 }
-                // دفعات صغيرة من النقاط في كل إطار: الخط يتمدد قدامك بسرعة يد طبيعية
-                val batch = (4 * speed).toInt().coerceAtLeast(1)
-                var i = 1
-                while (i < s.points) {
-                    vm.scriptMove(p[i * 3] * sx, p[i * 3 + 1] * sy, p[i * 3 + 2])
-                    if (i % batch == 0) delay(16)
-                    i++
+                is Op.UseLayer -> { val id = r.layerIds[op.key]; (id != null && vm.scriptUseLayer(id) && ready(10_000)) to null }
+                is Op.SetVisible -> { val id = r.layerIds[op.key]; if (id != null) { vm.scriptSetVisible(id, op.visible); true to null } else false to null }
+                is Op.ClearLayer -> { val id = r.layerIds[op.key]; idle(); val ok = id != null && vm.scriptClearLayer(id); idle(); ok to null }
+                is Op.Brush -> {
+                    if (op.tool == "eraser") vm.scriptEraser(op.size * k, op.hardness)
+                    else vm.scriptBrush(op.color, op.size * k, op.opacity, op.hardness, 0.25f)
+                    true to null
                 }
-                vm.scriptUp()
+                is Op.Stroke -> {
+                    idle()
+                    val p = op.pts
+                    var ok = vm.scriptDown(p[0].x * sx, p[0].y * sy, p[0].p)
+                    if (!ok) { ready(3_000); idle(); ok = vm.scriptDown(p[0].x * sx, p[0].y * sy, p[0].p) }
+                    if (ok) {
+                        // سرعة يد طبيعية: دفعات صغيرة من النقاط بكل إطار
+                        val batch = (3 * speed).toInt().coerceAtLeast(1)
+                        for (i in 1 until p.size) {
+                            vm.scriptMove(p[i].x * sx, p[i].y * sy, p[i].p)
+                            if (i % batch == 0) delay(16)
+                        }
+                        vm.scriptUp()
+                    }
+                    ok to null
+                }
+                is Op.Lasso -> {
+                    idle()
+                    val pts = FloatArray(op.poly.size) { i -> if (i % 2 == 0) op.poly[i] * sx else op.poly[i] * sy }
+                    var ok = vm.scriptLassoFill(pts, op.color, op.opacity)
+                    if (!ok) { ready(3_000); idle(); ok = vm.scriptLassoFill(pts, op.color, op.opacity) }
+                    idle(); delay((50 / speed).toLong())
+                    ok to null
+                }
+                is Op.Checkpoint -> { idle(); saveSide(c, projectId, job, r); true to null }
             }
 
-            // 1) السكتش
-            report("سكتش")
-            val sketchLayer = if (plan.sketch.isNotEmpty()) newLayer("سكتش") else null
-            for (s in plan.sketch) {
-                if (stop) break
-                stroke(s, 0.55f); done++; report("سكتش")
-            }
-            // 2) التلوين والحبر بترتيب الرسمة
-            if (!stop) newLayer("رسم أدومي")
-            for (o in plan.ops) {
-                if (stop) break
-                when (o) {
-                    is BrushPlan.Fill -> {
-                        report("تلوين")
-                        idle()
-                        val pts = FloatArray(o.poly.size) { i -> if (i % 2 == 0) o.poly[i] * sx else o.poly[i] * sy }
-                        if (!vm.scriptLassoFill(pts, o.color)) { ready(3_000); idle(); if (!vm.scriptLassoFill(pts, o.color)) failed++ }
-                        idle()
-                        delay((60 / speed).toLong())
-                    }
-                    is BrushPlan.Stroke -> { report("حبر"); stroke(o, 1f) }
+            if (r.state == Runner.State.READY) r.start()
+            publish()
+            while (true) {
+                while (undoRequests > 0) {
+                    undoRequests--
+                    val u = r.undoLast() ?: break
+                    idle(); repeat(u.second) { vm.scriptUndo() }; idle()
+                    if (r.state == Runner.State.RUNNING) r.pause()
+                    publish("تراجعت خطوة")
                 }
-                done++
+                if (groupUndo) {
+                    groupUndo = false
+                    if (r.state == Runner.State.RUNNING) r.pause()
+                    r.undoGroup()?.let { key -> r.layerIds[key]?.let { id -> idle(); vm.scriptClearLayer(id); idle() } }
+                    publish("تراجعت عن المرحلة كلها")
+                }
+                when (r.state) {
+                    Runner.State.PAUSED, Runner.State.READY -> { delay(120); continue }
+                    Runner.State.CANCELLED, Runner.State.DONE, Runner.State.FAILED -> break
+                    Runner.State.RUNNING -> Unit
+                }
+                val op = r.next() ?: continue
+                val (ok, layerId) = try { exec(op) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { false to null }
+                r.done(op, ok, layerId, error = if (ok) null else "المحرك رفض ${op.code}")
+                if (op !is Op.Brush) publish()
             }
             idle()
-            if (job.hideSketch && sketchLayer != null && !stop) vm.scriptSetVisible(sketchLayer, false)
-            // صادق: إذا ضربات كثيرة انرفضت، الرسم ما يعتبر ناجح
-            val bad = failed > total / 10
-            _progress.value = Progress(job.title, if (stop) "توقف" else if (bad) "انرفضت $failed خطوة" else "خلص الرسم", done, total, finished = true,
-                error = if (bad) "المحرك رفض $failed من $total خطوة. أعد المحاولة أو افتح المشروع وكمل بإيدك." else null)
-            android.util.Log.i("MERSAM", "livepaint finished done=$done total=$total failed=$failed stopped=$stop canvas=${canvas.first}x${canvas.second}")
+            saveSide(c, projectId, job, r)
+
+            var review: String? = null
+            var reviewOk = true
+            if (r.state == Runner.State.DONE) {
+                publish("أراجع الرسمة")
+                val bmp = vm.scriptSnapshot(360)
+                if (bmp != null) {
+                    val px = IntArray(bmp.width * bmp.height)
+                    bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                    val rev = runCatching { Critic.review(job.doc, Raster(bmp.width, bmp.height, px), paperOf(px)) }.getOrNull()
+                    review = rev?.summaryAr(); reviewOk = rev?.ok ?: true
+                    runCatching { works.finishedPainting(job, projectId, bmp, review, r.failed) }
+                    bmp.recycle()
+                } else runCatching { works.finishedPainting(job, projectId, null, null, r.failed) }
+            }
+            val bad = r.failed > r.total / 10
+            val stage = when (r.state) {
+                Runner.State.CANCELLED -> "انلغى (المرسوم محفوظ)"
+                Runner.State.FAILED -> "فشل"
+                Runner.State.DONE -> if (bad) "خلص ويا أخطاء" else if (reviewOk) "خلص الرسم" else "خلص، بس المراجعة لكت ملاحظات"
+                else -> "توقف"
+            }
+            publish(stage, review = review, finished = true, error = when {
+                r.state == Runner.State.FAILED -> r.lastError ?: "أمر طبقة فشل"
+                bad -> "المحرك رفض ${r.failed} من ${r.total} أمر. الرسمة محفوظة؛ تكدر تكمل بإيدك أو تطلب تصحيح."
+                else -> null
+            })
+            android.util.Log.i("MERSAM", "dcp finished state=${r.state} done=${r.cursor}/${r.total} failed=${r.failed} layers=${r.layerIds.size} review=${review?.take(120)}")
         } catch (e: kotlinx.coroutines.CancellationException) {
+            runCatching { r.pause(); saveSide(c, projectId, job, r) }
             throw e
         } catch (e: Throwable) {
-            _progress.value = Progress(job.title, "فشل", done, total, finished = true, error = e.message ?: e.javaClass.simpleName)
-            android.util.Log.e("MERSAM", "livepaint failed done=$done total=$total", e)
+            runCatching { saveSide(c, projectId, job, r) }
+            _progress.value = Progress(job.title, "فشل", r.cursor, r.total, finished = true, error = e.message ?: e.javaClass.simpleName)
+            android.util.Log.e("MERSAM", "dcp failed", e)
         }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun snapLayers(snap: String): Set<String> =
+        runCatching { JObj(Json.parse(snap) as Map<String, Any?>).obj("layers")?.m?.keys?.toSet() }.getOrNull() ?: emptySet()
+
+    /** لون الورق = اللون الأكثر تكراراً باللقطة. */
+    private fun paperOf(px: IntArray): Int {
+        val counts = HashMap<Int, Int>()
+        var i = 0
+        while (i < px.size) { val c = px[i] or 0xFF000000.toInt(); counts[c] = (counts[c] ?: 0) + 1; i += 37 }
+        return counts.maxByOrNull { it.value }?.key ?: -1
     }
 }
 
-/** يبدأ الرسم الحي لصورة إنتاج ثابت: يبني الخطة (سكتش + تلوين + حبر) ويفتح المحرر على مشروع جديد. */
+/** يفتح المحرر (مشروع جديد أو الموجود) ويسلّمه مهمة الرسم. */
 object LivePaintStarter {
-    fun forProduction(c: android.content.Context, p: com.mersam.makari.Production) {
-        val f = p.frames.firstOrNull() ?: return
-        // اللوحة بحجم 1280 عرضاً كحد أعلى: الضربات أخف على الأجهزة المحدودة
-        val scale = (1280f / p.output.width).coerceAtMost(1f)
-        val fin = p.renderFrame(p.renderer(scale), f).picture
-        val sketchOnly = p.output.level == com.mersam.art.Level.ROUGH || p.output.level == com.mersam.art.Level.CLEAN
-        val rough = if (sketchOnly) null else runCatching {
-            val r = com.mersam.art.FrameRenderer(fin.width, fin.height, com.mersam.art.Level.ROUGH, overrides = p.locked)
-            p.renderFrame(r, f).picture
-        }.getOrNull()
-        val plan = com.mersam.art.BrushPlan.of(fin, rough)
-        LivePainter.pending = LivePainter.Pending(plan, p.story.title, hideSketch = !sketchOnly)
+    fun start(c: Context, job: LivePainter.Pending) {
+        LivePainter.pending = job
         c.startActivity(android.content.Intent(c, com.vibetoon.MainActivity::class.java)
             .putExtra(com.vibetoon.MainActivity.EXTRA_PAINT, true)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** صورة إنتاج ثابتة (مسار مدير الإنتاج): نفس البروتوكول. */
+    fun forProduction(c: Context, p: com.mersam.makari.Production) {
+        val f = p.frames.firstOrNull() ?: return
+        val scale = (1280f / p.output.width).coerceAtMost(1f)
+        val fin = p.renderFrame(p.renderer(scale), f).picture
+        val sketchOnly = p.output.level == com.mersam.art.Level.ROUGH || p.output.level == com.mersam.art.Level.CLEAN
+        val rough = runCatching {
+            val r = com.mersam.art.FrameRenderer(fin.width, fin.height, com.mersam.art.Level.ROUGH, overrides = p.locked)
+            p.renderFrame(r, f).picture
+        }.getOrNull()
+        val doc = com.shakhbat.dcp.FromPlan.build(com.mersam.art.BrushPlan.of(fin, rough), "prod-" + p.id + "-" + System.currentTimeMillis(), p.id, sketchOnly)
+        start(c, LivePainter.Pending(doc, p.story.title, kind = if (sketchOnly) "sketch" else "drawing", origin = "production",
+            background = fin.background ?: -1))
+    }
+
+    /** طلب من محادثة شخبط: يبني المستند من مواصفة الرسم. */
+    fun forArt(c: Context, spec: com.shakhbat.artist.ArtSpec, origin: String = "studio", w: Int = 1080, h: Int = 1080) {
+        val id = "art-" + System.currentTimeMillis()
+        val doc = com.shakhbat.artist.Painter.doc(spec, w, h, id, id)
+        val kind = when (spec.style) {
+            com.shakhbat.artist.Style.SKETCH -> "sketch"
+            com.shakhbat.artist.Style.SHEET, com.shakhbat.artist.Style.EXPRESSIONS -> "character"
+            com.shakhbat.artist.Style.BACKGROUND, com.shakhbat.artist.Style.SCENE -> "background"
+            else -> "drawing"
+        }
+        start(c, LivePainter.Pending(doc, spec.title, kind, origin, specJson = com.shakhbat.artist.ArtSpecJson.write(spec)))
     }
 }

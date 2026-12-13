@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <files-path name="projects" path="projects/" />
+    <!-- شخبط: صور مرجعية وفيديوهات الإنتاج (للمشاركة والفتح بمشغل الهاتف) -->
+    <files-path name="shakhbat" path="shakhbat/" />
+    <files-path name="mersam" path="mersam/" />
     <!-- 0.4.0: снимок QR-кода кисти системной камерой (временный файл) -->
     <cache-path name="qr" path="qr/" />
 </paths>

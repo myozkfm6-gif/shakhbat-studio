@@ -87,9 +87,12 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** مرسام: معرّف مشروع يفتح مباشرة بالمحرر. */
         const val EXTRA_OPEN = "mersam.open"
-        /** شخبط: مشروع جديد يرسم بيه أدومي الخطة المنتظرة في [com.shakhbat.paint.LivePainter.pending]. */
+        /** شخبط: مشروع جديد يرسم بيه شخبط الخطة المنتظرة في [com.shakhbat.paint.LivePainter.pending]. */
         const val EXTRA_PAINT = "shakhbat.paint"
     }
+
+    /** شخبط: مهمة رسم جديدة على المشروع المفتوح نفسه (تصحيح موضعي وهو فاتح المحرر). */
+    private val paintTick = kotlinx.coroutines.flow.MutableStateFlow(0)
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -99,13 +102,20 @@ class MainActivity : ComponentActivity() {
 
     /** Спринт 56: из уведомления: если редактор этого проекта уже закрыт, открыть проект (там же окно итога). */
     private fun handleWorkIntent(intent: android.content.Intent?) {
-        // مرسام: فتح مشروع محدد من غرفة مكاري
+        // مرسام: فتح مشروع محدد من غرفة شخبط
         intent?.getStringExtra(EXTRA_OPEN)?.let { pid -> intent.removeExtra(EXTRA_OPEN); app.openIfExists(pid); return }
         if (intent?.getBooleanExtra(EXTRA_PAINT, false) == true) {
             intent.removeExtra(EXTRA_PAINT)
             val job = com.shakhbat.paint.LivePainter.pending ?: return
-            val spec = com.vibetoon.domain.project.NewProjectSpec(job.title, job.plan.width, job.plan.height, 12,
-                ((job.plan.background ?: -1).toLong() and 0xFFFFFFFFL))
+            val pid = job.projectId
+            if (pid != null) {
+                // تصحيح أو استكمال: نفس المشروع بطبقاته
+                val cur = app.screen.value
+                if (cur is Screen.Editor && cur.id == pid) { paintTick.value++; return }
+                if (cur is Screen.Editor) editor.closeProject { app.goProjects(); app.openIfExists(pid) } else app.openIfExists(pid)
+                return
+            }
+            val spec = com.vibetoon.domain.project.NewProjectSpec(job.title, job.doc.width, job.doc.height, 12, (job.background.toLong() and 0xFFFFFFFFL))
             if (app.screen.value is Screen.Editor) editor.closeProject { app.goProjects(); app.create(spec) } else app.create(spec)
             return
         }
@@ -234,14 +244,19 @@ class MainActivity : ComponentActivity() {
                         MainScreen(editor, s.id, s.psd) {
                             // выход: сохранить проект, снять миниатюру, вернуться к списку
                             com.shakhbat.paint.LivePainter.requestStop()
-                            // شخبط: مشروع فتحه أدومي للرسم: الخروج يرجعك لمحادثة أدومي مباشرة (بعد الحفظ)
+                            // شخبط: مشروع فتحه شخبط للرسم: الخروج يرجعك لمحادثة شخبط مباشرة (بعد الحفظ)
                             if (s.id == com.shakhbat.paint.LivePainter.lastProject) editor.closeProject { app.goProjects(); finish() }
                             else editor.closeProject { app.goProjects() }
                         }
-                        // شخبط: أدومي يرسم بالمحرك على المشروع الجديد
-                        androidx.compose.runtime.LaunchedEffect(s.id) {
+                        // شخبط: شخبط يرسم بالمحرك على المشروع الجديد
+                        val tick by paintTick.collectAsStateWithLifecycle()
+                        androidx.compose.runtime.LaunchedEffect(s.id, tick) {
                             val job = com.shakhbat.paint.LivePainter.pending
-                            if (job != null) { com.shakhbat.paint.LivePainter.pending = null; com.shakhbat.paint.LivePainter.lastProject = s.id; com.shakhbat.paint.LivePainter.run(editor, job) }
+                            // المهمة لمشروع محدد ما تنفذ إلا عليه (ما نرسم تصحيح على مشروع ثاني بالغلط)
+                            if (job != null && (job.projectId == null || job.projectId == s.id)) {
+                                com.shakhbat.paint.LivePainter.pending = null
+                                com.shakhbat.paint.LivePainter.run(this@MainActivity, editor, job, s.id)
+                            }
                         }
                         com.shakhbat.paint.PaintProgressChip()
                     }

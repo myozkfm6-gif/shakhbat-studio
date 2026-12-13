@@ -130,6 +130,45 @@ object Correction {
         return Doc(doc.taskId, doc.documentId, doc.width, doc.height, doc.groups, out, doc.revision + 1)
     }
 
+    /**
+     * تصحيح من مستند جديد بنفس البنية (مثلاً نفس الرسمة بلون قميص جديد): المجموعات الملموسة تاخذ أوامرها من
+     * المجموعة المطابقة بالمستند الجديد (نفس المعرف ونفس المنطقة)، وكل الباقي يبقى بدون لمس.
+     * ترجع null إذا البنية تغيرت (لازم إعادة رسم، مو تصحيح موضعي).
+     */
+    fun fromNew(old: Doc, new: Doc, regions: Set<String>): Doc? {
+        val layerOf = HashMap<String, String>()
+        for (o in old.ops) if (o is Op.NewLayer) layerOf[o.group] = o.key
+        val touched = old.groups.filter { it.region in regions && layerOf[it.id] != null }
+        if (touched.isEmpty()) return null
+        var seq = (old.ops.maxOfOrNull { it.seq } ?: 0)
+        val out = ArrayList<Op>()
+        for (g in touched) {
+            val ng = new.group(g.id) ?: return null
+            if (ng.region != g.region) return null
+            val body = new.opsOf(g.id).filter { it is Op.Brush || it is Op.Stroke || it is Op.Lasso }
+            if (body.isEmpty()) return null
+            val key = layerOf.getValue(g.id)
+            out += Op.ClearLayer(++seq, g.id, key)
+            out += Op.UseLayer(++seq, g.id, key)
+            for (o in body) out += renumber(o, ++seq, g.id)
+            out += Op.Checkpoint(++seq, g.id, "صُحِّح: ${g.label}")
+        }
+        return Doc(old.taskId + "-fix" + (old.revision + 1), old.documentId, old.width, old.height, old.groups, out, old.revision + 1)
+    }
+
+    /** المستند الكامل بعد التصحيح: أوامر المجموعات الملموسة تتبدل بأوامر المستند الجديد (حتى التصحيح الجاي يبني عليه). */
+    fun merged(old: Doc, new: Doc, regions: Set<String>): Doc {
+        val touched = old.groups.filter { it.region in regions }.map { it.id }.toSet()
+        val ops = ArrayList<Op>()
+        for (o in old.ops) {
+            if (o.group in touched && (o is Op.Brush || o is Op.Stroke || o is Op.Lasso)) continue
+            ops += o
+            if (o is Op.NewLayer && o.group in touched) ops += new.opsOf(o.group).filter { it is Op.Brush || it is Op.Stroke || it is Op.Lasso }
+        }
+        var seq = 0
+        return Doc(old.taskId, old.documentId, old.width, old.height, old.groups, ops.map { renumber(it, ++seq, it.group) }, old.revision + 1)
+    }
+
     fun renumber(o: Op, seq: Int, g: String): Op = when (o) {
         is Op.NewLayer -> o.copy(seq = seq, group = g); is Op.UseLayer -> o.copy(seq = seq, group = g)
         is Op.SetVisible -> o.copy(seq = seq, group = g); is Op.ClearLayer -> o.copy(seq = seq, group = g)

@@ -94,7 +94,7 @@ fun ProvidersScreen() {
         item {
             Card {
                 Column {
-                    ToggleRow("الاتصال بمزودي الذكاء", "اختياري. بدونه أدومي يشتغل كامل بمعرفته المحلية. لما يتفعل، القصة والمحادثة تنرسل للمزود الي تختاره.", store.enabled) { store.setEnabled(it); tick++ }
+                    ToggleRow("الاتصال بمزودي الذكاء", "اختياري. بدونه شخبط يشتغل كامل بمعرفته المحلية. لما يتفعل، القصة والمحادثة تنرسل للمزود الي تختاره.", store.enabled) { store.setEnabled(it); tick++ }
                     Text("المفاتيح تنشفر بمفتاح داخل Android Keystore، وما تنعرض كاملة، وما تنكتب بالسجلات.", color = p.text2, fontSize = 12.sp)
                 }
             }
@@ -240,7 +240,7 @@ fun HelpScreen() {
     var q by remember { mutableStateOf("") }
     val hits = remember(q) { if (q.length < 3) emptyList() else Knowledge.search(q, 5) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Field("ابحث بمعرفة أدومي (مثلاً: الضغط والمط، المنظور، تعابير الوجه)", q) { q = it } }
+        item { Field("ابحث بمعرفة شخبط (مثلاً: الضغط والمط، المنظور، تعابير الوجه)", q) { q = it } }
         items(hits) { (d, _) ->
             Card { SelectionContainer { Column { Text(d.title, color = p.accent, fontWeight = FontWeight.Bold); Text("📚 ${d.folder}", color = p.text2, fontSize = 11.sp); Text(d.body.take(1500), color = p.text, fontSize = 13.sp, lineHeight = 20.sp) } } }
         }
@@ -326,8 +326,8 @@ fun AboutScreen() {
         item {
             Card {
                 Column {
-                    Title("استوديو شخبط — SHAKHBAT STUDIO", "واجهة ڤيلرو • محرك الرسم المعرّب (مبني على VibeToon) • الرسام أدومي • $APP_VERSION")
-                    Text("أدومي يرسم داخل المحرك بالفرشاة: سكتش، تلوين، حبر، وتحريك.", color = p.text2, fontSize = 13.sp)
+                    Title("استوديو شخبط — SHAKHBAT STUDIO", "محرك الرسم المعرّب (مبني على VibeToon) • الرسام شخبط • $APP_VERSION")
+                    Text("شخبط يرسم داخل المحرك بالفرشاة: سكتش، تلوين، حبر، وتحريك.", color = p.text2, fontSize = 13.sp)
                 }
             }
         }
