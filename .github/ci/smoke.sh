@@ -50,7 +50,7 @@ ask() { # $1 name, $2 text, $3 timeout, $4 session (studio)
   wait_for "$1" "agent idle key=$s" $((before+1)) "$3"
   sleep 3; shot "a-$1"
   echo "== $1: $2" | tee -a smoke/results.txt
-  log | grep -E "agent (round|exec|result|image)|dcp (start|finished)" | tail -n 8 | sed 's/^.*MERSAM *: /   /' | tee -a smoke/results.txt
+  log | grep -E "agent (round|exec|result|image|unreadable)|dcp (start|finished)|llm (ok|fail)" | tail -n 10 | sed 's/^.*MERSAM *: /   /' | tee -a smoke/results.txt
 }
 last() { log | grep -E "$1" | tail -1; }
 # 1+2+3+4) طلب طبيعي مو محفوظ: ينفهم، يرد، وإذا رسم: الخطوط تتكون باللوحة

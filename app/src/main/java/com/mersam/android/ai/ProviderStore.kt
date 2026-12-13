@@ -189,8 +189,10 @@ class ProviderStore private constructor(private val context: Context) {
             lastCallAt[p.id] = System.currentTimeMillis()
             try {
                 val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image)
+                android.util.Log.i("MERSAM", "llm ok provider=${p.preset} ms=${r.latencyMs} chars=${r.text.length} out=${r.outTokens}")
                 record(p, true, r, false); return r.text
             } catch (e: Llm.LlmError) {
+                android.util.Log.i("MERSAM", "llm fail provider=${p.preset} status=${e.status} ${ErrorCenter.mask(e.message ?: "").take(120)}")
                 record(p, false, null, false)
                 // المزودات المجانية بدون مفتاح حدها طلبين بالدقيقة تقريباً: ننتظر مرة وحدة ونعيد بدل ما نفشل فوراً
                 if ((e.status == 429 || e.status == 402) && tries++ < 1) {

@@ -118,6 +118,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             if (img != null && round == 0 && image != null && !imageSent) add(Msg(false, "(الصورة ما انرسلت: النموذج المتصل ما يدعم الصور. فعّل نموذج «فهم الصور» إذا تريدني أشوفها.)"))
             val t = res.turn
             android.util.Log.i("MERSAM", "agent round=$round acts=${t.acts.size} rejected=${t.rejected.size} next=${t.next} new=${t.newCanvas} doc=${res.doc?.ops?.size} problems=${res.problems.size}")
+            if (t.acts.isEmpty() && t.rejected.isNotEmpty()) android.util.Log.i("MERSAM", "agent unreadable why=${t.rejected.first().take(100)} raw=${com.mersam.android.diag.ErrorCenter.mask(res.raw).replace('\n', ' ').take(400)}")
             if (t.say.isNotBlank()) add(Msg(false, t.say))
             if (t.rejected.isNotEmpty()) addLog("انرفض ${t.rejected.size} فعل: ${t.rejected.first()}")
             val doc = res.doc
