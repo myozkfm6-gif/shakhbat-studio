@@ -19,7 +19,8 @@ object Regions {
         part in setOf("nose", "blush", "dimple", "mustache", "glasses", "snout", "muzzle", "whisker", "cheek") -> "face"
         part in setOf("hair", "fringe", "ponytail", "beanie", "hijab", "mane", "crest") -> "hair"
         part in setOf("head", "ear", "neck", "ear_inner", "horn") -> "head"
-        part in setOf("chest", "shirt", "collar", "tie", "scarf", "backpack", "pelvis", "hips", "pants", "skirt", "body", "belly", "spot", "fur", "shell", "wing") -> "body"
+        part in setOf("chest", "shirt", "collar", "tie", "scarf", "backpack", "pelvis", "hips", "pants", "skirt", "body", "belly", "spot", "fur", "shell", "wing",
+            "facade", "roof", "door", "pane", "chimney", "trunk", "canopy", "petal", "center", "stem", "leaf", "wheel", "light", "apple") -> "body"
         part in setOf("skin", "arm", "leg", "hand", "foot", "paw", "shoes", "sole", "fin", "claw") -> "limbs"
         part == "tail" -> "tail"
         part == "shadow" || part == "highlight" -> "shadow"
