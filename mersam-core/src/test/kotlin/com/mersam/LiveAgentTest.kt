@@ -39,7 +39,8 @@ class LiveAgentTest {
             if (wait > 0) Thread.sleep(wait)
             lastCall = System.currentTimeMillis()
             try { text = Llm.chat(proto, base, model, key, system, msgs, 4000).text; break }
-            catch (e: Llm.LlmError) { log.append("  (المزود: ${e.message}; محاولة ${attempt + 1})\n"); if (e.status != 429 && e.status < 500 && e.status != 0) throw e; Thread.sleep(20_000) }
+            catch (e: Llm.LlmError) { log.append("  (المزود: ${e.message?.take(160)}; محاولة ${attempt + 1})\n"); if (e.status !in setOf(0, 402, 429) && e.status < 500) throw e
+                Thread.sleep(((Llm.retryAfterSec(e.message ?: "") ?: 20) + 3) * 1000L) }
         }
         text ?: throw IllegalStateException("المزود ما رد")
     }

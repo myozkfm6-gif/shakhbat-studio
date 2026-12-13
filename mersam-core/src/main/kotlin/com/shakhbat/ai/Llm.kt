@@ -29,8 +29,10 @@ object Llm {
         Preset("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "openai", "aion-labs/aion-rp-llama-3.1-8b", true,
             limitNote = "النماذج :free بحد يومي؛ الباقي برصيد", privacy = "يمرر الطلب لمزود النموذج؛ بعض النماذج المجانية تسجل الطلبات", keyUrl = "openrouter.ai/keys"),
         Preset("groq", "Groq", "https://api.groq.com/openai/v1", "openai", "llama-3.3-70b-versatile", true, limitNote = "حدود يومية ودقيقية حسب النموذج", keyUrl = "console.groq.com"),
+        Preset("pollinations", "Pollinations (نص)", "https://text.pollinations.ai/openai", "openai-direct", "openai", false, keyless = true, trust = "medium", defaultOn = true,
+            limitNote = "بدون مفتاح: رد واحد كل 45 ثانية لكل IP (مقاس فعلياً)؛ التطبيق ينتظر تلقائياً", privacy = "خدمة مجتمعية: نص طلبك يروح لها؛ لا ترسل بيانات خاصة", keyUrl = "enter.pollinations.ai"),
         Preset("ovh", "OVHcloud AI Endpoints", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", "openai", "Meta-Llama-3_3-70B-Instruct", false, keyless = true, defaultOn = true,
-            limitNote = "بدون مفتاح: طلبين بالدقيقة لكل IP ولكل نموذج (حسب توثيق OVH)", privacy = "خوادم أوروبية"),
+            limitNote = "بدون مفتاح: حد صارم جداً (بالفحص الفعلي رفض الطلبات دقايق بعد أول طلب)", privacy = "خوادم أوروبية"),
         Preset("kilo", "Kilo Gateway", "https://ai-gateway.kilo.ai/api/v1", "openai", "", false, keyless = true, trust = "medium", defaultOn = true,
             limitNote = "نماذج مجانية بدون تسجيل بحد بالساعة (غير موثق رسمياً)", privacy = "ممكن تُسجل الطلبات"),
         Preset("cloudflare", "Cloudflare Workers AI", "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1", "openai", "@cf/meta/llama-3.1-8b-instruct", true,
@@ -38,8 +40,6 @@ object Llm {
         Preset("github", "GitHub Models", "https://models.github.ai/inference", "openai", "openai/gpt-4.1-mini", true, limitNote = "حدود يومية حسب حساب GitHub", keyUrl = "github.com/settings/tokens"),
         Preset("cohere", "Cohere", "https://api.cohere.ai/compatibility/v1", "openai", "command-a-03-2025", true, limitNote = "مفتاح تجريبي بحد شهري", keyUrl = "dashboard.cohere.com"),
         Preset("nvidia", "NVIDIA NIM", "https://integrate.api.nvidia.com/v1", "openai", "meta/llama-3.3-70b-instruct", true, limitNote = "رصيد تجريبي", keyUrl = "build.nvidia.com"),
-        Preset("pollinations", "Pollinations", "https://gen.pollinations.ai/v1", "openai", "openai", false, keyless = true, trust = "experimental",
-            limitNote = "تجريبي: حدود غير معلنة، وممكن يطلب مفتاحاً من موقعه", privacy = "خدمة مجتمعية؛ لا ترسل بيانات خاصة", keyUrl = "enter.pollinations.ai"),
         Preset("horde", "AI Horde", "https://aihorde.net/api/v2", "horde", "", false, keyless = true, trust = "experimental",
             limitNote = "طابور تطوعي بطيء؛ للتجارب فقط", privacy = "متطوعون يشغلون النماذج ويشوفون النص"),
         Preset("openai", "OpenAI", "https://api.openai.com/v1", "openai", "gpt-4o-mini", true, keyUrl = "platform.openai.com"),
@@ -50,6 +50,12 @@ object Llm {
     )
 
     fun preset(id: String) = PRESETS.firstOrNull { it.id == id }
+
+    /** أقل فاصل بين طلبين للمزودات البلا مفتاح (حتى ما ننرفض)، بالملي ثانية. */
+    fun minGapMs(presetId: String): Long = when (presetId) { "pollinations" -> 46_000; "ovh" -> 31_000; else -> 0 }
+
+    /** «Retry after 30s» أو ترويسة Retry-After: كم ننتظر قبل نعيد (أو null). */
+    fun retryAfterSec(message: String): Int? = Regex("(?i)retry after (\\d+)").find(message)?.groupValues?.get(1)?.toIntOrNull()
 
     data class Reply(val text: String, val latencyMs: Long, val inTokens: Int?, val outTokens: Int?, val remaining: String?)
     data class Model(val id: String, val name: String, val caps: Set<String>, val free: Boolean)

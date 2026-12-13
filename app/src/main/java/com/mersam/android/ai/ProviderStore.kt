@@ -118,8 +118,12 @@ class ProviderStore private constructor(private val context: Context) {
 
     fun byRole(r: Role): Provider? = (roles[r] ?: roles[Role.DEFAULT])?.let { id -> providers.firstOrNull { it.id == id && it.enabled } }
     private fun fallback(): Provider? = roles[Role.FALLBACK]?.let { id -> providers.firstOrNull { it.id == id && it.enabled } }
+    private val lastCallAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** السلسلة المجانية بترتيب الجودة المقاسة (Pollinations أول، بعدين OVH، بعدين Kilo). */
     private fun chain(): List<Provider> = if (!keylessChain) emptyList() else
         providers.filter { it.enabled && it.keyless && it.info.trust != "low" && it.info.trust != "experimental" }
+            .sortedBy { Llm.PRESETS.indexOfFirst { pr -> pr.id == it.preset }.let { i -> if (i < 0) 99 else i } }
 
     fun canChat() = enabled && (byRole(Role.TEXT) != null || chain().isNotEmpty())
     fun canPlan() = enabled && (byRole(Role.PLANNING) != null || chain().isNotEmpty())
@@ -179,13 +183,20 @@ class ProviderStore private constructor(private val context: Context) {
         if (p.info.needsKey && key.isNullOrBlank()) throw ApiError("ما مدخل مفتاح لـ«${p.name}»")
         var tries = 0
         while (true) {
+            // المزودات المجانية: نحترم الفاصل الأدنى بين طلبين بدل ما ننرفض
+            val gap = Llm.minGapMs(p.preset) - (System.currentTimeMillis() - (lastCallAt[p.id] ?: 0L))
+            if (gap > 0) Thread.sleep(gap)
+            lastCallAt[p.id] = System.currentTimeMillis()
             try {
                 val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image)
                 record(p, true, r, false); return r.text
             } catch (e: Llm.LlmError) {
                 record(p, false, null, false)
                 // المزودات المجانية بدون مفتاح حدها طلبين بالدقيقة تقريباً: ننتظر مرة وحدة ونعيد بدل ما نفشل فوراً
-                if (e.status == 429 && tries++ < 1) { Thread.sleep(22_000); continue }
+                if ((e.status == 429 || e.status == 402) && tries++ < 1) {
+                    val wait = Llm.retryAfterSec(e.message ?: "")?.let { (it + 2).coerceAtMost(60) * 1000L } ?: if (e.status == 429) 22_000L else null
+                    if (wait != null) { Thread.sleep(wait); continue }
+                }
                 throw ApiError(e.message ?: "فشل")
             }
         }

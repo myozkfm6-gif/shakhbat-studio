@@ -130,6 +130,7 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
                     if (!connected) {
                         Spacer(Modifier.height(8.dp))
                         Text("ماكو اتصال بنموذج. شخبط ما يرسم رسومات جاهزة؛ يحتاج نموذج يفكر.", color = p.bad, fontSize = 12.sp)
+                        Text("المزود المجاني (Pollinations ثم OVH) بدون مفتاح: نص طلبك يروح له، وحده رد كل 45 ثانية تقريباً. لنتيجة أسرع وأقوى أضف مفتاحك.", color = p.text2, fontSize = 11.sp)
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Chip("فعّل المزود المجاني (بدون مفتاح)", selected = true) { com.mersam.android.ai.ProviderStore.get(ctx).setKeylessChain(true); input = input }
