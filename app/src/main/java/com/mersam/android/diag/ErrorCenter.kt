@@ -78,7 +78,7 @@ object ErrorCenter {
     fun device(): String = "أندرويد ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • ${Build.MANUFACTURER} ${Build.MODEL}"
 
     fun toText(list: List<Entry>, version: String): String = buildString {
-        append("تقرير أخطاء استوديو مرسام — MERSAM STUDIO\nالإصدار: $version\n${device()}\n${memory()}\nوقت التقرير: ${FULL.format(Date())}\nعدد الأخطاء: ${list.size}\n")
+        append("تقرير أخطاء استوديو شخبط — SHAKHBAT STUDIO\nالإصدار: $version\n${device()}\n${memory()}\nوقت التقرير: ${FULL.format(Date())}\nعدد الأخطاء: ${list.size}\n")
         for (e in list) {
             append("\n================================\n[${e.severity.ar}] ${e.id}\nالقسم: ${e.section}\nالوقت: ${FULL.format(Date(e.time))}\nالوصف: ${e.descAr}\n")
             if (e.details.isNotBlank()) append("التفاصيل التقنية:\n${e.details}\n")
@@ -86,7 +86,7 @@ object ErrorCenter {
         }
     }
 
-    fun toJson(list: List<Entry>, version: String): String = Json.write(mapOf("app" to "MERSAM STUDIO", "version" to version, "device" to device(), "memory" to memory(),
+    fun toJson(list: List<Entry>, version: String): String = Json.write(mapOf("app" to "SHAKHBAT STUDIO", "version" to version, "device" to device(), "memory" to memory(),
         "errors" to list.map { mapOf("id" to it.id, "time" to FULL.format(Date(it.time)), "section" to it.section, "severity" to it.severity.name, "description" to it.descAr, "details" to it.details, "trail" to it.trail, "memory" to it.memory, "retry" to it.retry) }), 1)
 
     private fun persist() = runCatching {

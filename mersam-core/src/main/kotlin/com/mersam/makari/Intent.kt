@@ -175,8 +175,7 @@ object Understand {
 
     /** يشيل مناداة المساعد من بداية الرسالة: «أدومي، ارسم قطة» = «ارسم قطة» (أما «ارسم أدومي» فيبقى). */
     fun stripCall(t: String): String {
-        val name = " " + norm(Makari.NAME).trim() + " "
-        if (!t.startsWith(name)) return t
+        val name = Makari.CALL_NAMES.map { " " + norm(it).trim() + " " }.firstOrNull { t.startsWith(it) } ?: return t
         val rest = t.substring(name.length - 1)
         return if (rest.isBlank() || CALL_VERBS.any { rest.trimStart().startsWith(it) }) " " + rest.trimStart() else t
     }

@@ -87,11 +87,11 @@ fun ProjectsScreen(go: (Page) -> Unit) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton("مشروع رسم جديد", "plus") { MersamActivity.openEditor(ctx) }
-                PrimaryButton("اطلب من أدومي", "sparkles", color = p.ok) { go(Page.MAKARI) }
+                PrimaryButton("اطلب من شخبط", "sparkles", color = p.ok) { go(Page.MAKARI) }
             }
         }
-        item { SectionHeader("أعمال أدومي (${prods.size})") }
-        if (prods.isEmpty()) item { Text("ماكو أعمال بعد. اكتب فكرة لأدومي.", color = p.text2) }
+        item { SectionHeader("أعمال شخبط (${prods.size})") }
+        if (prods.isEmpty()) item { Text("ماكو أعمال بعد. اكتب فكرة لشخبط.", color = p.text2) }
         items(prods, key = { "p" + it.id }) { pr ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { RecentRow(pr) { mgr.open(pr.id); go(Page.MAKARI) } }
@@ -100,7 +100,7 @@ fun ProjectsScreen(go: (Page) -> Unit) {
                 }
             }
         }
-        if (prods.isNotEmpty()) item { Chip("حذف كل أعمال أدومي") { confirm = "تحذف كل أعمال أدومي (${prods.size})؟" to { mgr.stop(); prods.forEach { mgr.store.delete(it.id) }; tick++ } } }
+        if (prods.isNotEmpty()) item { Chip("حذف كل أعمال شخبط") { confirm = "تحذف كل أعمال شخبط (${prods.size})؟" to { mgr.stop(); prods.forEach { mgr.store.delete(it.id) }; tick++ } } }
         item { SectionHeader("مشاريع المحرر (${projects.size})") }
         items(projects, key = { "v" + it.id }) { m ->
             Card(onClick = { MersamActivity.openEditor(ctx, m.id) }) {
@@ -139,7 +139,7 @@ fun StudioScreen(kind: Page, go: (Page) -> Unit) {
                     }
                 }
             }
-            item { SectionHeader("أدومي يرسم بالفرشاة قدامك") }
+            item { SectionHeader("شخبط يرسم بالفرشاة قدامك") }
             item { Text("يفتح مشروع جديد بالمحرك ويرسم بنفسه: سكتش أزرق خفيف ← تلوين بالحبل ← حبر أسود بضغط متغير (حجم 8). كل ضربة حقيقية تكدر تعدلها أو تتراجع عنها.", color = p.text2, fontSize = 13.sp, lineHeight = 19.sp) }
             items(listOf(
                 "ارسم أدومي واقف" to "أدومي نفسه",
@@ -148,7 +148,7 @@ fun StudioScreen(kind: Page, go: (Page) -> Unit) {
                 "ارسم سكتش لأدومي يركض" to "سكتش بس، بلا تلوين",
                 "ارسم بنت وقطة بالغرفة بالليل" to "مشهد ليلي",
             )) { (cmd, d) -> Card(onClick = { ask(mgr, go, cmd) }) { Column { Text(d, color = p.text); Text("«$cmd»", color = p.accent, fontSize = 12.sp) } } }
-            item { SectionHeader("مستويات الرسم — اطلب أي مستوى من أدومي") }
+            item { SectionHeader("مستويات الرسم — اطلب أي مستوى من شخبط") }
             items(listOf(
                 "ارسم سكتش أولي لأدومي يركض" to "سكتش أولي: أشكال هندسية وخط الحركة بالأزرق، بلا تلوين",
                 "ارسم سكتش نظيف لمكاري واقف" to "سكتش نظيف: خطوط مثبتة بلا ألوان",
@@ -364,7 +364,7 @@ fun TemplatesScreen(go: (Page) -> Unit) {
         Triple("سكتش سريع", "خطوط بناء بدون تلوين", "ارسم سكتش لأدومي يركض"),
     )
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(t) { (n, d, cmd) -> Card(onClick = { ask(mgr, go, cmd + if (cmd.startsWith("أريد فيديو")) ". أدومي ابدأ" else "") }) { Column { Text(n, color = p.text, fontWeight = FontWeight.Bold); Text(d, color = p.text2, fontSize = 12.sp) } } }
+        items(t) { (n, d, cmd) -> Card(onClick = { ask(mgr, go, cmd + if (cmd.startsWith("أريد فيديو")) ". شخبط ابدأ" else "") }) { Column { Text(n, color = p.text, fontWeight = FontWeight.Bold); Text(d, color = p.text2, fontSize = 12.sp) } } }
         item { Spacer(Modifier.height(20.dp)) }
     }
 }

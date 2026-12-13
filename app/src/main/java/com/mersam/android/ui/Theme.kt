@@ -73,12 +73,26 @@ val LocalUx = staticCompositionLocalOf { Ux(true, false) }
 /** تفضيلات التفاعل: اهتزاز خفيف قابل للتعطيل، وحركة مخففة (أقصر وأهدأ، لكنها لا تُلغى). */
 data class Ux(val haptics: Boolean, val reduceMotion: Boolean) { fun ms(base: Int) = if (reduceMotion) (base * 0.55f).toInt().coerceAtLeast(90) else base }
 
+/**
+ * ثلاث هويات قابلة للاختيار (من الإعدادات):
+ *  A «ورق وفحم»: ورقي دافئ فاتح، نص فحمي، تأكيد برتقالي محروق.
+ *  B «استوديو الليل»: داكن هادئ بلون تأكيد واحد (برتقالي)، مريح للسهر.
+ *  C «محايد»: رمادي محايد بلا صبغة، حتى ألوان الرسم على اللوحة تنقرا صح (Canvas-first).
+ */
+enum class Look(val ar: String, val dark: Boolean) { A("ورق وفحم", false), B("استوديو الليل", true), C("محايد للوحة", true) }
+
+fun paletteOf(look: Look): Palette = when (look) {
+    Look.A -> Palette(Color(0xFFF6F1E8), Color(0xFFFFFCF7), Color(0xFFEDE6DA), Color(0xFFD9CFBF), Color(0xFF26231F), Color(0xFF6B645A), accent = Color(0xFFB8621F), ok = Color(0xFF2F7D6B), bad = Color(0xFFB23B3B))
+    Look.B -> Palette(Mersam.Ink, Mersam.Surface, Mersam.Surface2, Mersam.Line, Mersam.Text, Mersam.Text2)
+    Look.C -> Palette(Color(0xFF1E1E1F), Color(0xFF282829), Color(0xFF323234), Color(0xFF444446), Color(0xFFECECEC), Color(0xFFA3A3A6), accent = Color(0xFFE0E0E0), ok = Color(0xFF7FBF9A), bad = Color(0xFFE07A7A))
+}
+
 @Composable
-fun MersamTheme(dark: Boolean, ux: Ux, content: @Composable () -> Unit) {
-    val pal = if (dark) Palette(Mersam.Ink, Mersam.Surface, Mersam.Surface2, Mersam.Line, Mersam.Text, Mersam.Text2)
-    else Palette(Mersam.Paper, Mersam.PaperSurface, Mersam.PaperSurface2, Mersam.PaperLine, Mersam.InkText, Mersam.InkText2, accent = Color(0xFFC7801C), ok = Color(0xFF1F8F81))
-    val scheme = if (dark) darkColorScheme(primary = pal.accent, onPrimary = Mersam.Ink, secondary = pal.ok, background = pal.bg, surface = pal.surface, onSurface = pal.text, onBackground = pal.text, surfaceVariant = pal.surface2, outline = pal.line, error = pal.bad)
-    else lightColorScheme(primary = pal.accent, onPrimary = Color.White, secondary = pal.ok, background = pal.bg, surface = pal.surface, onSurface = pal.text, onBackground = pal.text, surfaceVariant = pal.surface2, outline = pal.line, error = pal.bad)
+fun MersamTheme(look: Look, ux: Ux, content: @Composable () -> Unit) {
+    val pal = paletteOf(look)
+    val onAccent = if (look == Look.C) Color(0xFF1E1E1F) else if (look.dark) Mersam.Ink else Color.White
+    val scheme = if (look.dark) darkColorScheme(primary = pal.accent, onPrimary = onAccent, secondary = pal.ok, background = pal.bg, surface = pal.surface, onSurface = pal.text, onBackground = pal.text, surfaceVariant = pal.surface2, outline = pal.line, error = pal.bad)
+    else lightColorScheme(primary = pal.accent, onPrimary = onAccent, secondary = pal.ok, background = pal.bg, surface = pal.surface, onSurface = pal.text, onBackground = pal.text, surfaceVariant = pal.surface2, outline = pal.line, error = pal.bad)
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalPal provides pal, LocalUx provides ux, LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
     }

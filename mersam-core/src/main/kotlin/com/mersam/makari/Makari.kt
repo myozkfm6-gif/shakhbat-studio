@@ -13,7 +13,9 @@ data class Reply(val text: String, val production: Production? = null, val actio
  * قصة أغنى بصيغة JSON تُفحص بصرامة، وإن فشلت يرجع للكاتب المحلي دون أن يضيع الطلب.
  */
 object Makari {
-    const val NAME = "أدومي"
+    const val NAME = "شخبط"
+    /** أسماء المناداة المقبولة (القديمة بقت حتى الأوامر القديمة تشتغل). */
+    val CALL_NAMES = listOf(NAME, "أدومي", "مكاري")
 
     /** الفكرة المعلقة: فيديو طُلب بلا «ابدأ» فناقشه مكاري، وينتظر كلمة البدء. */
     data class Pending(val text: String, val intent: Intent)

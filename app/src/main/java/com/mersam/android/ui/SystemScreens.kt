@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -235,19 +236,22 @@ private fun ProviderEditor(old: Provider?, onDone: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(onTheme: (Boolean) -> Unit, onUx: (Ux) -> Unit, onTabs: (List<Page>) -> Unit, tabs: List<Page>) {
+fun SettingsScreen(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit, onTabs: (List<Page>) -> Unit, tabs: List<Page>) {
     val ctx = LocalContext.current
     val mgr = remember { ProductionManager.get(ctx) }
     val s = mgr.settings
     val p = LocalPal.current
     val ux = LocalUx.current
-    var dark by remember { mutableStateOf(s.darkTheme) }
+    var look by remember { mutableStateOf(runCatching { Look.valueOf(s.look) }.getOrDefault(Look.B)) }
     var confirm by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Card {
                 Column {
-                    ToggleRow("الوضع الليلي", null, dark) { dark = it; onTheme(it) }
+                    Text("الهوية", color = p.text)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Look.entries.forEach { l -> LookSample(l, l == look, Modifier.weight(1f)) { look = l; onTheme(l) } }
+                    }
                     ToggleRow("اهتزاز خفيف عند اللمس", null, ux.haptics) { onUx(ux.copy(haptics = it)) }
                     ToggleRow("تخفيف الحركة", "الحركات تبقى، بس أسرع وأهدى (ما تنطفي كلياً).", ux.reduceMotion) { onUx(ux.copy(reduceMotion = it)) }
                 }
@@ -402,5 +406,21 @@ fun AboutScreen() {
             }
         }
         item { Spacer(Modifier.height(20.dp)) }
+    }
+}
+
+/** معاينة حقيقية مصغرة لكل هوية: خلفية، سطح، نص، وزر بلون التأكيد. */
+@Composable
+private fun LookSample(l: Look, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val q = paletteOf(l)
+    val p = LocalPal.current
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(q.bg).border(if (selected) 2.dp else 1.dp, if (selected) p.accent else p.line, RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(8.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(q.surface).padding(6.dp)) {
+            Text(l.name, color = q.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("نص ثانوي", color = q.text2, fontSize = 10.sp)
+            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(q.accent))
+        }
+        Text(l.ar, color = q.text, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }

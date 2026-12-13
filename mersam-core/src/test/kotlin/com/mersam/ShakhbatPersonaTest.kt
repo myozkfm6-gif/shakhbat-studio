@@ -21,8 +21,8 @@ class ShakhbatPersonaTest {
         assertTrue("adomi" in Understand.parse("ارسم أدومي بالحديقة").characters)
         assertTrue("adomi" in Understand.parse("أدومي يرقص بالغرفة").characters)
     }
-    @Test fun persona_is_adomi() {
-        assertEquals("أدومي", Makari.NAME)
+    @Test fun persona_is_shakhbat() {
+        assertEquals("شخبط", Makari.NAME); assertTrue("أدومي" in Makari.CALL_NAMES)
     }
 }
 

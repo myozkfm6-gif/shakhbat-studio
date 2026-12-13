@@ -53,7 +53,7 @@ enum class Page(val ar: String, val icon: String) {
     HOME("الرئيسية", "house"), MAKARI("شخبط", "message-circle"), HARRIKHA("حَرِّكها", "circle-play"), GALLERY("المعرض", "images"),
     CHAR_STUDIO("رسم شخصية", "user-round-pen"), KNOWLEDGE("المعرفة الفنية", "book-open"), DRAW("الاستوديو", "pen-tool"), PRODUCTION("الإنتاج", "film"), CENTER("المركز", "layers"),
     PROJECTS("المشاريع", "folder-open"), ANIMATE("استوديو التحريك", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
-    SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("مزودو الذكاء", "plug"), SETTINGS("الإعدادات", "settings"),
+    SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("النماذج والاتصال", "plug"), SETTINGS("الإعدادات", "settings"),
     HELP("المساعدة", "circle-help"), ERRORS("مركز الأخطاء", "bug"), ABOUT("حول وحقوق", "info");
 
     /** القسم الأب بشريط التنقل . */
@@ -77,10 +77,10 @@ class MersamActivity : ComponentActivity() {
         val mgr = ProductionManager.get(this)
         if (savedInstanceState == null) smokeHook(intent)
         setContent {
-            var dark by remember { mutableStateOf(mgr.settings.darkTheme) }
+            var look by remember { mutableStateOf(runCatching { Look.valueOf(mgr.settings.look) }.getOrDefault(Look.B)) }
             var ux by remember { mutableStateOf(Ux(mgr.settings.haptics, mgr.settings.reduceMotion)) }
-            MersamTheme(dark, ux) {
-                Shell(onTheme = { dark = it; mgr.settings.darkTheme = it }, onUx = { ux = it; mgr.settings.haptics = it.haptics; mgr.settings.reduceMotion = it.reduceMotion })
+            MersamTheme(look, ux) {
+                Shell(onTheme = { look = it; mgr.settings.look = it.name; mgr.settings.darkTheme = it.dark }, onUx = { ux = it; mgr.settings.haptics = it.haptics; mgr.settings.reduceMotion = it.reduceMotion })
             }
         }
     }
@@ -112,7 +112,7 @@ fun navTabs(c: Context): List<Page> = navPrefs(c).getString("tabs", null)?.split
 fun setNavTabs(c: Context, tabs: List<Page>) = navPrefs(c).edit().putString("tabs", tabs.joinToString(",") { it.name }).apply()
 
 @Composable
-private fun Shell(onTheme: (Boolean) -> Unit, onUx: (Ux) -> Unit) {
+private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
     val ctx = LocalContext.current
     val p = LocalPal.current
     var page by rememberSaveable { mutableStateOf(Page.HOME) }

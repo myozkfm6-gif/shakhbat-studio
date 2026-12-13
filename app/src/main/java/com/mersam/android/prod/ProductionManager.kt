@@ -235,6 +235,8 @@ class Settings(context: Context) {
     var haptics: Boolean get() = sp.getBoolean("haptics", true); set(v) = sp.edit().putBoolean("haptics", v).apply()
     var reduceMotion: Boolean get() = sp.getBoolean("reduceMotion", false); set(v) = sp.edit().putBoolean("reduceMotion", v).apply()
     var darkTheme: Boolean get() = sp.getBoolean("dark", true); set(v) = sp.edit().putBoolean("dark", v).apply()
+    /** الهوية المختارة: A ورق، B ليل، C محايد. الافتراضي يتبع إعداد الوضع الليلي القديم. */
+    var look: String get() = sp.getString("look", null) ?: if (darkTheme) "B" else "A"; set(v) = sp.edit().putString("look", v).apply()
     var useProvider: Boolean get() = sp.getBoolean("useProvider", false); set(v) = sp.edit().putBoolean("useProvider", v).apply()
 
     fun output() = Output(width, height, fps, audio = audio, formats = formats.toList().ifEmpty { listOf("mp4") })
