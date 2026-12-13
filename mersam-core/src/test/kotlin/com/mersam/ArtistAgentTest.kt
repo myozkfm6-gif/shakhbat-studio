@@ -69,6 +69,17 @@ class ArtistAgentTest {
         assertEquals("شنو لون الشعر تريده؟", r.turn.say)
     }
 
+    @Test fun promise_without_actions_is_sent_back_to_draw() {
+        val fake = Fake("""{"say":"تمام، راح أرسم هسه","actions":[],"next":"wait"}""",
+            """{"say":"رسمتها","actions":[{"t":"part","name":"ball","label":"كرة"},{"t":"fill_ellipse","cx":500,"cy":500,"rx":100,"ry":100,"color":"#E33"}],"next":"wait"}""")
+        val r = ArtistAgent(fake).respond(Sketchbook(), emptyList(), "ارسم كرة")
+        assertNotNull("رسم بعد التذكير", r.doc)
+        assertEquals(2, fake.i)
+        // سالفة عادية ما ترجع
+        val chat = Fake("""{"say":"هلا بيك، راح أكون وياك","actions":[],"next":"wait"}""")
+        assertNull(ArtistAgent(chat).respond(Sketchbook(), emptyList(), "شلونك؟").doc); assertEquals(1, chat.i)
+    }
+
     @Test fun broken_reply_is_retried_once_with_reason() {
         val fake = Fake("ما أعرف", """{"say":"تمام","actions":[],"next":"wait"}""")
         val r = ArtistAgent(fake).respond(Sketchbook(), emptyList(), "هلو")

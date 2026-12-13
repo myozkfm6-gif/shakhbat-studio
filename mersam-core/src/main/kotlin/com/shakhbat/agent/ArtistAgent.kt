@@ -28,6 +28,13 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
             runCatching { AgentProtocol.parse(raw) }.getOrElse { AgentTurn("ما كدرت أفهم رد النموذج هالمرة. عيد الطلب بكلمات ثانية؟", emptyList(), "wait", listOf(it.message ?: "")) }
         }
         if (turn.newCanvas && book.parts.isNotEmpty()) book.reset()
+        // وعد بالرسم بدون أفعال: نرجعله مرة وحدة حتى يرسم فعلاً (ما نخلي الكلام يسبق الفعل)
+        if (turn.acts.isEmpty() && promisesDrawing(turn.say) && asksDrawing(user)) {
+            raw = brain.complete(system, msgs + ("assistant" to raw.take(1500)) +
+                ("user" to "(رسالة من التطبيق) كلت راح ترسم بس ما بعثت ولا فعل رسم. رجّع نفس الرد ويا actions الرسم الكاملة هسه."), null)
+            runCatching { AgentProtocol.parse(raw) }.getOrNull()?.takeIf { it.acts.isNotEmpty() }?.let { turn = it }
+            if (turn.newCanvas && book.parts.isNotEmpty()) book.reset()
+        }
         val snapshot = Sketchbook.parse(book.toJson())
         var doc = book.compile(turn.acts, "agent-${System.currentTimeMillis()}")
         var problems = doc?.let { Validator.check(it, snapshot.layerKeys()) }.orEmpty()
@@ -44,6 +51,9 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
         return AgentResult(turn, doc, problems, raw)
     }
 
+    private fun promisesDrawing(say: String) = Regex("(راح|رح|هسه|خليني|أبدي|ابدي|أبدأ|ابدأ|أرسم|ارسم|أسوي|أكبّر|أكبر|أضيف|أغيّر)").containsMatchIn(say)
+    private fun asksDrawing(user: String) = Regex("(ارسم|أرسم|رسم|ابدأ|ابدا|إبدأ|بلش|زيد|ضيف|كبّر|كبر|صغّر|غيّر|حرك|حرّك|لوّن|امسح|شيل|رجّع|أريد|اريد)").containsMatchIn(user)
+
     private fun restore(book: Sketchbook, from: Sketchbook) {
         book.parts.clear(); book.parts.putAll(Sketchbook.parse(from.toJson()).parts)
     }
@@ -55,7 +65,8 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
 
 قواعد التعامل:
 - مو كل رسالة طلب رسم. ممكن تكون سؤال أو سالفة أو تعديل أو متابعة. افهم السياق من المحادثة وحالة اللوحة.
-- إذا الطلب رسم جديد وواضح وقال المستخدم «ارسم» أو «ابدأ»: ارسم. إذا ناقص شي جوهري: اسأل سؤال واحد قصير بس وما ترسم. ما تعيد سؤال انجاوب.
+- إذا الطلب رسم واضح («ارسم»، «أريد...»، «ابدأ»، «زيد»): ارسم بنفس الرد، بالـ actions. ممنوع تكول «راح أرسم» أو «أبدي هسه» بدون أفعال بنفس الرد؛ الكلام بدون رسم كذب على المستخدم.
+- إذا اللوحة بيها الرسمة المطلوبة أصلاً والمستخدم كال «ابدأ»: كله إنها مرسومة وإذا يريد تعديل، بدون ما تعيدها. إذا ناقص شي جوهري: اسأل سؤال واحد قصير بس وما ترسم. ما تعيد سؤال انجاوب.
 - لا تضيف عناصر ما انطلبت (لا خلفية ولا أرض ولا زخارف) إلا إذا المستخدم طلبها.
 - التعديل («كبّر عيونه»، «غيّر لون القميص») يلمس الأجزاء المعنية بس: أعد رسم ذاك الجزء باسمه نفسه والباقي يبقى.
 - «رجّع الفم مثل قبل» = فعل revert للجزء. «امسح/شيل» = remove.
