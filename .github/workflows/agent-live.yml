@@ -5,9 +5,12 @@ on:
     inputs:
       base: { description: "OpenAI-compatible base URL (keyless)", required: false, default: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1" }
       model: { description: "Model id", required: false, default: "Meta-Llama-3_3-70B-Instruct" }
+      protocol: { description: "openai or openai-direct", required: false, default: "openai" }
+      gap: { description: "Minimum ms between calls", required: false, default: "" }
+      use_key: { description: "Use the OPENROUTER_KEY repository secret", required: false, default: "no" }
 
 concurrency:
-  group: agent-live
+  group: agent-live-${{ inputs.model }}
   cancel-in-progress: true
 
 permissions:
@@ -27,9 +30,13 @@ jobs:
           SHAKHBAT_LIVE: "1"
           LIVE_BASE: ${{ inputs.base }}
           LIVE_MODEL: ${{ inputs.model }}
+          LIVE_PROTOCOL: ${{ inputs.protocol }}
+          LIVE_GAP: ${{ inputs.gap }}
+          LIVE_KEY: ${{ inputs.use_key == 'yes' && secrets.OPENROUTER_KEY || '' }}
         run: ./gradlew --no-daemon :mersam-core:test --tests 'com.mersam.LiveAgentTest' -i | grep -vE "^(Gradle|Starting|Successfully|Finished|Watching|Resolve|Loaded|Task|Skipping|Caching|Up-to-date|> Task)" | tail -120
       - name: Publish results to the private ci-agent branch
         if: always()
         run: |
           mkdir -p /tmp/r && cp -r mersam-core/build/live/* /tmp/r/ 2>/dev/null || true
-          cd /tmp/r && git init -q -b ci-agent && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -q -m "live ${GITHUB_SHA::7}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-agent && echo pushed
+          B="ci-agent-$(echo '${{ inputs.model }}' | tr -c 'A-Za-z0-9\n' '-' | cut -c1-40)"
+          cd /tmp/r && git init -q -b "$B" && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -q -m "live ${GITHUB_SHA::7}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$B" && echo "pushed $B"

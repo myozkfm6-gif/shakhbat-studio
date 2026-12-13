@@ -111,6 +111,15 @@ class MersamActivity : ComponentActivity() {
             if (!com.vibetoon.BuildConfig.SMOKE) return
             android.util.Log.i("MERSAM", "smoke extras say=${i.getStringExtra("mersam.say")}")
         i.getStringExtra("mersam.say")?.let { com.shakhbat.app.ArtistSession.get(c, i.getStringExtra("mersam.session") ?: "studio").send(it) }
+        if (i.getBooleanExtra("mersam.keyless", false)) com.mersam.android.ai.ProviderStore.get(c).setKeylessChain(true)
+        if (i.hasExtra("mersam.snap")) com.shakhbat.app.ArtistSession.setSnapshotAllowed(c, i.getBooleanExtra("mersam.snap", false))
+        // صورة مرجعية صناعية (دائرة حمرة على أبيض) حتى نفحص مسار رفع الصور بدون صور المستخدم
+        if (i.getBooleanExtra("mersam.ref", false)) com.shakhbat.app.ArtistSession.get(c, i.getStringExtra("mersam.session") ?: "studio").attach(run {
+            val b = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888)
+            val cv = android.graphics.Canvas(b); cv.drawColor(android.graphics.Color.WHITE)
+            cv.drawCircle(128f, 128f, 80f, android.graphics.Paint().apply { color = android.graphics.Color.RED; isAntiAlias = true })
+            java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray() })
+        i.getStringExtra("mersam.produce")?.let { com.mersam.android.prod.ProductionManager.get(c).send(it) }
         i.getStringExtra("mersam.img")?.let { com.shakhbat.app.ImageJobs.get(c).submit(it, "1:1") }
         if (i.hasExtra("mersam.works")) Thread {
             val w = com.shakhbat.data.Works.get(c); w.sync()

@@ -146,6 +146,7 @@ object LivePainter {
         val r = job.snapshot?.let { runCatching { Runner.restore(job.doc, it) }.getOrNull() } ?: Runner(job.doc).also { it.layerIds.putAll(job.layers) }
         runner = r
         lastProject = projectId
+        android.util.Log.i("MERSAM", "dcp start project=$projectId total=${r.total} known=${job.layers.size}")
         val works = com.shakhbat.data.Works.get(c)
         runCatching { works.startedPainting(job, projectId) }
         try {

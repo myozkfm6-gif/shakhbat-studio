@@ -30,12 +30,15 @@ class LiveAgentTest {
     private val brain = Brain { system, msgs, _ ->
         val base = System.getenv("LIVE_BASE") ?: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
         val model = System.getenv("LIVE_MODEL") ?: "Meta-Llama-3_3-70B-Instruct"
+        val key = System.getenv("LIVE_KEY")?.takeIf { it.isNotBlank() }
+        val proto = System.getenv("LIVE_PROTOCOL")?.takeIf { it.isNotBlank() } ?: "openai"
+        val gap = System.getenv("LIVE_GAP")?.toLongOrNull() ?: if (key != null) 4_000L else 31_000L
         var text: String? = null
         for (attempt in 0 until 4) {
-            val wait = 31_000 - (System.currentTimeMillis() - lastCall)
+            val wait = gap - (System.currentTimeMillis() - lastCall)
             if (wait > 0) Thread.sleep(wait)
             lastCall = System.currentTimeMillis()
-            try { text = Llm.chat("openai", base, model, null, system, msgs, 4000).text; break }
+            try { text = Llm.chat(proto, base, model, key, system, msgs, 4000).text; break }
             catch (e: Llm.LlmError) { log.append("  (المزود: ${e.message}; محاولة ${attempt + 1})\n"); if (e.status != 429 && e.status < 500 && e.status != 0) throw e; Thread.sleep(20_000) }
         }
         text ?: throw IllegalStateException("المزود ما رد")

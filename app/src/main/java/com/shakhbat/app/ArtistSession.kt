@@ -89,8 +89,10 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             _thinking.value = true
             try { handle(t, image) } catch (e: Throwable) {
                 com.mersam.android.diag.ErrorCenter.report("شخبط", "فشل تنفيذ الطلب", e)
-                add(Msg(false, "صار خطأ: ${com.mersam.android.diag.ErrorCenter.mask(e.message ?: e.javaClass.simpleName)}. الرسمة والمحادثة محفوظة؛ عيد الطلب أو كلي «كمل»."))
-            } finally { _thinking.value = false; save(); queue.unlock() }
+                val m = com.mersam.android.diag.ErrorCenter.mask(e.message ?: e.javaClass.simpleName)
+                add(Msg(false, if ("429" in m) "المزود وصل حد الطلبات (المزودات المجانية البلا مفتاح حدها قليل كلش). انتظر شوية وعيد، أو أضف مفتاحك من «النماذج والاتصال» (OpenRouter عنده نماذج مجانية بحد أعلى). الرسمة والمحادثة محفوظة."
+                    else "صار خطأ: $m. الرسمة والمحادثة محفوظة؛ عيد الطلب أو كلي «كمل»."))
+            } finally { _thinking.value = false; save(); queue.unlock(); android.util.Log.i("MERSAM", "agent idle key=$key") }
         }
     }
 
@@ -112,6 +114,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         for (round in 0 until 5) {
             val history = _chat.value.dropLast(if (round == 0) 1 else 0).takeLast(12).map { (if (it.fromUser) "user" else "assistant") to it.text }
             val res = agent.respond(book, history, userMsg, img, knowledge)
+            if (image != null && round == 0) android.util.Log.i("MERSAM", "agent image sent=$imageSent")
             if (img != null && round == 0 && image != null && !imageSent) add(Msg(false, "(الصورة ما انرسلت: النموذج المتصل ما يدعم الصور. فعّل نموذج «فهم الصور» إذا تريدني أشوفها.)"))
             val t = res.turn
             android.util.Log.i("MERSAM", "agent round=$round acts=${t.acts.size} rejected=${t.rejected.size} next=${t.next} new=${t.newCanvas} doc=${res.doc?.ops?.size} problems=${res.problems.size}")
@@ -146,10 +149,12 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         val layers = pid?.let { LivePainter.loadSide(c, it) }?.let { LivePainter.layersOf(it) } ?: emptyMap()
         val title = request.lineSequence().first().take(28).ifBlank { "رسمة" }
         val kind = if (key == "harrikha") "animation" else "drawing"
+        android.util.Log.i("MERSAM", "agent exec key=$key project=$pid knownLayers=${layers.size} ops=${doc.ops.size} newLayers=${doc.ops.count { it is com.shakhbat.dcp.Op.NewLayer }} clears=${doc.ops.count { it is com.shakhbat.dcp.Op.ClearLayer }} frames=${doc.ops.count { it is com.shakhbat.dcp.Op.Frame }} parts=${book.parts.keys}")
         LivePaintStarter.start(c, LivePainter.Pending(doc, title, kind, if (key == "harrikha") "harrikha" else "studio", pid, layers = layers))
         kotlinx.coroutines.withTimeoutOrNull(900_000) { while (LivePainter.runs == before) kotlinx.coroutines.delay(250) } ?: return null
         val r = LivePainter.lastResult
         r?.projectId?.let { lastProject = it }
+        android.util.Log.i("MERSAM", "agent result key=$key project=${r?.projectId} state=${r?.state} done=${r?.done}/${r?.total} failed=${r?.failed}")
         return r
     }
 

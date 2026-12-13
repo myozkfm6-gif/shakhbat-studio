@@ -81,7 +81,8 @@ object Llm {
     @Suppress("UNCHECKED_CAST")
     private fun json(code: Int, text: String): JObj {
         if (code !in 200..299) {
-            val msg = runCatching { JObj(Json.parse(text) as Map<String, Any?>).let { it.obj("error")?.str("message") ?: it.str("message") } }.getOrNull()?.takeIf { it.isNotBlank() } ?: text.take(160)
+            val msg = runCatching { JObj(Json.parse(text) as Map<String, Any?>).let { it.obj("error")?.str("message") ?: it.str("message") } }.getOrNull()?.takeIf { it.isNotBlank() }
+                ?: text.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(160)
             throw LlmError(when (code) { 401, 403 -> "المفتاح مرفوض أو مطلوب ($code)"; 404 -> "النموذج أو العنوان غير موجود (404)"; 429 -> "تجاوزت حد الطلبات (429)"; else -> "خطأ من المزود ($code)" } + ": " + mask(msg), code)
         }
         return runCatching { JObj(Json.parse(text) as Map<String, Any?>) }.getOrElse { throw LlmError("رد غير مفهوم من المزود") }

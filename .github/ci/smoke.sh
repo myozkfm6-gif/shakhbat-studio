@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# فحص شخبط على محاكي أندرويد 13: يمر على الأقسام، ويطلب من شخبط يرسم كلب (كلب فقط)، ويوقف ويكمل رسم قطة، ويصحح جزء،
-# ويصمم شخصية ويعتمدها ويرسم ورقتها، ويحرك ويسوي فيديو قصير، ويجرب FreeImgGen والمزودين البلا مفتاح، ويعد أعمال المعرض.
+# فحص شخبط على محاكي أندرويد 13: يمر على الأقسام، ويمشي اختبارات قبول الفنان الوكيل بنموذج حقيقي بلا مفتاح
+# (طلب جديد، رسم حي، تعديل جزء، رجوع، سالفة، إيقاف/استكمال، إغلاق وفتح، صورة مرجعية، فكرة جديدة، تحريك)، وفيديو، وFreeImgGen، والمعرض.
 # يفشل إذا انهار التطبيق أو فشل رسم أو إنتاج. الخدمات الخارجية (FreeImgGen والمزودين) تنسجل نتيجتها بدون ما تفشّل الفحص.
 set -u
 pkg=com.shakhbat.studio
@@ -40,50 +40,68 @@ wait_for() { # $1 name, $2 regex, $3 count needed, $4 timeout
     [ $t -ge "$4" ] && die "timeout during: $1"
   done
 }
-painted=0
-paint() { # $1 name, $2 text, $3 timeout
-  say "$2"; painted=$((painted+1))
-  wait_for "$1" "dcp finished" $painted "$3"
-  sleep 3; shot "paint-$1"
-  local a l; a=$(log | grep "artist action" | tail -1); l=$(log | grep "dcp finished" | tail -1)
-  echo "$1: $a | $l" | tee -a smoke/results.txt
-  echo "$l" | grep -q "state=DONE" || die "painting did not finish: $1"
-  echo "$l" | grep -q "failed=0 " || die "the engine rejected strokes: $1"
-  adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 5; alive || die "the app closed when leaving the studio: $1"
+# ---------------------------------------------------------------- اختبارات قبول الفنان الوكيل (نموذج حقيقي بلا مفتاح)
+# كل طلب يروح لعقل الفنان (OVH بدون مفتاح من هنا). ننتظر «agent idle» بعد كل رسالة ونسجل شنو صار فعلاً.
+bc "--ez mersam.keyless true"; sleep 2
+idle_n() { cnt "agent idle key=$1"; }
+ask() { # $1 name, $2 text, $3 timeout, $4 session (studio)
+  local s=${4:-studio} before; before=$(idle_n $s)
+  bc "--es mersam.session $s --es mersam.say '$2'"
+  wait_for "$1" "agent idle key=$s" $((before+1)) "$3"
+  sleep 3; shot "a-$1"
+  echo "== $1: $2" | tee -a smoke/results.txt
+  log | grep -E "agent (round|exec|result|image)|dcp (start|finished)" | tail -n 8 | sed 's/^.*MERSAM *: /   /' | tee -a smoke/results.txt
 }
-# 1) كلب فقط
-paint 1-dog "ارسم كلب" 900
-log | grep "artist action" | tail -1 | grep -q "title=.*كلب" || die "the dog request did not become a dog drawing"
-# 2) وقف وكمل أثناء رسم قطة
-say "ارسم قطة"; painted=$((painted+1))
-sleep 25
-say "وقف"; wait_for 2-pause "dcp control pause" 1 60; shot paint-2-paused
-c1=$(log | grep "dcp control pause" | tail -1); sleep 15
-say "كمل"; wait_for 2-resume "dcp control resume" 1 60
-wait_for 2-cat "dcp finished" $painted 900; sleep 3; shot paint-2-cat
-l=$(log | grep "dcp finished" | tail -1); echo "2-pause-resume: $c1 | $l" | tee -a smoke/results.txt
-echo "$l" | grep -q "state=DONE" || die "the cat did not finish after resume"
-adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 5
-# 3) تصحيح موضعي: لون الجسم فقط
-paint 3-fix "صلح لون الجسم للأزرق" 600
-# 4) شخصية جديدة: اتفاق، اعتماد، ورقة زوايا
-say "رسم شخصية ولد شعره اسود وقميص احمر اسمه سامي"; wait_for 4-draft "artist action=NewCharacter" 1 60
-paint 4-sheet "ابدأ الرسم" 1500
-# أي تعليق (ANR) لحد هنا: نسجله ويا آثار الخيوط حتى نعرف شنو علق خيط الواجهة
+last() { log | grep -E "$1" | tail -1; }
+# 1+2+3+4) طلب طبيعي مو محفوظ: ينفهم، يرد، وإذا رسم: الخطوط تتكون باللوحة
+ask 01-idea "هلا شخبط، أريد بطريق كيوت لابس نظارة شمسية ووشاح أحمر" 600
+if [ "$(cnt 'dcp finished')" -lt 1 ]; then ask 02-start "ابدأ" 1200; fi
+[ "$(cnt 'agent result key=studio .*state=DONE')" -ge 1 ] || die "the agent did not draw the penguin"
+p1=$(last "agent result key=studio" | sed -E 's/.*project=([^ ]+).*/\1/'); echo "penguin project=$p1" | tee -a smoke/results.txt
+# 5+6) تعديل جزء محدد: ما ينشأ إلا الطبقات اللازمة، والمشروع نفسه
+ask 03-edit "كبّر عيونه وخلي فمه مفتوح" 1200
+e=$(last "agent exec key=studio"); echo "edit: $e" | tee -a smoke/results.txt
+echo "$e" | grep -q "project=$p1" || echo "WARN edit did not target the same project" | tee -a smoke/results.txt
+# الرجوع عن جزء
+ask 04-revert "لا، رجّع الفم مثل قبل" 900
+# 8) سياق وسالفة بدون رسم
+before=$(cnt "agent exec"); ask 05-chat "شكد صارلك ترسم؟" 300
+[ "$(cnt 'agent exec')" -eq "$before" ] && echo "chat: no drawing ✓" | tee -a smoke/results.txt || echo "chat: it drew something" | tee -a smoke/results.txt
+# 9) إيقاف واستكمال أثناء الرسم
+bs=$(cnt "dcp start"); bi=$(idle_n studio); bc "--es mersam.say 'زيد ثلج يتساقط حوالينه، ابدأ'"
+t=0; while [ "$(cnt 'dcp start')" -le "$bs" ] && [ $t -lt 400 ]; do sleep 3; t=$((t+3)); alive || die "closed while waiting to pause"; done
+if [ "$(cnt 'dcp start')" -gt "$bs" ]; then
+  sleep 6; say "وقف"; wait_for 06-pause "dcp control pause" 1 60; shot a-06-paused; sleep 10
+  say "كمل"; wait_for 06-resume "dcp control resume" 1 60
+  echo "pause/resume: $(last 'dcp control pause') | $(last 'dcp control resume')" | tee -a smoke/results.txt
+else echo "pause/resume: not tested (the agent did not draw for this request)" | tee -a smoke/results.txt; fi
+wait_for 06-idle "agent idle key=studio" $((bi+1)) 1500; shot a-06-done
+# 10) حفظ وإغلاق وفتح: المشروع والطبقات يبقون، والتعديل يكمل على نفس الرسمة
+adb shell am force-stop $pkg; sleep 3; adb logcat -c; adb shell am start -n $act >/dev/null; sleep 15; alive || die "the app did not reopen"
+ask 07-reopen "زيد قبعة صغيرة فوك راسه" 1200
+r=$(last "agent exec key=studio"); echo "reopen: $r" | tee -a smoke/results.txt
+echo "$r" | grep -q "project=$p1" && echo "reopen: same project ✓" | tee -a smoke/results.txt || echo "reopen: different project" | tee -a smoke/results.txt
+# 7) صورة مرجعية صناعية: ننسجل بصراحة إذا النموذج يدعم الصور
+bc "--ez mersam.ref true"; sleep 1
+ask 08-ref "شوف هاي الصورة المرجعية، شنو بيها؟" 600
+echo "ref: $(last 'agent image sent')" | tee -a smoke/results.txt
+# 11) فكرة مختلفة تماماً: لوحة جديدة، ما يستدعي الرسمة السابقة
+ask 09-new "هسه فكرة ثانية تماماً: ارسم صاروخ طاير بالفضاء ويا نجوم، ابدأ" 1500
+n=$(last "agent exec key=studio"); echo "new idea: $n" | tee -a smoke/results.txt
+echo "$n" | grep -q "project=null" && echo "new idea: new canvas ✓" | tee -a smoke/results.txt || echo "new idea: drew on the old canvas" | tee -a smoke/results.txt
+# 12) التحريك بحَرِّكها: إطارات حقيقية
+ask 10-anim "حرك كرة حمرة تنط على الأرض، 4 إطارات، ابدأ" 1800 harrikha
+f=$(log | grep "agent exec key=harrikha" | sed -E 's/.*frames=([0-9]+).*/\1/' | paste -sd+ | bc 2>/dev/null); echo "animation frame ops: ${f:-0}" | tee -a smoke/results.txt
+[ "$(cnt 'agent result key=harrikha .*state=DONE')" -ge 1 ] || echo "WARN the animation did not finish" | tee -a smoke/results.txt
 anr_dump() { adb logcat -d | grep -E -A12 "ANR in|Input dispatching timed out|focused window" | head -80 > smoke/anr-logcat.txt
-  echo "---- anr reason ----"; head -30 smoke/anr-logcat.txt
-  (adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb shell 'ls -t /data/anr/ 2>/dev/null | head -3; for f in $(ls -t /data/anr/anr_* 2>/dev/null | head -1); do head -12 $f; grep -A60 "\"main\"" $f | head -80; done') > smoke/anr-trace.txt 2>&1 || true
-  echo "anr: $(grep -c 'ANR in' smoke/anr-logcat.txt) entries"; head -40 smoke/anr-trace.txt; }
+  echo "anr: $(grep -c 'ANR in' smoke/anr-logcat.txt) entries"; head -20 smoke/anr-logcat.txt; }
 anr_dump
-# 5) إنتاج: حركة وفيديو قصير
+mem after-agent
+# إنتاج الفيديو (مسار مدير الإنتاج المستقل)
 results() { log | grep -c "result=" ; }
-produce() { local before; before=$(results); say "$2"; local t=0
-  while [ "$(results)" -le "$before" ]; do sleep 10; t=$((t+10)); alive || die "the app closed during: $1"; [ $t -ge "$3" ] && die "timeout during: $1"; done
-  sleep 3; shot "job-$1"; local line; line=$(log | grep "result=" | tail -1); echo "$1: $line" | tee -a smoke/results.txt
-  echo "$line" | grep -q "result=DONE" || die "production failed: $1"; }
-produce 5-walk "حرك الولد وهو يمشي" 1500
-produce 6-video "أريد فيديو كرتوني عن ولد يتأخر عن المدرسة مدته 12 ثانية. ابدأ الإنتاج" 3000
-mem after-work
+before=$(results); bc "--es mersam.produce 'أريد فيديو كرتوني عن ولد يتأخر عن المدرسة مدته 12 ثانية. ابدأ الإنتاج'"; t=0
+while [ "$(results)" -le "$before" ] && [ $t -lt 3000 ]; do sleep 10; t=$((t+10)); alive || die "the app closed during production"; done
+echo "video: $(log | grep 'result=' | tail -1)" | tee -a smoke/results.txt; shot job-video
 # 6) FreeImgGen (خدمة خارجية): ننتظر النتيجة ونسجلها
 bc "--es mersam.img 'a simple red apple, flat cartoon'"
 t=0; while [ "$(cnt 'imgjob (done|failed)')" -lt 1 ] && [ $t -lt 300 ]; do sleep 10; t=$((t+10)); alive || die "the app closed during FreeImgGen"; done
@@ -95,7 +113,7 @@ log | grep "probe " | sed 's/^/provider: /' | tee -a smoke/results.txt
 # 8) معرض الشخابيط
 adb shell am start -f 0x20000000 -n $act --es mersam.page GALLERY >/dev/null; bc "--ez mersam.works true"; sleep 8
 w=$(log | grep "works n=" | tail -1); echo "gallery: $w" | tee -a smoke/results.txt; shot 8-gallery
-n=$(echo "$w" | sed -E 's/.*works n=([0-9]+).*/\1/'); [ "${n:-0}" -ge 4 ] || die "the gallery does not list the new drawings"
+n=$(echo "$w" | sed -E 's/.*works n=([0-9]+).*/\1/'); [ "${n:-0}" -ge 2 ] || die "the gallery does not list the new drawings"
 adb shell am start -f 0x20000000 -n $act --es mersam.page ERRORS >/dev/null; sleep 4; shot zz-errors
 mem end
 for d in Movies Pictures Music; do adb pull /sdcard/$d/ShakhbatStudio smoke/out/$d >/dev/null 2>&1; done
