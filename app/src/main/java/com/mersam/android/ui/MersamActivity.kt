@@ -93,6 +93,18 @@ class MersamActivity : ComponentActivity() {
         android.util.Log.i("MERSAM", "smoke hook page=${i.getStringExtra("mersam.page")} say=${i.getStringExtra("mersam.say")}")
         i.getStringExtra("mersam.page")?.let { n -> runCatching { Page.valueOf(n) }.getOrNull()?.let { pageRequest.value = it } }
         i.getStringExtra("mersam.say")?.let { com.shakhbat.app.ArtistSession.get(this, i.getStringExtra("mersam.session") ?: "studio").send(it) }
+        i.getStringExtra("mersam.img")?.let { com.shakhbat.app.ImageJobs.get(this).submit(it, "1:1") }
+        if (i.hasExtra("mersam.works")) Thread {
+            val w = com.shakhbat.data.Works.get(this); w.sync()
+            val all = w.list(null, "", com.shakhbat.data.Works.Sort.NEWEST, null)
+            android.util.Log.i("MERSAM", "works n=${all.size} kinds=${all.groupingBy { it.kind }.eachCount()} editable=${all.count { w.projectExists(it.projectId) }}")
+        }.start()
+        if (i.hasExtra("mersam.probe")) Thread {
+            // فحص المزودين البلا مفتاح فقط بنص الاختبار الثابت؛ ما ينرسل أي شي من بيانات المستخدم
+            val st = com.mersam.android.ai.ProviderStore.get(this); st.setKeylessChain(true)
+            for (pr in st.providers.filter { it.keyless }) android.util.Log.i("MERSAM", "probe ${pr.preset} -> ${runCatching { st.test(pr) }.getOrElse { "ERR " + it.message }}")
+            android.util.Log.i("MERSAM", "probe end")
+        }.start()
     }
 
     companion object {

@@ -83,11 +83,14 @@ class ImageJobs private constructor(private val c: Context) {
             try {
                 val r = client().generate(next.prompt, next.ratio, dir, onStatus = { s -> update(next.id) { it.copy(status = s) } }, cancelled = { cancelId == next.id })
                 val w = runCatching { com.shakhbat.data.Works.get(c).addFile(next.prompt.take(40), "reference", "freeimggen", r.file) }.getOrNull()
+                android.util.Log.i("MERSAM", "imgjob done bytes=${r.bytes} work=${w?.id}")
                 update(next.id) { it.copy(state = "done", status = "جاهزة", file = r.file.path, link = r.link, bytes = r.bytes, taskId = r.taskId, finished = System.currentTimeMillis(), workId = w?.id) }
             } catch (e: FreeImgGen.ApiError) {
+                android.util.Log.i("MERSAM", "imgjob failed code=${e.code}")
                 update(next.id) { it.copy(state = if (e.code == "cancelled") "cancelled" else "failed", status = e.ar(), error = e.code, finished = System.currentTimeMillis()) }
                 if (e.code != "cancelled") com.mersam.android.diag.ErrorCenter.report("حَرِّكها", "فشل توليد صورة مرجعية: ${e.ar()}", e, com.mersam.android.diag.ErrorCenter.Severity.WARNING)
             } catch (e: Throwable) {
+                android.util.Log.i("MERSAM", "imgjob failed code=${e.javaClass.simpleName}")
                 update(next.id) { it.copy(state = "failed", status = "فشل: ${e.javaClass.simpleName}", error = e.javaClass.simpleName, finished = System.currentTimeMillis()) }
             } finally {
                 cancelId = null

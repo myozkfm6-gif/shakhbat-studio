@@ -1,4 +1,4 @@
-name: Mersam build, tests and emulator check
+name: Shakhbat build, tests and emulator check
 
 on:
   push:

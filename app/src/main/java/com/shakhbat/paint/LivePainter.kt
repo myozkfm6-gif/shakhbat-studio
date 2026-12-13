@@ -52,10 +52,10 @@ object LivePainter {
     @Volatile private var groupUndo = false
     private var title = ""
 
-    fun pause() { runner?.pause(); publish() }
-    fun resume() { runner?.resume(); publish() }
-    fun cancel() { runner?.cancel(); publish() }
-    fun undo() { undoRequests++ }
+    fun pause() { runner?.pause(); publish(); android.util.Log.i("MERSAM", "dcp control pause at=${runner?.cursor}") }
+    fun resume() { runner?.resume(); publish(); android.util.Log.i("MERSAM", "dcp control resume at=${runner?.cursor}") }
+    fun cancel() { runner?.cancel(); publish(); android.util.Log.i("MERSAM", "dcp control cancel at=${runner?.cursor}") }
+    fun undo() { undoRequests++; android.util.Log.i("MERSAM", "dcp control undo") }
     fun undoGroup() { groupUndo = true }
     /** توافق: زر «إيقاف» القديم = إلغاء آمن (الرسم المنجز يبقى محفوظ). */
     fun requestStop() = cancel()

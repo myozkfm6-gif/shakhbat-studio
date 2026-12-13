@@ -63,6 +63,13 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         val bibles = Bibles.get(c).all()
         val side = lastProject?.let { LivePainter.loadSide(c, it) }
         val turn = artist.respond(text, bibles, hasDrawing = side != null, newId = { System.currentTimeMillis().toString(36) })
+        android.util.Log.i("MERSAM", "artist action=${turn.action::class.simpleName} " + when (val a = turn.action) {
+            is Action.Draw -> "title=${a.spec.title} style=${a.spec.style} subject=${a.spec.subject::class.simpleName}"
+            is Action.Correct -> "regions=${a.regions}"
+            is Action.Approve -> "bible=${a.bible.name} v${a.bible.version}"
+            is Action.NewCharacter -> "draft=${a.bible.name}"
+            else -> ""
+        })
         when (val a = turn.action) {
             is Action.Draw -> { add(Msg(false, turn.text)); draw(a.spec) }
             is Action.Correct -> { add(Msg(false, turn.text)); correct(a.regions, side) }
