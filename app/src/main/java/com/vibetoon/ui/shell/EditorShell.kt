@@ -193,6 +193,14 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
     androidx.compose.runtime.LaunchedEffect(tool, boneMode, mesh) { vm.setLiquifyTool(tool == ToolId.LIQUIFY.name && !boneMode && !mesh) }
     androidx.compose.runtime.LaunchedEffect(tool, boneMode, mesh) { vm.setPerspTool(tool == ToolId.PERSPECTIVE.name && !boneMode && !mesh) }
     val paintOn by vm.paintTool.collectAsStateWithLifecycle()
+    // شخبط: لمن الرسام يختار الفرشاة أو الممحاة من الكود، الشريط يتبعه حتى ما يبقى إطار «التحويل» فوق الرسمة
+    androidx.compose.runtime.LaunchedEffect(paintOn) {
+        when (paintOn) {
+            MainViewModel.PaintTool.BRUSH -> if (tool != ToolId.BRUSH.name) tool = ToolId.BRUSH.name
+            MainViewModel.PaintTool.ERASER -> if (tool != ToolId.ERASER.name) tool = ToolId.ERASER.name
+            else -> Unit
+        }
+    }
     // Пакет 12: повторный тап по активному инструменту прячет/показывает его панель настроек (у кисти и ластика - открывает набор кистей)
     var toolRowHidden by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(tool, boneMode, mesh) {

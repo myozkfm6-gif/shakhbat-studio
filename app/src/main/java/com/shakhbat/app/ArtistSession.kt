@@ -73,8 +73,8 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         when (val a = turn.action) {
             is Action.Draw -> { add(Msg(false, turn.text)); draw(a.spec) }
             is Action.Correct -> { add(Msg(false, turn.text)); correct(a.regions, side) }
-            is Action.NewCharacter -> { Bibles.get(c).put(a.bible); add(Msg(false, turn.text)) }
-            is Action.Approve -> { Bibles.get(c).put(a.bible); add(Msg(false, turn.text)); a.drawNow?.let { draw(it) } }
+            is Action.NewCharacter -> { Bibles.get(c).put(a.bible.copy(projectId = a.bible.projectId ?: lastProject)); add(Msg(false, turn.text)) }
+            is Action.Approve -> { Bibles.get(c).put(a.bible.copy(projectId = a.bible.projectId ?: lastProject)); add(Msg(false, turn.text)); a.drawNow?.let { draw(it) } }
             is Action.Ctl -> {
                 if (!LivePainter.active && a.control != Control.CANCEL) {
                     // ماكو رسم شغال: «كمل» يعني استكمال رسمة توقفت بالنص (إذا موجودة)

@@ -94,6 +94,7 @@ fun ProvidersScreen() {
     var adding by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Provider?>(null) }
     var testing by remember { mutableStateOf<String?>(null) }
+    val capResults = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     val list = remember(tick) { store.providers }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -123,6 +124,7 @@ fun ProvidersScreen() {
                     Text("آخر اختبار: ${ago(s.lastTestAt)} • زمن الرد: ${if (s.lastLatencyMs > 0) "${s.lastLatencyMs} م.ث" else "—"}", color = p.text2, fontSize = 12.sp)
                     Text("طلبات محلية: ${s.requests} • فشل: ${s.failures} • التوكنات: ${if (s.tokensKnown) "${s.inTokens} دخول / ${s.outTokens} خروج" else "غير متاح من المزود"}", color = p.text2, fontSize = 12.sp)
                     Text("الحد المتبقي: ${s.remaining ?: "غير متاح من المزود"}", color = p.text2, fontSize = 12.sp)
+                    listOf("vision", "tools", "structured").mapNotNull { capResults[pr.id + it] }.forEach { Text(it, color = p.text2, fontSize = 11.sp) }
                     if (pr.info.limitNote.isNotBlank()) Text("ملاحظة الحد (من توثيق المزود، ممكن تتغير): ${pr.info.limitNote}", color = p.text2, fontSize = 11.sp)
                     if (pr.info.privacy.isNotBlank()) Text("الخصوصية: ${pr.info.privacy}", color = p.text2, fontSize = 11.sp)
                     val roles = store.roles.filterValues { it == pr.id }.keys
@@ -130,6 +132,11 @@ fun ProvidersScreen() {
                     FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Chip("اختبار الاتصال") {
                             if (testing == null) { testing = pr.id; scope.launch { withContext(Dispatchers.IO) { runCatching { store.test(pr) } }; testing = null; tick++ } }
+                        }
+                        listOf("vision" to "اختبار الصور", "tools" to "اختبار الأدوات", "structured" to "اختبار JSON").forEach { (k, label) ->
+                            Chip(label) {
+                                if (testing == null) { testing = pr.id; scope.launch { val res = withContext(Dispatchers.IO) { runCatching { store.capTest(pr, k) }.getOrElse { "فشل" } }; capResults[pr.id + k] = "$label: $res"; testing = null; tick++ } }
+                            }
                         }
                         Chip("تعديل") { editing = pr }
                         Chip("حذف") { confirm = pr }

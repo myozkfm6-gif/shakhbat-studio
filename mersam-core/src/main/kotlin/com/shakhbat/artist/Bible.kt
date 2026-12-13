@@ -18,7 +18,13 @@ data class Bible(
     val version: Int = 1,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
-    val history: List<String> = emptyList()
+    val history: List<String> = emptyList(),
+    /** من وين جت المعلومة: «user_text» وصف المستخدم، «user_approved» اعتمدها المستخدم، «user_edit» تعديله. */
+    val source: String = "user_text",
+    /** كم من التفاصيل ذكرها المستخدم صراحة (0..1)؛ الباقي قيم محايدة. يصير 1 بعد الاعتماد. */
+    val confidence: Float = 0.5f,
+    /** المشروع الي انولدت بيه الشخصية (إذا معروف). */
+    val projectId: String? = null,
 ) {
     val id get() = spec.id
     val name get() = spec.nameAr
@@ -34,17 +40,19 @@ data class Bible(
         append(PALETTE_AR.filterKeys { it in spec.palette }.map { (k, ar) -> "$ar ${colorAr(spec.palette.getValue(k))}" }.joinToString("، "))
         append("\n• سماكة الخط: ${"%.1f".format(spec.lineWeight)}")
         if (styleNotes.isNotEmpty()) append("\n• الأسلوب: ${styleNotes.joinToString("، ")}")
+        append("\n• مصدر المعلومات: ${SOURCE_AR[source] ?: source}، الثقة ${(confidence * 100).toInt()}٪")
     }
 
-    fun approve(now: Long) = copy(approved = true, updatedAt = now, history = history + "اعتمد الإصدار $version")
+    fun approve(now: Long) = copy(approved = true, updatedAt = now, source = "user_approved", confidence = 1f, history = history + "اعتمد الإصدار $version")
 
     /** تعديل مقصود (لون أو جزء): إصدار جديد، ويرجع غير معتمد حتى توافق. */
     fun revise(newSpec: CharacterSpec, note: String, now: Long) =
-        copy(spec = newSpec, version = version + 1, approved = false, updatedAt = now, history = history + "إصدار ${version + 1}: $note")
+        copy(spec = newSpec, version = version + 1, approved = false, updatedAt = now, source = "user_edit", history = history + "إصدار ${version + 1}: $note")
 
     fun toJson(): String = Json.write(mapOf(
         "bible" to 1, "description" to description, "styleNotes" to styleNotes, "approved" to approved, "version" to version,
         "createdAt" to createdAt.toDouble(), "updatedAt" to updatedAt.toDouble(), "history" to history,
+        "source" to source, "confidence" to confidence.toDouble(), "projectId" to projectId,
         "fingerprint" to spec.fingerprint(), "spec" to specMap(spec)
     ), 1)
 
@@ -58,6 +66,7 @@ data class Bible(
         val LEG_AR = mapOf(Legwear.PANTS to "بنطلون", Legwear.SHORTS to "شورت", Legwear.SKIRT to "تنورة", Legwear.ROBE to "دشداشة")
         val ACC_AR = mapOf(Accessory.ROUND_GLASSES to "نظارة دائرية", Accessory.SCARF to "وشاح", Accessory.PENCIL_EAR to "قلم خلف الأذن", Accessory.BACKPACK to "حقيبة ظهر",
             Accessory.TIE to "ربطة عنق", Accessory.MUSTACHE to "شارب", Accessory.BEARD to "لحية", Accessory.KEFFIYEH to "يشماغ")
+        val SOURCE_AR = mapOf("user_text" to "وصفك", "user_approved" to "اعتمادك", "user_edit" to "تعديلك")
         val PALETTE_AR = linkedMapOf("skin" to "البشرة", "hair" to "الشعر", "shirt" to "القميص", "pants" to "البنطلون", "shoes" to "الحذاء", "acc1" to "القبعة/الإكسسوار", "acc2" to "الوشاح")
 
         fun colorAr(c: Int): String {
@@ -94,7 +103,8 @@ data class Bible(
             val spec = specOf(o.obj("spec") ?: error("ملف الهوية بلا هيكل"))
             val fp = o.strOrNull("fingerprint")
             if (fp != null && fp != spec.fingerprint()) error("ملف هوية «${spec.nameAr}» تالف: البصمة ما تطابق")
-            return Bible(spec, o.str("description"), o.strs("styleNotes"), o.bool("approved"), o.int("version", 1), o.num("createdAt").toLong(), o.num("updatedAt").toLong(), o.strs("history"))
+            return Bible(spec, o.str("description"), o.strs("styleNotes"), o.bool("approved"), o.int("version", 1), o.num("createdAt").toLong(), o.num("updatedAt").toLong(), o.strs("history"),
+                o.str("source", "user_text"), o.float("confidence", if (o.bool("approved")) 1f else 0.5f), o.strOrNull("projectId"))
         }
     }
 }
@@ -114,6 +124,7 @@ object BibleBuilder {
         val adult = ADULT_WORDS.any { t.contains(it) }
         // الأساس بلا أي إكسسوار: ما نضيف شي ما طلبه المستخدم
         var s = (if (adult) Cast.TEACHER else if (girl) Cast.GIRL else Cast.BOY).copy(accessories = emptySet())
+        val base = s
         val name = explicitName ?: nameIn(text) ?: "شخصية جديدة"
         s = s.copy(id = id, nameAr = name, nameEn = id, traits = emptyList(), personality = "", seed = (id.hashCode().toLong() and 0xFFFFFF) + 1000L,
             signaturePose = "stand", signatureExpr = Expr.HAPPY, signatureYaw = -20f, palette = s.palette.filterKeys { it != "acc1" } + ("acc1" to (s.palette["acc1"] ?: Palette.argb(0xF2C94C))))
@@ -186,7 +197,13 @@ object BibleBuilder {
         if (has("شيبي", "تشيبي", "chibi")) notes += "رأس كبير ونسب طفولية"
         if (has("كاريكاتير", "مضحك")) notes += "مبالغة كاريكاتيرية بالتعابير"
         notes += "خط أسود خارجي واضح، تلوين مسطح، ظل واحد ناعم"
-        return Bible(s, text.trim(), notes, approved = false, version = 1, createdAt = now, updatedAt = now, history = listOf("إصدار 1: من وصف المستخدم"))
+        // الثقة = نسبة الأقسام الي ذكرها المستخدم صراحة (الرأس، الشعر، العيون، الأنف، الملابس، الألوان، الإكسسوارات، الجسم)
+        val explicit = listOf(s.head != base.head, s.hair != base.hair, s.eyes != base.eyes, s.nose != base.nose,
+            s.legwear != base.legwear || s.sleeves != base.sleeves, s.palette != base.palette, s.accessories.isNotEmpty(),
+            s.legLen != base.legLen || s.hipHalfW != base.hipHalfW || s.headW != base.headW).count { it }
+        val conf = (0.2f + 0.7f * explicit / 8f).coerceIn(0.2f, 0.9f)
+        return Bible(s, text.trim(), notes, approved = false, version = 1, createdAt = now, updatedAt = now, history = listOf("إصدار 1: من وصف المستخدم"),
+            source = "user_text", confidence = conf)
     }
 
     private val COLOR_PARTS = listOf(

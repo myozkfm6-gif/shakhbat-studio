@@ -38,8 +38,8 @@ object Llm {
         Preset("github", "GitHub Models", "https://models.github.ai/inference", "openai", "openai/gpt-4.1-mini", true, limitNote = "حدود يومية حسب حساب GitHub", keyUrl = "github.com/settings/tokens"),
         Preset("cohere", "Cohere", "https://api.cohere.ai/compatibility/v1", "openai", "command-a-03-2025", true, limitNote = "مفتاح تجريبي بحد شهري", keyUrl = "dashboard.cohere.com"),
         Preset("nvidia", "NVIDIA NIM", "https://integrate.api.nvidia.com/v1", "openai", "meta/llama-3.3-70b-instruct", true, limitNote = "رصيد تجريبي", keyUrl = "build.nvidia.com"),
-        Preset("pollinations", "Pollinations", "https://text.pollinations.ai/openai", "openai-direct", "openai", false, keyless = true, trust = "medium",
-            limitNote = "بدون مفتاح بحدود غير معلنة", privacy = "خدمة مجتمعية؛ لا ترسل بيانات خاصة"),
+        Preset("pollinations", "Pollinations", "https://gen.pollinations.ai/v1", "openai", "openai", false, keyless = true, trust = "experimental",
+            limitNote = "تجريبي: حدود غير معلنة، وممكن يطلب مفتاحاً من موقعه", privacy = "خدمة مجتمعية؛ لا ترسل بيانات خاصة", keyUrl = "enter.pollinations.ai"),
         Preset("horde", "AI Horde", "https://aihorde.net/api/v2", "horde", "", false, keyless = true, trust = "experimental",
             limitNote = "طابور تطوعي بطيء؛ للتجارب فقط", privacy = "متطوعون يشغلون النماذج ويشوفون النص"),
         Preset("openai", "OpenAI", "https://api.openai.com/v1", "openai", "gpt-4o-mini", true, keyUrl = "platform.openai.com"),
@@ -168,6 +168,78 @@ object Llm {
             }
             else -> throw LlmError("هذا المزود ما يوفر قائمة نماذج")
         }
+    }
+
+    /** نتيجة اختبار قدرة واحدة (صور، أدوات، مخرجات منظمة). */
+    data class CapResult(val ok: Boolean, val text: String, val latencyMs: Long)
+
+    /**
+     * اختبار قدرة منفصل. الصورة مربع أحمر صناعي يُولّد هنا (مو صورة للمستخدم)، والأداة «ping» وهمية بلا أثر.
+     * يدعم بروتوكول OpenAI (و Gemini للصور)؛ غيرها يرجع «غير مدعوم بهذا الاختبار».
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun capTest(kind: String, protocol: String, base0: String, model: String, key: String?, http: Http = urlHttp): CapResult {
+        val base = base0.trim().trimEnd('/'); checkBase(base)
+        val t0 = System.currentTimeMillis()
+        val jsonH = mapOf("Content-Type" to "application/json; charset=utf-8")
+        fun auth() = if (key.isNullOrBlank()) emptyMap() else mapOf("Authorization" to "Bearer $key")
+        val img = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(redSquarePng())
+        fun done(ok: Boolean, t: String) = CapResult(ok, t, System.currentTimeMillis() - t0)
+        if (protocol == "gemini" && kind == "vision") {
+            if (key.isNullOrBlank()) throw LlmError("هذا المزود يحتاج مفتاح")
+            val body = mapOf("contents" to listOf(mapOf("role" to "user", "parts" to listOf(
+                mapOf("inline_data" to mapOf("mime_type" to "image/png", "data" to img.substringAfter(","))),
+                mapOf("text" to VISION_PROMPT)))), "generationConfig" to mapOf("maxOutputTokens" to 10))
+            val (c, _, t) = http.send("POST", "$base/models/$model:generateContent", jsonH + mapOf("x-goog-api-key" to key), Json.write(body), 60_000)
+            val text = json(c, t).objs("candidates").firstOrNull()?.obj("content")?.objs("parts")?.joinToString("") { it.str("text") }.orEmpty()
+            return done(text.contains("red", true), text.take(40))
+        }
+        if (protocol != "openai") return done(false, "غير مدعوم بهذا الاختبار")
+        val body: Map<String, Any?> = when (kind) {
+            "vision" -> mapOf("model" to model, "max_tokens" to 10, "messages" to listOf(mapOf("role" to "user", "content" to listOf(
+                mapOf("type" to "text", "text" to VISION_PROMPT), mapOf("type" to "image_url", "image_url" to mapOf("url" to img))))))
+            "tools" -> mapOf("model" to model, "max_tokens" to 60, "messages" to listOf(mapOf("role" to "user", "content" to "Call the ping tool with ok=true.")),
+                "tools" to listOf(mapOf("type" to "function", "function" to mapOf("name" to "ping", "description" to "Connection test tool.",
+                    "parameters" to mapOf("type" to "object", "properties" to mapOf("ok" to mapOf("type" to "boolean")), "required" to listOf("ok"))))))
+            "structured" -> mapOf("model" to model, "max_tokens" to 30, "response_format" to mapOf("type" to "json_object"),
+                "messages" to listOf(mapOf("role" to "user", "content" to "Return only this JSON object: {\"ok\": true}")))
+            else -> throw LlmError("اختبار غير معروف: $kind")
+        }
+        val (c, _, t) = http.send("POST", "$base/chat/completions", jsonH + auth(), Json.write(body), 60_000)
+        val msg = json(c, t).objs("choices").firstOrNull()?.obj("message") ?: return done(false, "رد فارغ")
+        return when (kind) {
+            "vision" -> msg.str("content").let { done(it.contains("red", true), it.take(40)) }
+            "tools" -> msg.objs("tool_calls").firstOrNull()?.obj("function")?.str("name").let { done(it == "ping", it ?: "ما استدعى الأداة") }
+            else -> msg.str("content").let { txt ->
+                val ok = runCatching { (Json.parse(txt.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()) as Map<String, Any?>)["ok"] == true }.getOrDefault(false)
+                done(ok, txt.take(40))
+            }
+        }
+    }
+
+    const val VISION_PROMPT = "What is the main color of this image? Reply with one English word."
+
+    /** PNG صغير 16×16 أحمر بالكامل، يُبنى بالذاكرة. */
+    fun redSquarePng(): ByteArray {
+        val w = 16; val h = 16
+        val raw = java.io.ByteArrayOutputStream()
+        repeat(h) { raw.write(0); repeat(w) { raw.write(220); raw.write(30); raw.write(30) } }
+        val out = java.io.ByteArrayOutputStream()
+        out.write(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
+        fun chunk(type: String, data: ByteArray) {
+            val len = data.size
+            out.write(byteArrayOf((len ushr 24).toByte(), (len ushr 16).toByte(), (len ushr 8).toByte(), len.toByte()))
+            val td = type.toByteArray() + data
+            out.write(td)
+            val crc = java.util.zip.CRC32().apply { update(td) }.value
+            out.write(byteArrayOf((crc ushr 24).toByte(), (crc ushr 16).toByte(), (crc ushr 8).toByte(), crc.toByte()))
+        }
+        chunk("IHDR", byteArrayOf(0, 0, 0, w.toByte(), 0, 0, 0, h.toByte(), 8, 2, 0, 0, 0))
+        val def = java.io.ByteArrayOutputStream()
+        java.util.zip.DeflaterOutputStream(def).use { it.write(raw.toByteArray()) }
+        chunk("IDAT", def.toByteArray())
+        chunk("IEND", ByteArray(0))
+        return out.toByteArray()
     }
 
     /** اختبار اتصال محايد: نص ثابت بدون أي بيانات للمستخدم. */

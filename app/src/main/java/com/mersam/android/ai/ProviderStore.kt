@@ -198,6 +198,18 @@ class ProviderStore private constructor(private val context: Context) {
         return status
     }
 
+    /** اختبار قدرة منفصل (صور / أدوات / مخرجات منظمة) ببيانات صناعية فقط. */
+    fun capTest(p: Provider, kind: String): String {
+        val r = runCatching {
+            val key = keyOf(p)
+            if (p.info.needsKey && key.isNullOrBlank()) throw ApiError("ما مدخل مفتاح")
+            Llm.capTest(kind, p.protocol, p.baseUrl, model(p), key)
+        }
+        record(p, r.getOrNull()?.ok == true, null, false)
+        return r.fold({ (if (it.ok) "يعمل ✓" else "ما نجح") + " (${it.latencyMs} م.ث): «${ErrorCenter.mask(it.text)}»" },
+            { "فشل: ${ErrorCenter.mask(it.message ?: "")}".take(140) })
+    }
+
     /** جلب نماذج المزود مع قدراتها (إذا يرجعها). */
     fun models(p: Provider): List<Llm.Model> = Llm.models(p.protocol, p.baseUrl, keyOf(p))
 
