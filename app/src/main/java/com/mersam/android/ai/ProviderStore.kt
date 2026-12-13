@@ -7,66 +7,90 @@ import android.util.Base64
 import com.mersam.android.diag.ErrorCenter
 import com.mersam.android.prod.ChatMsg
 import com.mersam.makari.Intent
-import com.mersam.makari.Knowledge
 import com.mersam.makari.Prompts
 import com.mersam.util.JObj
 import com.mersam.util.Json
+import com.shakhbat.ai.Llm
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** أنواع المزودين. الافتراضيات قابلة للتعديل؛ لا يُفترض أن كل مزود يدعم كل القدرات. */
-enum class Kind(val ar: String, val baseUrl: String, val model: String, val protocol: String, val needsKey: Boolean = true) {
-    OPENAI("OpenAI", "https://api.openai.com/v1", "gpt-4o-mini", "openai"),
-    ANTHROPIC("Anthropic", "https://api.anthropic.com/v1", "claude-haiku-4-5", "anthropic"),
-    GEMINI("Google Gemini", "https://generativelanguage.googleapis.com/v1beta", "gemini-2.0-flash", "gemini"),
-    OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1", "openai/gpt-4o-mini", "openai"),
-    GROQ("Groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", "openai"),
-    DEEPSEEK("DeepSeek", "https://api.deepseek.com/v1", "deepseek-chat", "openai"),
-    COMPAT("متوافق مع OpenAI", "", "", "openai"),
-    LOCAL("نموذج محلي (Ollama/LM Studio)", "http://127.0.0.1:11434/v1", "llama3.2", "openai", needsKey = false),
-}
-
 /** الأدوار: أي مزود يُستخدم لماذا. */
 enum class Role(val ar: String) { DEFAULT("الافتراضي"), FALLBACK("الاحتياطي"), TEXT("النصوص والمحادثة"), PLANNING("التخطيط وكتابة القصص"), VISION("فهم الصور"), TOOLS("تنفيذ الأوامر") }
 
-data class Provider(val id: String, val kind: Kind, val name: String, val baseUrl: String, val model: String, val caps: Set<String>, val keyEnc: String?, val status: String = "لم يُختبر", val modelType: String = "chat") {
+/** إحصاءات محلية لكل مزود: تنحسب بالتطبيق نفسه، مو أرقام من المزود (إلا الحد المتبقي إذا رجعته ترويساته). */
+data class Stats(
+    val requests: Int = 0, val failures: Int = 0, val lastLatencyMs: Long = 0, val lastTestAt: Long = 0, val lastTestOk: Boolean? = null,
+    val inTokens: Long = 0, val outTokens: Long = 0, val remaining: String? = null, val tokensKnown: Boolean = false,
+)
+
+data class Provider(
+    val id: String, val preset: String, val name: String, val baseUrl: String, val model: String, val caps: Set<String>, val keyEnc: String?,
+    val status: String = "لم يُختبر", val enabled: Boolean = true, val stats: Stats = Stats(),
+) {
     val hasKey get() = keyEnc != null
+    val info get() = Llm.preset(preset) ?: Llm.preset("compat")!!
+    val protocol get() = info.protocol
+    /** يشتغل بدون مفتاح؟ (المزودين المجانيين المفتوحين) */
+    val keyless get() = info.keyless && !info.needsKey
 }
 
 /**
- * إدارة المزودين: المفاتيح مشفرة بمفتاح AES في Android Keystore (لا تخرج من العتاد)، ولا تعرض كاملة في الواجهة،
- * ولا تُكتب في السجلات. الاتصال المباشر اختياري: بلا مزود يعمل شخبط كاملاً بمعرفته المحلية.
+ * «النماذج والاتصال»: المفاتيح مشفرة بمفتاح AES داخل Android Keystore (ما يطلع من العتاد)، ما تنعرض كاملة، وما
+ * تنكتب بالسجلات ولا بـGit ولا بالـAPK. الاتصال اختياري؛ بدونه شخبط يشتغل كامل بمعرفته المحلية. السلسلة المجانية
+ * (مزودين بلا مفتاح) مطفية لحد ما المستخدم يفعلها ويقرأ تنبيه الخصوصية.
  */
 class ProviderStore private constructor(private val context: Context) {
     private val file = File(context.filesDir, "mersam/providers.json")
     var providers: List<Provider> = emptyList(); private set
     var roles: Map<Role, String> = emptyMap(); private set
     var enabled: Boolean = false; private set
+    /** السلسلة المجانية: إذا المزود الأساسي فشل أو ماكو، يجرب المزودين البلا مفتاح بالترتيب. */
+    var keylessChain: Boolean = false; private set
 
     init { load() }
 
+    @Suppress("UNCHECKED_CAST")
     private fun load() = runCatching {
+        if (!file.isFile) return@runCatching
         val o = JObj(Json.parse(file.readText()) as Map<String, Any?>)
-        enabled = o.bool("enabled")
-        providers = o.objs("providers").mapNotNull { p ->
-            Provider(p.str("id"), runCatching { Kind.valueOf(p.str("kind")) }.getOrNull() ?: return@mapNotNull null, p.str("name"), p.str("baseUrl"), p.str("model"), p.strs("caps").toSet(), p.strOrNull("key"), p.str("status", "لم يُختبر"), p.str("type", "chat"))
+        enabled = o.bool("enabled"); keylessChain = o.bool("keyless")
+        providers = o.objs("providers").map { p ->
+            // ملفات الإصدار السابق كانت تحفظ «kind» بأحرف كبيرة
+            val preset = p.strOrNull("preset") ?: p.str("kind").lowercase().let { if (it == "local" || it == "deepseek") "compat" else it }
+            val s = p.obj("stats")
+            Provider(p.str("id"), preset, p.str("name"), p.str("baseUrl"), p.str("model"), p.strs("caps").toSet(), p.strOrNull("key"), p.str("status", "لم يُختبر"), p.bool("enabled", true),
+                if (s == null) Stats() else Stats(s.int("req"), s.int("fail"), s.num("lat").toLong(), s.num("at").toLong(), (s.m["ok"] as? Boolean), s.num("in").toLong(), s.num("out").toLong(), s.strOrNull("rem"), s.bool("tk")))
         }
         roles = o.obj("roles")?.m?.mapNotNull { (k, v) -> runCatching { Role.valueOf(k) to (v as String) }.getOrNull() }?.toMap() ?: emptyMap()
     }
 
     @Synchronized private fun save() {
         file.parentFile?.mkdirs()
-        file.writeText(Json.write(mapOf("enabled" to enabled, "providers" to providers.map { mapOf("id" to it.id, "kind" to it.kind.name, "name" to it.name, "baseUrl" to it.baseUrl, "model" to it.model, "caps" to it.caps.toList(), "key" to it.keyEnc, "status" to it.status, "type" to it.modelType) },
+        val tmp = File(file.path + ".tmp")
+        tmp.writeText(Json.write(mapOf("v" to 2, "enabled" to enabled, "keyless" to keylessChain,
+            "providers" to providers.map {
+                mapOf("id" to it.id, "preset" to it.preset, "name" to it.name, "baseUrl" to it.baseUrl, "model" to it.model, "caps" to it.caps.toList(), "key" to it.keyEnc,
+                    "status" to it.status, "enabled" to it.enabled,
+                    "stats" to it.stats.let { s -> mapOf("req" to s.requests, "fail" to s.failures, "lat" to s.lastLatencyMs, "at" to s.lastTestAt, "ok" to s.lastTestOk, "in" to s.inTokens, "out" to s.outTokens, "rem" to s.remaining, "tk" to s.tokensKnown) })
+            },
             "roles" to roles.mapKeys { it.key.name })))
+        tmp.renameTo(file)
     }
 
     fun setEnabled(v: Boolean) { enabled = v; save() }
+
+    /** تفعيل السلسلة المجانية: يضيف تلقائياً المزودين الموثوقين البلا مفتاح (OVH ثم Kilo) إذا مو موجودين. */
+    fun setKeylessChain(v: Boolean) {
+        keylessChain = v
+        if (v) for (pr in Llm.PRESETS.filter { it.keyless && it.defaultOn }) if (providers.none { it.preset == pr.id })
+            providers = providers + Provider("p" + System.nanoTime().toString(36), pr.id, pr.ar, pr.base, pr.model, setOf("text"), null)
+        if (v) enabled = true
+        save()
+    }
 
     fun upsert(p: Provider, plainKey: String?) {
         val enc = when { plainKey == null -> p.keyEnc; plainKey.isBlank() -> null; else -> encrypt(plainKey.trim()) }
@@ -76,23 +100,29 @@ class ProviderStore private constructor(private val context: Context) {
         save()
     }
 
-    /** حذف آمن: المفتاح المشفر يُمسح من الملف، وإذا لم يبقَ مزود يُحذف مفتاح Keystore نفسه. */
+    fun setModel(id: String, model: String, caps: Set<String>) { providers = providers.map { if (it.id == id) it.copy(model = model, caps = caps) else it }; save() }
+    fun setProviderEnabled(id: String, v: Boolean) { providers = providers.map { if (it.id == id) it.copy(enabled = v) else it }; save() }
+
+    /** حذف آمن: المفتاح المشفر ينمسح من الملف، وإذا ما بقى مزود بمفتاح ينحذف مفتاح Keystore نفسه. */
     fun delete(id: String) {
         providers = providers.filter { it.id != id }
         roles = roles.filterValues { it != id }
         save()
-        if (providers.isEmpty()) runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS) }
+        if (providers.none { it.hasKey }) runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS) }
     }
 
     fun setRole(r: Role, id: String?) { roles = if (id == null) roles - r else roles + (r to id); save() }
 
-    fun masked(p: Provider): String = if (!p.hasKey) "بلا مفتاح" else runCatching { val k = decrypt(p.keyEnc!!); if (k.length <= 8) "••••" else k.take(4) + "••••" + k.takeLast(3) }.getOrDefault("•••• (تعذر فك التشفير)")
+    fun masked(p: Provider): String = if (!p.hasKey) (if (p.keyless) "بدون مفتاح (مجاني بحدود)" else "ما مدخل مفتاح")
+        else runCatching { val k = decrypt(p.keyEnc!!); if (k.length <= 10) "••••" else k.take(5) + "••••" + k.takeLast(3) }.getOrDefault("•••• (تعذر فك التشفير)")
 
-    fun byRole(r: Role): Provider? = (roles[r] ?: roles[Role.DEFAULT])?.let { id -> providers.firstOrNull { it.id == id } }
-    private fun fallback(): Provider? = roles[Role.FALLBACK]?.let { id -> providers.firstOrNull { it.id == id } }
+    fun byRole(r: Role): Provider? = (roles[r] ?: roles[Role.DEFAULT])?.let { id -> providers.firstOrNull { it.id == id && it.enabled } }
+    private fun fallback(): Provider? = roles[Role.FALLBACK]?.let { id -> providers.firstOrNull { it.id == id && it.enabled } }
+    private fun chain(): List<Provider> = if (!keylessChain) emptyList() else
+        providers.filter { it.enabled && it.keyless && it.info.trust != "low" && it.info.trust != "experimental" }
 
-    fun canChat() = enabled && byRole(Role.TEXT) != null
-    fun canPlan() = enabled && byRole(Role.PLANNING) != null
+    fun canChat() = enabled && (byRole(Role.TEXT) != null || chain().isNotEmpty())
+    fun canPlan() = enabled && (byRole(Role.PLANNING) != null || chain().isNotEmpty())
 
     // ------------------------------------------------------------------ التشفير
 
@@ -115,24 +145,63 @@ class ProviderStore private constructor(private val context: Context) {
         return String(c.doFinal(Base64.decode(data, Base64.NO_WRAP)))
     }
 
+    private fun keyOf(p: Provider): String? = p.keyEnc?.let { runCatching { decrypt(it) }.getOrNull() }
+
     // ------------------------------------------------------------------ الاتصال
 
     class ApiError(msg: String) : Exception(msg)
 
-    /** اختبار الاتصال: رسالة قصيرة جداً، ويحفظ الحالة. */
+    private fun record(p: Provider, ok: Boolean, r: Llm.Reply?, test: Boolean, status: String? = null) {
+        synchronized(this) {
+            providers = providers.map {
+                if (it.id != p.id) it else {
+                    val s = it.stats
+                    it.copy(status = status ?: it.status, stats = s.copy(
+                        requests = s.requests + 1, failures = s.failures + if (ok) 0 else 1, lastLatencyMs = r?.latencyMs ?: s.lastLatencyMs,
+                        lastTestAt = if (test) System.currentTimeMillis() else s.lastTestAt, lastTestOk = if (test) ok else s.lastTestOk,
+                        inTokens = s.inTokens + (r?.inTokens ?: 0), outTokens = s.outTokens + (r?.outTokens ?: 0),
+                        tokensKnown = s.tokensKnown || r?.inTokens != null, remaining = r?.remaining ?: s.remaining))
+                }
+            }
+            save()
+        }
+    }
+
+    private fun model(p: Provider): String = p.model.ifBlank {
+        // Kilo وأمثاله: إذا ما محدد نموذج، ناخذ أول نموذج مجاني من القائمة
+        runCatching { Llm.models(p.protocol, p.baseUrl, keyOf(p)).firstOrNull { it.free }?.id }.getOrNull()
+            ?.also { m -> providers = providers.map { if (it.id == p.id) it.copy(model = m) else it }; save() }
+            ?: throw ApiError("حدد معرّف النموذج لـ«${p.name}»")
+    }
+
+    private fun complete(p: Provider, system: String, msgs: List<Pair<String, String>>, maxTokens: Int): String {
+        val key = keyOf(p)
+        if (p.info.needsKey && key.isNullOrBlank()) throw ApiError("ما مدخل مفتاح لـ«${p.name}»")
+        return try {
+            val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens)
+            record(p, true, r, false); r.text
+        } catch (e: Llm.LlmError) { record(p, false, null, false); throw ApiError(e.message ?: "فشل") }
+    }
+
+    /** اختبار الاتصال: «Reply exactly: SHAKHBAT_CONNECTION_OK» وبس. ما ينرسل أي شي من بيانات المستخدم. */
     fun test(p: Provider): String {
-        val t0 = System.currentTimeMillis()
-        val r = runCatching { complete(p, "أجب بكلمة واحدة: تمام", listOf("user" to "اختبار"), 8) }
-        val status = r.fold({ "يعمل ✓ (${System.currentTimeMillis() - t0} م.ث)" }, { "فشل: ${ErrorCenter.mask(it.message ?: "")}".take(160) })
-        providers = providers.map { if (it.id == p.id) it.copy(status = status) else it }; save()
+        val r = runCatching {
+            val key = keyOf(p)
+            if (p.info.needsKey && key.isNullOrBlank()) throw ApiError("ما مدخل مفتاح")
+            Llm.test(p.protocol, p.baseUrl, model(p), key)
+        }
+        val ok = r.getOrNull()?.text?.contains(Llm.TEST_TOKEN) == true
+        val status = r.fold(
+            { if (ok) "يعمل ✓ (${it.latencyMs} م.ث)" else "يرد بس ما التزم بالنص (${it.latencyMs} م.ث): «${it.text.take(40)}»" },
+            { "فشل: ${ErrorCenter.mask(it.message ?: "")}".take(160) })
+        record(p, ok, r.getOrNull(), true, status)
         return status
     }
 
-    fun chat(text: String, history: List<ChatMsg>): String {
-        val sys = Prompts.chatSystem(Knowledge.context(text))
-        val msgs = history.dropLast(1).takeLast(10).map { (if (it.fromUser) "user" else "assistant") to it.text } + ("user" to text)
-        return withFallback(Role.TEXT) { complete(it, sys, msgs, 700) }
-    }
+    /** جلب نماذج المزود مع قدراتها (إذا يرجعها). */
+    fun models(p: Provider): List<Llm.Model> = Llm.models(p.protocol, p.baseUrl, keyOf(p))
+
+    fun chat(text: String, history: List<ChatMsg>): String = chatAs(com.shakhbat.app.Persona.system(""), text, history)
 
     /** محادثة بشخصية محددة (شخبط). آخر رسالة بالتاريخ هي نفس [text] فتنشال حتى ما تتكرر. */
     fun chatAs(system: String, text: String, history: List<ChatMsg>): String {
@@ -142,55 +211,18 @@ class ProviderStore private constructor(private val context: Context) {
 
     fun storyJson(i: Intent): String? = withFallback(Role.PLANNING) { complete(it, Prompts.storySystem(), listOf("user" to Prompts.storyUser(i)), 3500) }
 
+    /** الأساسي، بعدين الاحتياطي، بعدين السلسلة المجانية (إذا مفعلة). كل فشل ينسجل بمركز الأخطاء بدون المفتاح. */
     private fun <T> withFallback(r: Role, f: (Provider) -> T): T {
-        val main = byRole(r) ?: throw ApiError("لا يوجد مزود لدور «${r.ar}»")
-        return try { f(main) } catch (e: Exception) {
-            val fb = fallback()?.takeIf { it.id != main.id } ?: throw e
-            ErrorCenter.report("المزودون", "فشل «${main.name}»، جربت الاحتياطي «${fb.name}»", e, ErrorCenter.Severity.WARNING)
-            f(fb)
-        }
-    }
-
-    private fun complete(p: Provider, system: String, msgs: List<Pair<String, String>>, maxTokens: Int): String {
-        val key = p.keyEnc?.let { decrypt(it) }
-        if (p.kind.needsKey && key.isNullOrBlank()) throw ApiError("ما مدخل مفتاح لـ«${p.name}»")
-        val base = p.baseUrl.trimEnd('/')
-        require(base.startsWith("https://") || base.startsWith("http://127.0.0.1") || base.startsWith("http://localhost")) { "عنوان الخدمة غير صالح (يجب أن يبدأ بـ https://)" }
-        return when (p.kind.protocol) {
-            "anthropic" -> {
-                val body = mapOf("model" to p.model, "max_tokens" to maxTokens, "system" to system, "messages" to msgs.map { mapOf("role" to it.first, "content" to it.second) })
-                val o = post("$base/messages", body, mapOf("x-api-key" to key!!, "anthropic-version" to "2023-06-01"))
-                o.objs("content").filter { it.str("type") == "text" }.joinToString("") { it.str("text") }
-            }
-            "gemini" -> {
-                val body = mapOf("systemInstruction" to mapOf("parts" to listOf(mapOf("text" to system))), "contents" to msgs.map { mapOf("role" to if (it.first == "assistant") "model" else "user", "parts" to listOf(mapOf("text" to it.second))) }, "generationConfig" to mapOf("maxOutputTokens" to maxTokens))
-                val o = post("$base/models/${p.model}:generateContent", body, mapOf("x-goog-api-key" to key!!))
-                o.objs("candidates").firstOrNull()?.obj("content")?.objs("parts")?.joinToString("") { it.str("text") } ?: throw ApiError("رد فارغ من Gemini")
-            }
-            else -> {
-                val body = mapOf("model" to p.model, "max_tokens" to maxTokens, "messages" to listOf(mapOf("role" to "system", "content" to system)) + msgs.map { mapOf("role" to it.first, "content" to it.second) })
-                val o = post("$base/chat/completions", body, if (key.isNullOrBlank()) emptyMap() else mapOf("Authorization" to "Bearer $key"))
-                o.objs("choices").firstOrNull()?.obj("message")?.str("content") ?: throw ApiError("رد فارغ من المزود")
+        val order = (listOfNotNull(byRole(r), fallback()) + chain()).distinctBy { it.id }
+        if (order.isEmpty()) throw ApiError("لا يوجد مزود لدور «${r.ar}»")
+        var last: Exception? = null
+        for ((i, p) in order.withIndex()) {
+            try { return f(p) } catch (e: Exception) {
+                last = e
+                if (i < order.size - 1) ErrorCenter.report("المزودون", "فشل «${p.name}»، أجرب «${order[i + 1].name}»", e, ErrorCenter.Severity.WARNING)
             }
         }
-    }
-
-    private fun post(url: String, body: Any, headers: Map<String, String>): JObj {
-        val c = URL(url).openConnection() as HttpURLConnection
-        try {
-            c.requestMethod = "POST"; c.connectTimeout = 15_000; c.readTimeout = 90_000; c.doOutput = true
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
-            c.outputStream.use { it.write(Json.write(body).toByteArray()) }
-            val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
-            if (code !in 200..299) {
-                val msg = runCatching { JObj(Json.parse(text) as Map<String, Any?>).let { it.obj("error")?.str("message") ?: it.str("message") } }.getOrNull()?.takeIf { it.isNotBlank() } ?: text.take(200)
-                throw ApiError(when (code) { 401, 403 -> "المفتاح مرفوض ($code)"; 404 -> "النموذج أو العنوان غير موجود (404)"; 429 -> "تجاوزت حد الطلبات أو الرصيد (429)"; else -> "خطأ من المزود ($code)" } + ": " + ErrorCenter.mask(msg))
-            }
-            @Suppress("UNCHECKED_CAST") return JObj(Json.parse(text) as Map<String, Any?>)
-        } catch (e: java.io.IOException) { throw ApiError("تعذر الاتصال بالشبكة: ${e.javaClass.simpleName}") }
-        finally { c.disconnect() }
+        throw last!!
     }
 
     companion object {

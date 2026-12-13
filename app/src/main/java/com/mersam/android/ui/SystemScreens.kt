@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -40,7 +41,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mersam.android.ai.Kind
+import com.shakhbat.ai.Llm
 import com.mersam.android.ai.Provider
 import com.mersam.android.ai.ProviderStore
 import com.mersam.android.ai.Role
@@ -76,7 +77,9 @@ fun ToggleRow(title: String, sub: String? = null, value: Boolean, onChange: (Boo
     }
 }
 
-// ───────────────────────── المزودون ─────────────────────────
+// ───────────────────────── النماذج والاتصال ─────────────────────────
+
+private fun ago(t: Long): String = if (t == 0L) "ما انختبر" else SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(t))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -89,31 +92,43 @@ fun ProvidersScreen() {
     var editing by remember { mutableStateOf<Provider?>(null) }
     var adding by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Provider?>(null) }
+    var testing by remember { mutableStateOf<String?>(null) }
     val list = remember(tick) { store.providers }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Card {
                 Column {
-                    ToggleRow("الاتصال بمزودي الذكاء", "اختياري. بدونه شخبط يشتغل كامل بمعرفته المحلية. لما يتفعل، القصة والمحادثة تنرسل للمزود الي تختاره.", store.enabled) { store.setEnabled(it); tick++ }
-                    Text("المفاتيح تنشفر بمفتاح داخل Android Keystore، وما تنعرض كاملة، وما تنكتب بالسجلات.", color = p.text2, fontSize = 12.sp)
+                    ToggleRow("الاتصال بالنماذج", "اختياري. بدونه شخبط يرسم ويشتغل كامل بمعرفته المحلية. لما يتفعل، المحادثة والقصص تنرسل للمزود الي تختاره.", store.enabled) { store.setEnabled(it); tick++ }
+                    ToggleRow("السلسلة المجانية بدون مفتاح", "تضيف تلقائياً OVHcloud ثم Kilo. إذا فشل مزودك يجربهم بالترتيب.", store.keylessChain) { store.setKeylessChain(it); tick++ }
+                    if (store.keylessChain) Text("تنبيه خصوصية: الرسائل تنرسل لخوادم مجانية خارجية وبعضها ممكن يسجلها. صورك وذاكرتك ما تنرسل إلا بموافقتك.", color = p.bad, fontSize = 12.sp)
+                    Text("المفاتيح تنشفر داخل Android Keystore، ما تنعرض كاملة، وما تنكتب بالسجلات ولا تطلع وية التطبيق.", color = p.text2, fontSize = 12.sp)
                 }
             }
         }
         items(list, key = { it.id + tick }) { pr ->
+            val s = pr.stats
             Card {
                 Column {
-                    Text(pr.name, color = p.text, fontWeight = FontWeight.Bold)
-                    Text("${pr.kind.ar} • ${pr.model} • ${pr.modelType}", color = p.text2, fontSize = 12.sp)
-                    Text("المفتاح: ${store.masked(pr)} • الحالة: ${pr.status}", color = p.text2, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(pr.name, color = p.text, fontWeight = FontWeight.Bold)
+                            Text(pr.info.ar + " • " + pr.model.ifBlank { "(يختار أول نموذج مجاني)" }, color = p.text2, fontSize = 12.sp)
+                        }
+                        Switch(pr.enabled, { store.setProviderEnabled(pr.id, it); tick++ }, colors = SwitchDefaults.colors(checkedThumbColor = Mersam.Ink, checkedTrackColor = p.accent))
+                    }
+                    Text("المفتاح: ${store.masked(pr)}", color = p.text2, fontSize = 12.sp)
+                    Text("الحالة: ${if (testing == pr.id) "يختبر…" else pr.status}", color = if (s.lastTestOk == false) p.bad else if (s.lastTestOk == true) p.ok else p.text2, fontSize = 12.sp)
+                    Text("القدرات: " + pr.caps.joinToString("، ") { capAr(it) }.ifBlank { "غير معروفة" }, color = p.text2, fontSize = 12.sp)
+                    Text("آخر اختبار: ${ago(s.lastTestAt)} • زمن الرد: ${if (s.lastLatencyMs > 0) "${s.lastLatencyMs} م.ث" else "—"}", color = p.text2, fontSize = 12.sp)
+                    Text("طلبات محلية: ${s.requests} • فشل: ${s.failures} • التوكنات: ${if (s.tokensKnown) "${s.inTokens} دخول / ${s.outTokens} خروج" else "غير متاح من المزود"}", color = p.text2, fontSize = 12.sp)
+                    Text("الحد المتبقي: ${s.remaining ?: "غير متاح من المزود"}", color = p.text2, fontSize = 12.sp)
+                    if (pr.info.limitNote.isNotBlank()) Text("ملاحظة الحد (من توثيق المزود، ممكن تتغير): ${pr.info.limitNote}", color = p.text2, fontSize = 11.sp)
+                    if (pr.info.privacy.isNotBlank()) Text("الخصوصية: ${pr.info.privacy}", color = p.text2, fontSize = 11.sp)
                     val roles = store.roles.filterValues { it == pr.id }.keys
                     if (roles.isNotEmpty()) Text("الأدوار: " + roles.joinToString("، ") { it.ar }, color = p.accent, fontSize = 12.sp)
                     FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Chip("اختبار الاتصال") {
-                            scope.launch {
-                                val r = withContext(Dispatchers.IO) { runCatching { store.test(pr) }.getOrElse { "فشل: ${it.message}" } }
-                                if (r.startsWith("فشل")) ErrorCenter.report("المزودون", "فشل اختبار الاتصال بـ ${pr.name}", RuntimeException(r), ErrorCenter.Severity.WARNING)
-                                tick++
-                            }
+                            if (testing == null) { testing = pr.id; scope.launch { withContext(Dispatchers.IO) { runCatching { store.test(pr) } }; testing = null; tick++ } }
                         }
                         Chip("تعديل") { editing = pr }
                         Chip("حذف") { confirm = pr }
@@ -131,35 +146,71 @@ fun ProvidersScreen() {
     confirm?.let { c -> ConfirmDialog("حذف المزود", "تحذف «${c.name}» ومفتاحه المشفر؟", { store.delete(c.id); tick++ }) { confirm = null } }
 }
 
+private fun capAr(c: String) = when (c) { "text", "chat" -> "نص"; "vision", "image" -> "صور"; "audio" -> "صوت"; "video" -> "فيديو"; "tools" -> "أدوات"; "structured" -> "مخرجات منظمة"; else -> c }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProviderEditor(old: Provider?, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val store = remember { ProviderStore.get(ctx) }
     val p = LocalPal.current
-    var kind by remember { mutableStateOf(old?.kind ?: Kind.OPENROUTER) }
-    var name by remember { mutableStateOf(old?.name ?: kind.ar) }
-    var url by remember { mutableStateOf(old?.baseUrl ?: kind.baseUrl) }
-    var model by remember { mutableStateOf(old?.model ?: kind.model) }
+    val scope = rememberCoroutineScope()
+    var preset by remember { mutableStateOf(old?.info ?: Llm.preset("gemini")!!) }
+    var name by remember { mutableStateOf(old?.name ?: preset.ar) }
+    var url by remember { mutableStateOf(old?.baseUrl ?: preset.base) }
+    var model by remember { mutableStateOf(old?.model ?: preset.model) }
+    var caps by remember { mutableStateOf(old?.caps ?: setOf("text")) }
     var key by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf(old?.modelType ?: "chat") }
     var err by remember { mutableStateOf<String?>(null) }
+    var models by remember { mutableStateOf<List<Llm.Model>?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf("") }
+    var freeOnly by remember { mutableStateOf(false) }
+    fun draft() = Provider(old?.id ?: ("p" + System.currentTimeMillis()), preset.id, name.ifBlank { preset.ar }, url.trim().trimEnd('/'), model.trim(), caps, old?.keyEnc)
     androidx.compose.material3.AlertDialog(onDismissRequest = onDone, containerColor = p.surface,
         title = { Text(if (old == null) "مزود جديد" else "تعديل ${old.name}", color = p.text) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Kind.entries.forEach { k -> Chip(k.ar, selected = k == kind) { kind = k; if (old == null) { name = k.ar; url = k.baseUrl; model = k.model } } }
+                        Llm.PRESETS.forEach { k -> Chip(k.ar + if (k.keyless) " (بدون مفتاح)" else "", selected = k.id == preset.id) { preset = k; models = null; if (old == null) { name = k.ar; url = k.base; model = k.model } } }
                     }
                 }
+                if (preset.trust == "low" || preset.trust == "experimental") item { Text("هذا المزود ${if (preset.trust == "low") "مجهول المصدر" else "تجريبي"}: ما ينضاف للسلسلة التلقائية، ولا ترسل له بيانات خاصة.", color = p.bad, fontSize = 12.sp) }
+                if (preset.keyUrl.isNotBlank()) item { Text("المفتاح تجيبه من: ${preset.keyUrl}", color = p.text2, fontSize = 12.sp) }
                 item { Field("الاسم", name) { name = it } }
                 item { Field("عنوان الخدمة (Base URL)", url) { url = it } }
                 item { Field("معرّف النموذج (Model ID)", model) { model = it } }
-                item { Field(if (old?.hasKey == true) "مفتاح API (اتركه فارغاً للإبقاء على الحالي)" else "مفتاح API", key, secret = true) { key = it } }
+                item { Field(if (old?.hasKey == true) "مفتاح API (اتركه فارغاً للإبقاء على الحالي)" else if (preset.needsKey) "مفتاح API" else "مفتاح API (اختياري)", key, secret = true) { key = it } }
                 item {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("chat" to "نصوص", "vision" to "صور ورؤية", "audio" to "صوت", "tools" to "أدوات").forEach { (k, a) -> Chip(a, selected = type == k) { type = k } }
+                    Chip(if (loading) "يجلب النماذج…" else "جلب النماذج") {
+                        if (!loading) { loading = true; err = null
+                            scope.launch {
+                                // المفتاح الجديد (إذا انكتب) ينحفظ أول حتى ينستخدم بالجلب، وما ينعرض أبداً
+                                val r = withContext(Dispatchers.IO) { runCatching { val d = draft(); if (key.isNotBlank()) store.upsert(d, key.trim()); store.models(store.providers.firstOrNull { it.id == d.id } ?: d) } }
+                                r.onSuccess { models = it; if (it.isEmpty()) err = "المزود ما رجّع قائمة نماذج" }.onFailure { err = "تعذر الجلب: " + ErrorCenter.mask(it.message ?: "") }
+                                loading = false
+                            }
+                        }
+                    }
+                }
+                models?.takeIf { it.isNotEmpty() }?.let { ms ->
+                    item {
+                        Field("بحث بالنماذج (${ms.size})", filter) { filter = it }
+                        ToggleRow("المجانية بس", null, freeOnly) { freeOnly = it }
+                    }
+                    items(ms.filter { (!freeOnly || it.free) && (filter.isBlank() || it.id.contains(filter, true) || it.name.contains(filter, true)) }.take(80), key = { it.id }) { m ->
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (m.id == model) p.surface2 else p.surface)
+                            .clickable { model = m.id; if (m.caps.isNotEmpty()) caps = m.caps }.padding(8.dp)) {
+                            Text(m.id + if (m.free) "  • مجاني" else "", color = if (m.id == model) p.accent else p.text, fontSize = 13.sp)
+                            if (m.caps.isNotEmpty()) Text(m.caps.joinToString("، ") { capAr(it) }, color = p.text2, fontSize = 11.sp)
+                        }
+                    }
+                }
+                item {
+                    Text("القدرات (عدلها إذا المزود ما يرجعها):", color = p.text2, fontSize = 12.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("text", "vision", "audio", "video", "tools", "structured").forEach { c -> Chip(capAr(c), selected = c in caps) { caps = if (c in caps) caps - c else caps + c } }
                     }
                 }
                 err?.let { item { Text(it, color = p.bad) } }
@@ -169,11 +220,11 @@ private fun ProviderEditor(old: Provider?, onDone: () -> Unit) {
             androidx.compose.material3.TextButton({
                 runCatching {
                     require(url.startsWith("https://") || url.startsWith("http://127.0.0.1") || url.startsWith("http://localhost")) { "العنوان لازم يبدأ بـ https:// (أو 127.0.0.1 للنماذج المحلية)" }
-                    require(model.isNotBlank()) { "اكتب معرّف النموذج" }
-                    if (kind.needsKey && old?.hasKey != true) require(key.isNotBlank()) { "هذا المزود يحتاج مفتاح API" }
-                    val caps = when (type) { "vision" -> setOf("chat", "vision"); "tools" -> setOf("chat", "tools"); "audio" -> setOf("audio"); else -> setOf("chat") }
-                    store.upsert(Provider(old?.id ?: ("p" + System.currentTimeMillis()), kind, name.ifBlank { kind.ar }, url.trim().trimEnd('/'), model.trim(), caps, old?.keyEnc, modelType = type), key.trim().ifBlank { null })
-                    if (store.roles[Role.DEFAULT] == null) store.providers.lastOrNull()?.let { store.setRole(Role.DEFAULT, it.id) }
+                    require(!url.contains("ACCOUNT_ID")) { "بدّل ACCOUNT_ID برقم حسابك بـCloudflare" }
+                    val hadKey = store.providers.firstOrNull { it.id == old?.id }?.hasKey == true || (old == null && store.providers.any { it.id == draft().id && it.hasKey })
+                    if (preset.needsKey && !hadKey) require(key.isNotBlank()) { "هذا المزود يحتاج مفتاح API" }
+                    val d = draft()
+                    store.upsert(d.copy(keyEnc = store.providers.firstOrNull { it.id == d.id }?.keyEnc), key.trim().ifBlank { null })
                 }.onSuccess { onDone() }.onFailure { err = it.message }
             }) { Text("حفظ", color = p.accent) }
         },
