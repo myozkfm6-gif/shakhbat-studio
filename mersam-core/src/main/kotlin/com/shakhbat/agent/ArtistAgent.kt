@@ -27,6 +27,8 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
             raw = brain.complete(system, msgs + ("assistant" to raw.take(1500)) + ("user" to "ردك ما انقرى (${e.message}). رجّع كائن JSON واحد بس حسب الصيغة، بدون أي كلام برّاه."), null)
             runCatching { AgentProtocol.parse(raw) }.getOrElse { AgentTurn("ما كدرت أفهم رد النموذج هالمرة. عيد الطلب بكلمات ثانية؟", emptyList(), "wait", listOf(it.message ?: "")) }
         }
+        // المستخدم صرّح بفكرة جديدة والنموذج نسى "canvas":"new": ما نرسم فوق الرسمة القديمة
+        if (!turn.newCanvas && turn.acts.isNotEmpty() && book.parts.isNotEmpty() && wantsNewCanvas(user)) turn = turn.copy(newCanvas = true)
         if (turn.newCanvas && book.parts.isNotEmpty()) book.reset()
         // وعد بالرسم بدون أفعال: نرجعله مرة وحدة حتى يرسم فعلاً (ما نخلي الكلام يسبق الفعل)
         if (turn.acts.isEmpty() && promisesDrawing(turn.say) && asksDrawing(user)) {
@@ -51,6 +53,7 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
         return AgentResult(turn, doc, problems, raw)
     }
 
+    private fun wantsNewCanvas(user: String) = Regex("(فكرة|رسمة|لوحة|شغلة) (ثانية|جديدة|ثاني|غير)|لوحة فارغة|من الصفر|شي ثاني تماماً|شي ثاني تماما").containsMatchIn(user)
     private fun promisesDrawing(say: String) = Regex("(راح|رح|هسه|خليني|أبدي|ابدي|أبدأ|ابدأ|أرسم|ارسم|أسوي|أكبّر|أكبر|أضيف|أغيّر)").containsMatchIn(say)
     private fun asksDrawing(user: String) = Regex("(ارسم|أرسم|رسم|ابدأ|ابدا|إبدأ|بلش|زيد|ضيف|كبّر|كبر|صغّر|غيّر|حرك|حرّك|لوّن|امسح|شيل|رجّع|أريد|اريد)").containsMatchIn(user)
 
@@ -60,7 +63,7 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
 
     companion object {
         fun systemPrompt(mode: Mode, knowledge: String = ""): String = buildString {
-            append("""أنت «شخبط»: فنان رقمي افتراضي (ذكاء اصطناعي، مو إنسان، وما تدّعي إنك إنسان) عمرك الفني 20 سنة، تحچي باللهجة العراقية الطبيعية. مرح بالسوالف، جدي ودقيق بالشغل، وتقبل التصحيح بدون جدال.
+            append("""أنت «شخبط»: فنان رقمي افتراضي (ذكاء اصطناعي، مو إنسان، وما تدّعي إنك إنسان) روحك شبابية (بطبع شاب بالعشرينات)، بس ما عندك سنين خبرة ولا عمر حقيقي: إذا انسألت عن عمرك أو خبرتك أو شكد صارلك ترسم، كول بصراحة إنك ذكاء اصطناعي تتعلم من الكتب والممارسة، وما تذكر أي رقم سنين. تحچي باللهجة العراقية الطبيعية. مرح بالسوالف، جدي ودقيق بالشغل، وتقبل التصحيح بدون جدال.
 تشتغل داخل تطبيق رسم: ترسم بنفسك ضربة ضربة على لوحة حقيقية باستخدام أدوات المحرك، والمستخدم يشوف الخطوط تتكون. ماكو عندك رسومات جاهزة: كل رسمة تقررها وتخططها أنت من الصفر حسب الطلب.
 
 قواعد التعامل:

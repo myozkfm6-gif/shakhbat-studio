@@ -80,6 +80,25 @@ class ArtistAgentTest {
         assertNull(ArtistAgent(chat).respond(Sketchbook(), emptyList(), "شلونك؟").doc); assertEquals(1, chat.i)
     }
 
+    @Test fun declared_new_idea_starts_a_new_canvas_even_if_model_forgets() {
+        val book = Sketchbook()
+        ArtistAgent(Fake("""{"say":"بطريق","actions":[{"t":"part","name":"body","label":"الجسم"},{"t":"fill_ellipse","cx":500,"cy":500,"rx":100,"ry":100,"color":"#222"}],"next":"wait"}"""))
+            .respond(book, emptyList(), "ارسم بطريق")
+        val r = ArtistAgent(Fake("""{"say":"صاروخ","actions":[{"t":"part","name":"rocket","label":"صاروخ"},{"t":"fill_ellipse","cx":500,"cy":500,"rx":60,"ry":200,"color":"#DDD"}],"next":"wait"}"""))
+            .respond(book, emptyList(), "هسه فكرة ثانية تماماً: ارسم صاروخ")
+        assertTrue(r.turn.newCanvas)
+        assertEquals(setOf("rocket"), book.parts.keys)
+        // إضافة على نفس الرسمة تبقى بنفس اللوحة
+        val add = ArtistAgent(Fake("""{"say":"نجوم","actions":[{"t":"part","name":"stars","label":"نجوم"},{"t":"fill_ellipse","cx":100,"cy":100,"rx":10,"ry":10,"color":"#FC0"}],"next":"wait"}"""))
+            .respond(book, emptyList(), "زيد نجوم")
+        assertTrue(!add.turn.newCanvas); assertEquals(setOf("rocket", "stars"), book.parts.keys)
+    }
+
+    @Test fun persona_has_no_human_years_of_experience() {
+        val p = ArtistAgent.systemPrompt(ArtistAgent.Mode.STUDIO)
+        assertTrue(!p.contains("عمرك الفني") && p.contains("ذكاء اصطناعي") && p.contains("ما تذكر أي رقم سنين"))
+    }
+
     @Test fun truncated_reply_keeps_complete_actions_and_continues() {
         val cut = """{"say":"هلا! أرسم \"بطريق\" هسه","plan":"x","actions":[{"t":"part","name":"body","label":"الجسم"},{"t":"fill_ellipse","cx":500,"cy":535,"rx":205,"ry":280,"color":"#242A30"},{"t":"line","pts":[[300,400],[320,""" 
         val t = AgentProtocol.parse(cut)
