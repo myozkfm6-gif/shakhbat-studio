@@ -91,7 +91,8 @@ n=$(last "agent exec key=studio"); echo "new idea: $n" | tee -a smoke/results.tx
 echo "$n" | grep -q "project=null" && echo "new idea: new canvas ✓" | tee -a smoke/results.txt || echo "new idea: drew on the old canvas" | tee -a smoke/results.txt
 # 12) التحريك بحَرِّكها: إطارات حقيقية
 ask 10-anim "حرك كرة حمرة تنط على الأرض، 4 إطارات، ابدأ" 1800 harrikha
-f=$(log | grep "agent exec key=harrikha" | sed -E 's/.*frames=([0-9]+).*/\1/' | paste -sd+ | bc 2>/dev/null); echo "animation frame ops: ${f:-0}" | tee -a smoke/results.txt
+echo "frames: $(log | grep "dcp frame new" | tail -4 | tr "\n" " ")" | tee -a smoke/results.txt
+f=$(log | grep "agent exec key=harrikha" | sed -E 's/.*frames=([0-9]+).*/\1/' | awk '{s+=$1} END {print s+0}'); echo "animation frame ops: $f" | tee -a smoke/results.txt
 [ "$(cnt 'agent result key=harrikha .*state=DONE')" -ge 1 ] || echo "WARN the animation did not finish" | tee -a smoke/results.txt
 anr_dump() { adb logcat -d | grep -E -A12 "ANR in|Input dispatching timed out|focused window" | head -80 > smoke/anr-logcat.txt
   echo "anr: $(grep -c 'ANR in' smoke/anr-logcat.txt) entries"; head -20 smoke/anr-logcat.txt; }

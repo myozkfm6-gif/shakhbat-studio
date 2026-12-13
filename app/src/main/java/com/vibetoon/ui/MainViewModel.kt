@@ -11590,6 +11590,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** الانتقال للإطار [frame]. */
     fun scriptGoFrame(frame: Int) = setFrame(frame)
     fun scriptFrame(): Int = _frame.value
+    fun scriptPlaying(): Boolean = _playing.value
 
     /**
      * لقطة مصغرة للوحة كما تظهر (كل الطبقات الظاهرة، الإطار الحالي) للناقد البصري. null إن تعذر الالتقاط

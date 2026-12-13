@@ -36,6 +36,8 @@ object LivePainter {
         val layers: Map<String, Int> = emptyMap(),
         /** المستند الكامل الذي يُحفظ بعد التصحيح (حتى التصحيح الجاي يبني عليه). */
         val fullDoc: Doc? = null,
+        /** مهمة من الوكيل الفنان: المراجعة تفحص بس الأجزاء التي رسمها هذا الدور. */
+        val agent: Boolean = false,
     )
 
     @Volatile var pending: Pending? = null
@@ -162,6 +164,8 @@ object LivePainter {
 
             // آخر فرشاة مطلوبة، حتى نرجعها بعد بديل التعبئة الصغيرة
             var lastBrush: Op.Brush? = null
+            // الجزء الذي نرسم عليه هسه (حتى إذا الإطار الجديد صار طبقة رسم جديدة نربطها بنفس الجزء)
+            var curKey: String? = null
 
             /** المحرك يرفض تعبئة القطع الصغيرة كلش (أذن، إصبع)؛ نلونها بفرشاة بخطوط أفقية داخل الشكل نفسه. */
             suspend fun dabFill(op: Op.Lasso): Boolean {
@@ -190,9 +194,9 @@ object LivePainter {
                     val before = vm.scriptCurrentLayer()
                     vm.scriptNewLayer(op.label)
                     withTimeoutOrNull(10_000) { while (vm.scriptCurrentLayer() == before) delay(50) }
-                    if (ready(15_000)) true to vm.scriptCurrentLayer() else false to null
+                    if (ready(15_000)) { curKey = op.key; true to vm.scriptCurrentLayer() } else false to null
                 }
-                is Op.UseLayer -> { val id = r.layerIds[op.key]; (id != null && vm.scriptUseLayer(id) && ready(10_000)) to null }
+                is Op.UseLayer -> { val id = r.layerIds[op.key]; curKey = op.key; (id != null && vm.scriptUseLayer(id) && ready(10_000)) to null }
                 is Op.SetVisible -> { val id = r.layerIds[op.key]; if (id != null) { vm.scriptSetVisible(id, op.visible); true to null } else false to null }
                 is Op.ClearLayer -> { val id = r.layerIds[op.key]; idle(); val ok = id != null && vm.scriptClearLayer(id); idle(); ok to null }
                 is Op.Brush -> {
@@ -206,8 +210,11 @@ object LivePainter {
                 is Op.Stroke -> {
                     idle()
                     val p = op.pts
+                    if (vm.scriptPlaying()) vm.pause()
                     var ok = vm.scriptDown(p[0].x * sx, p[0].y * sy, p[0].p)
-                    if (!ok) { ready(3_000); idle(); ok = vm.scriptDown(p[0].x * sx, p[0].y * sy, p[0].p) }
+                    // بعد إطار جديد الطبقة تتحمل شوية متأخرة: نستنى ونعيد ثلاث مرات قبل ما نعتبرها مرفوضة
+                    var tries = 0
+                    while (!ok && tries < 3) { tries++; delay(250L * tries); ready(8_000); idle(); ok = vm.scriptDown(p[0].x * sx, p[0].y * sy, p[0].p) }
                     if (ok) {
                         // سرعة يد طبيعية: دفعات صغيرة من النقاط بكل إطار
                         val batch = (3 * speed).toInt().coerceAtLeast(1)
@@ -239,10 +246,19 @@ object LivePainter {
                 }
                 is Op.Frame -> {
                     idle()
-                    if (op.action == "new") { val before = vm.scriptFrame(); vm.scriptAddFrame(); idle()
-                        withTimeoutOrNull(8_000) { while (vm.scriptFrame() == before) delay(50) }; idle(); ready(8_000) }
-                    else { vm.scriptGoFrame(op.index); idle(); ready(8_000) }
-                    true to null
+                    if (vm.scriptPlaying()) vm.pause()
+                    var ok = true
+                    if (op.action == "new") {
+                        val before = vm.scriptFrame(); val layerBefore = vm.scriptCurrentLayer()
+                        vm.scriptAddFrame(); idle()
+                        // المحرك إما يضيف خانة إطار بنفس الطبقة (يتحرك رأس التشغيل) أو، بطبقات الرسوم، طبقة رسم جديدة بعدها
+                        ok = withTimeoutOrNull(8_000) { while (vm.scriptFrame() == before && vm.scriptCurrentLayer() == layerBefore) delay(50); true } == true
+                        idle(); ready(8_000)
+                        val now = vm.scriptCurrentLayer()
+                        if (now != null && now != layerBefore) curKey?.let { r.layerIds[it] = now }
+                        android.util.Log.i("MERSAM", "dcp frame new ok=$ok frame=$before->${vm.scriptFrame()} layer=$layerBefore->$now key=$curKey")
+                    } else { vm.scriptGoFrame(op.index); idle(); ready(8_000) }
+                    ok to null
                 }
                 is Op.Checkpoint -> { idle(); withContext(Dispatchers.IO) { saveSide(c, projectId, job, r) }; true to null }
             }
@@ -294,7 +310,16 @@ object LivePainter {
                         bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
                         runCatching { Critic.review(job.doc, Raster(bmp.width, bmp.height, px), paperOf(px)) }.getOrNull()
                     }
-                    review = rev?.summaryAr(); reviewOk = rev?.ok ?: true
+                    val frames = job.doc.ops.count { it is Op.Frame }
+                    // الوكيل: الدور يرسم جزء من الرسمة، فـ«رسم خارج الخطة» هنا يعني بس الأجزاء القديمة؛ والتحريك اللقطة تبين آخر إطار بس
+                    val shown = when {
+                        rev == null -> null
+                        job.agent && frames > 0 -> null
+                        job.agent -> rev.copy(issues = rev.issues.filter { it.kind != "extra" })
+                        else -> rev
+                    }
+                    review = if (job.agent && frames > 0) "رسمت ${frames + 1} إطارات؛ شغّل المعاينة حتى تشوف الحركة" else shown?.summaryAr()
+                    reviewOk = shown?.ok ?: true
                     lastPng = withContext(Dispatchers.Default) { runCatching { java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray() }.getOrNull() }
                     withContext(Dispatchers.IO) { runCatching { works.finishedPainting(job, projectId, bmp, review, r.failed) } }
                     bmp.recycle()

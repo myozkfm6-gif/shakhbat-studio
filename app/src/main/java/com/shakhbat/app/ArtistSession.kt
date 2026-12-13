@@ -153,7 +153,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         val title = request.lineSequence().first().take(28).ifBlank { "رسمة" }
         val kind = if (key == "harrikha") "animation" else "drawing"
         android.util.Log.i("MERSAM", "agent exec key=$key project=$pid knownLayers=${layers.size} ops=${doc.ops.size} newLayers=${doc.ops.count { it is com.shakhbat.dcp.Op.NewLayer }} clears=${doc.ops.count { it is com.shakhbat.dcp.Op.ClearLayer }} frames=${doc.ops.count { it is com.shakhbat.dcp.Op.Frame }} parts=${book.parts.keys}")
-        LivePaintStarter.start(c, LivePainter.Pending(doc, title, kind, if (key == "harrikha") "harrikha" else "studio", pid, layers = layers))
+        LivePaintStarter.start(c, LivePainter.Pending(doc, title, kind, if (key == "harrikha") "harrikha" else "studio", pid, layers = layers, agent = true))
         kotlinx.coroutines.withTimeoutOrNull(900_000) { while (LivePainter.runs == before) kotlinx.coroutines.delay(250) } ?: return null
         val r = LivePainter.lastResult
         r?.projectId?.let { lastProject = it }
