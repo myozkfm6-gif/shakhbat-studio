@@ -259,6 +259,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         com.shakhbat.paint.PaintProgressChip()
+                        com.shakhbat.paint.AgentDock(s.id)
                     }
                 }
                 }

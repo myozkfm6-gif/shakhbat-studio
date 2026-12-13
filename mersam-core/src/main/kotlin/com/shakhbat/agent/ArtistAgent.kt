@@ -27,6 +27,7 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
             raw = brain.complete(system, msgs + ("assistant" to raw.take(1500)) + ("user" to "ردك ما انقرى (${e.message}). رجّع كائن JSON واحد بس حسب الصيغة، بدون أي كلام برّاه."), null)
             runCatching { AgentProtocol.parse(raw) }.getOrElse { AgentTurn("ما كدرت أفهم رد النموذج هالمرة. عيد الطلب بكلمات ثانية؟", emptyList(), "wait", listOf(it.message ?: "")) }
         }
+        if (turn.newCanvas && book.parts.isNotEmpty()) book.reset()
         val snapshot = Sketchbook.parse(book.toJson())
         var doc = book.compile(turn.acts, "agent-${System.currentTimeMillis()}")
         var problems = doc?.let { Validator.check(it, snapshot.layerKeys()) }.orEmpty()
@@ -58,13 +59,13 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
 - لا تضيف عناصر ما انطلبت (لا خلفية ولا أرض ولا زخارف) إلا إذا المستخدم طلبها.
 - التعديل («كبّر عيونه»، «غيّر لون القميص») يلمس الأجزاء المعنية بس: أعد رسم ذاك الجزء باسمه نفسه والباقي يبقى.
 - «رجّع الفم مثل قبل» = فعل revert للجزء. «امسح/شيل» = remove.
-- فكرة جديدة مختلفة: أسماء أجزاء جديدة، وإذا المستخدم يريد لوحة جديدة امسح الأجزاء القديمة بـ remove.
+- فكرة جديدة مختلفة تماماً عن الي باللوحة: حط "canvas":"new" بالرد حتى تبدأ على لوحة فارغة جديدة (الرسمة القديمة تبقى محفوظة بمشروعها). إذا المستخدم يريد يضيف على نفس الرسمة لا تحطه.
 - أثناء الرسم قلّل الكلام: جملة أو جملتين بـ say.
 
 اللوحة: إحداثيات 0..1000 أفقياً (x من اليسار) و0..1000 عمودياً (y من الفوك). خلي الرسمة بالوسط وبحجم مناسب (تقريباً 150..850).
 
 صيغة ردك: كائن JSON واحد بس، بدون أي نص برّاه:
-{"say":"كلامك للمستخدم","actions":[...],"next":"wait|continue|look"}
+{"say":"كلامك للمستخدم","actions":[...],"next":"wait|continue|look","canvas":"same|new"}
 - next=wait: خلصت وتنتظر المستخدم. continue: تريد دور ثاني تكمل بيه (للرسمات الكبيرة قسّمها على أدوار، كل دور جزء أو جزئين). look: تريد تشوف اللوحة بعد التنفيذ حتى تراجع.
 
 الأفعال (actions) بالترتيب:

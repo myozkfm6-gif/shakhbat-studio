@@ -42,6 +42,13 @@ object LivePainter {
     /** المشروع الذي رسم فيه شخبط آخر مرة (الخروج منه يرجع للمحادثة). */
     @Volatile var lastProject: String? = null
 
+    /** نتيجة آخر تنفيذ (للوكيل حتى يعرف شنو صار فعلاً قبل ما يكمل). */
+    data class Result(val state: String, val done: Int, val total: Int, val failed: Int, val review: String?, val projectId: String?)
+    @Volatile var runs = 0; private set
+    @Volatile var lastResult: Result? = null; private set
+    /** آخر لقطة للوحة (PNG صغيرة). ما تطلع من الجهاز إلا إذا المستخدم فعّل «إرسال لقطة اللوحة للنموذج». */
+    @Volatile var lastPng: ByteArray? = null; private set
+
     data class Progress(
         val title: String, val stage: String, val done: Int, val total: Int, val finished: Boolean = false, val error: String? = null,
         val paused: Boolean = false, val review: String? = null, val log: List<String> = emptyList(),
@@ -133,6 +140,7 @@ object LivePainter {
             runner = null
             _progress.value = Progress(job.title, "رفض", 0, job.doc.ops.size, finished = true,
                 error = "أوامر الرسم ما عبرت الفحص: " + problems.take(3).joinToString("؛ ") { it.ar })
+            lastResult = Result("REJECTED", 0, job.doc.ops.size, job.doc.ops.size, problems.take(3).joinToString("؛ ") { it.ar }, projectId); runs++
             return
         }
         val r = job.snapshot?.let { runCatching { Runner.restore(job.doc, it) }.getOrNull() } ?: Runner(job.doc).also { it.layerIds.putAll(job.layers) }
@@ -286,6 +294,7 @@ object LivePainter {
                         runCatching { Critic.review(job.doc, Raster(bmp.width, bmp.height, px), paperOf(px)) }.getOrNull()
                     }
                     review = rev?.summaryAr(); reviewOk = rev?.ok ?: true
+                    lastPng = withContext(Dispatchers.Default) { runCatching { java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray() }.getOrNull() }
                     withContext(Dispatchers.IO) { runCatching { works.finishedPainting(job, projectId, bmp, review, r.failed) } }
                     bmp.recycle()
                 } else withContext(Dispatchers.IO) { runCatching { works.finishedPainting(job, projectId, null, null, r.failed) } }
@@ -302,13 +311,16 @@ object LivePainter {
                 bad -> "المحرك رفض ${r.failed} من ${r.total} أمر. الرسمة محفوظة؛ تكدر تكمل بإيدك أو تطلب تصحيح."
                 else -> null
             })
+            lastResult = Result(r.state.name, r.cursor, r.total, r.failed, review, projectId); runs++
             android.util.Log.i("MERSAM", "dcp finished state=${r.state} done=${r.cursor}/${r.total} failed=${r.failed} layers=${r.layerIds.size} review=${review?.take(120)}")
         } catch (e: kotlinx.coroutines.CancellationException) {
             runCatching { r.pause(); saveSide(c, projectId, job, r) }
+            lastResult = Result("PAUSED", r.cursor, r.total, r.failed, null, projectId); runs++
             throw e
         } catch (e: Throwable) {
             runCatching { saveSide(c, projectId, job, r) }
             _progress.value = Progress(job.title, "فشل", r.cursor, r.total, finished = true, error = e.message ?: e.javaClass.simpleName)
+            lastResult = Result("FAILED", r.cursor, r.total, r.failed, e.message, projectId); runs++
             android.util.Log.e("MERSAM", "dcp failed", e)
         }
     }

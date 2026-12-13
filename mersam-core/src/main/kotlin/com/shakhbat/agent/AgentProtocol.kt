@@ -12,6 +12,8 @@ data class AgentTurn(
     val next: String,
     /** أفعال انرفضت (مع السبب) حتى يتعلم منها بالدور الجاي. */
     val rejected: List<String> = emptyList(),
+    /** true: فكرة جديدة على لوحة فارغة جديدة (الرسمة القديمة تبقى محفوظة بمشروعها). */
+    val newCanvas: Boolean = false,
 )
 
 class AgentError(msg: String) : Exception(msg)
@@ -52,7 +54,7 @@ object AgentProtocol {
                 { rejected += "الفعل ${i + 1} (${m.str("t")}): ${it.message}" })
         }
         val next = o.str("next", "wait").takeIf { it in setOf("wait", "continue", "look") } ?: "wait"
-        return AgentTurn(o.str("say").trim(), acts, next, rejected)
+        return AgentTurn(o.str("say").trim(), acts, next, rejected, newCanvas = o.str("canvas") == "new")
     }
 
     private fun num(m: JObj, k: String): Float {

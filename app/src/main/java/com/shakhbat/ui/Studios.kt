@@ -95,7 +95,16 @@ fun CharacterStudioScreen(go: (Page) -> Unit) {
     var confirmDelete by remember { mutableStateOf<Bible?>(null) }
 
     fun check(b: Bible) { busy = true; scope.launch { report = withContext(Dispatchers.Default) { runCatching { Consistency.evaluate(b.spec) }.getOrNull() }; busy = false } }
-    fun draw(b: Bible, style: Style) = LivePaintStarter.forArt(ctx, ArtSpec(Subject.Person(b.spec, b), style, b.spec.signatureExpr), "character")
+    // الرسم يروح لشخبط الوكيل (هو يخطط ويرسم من ملف الهوية)، مو لمولد رسومات ثابت
+    fun draw(b: Bible, style: Style) {
+        val how = when (style) {
+            Style.SHEET -> "ورقة زوايا (أمام، جانب، خلف)"; Style.EXPRESSIONS -> "ورقة تعابير (فرحان، حزين، معصب، مستغرب)"
+            Style.SKETCH -> "سكتش بس بدون تلوين"; Style.LINE_ART -> "خطوط نظيفة بس بدون تلوين"; Style.SHADED -> "رسمة ملونة ومظللة"
+            else -> "رسمة ملونة"
+        }
+        com.shakhbat.app.ArtistSession.get(ctx, "studio").send("ارسم الشخصية «${b.name}» حسب ملف هويتها: $how. ابدأ.")
+        go(Page.MAKARI)
+    }
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {

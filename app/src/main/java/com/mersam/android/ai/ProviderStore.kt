@@ -174,13 +174,40 @@ class ProviderStore private constructor(private val context: Context) {
             ?: throw ApiError("حدد معرّف النموذج لـ«${p.name}»")
     }
 
-    private fun complete(p: Provider, system: String, msgs: List<Pair<String, String>>, maxTokens: Int): String {
+    private fun complete(p: Provider, system: String, msgs: List<Pair<String, String>>, maxTokens: Int, image: ByteArray? = null): String {
         val key = keyOf(p)
         if (p.info.needsKey && key.isNullOrBlank()) throw ApiError("ما مدخل مفتاح لـ«${p.name}»")
-        return try {
-            val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens)
-            record(p, true, r, false); r.text
-        } catch (e: Llm.LlmError) { record(p, false, null, false); throw ApiError(e.message ?: "فشل") }
+        var tries = 0
+        while (true) {
+            try {
+                val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image)
+                record(p, true, r, false); return r.text
+            } catch (e: Llm.LlmError) {
+                record(p, false, null, false)
+                // المزودات المجانية بدون مفتاح حدها طلبين بالدقيقة تقريباً: ننتظر مرة وحدة ونعيد بدل ما نفشل فوراً
+                if (e.status == 429 && tries++ < 1) { Thread.sleep(22_000); continue }
+                throw ApiError(e.message ?: "فشل")
+            }
+        }
+    }
+
+    /** هل أكو نموذج يكدر يشغّل عقل الفنان (التخطيط وأوامر الرسم). */
+    fun canAgent() = enabled && (byRole(Role.TOOLS) != null || byRole(Role.TEXT) != null || chain().isNotEmpty())
+
+    /**
+     * دور عقل الفنان. إذا أكو صورة (مرجع رفعه المستخدم، أو لقطة لوحة بموافقته) نجرب نموذج «فهم الصور» أول؛
+     * إذا ماكو نموذج يقبل صور، نرسل بدون الصورة ونكول للنموذج بصراحة إنه ما شافها. يرجع (الرد، هل انرسلت الصورة).
+     */
+    fun agentTurn(system: String, msgs: List<Pair<String, String>>, image: ByteArray?): Pair<String, Boolean> {
+        if (image != null) {
+            val vision = byRole(Role.VISION) ?: providers.firstOrNull { it.enabled && "vision" in it.caps }
+            if (vision != null) runCatching { return complete(vision, system, msgs, 4000, image) to true }
+                .onFailure { ErrorCenter.report("المزودون", "نموذج الصور «${vision.name}» ما قبل الصورة؛ أكمل بدونها", it, ErrorCenter.Severity.WARNING) }
+            val note = msgs.dropLast(1) + (msgs.last().first to msgs.last().second + "\n\n(ملاحظة من التطبيق: أكو صورة بس النموذج الحالي ما يدعم الصور، فما انرسلت. لا تدّعي إنك شفتها.)")
+            return withFallback(Role.TOOLS) { complete(it, system, note, 4000) } to false
+        }
+        val role = if (byRole(Role.TOOLS) != null) Role.TOOLS else Role.TEXT
+        return withFallback(role) { complete(it, system, msgs, 4000) } to false
     }
 
     /** اختبار الاتصال: «Reply exactly: SHAKHBAT_CONNECTION_OK» وبس. ما ينرسل أي شي من بيانات المستخدم. */

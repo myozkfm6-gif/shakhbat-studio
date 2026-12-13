@@ -50,17 +50,11 @@ import com.mersam.android.ui.Page
 import com.mersam.android.ui.SpinButton
 import com.shakhbat.app.ArtistSession
 import com.shakhbat.paint.LivePainter
+import kotlinx.coroutines.launch
 
-/** اقتراحات اختيارية: ما تنرسل إلا إذا المستخدم ضغطها، وتبين بس من يضغط زر الاقتراحات. */
-val STUDIO_IDEAS = listOf(
-    "ارسم كلب", "ارسم قطة قاعدة سكتش بس", "ارسم بطة حمرة", "ارسم سمكة زرقة خط بس", "ارسم شجرة ملونة ومظللة", "ارسم بيت",
-    "ارسم سيارة حمرة", "ارسم وردة", "رسم شخصية ولد شعره أسود قميصه أزرق اسمه سامي", "ارسم سامي حزين", "ارسم ورقة زوايا لسامي",
-    "ارسم خلفية غرفة", "شلون أرسم الوجه؟", "شنو الـ squash and stretch؟",
-)
-val HARRIKHA_IDEAS = listOf(
-    "حرك سامي يمشي", "دورة مشي 8 فريمات", "ارسم كلب قاعد سكتش بس", "شلون أسوي anticipation؟", "شنو الفرق بين keyframe و in-between؟",
-    "حرك الكلب يركض", "ارسم ورقة تعابير لسامي", "شلون أفصل أجزاء الشخصية للعظام؟",
-)
+/** توافق مع الشاشات القديمة: ماكو أوامر جاهزة، المستخدم يكتب بكلامه. */
+val STUDIO_IDEAS = emptyList<String>()
+val HARRIKHA_IDEAS = emptyList<String>()
 
 /**
  * محادثة شخبط: نفس الشاشة للاستوديو و«حَرِّكها» بس كل وحدة بجلسة وذاكرة مستقلة. الرسم يصير باللوحة (المحرر)،
@@ -75,7 +69,15 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
     val thinking by s.thinking.collectAsState()
     val paint by LivePainter.progress.collectAsState()
     var input by rememberSaveable(key) { mutableStateOf("") }
-    var showIdeas by rememberSaveable(key) { mutableStateOf(false) }
+    var showIdeas by rememberSaveable(key) { mutableStateOf(false) }   // هنا: سجل التنفيذ
+    var snap by remember { mutableStateOf(ArtistSession.snapshotAllowed(ctx)) }
+    val log by s.log.collectAsState()
+    val ref by s.ref.collectAsState()
+    val connected = remember(chat.size, thinking) { com.mersam.android.ai.ProviderStore.get(ctx).canAgent() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch(kotlinx.coroutines.Dispatchers.IO) { s.attach(refPng(ctx, uri)) }
+    }
     val list = rememberLazyListState()
     val voice = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
         r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { input = if (input.isBlank()) it else "$input $it" }
@@ -90,10 +92,16 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
                 Text(when {
                     thinking -> "يفكر…"
                     paint != null && paint?.finished == false -> if (paint?.paused == true) "موقف بالنص" else "يرسم: ${paint?.stage}"
-                    else -> "فنان رقمي افتراضي • جاهز"
+                    !connected -> "يحتاج اتصال بنموذج حتى يفكر ويرسم"
+                    else -> "فنان رقمي افتراضي • جاهز" + if (snap) " • يشوف لقطة اللوحة" else ""
                 }, color = if (paint?.finished == false) p.accent else p.text2, fontSize = 12.sp)
             }
-            SpinButton("sparkles", spin = false, bg = if (showIdeas) p.accent else p.surface2, tint = if (showIdeas) Mersam.Ink else p.text, size = 38.dp) { showIdeas = !showIdeas }
+            // إرسال لقطة اللوحة للنموذج حتى يراجع رسمه: قرار المستخدم (مطفي افتراضياً)
+            SpinButton(if (snap) "eye" else "eye-off", spin = false, bg = if (snap) p.accent else p.surface2, tint = if (snap) Mersam.Ink else p.text, size = 38.dp) {
+                snap = !snap; ArtistSession.setSnapshotAllowed(ctx, snap)
+            }
+            Spacer(Modifier.width(6.dp))
+            SpinButton("list", spin = false, bg = if (showIdeas) p.accent else p.surface2, tint = if (showIdeas) Mersam.Ink else p.text, size = 38.dp) { showIdeas = !showIdeas }
             Spacer(Modifier.width(6.dp))
             SpinButton("refresh-cw", size = 38.dp) { s.clear() }
         }
@@ -115,27 +123,43 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (chat.isEmpty()) item {
-                Text(if (key == "harrikha") "هنا نشتغل على التحريك: دروس، فريمات، وصور مرجعية. اكتب شتريد."
-                     else "اكتب شتريد أرسم. أفهم الطلب، أعيد صياغته، وإذا يحتاج تثبيت أنتظر «ابدأ الرسم». أرسم بس الي تطلبه.",
-                    color = p.text2, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+                Column(Modifier.padding(top = 10.dp)) {
+                    Text(if (key == "harrikha") "احچيلي شنو تريد يتحرك وشلون. أرسم الإطارات بنفسي على لوحة فارغة، إطار إطار، وتكدر تعدل أي إطار بالكلام."
+                         else "احچيلي شتريد بكلامك. أفهم، أسأل إذا ناقص شي، وأرسم باللوحة خط خط. بعدين كلي شنو تغيّر وأعدل الجزء نفسه بس.",
+                        color = p.text2, fontSize = 13.sp)
+                    if (!connected) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("ماكو اتصال بنموذج. شخبط ما يرسم رسومات جاهزة؛ يحتاج نموذج يفكر.", color = p.bad, fontSize = 12.sp)
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Chip("فعّل المزود المجاني (بدون مفتاح)", selected = true) { com.mersam.android.ai.ProviderStore.get(ctx).setKeylessChain(true); input = input }
+                            Chip("النماذج والاتصال") { go(Page.PROVIDERS) }
+                        }
+                    }
+                }
             }
             items(chat) { m -> Bubble(m.fromUser, m.text) }
             if (thinking) item { Bubble(false, "…") }
         }
-        // الإجراء المنتظر يظهر بس إذا موجود فعلاً
-        val pending = s.pendingSpec; val draft = s.draftBible
-        if (!thinking && (pending != null || draft != null)) Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (draft != null) Chip("اعتمد ملف «${draft.name}»") { s.send("اعتمد") }
-            Chip("ابدأ الرسم", selected = true) { s.send("ابدأ الرسم") }
-        }
         AnimatedVisibility(showIdeas) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ideas.forEach { idea -> Chip(idea) { input = idea; showIdeas = false } }
+            Card(Modifier.padding(vertical = 4.dp)) {
+                Column {
+                    Text("سجل التنفيذ", color = p.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    if (log.isEmpty()) Text("بعد ما رسمت شي.", color = p.text2, fontSize = 12.sp)
+                    log.takeLast(8).forEach { Text("• $it", color = p.text2, fontSize = 12.sp) }
+                }
             }
+        }
+        if (ref != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+            LIcon("image", p.accent, 18.dp)
+            Text(" صورة مرجعية مرفقة؛ تنرسل للنموذج ويا رسالتك الجاية بس.", color = p.text2, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            SpinButton("x", spin = false, size = 30.dp) { s.attach(null) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f).heightIn(max = 140.dp), placeholder = { Text("اكتب لشخبط…", color = p.text2) },
                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = p.text, unfocusedTextColor = p.text, focusedBorderColor = p.accent, unfocusedBorderColor = p.line, cursorColor = p.accent), shape = RoundedCornerShape(16.dp))
+            Spacer(Modifier.width(6.dp))
+            SpinButton("image-plus", spin = false, size = 44.dp) { runCatching { pick.launch("image/*") } }
             Spacer(Modifier.width(6.dp))
             SpinButton("mic", spin = false, size = 44.dp) {
                 runCatching {
@@ -149,6 +173,18 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
         Spacer(Modifier.height(6.dp))
     }
 }
+
+/** يصغّر الصورة المرجعية (أطول ضلع 768) ويحولها PNG. الأصل ما يطلع من الجهاز. */
+fun refPng(c: android.content.Context, uri: android.net.Uri): ByteArray? = runCatching {
+    val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    c.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
+    var sample = 1; while (maxOf(o.outWidth, o.outHeight) / sample > 1536) sample *= 2
+    val bmp = c.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return null
+    val k = 768f / maxOf(bmp.width, bmp.height)
+    val small = if (k < 1f) android.graphics.Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt(), (bmp.height * k).toInt(), true) else bmp
+    java.io.ByteArrayOutputStream().also { small.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        .also { if (small !== bmp) small.recycle(); bmp.recycle() }
+}.getOrNull()
 
 @Composable
 fun Bubble(user: Boolean, text: String) {

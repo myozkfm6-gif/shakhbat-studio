@@ -48,3 +48,7 @@ private fun AnimatedRaw(res: Int, modifier: Modifier, desc: String) {
     }
     AndroidView({ c -> ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = desc } }, modifier) { it.setImageDrawable(drawable) }
 }
+
+/** الزخارف المتحركة (الدمية والسيف): مطفية افتراضياً، تنشغل من الإعدادات. */
+fun decorOn(c: android.content.Context) = c.getSharedPreferences("shakhbat_ui", android.content.Context.MODE_PRIVATE).getBoolean("decor", false)
+fun setDecor(c: android.content.Context, v: Boolean) = c.getSharedPreferences("shakhbat_ui", android.content.Context.MODE_PRIVATE).edit().putBoolean("decor", v).apply()

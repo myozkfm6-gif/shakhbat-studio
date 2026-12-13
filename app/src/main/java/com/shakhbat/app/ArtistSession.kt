@@ -3,6 +3,10 @@ package com.shakhbat.app
 import android.content.Context
 import com.mersam.util.JObj
 import com.mersam.util.Json
+import com.shakhbat.agent.ArtistAgent
+import com.shakhbat.agent.Brain
+import com.shakhbat.agent.Sketchbook
+import com.mersam.android.ai.ProviderStore
 import com.shakhbat.artist.Action
 import com.shakhbat.artist.ArtSpec
 import com.shakhbat.artist.ArtSpecJson
@@ -22,147 +26,181 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * جلسة محادثة ويا شخبط. «الاستوديو» و«حَرِّكها» كل واحد إله جلسة مستقلة (ذاكرة ومحادثة منفصلة).
- * العقل المحلي ([Artist]) يقرر نوع الطلب وينفذه فعلاً (رسم حي، تصحيح موضعي، ملف شخصية، إنتاج)، والمزود
- * الخارجي (إذا مفعل) بس للسوالف والأسئلة العامة: ما يرسم ولا يقرر أوامر الرسم.
+ * جلسة محادثة ويا شخبط (الفنان الوكيل). «الاستوديو» و«حَرِّكها» كل واحد إله جلسة ودفتر مستقل.
+ * كل رسالة تروح لعقل الفنان ([ArtistAgent]) ويا حالة اللوحة: هو يقرر يحچي، يسأل، يرسم، يعدل جزء، يرجّع، أو يحرك.
+ * ماكو رسومات جاهزة ولا تسلسل ثابت: أوامر الرسم يكتبها النموذج، ويتحقق منها البروتوكول، وينفذها المحرك ضربة ضربة.
+ * إذا ماكو نموذج متصل، شخبط يكول بصراحة إنه يحتاج اتصال، وما يرسم رسمة محفوظة بداله.
  */
 class ArtistSession private constructor(private val c: Context, val key: String) {
     data class Msg(val fromUser: Boolean, val text: String, val time: Long = System.currentTimeMillis(), val workId: String? = null)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** العقل القديم: بس لكلمات التحكم السريعة بالرسم الجاري (وكف/كمل/تراجع/الغي). */
     private val artist = Artist()
+    private val agent = ArtistAgent(Brain { system, msgs, image ->
+        val (text, sent) = ProviderStore.get(c).agentTurn(system, msgs, image)
+        if (image != null) imageSent = sent
+        text
+    }, if (key == "harrikha") ArtistAgent.Mode.ANIMATE else ArtistAgent.Mode.STUDIO)
+    @Volatile private var imageSent = false
     private val file = File(c.filesDir, "shakhbat/chat_$key.json").also { it.parentFile?.mkdirs() }
+    private val bookFile = File(c.filesDir, "shakhbat/agent_$key.json")
 
     private val _chat = MutableStateFlow<List<Msg>>(emptyList())
     val chat: StateFlow<List<Msg>> = _chat
     private val _thinking = MutableStateFlow(false)
     val thinking: StateFlow<Boolean> = _thinking
+    /** سجل تنفيذ مختصر (شنو رسم فعلاً بكل دور). */
+    private val _log = MutableStateFlow<List<String>>(emptyList())
+    val log: StateFlow<List<String>> = _log
+    /** صورة مرجعية رفعها المستخدم للرسالة الجاية (تنرسل للنموذج ويا الرسالة فقط). */
+    private val _ref = MutableStateFlow<ByteArray?>(null)
+    val ref: StateFlow<ByteArray?> = _ref
 
-    /** آخر مشروع رسم بيه شخبط بهذه الجلسة (للتصحيح الموضعي). */
+    /** دفتر اللوحة الحالية ومشروعها. */
+    private var book = Sketchbook()
     @Volatile var lastProject: String? = null
         private set
 
+    private val queue = kotlinx.coroutines.sync.Mutex()
+
     init { load() }
 
-    val pendingSpec: ArtSpec? get() = artist.pending
-    val draftBible: Bible? get() = artist.draft
+    val pendingSpec: ArtSpec? get() = null
+    val draftBible: Bible? get() = null
+
+    fun attach(png: ByteArray?) { _ref.value = png }
 
     fun send(text: String) {
         val t = text.trim(); if (t.isEmpty()) return
         add(Msg(true, t))
-        _thinking.value = true
+        // تحكم سريع بالرسم الجاري بدون ما ننتظر النموذج
+        if (LivePainter.active) {
+            val a = artist.respond(t, emptyList(), hasDrawing = true, newId = { "x" }).action
+            if (a is Action.Ctl) {
+                when (a.control) { Control.PAUSE -> LivePainter.pause(); Control.RESUME -> LivePainter.resume(); Control.UNDO -> LivePainter.undo(); Control.CANCEL -> LivePainter.cancel() }
+                add(Msg(false, when (a.control) { Control.PAUSE -> "وكفت. كلي «كمل» وأكمل من نفس الضربة."; Control.RESUME -> "رجعت أرسم."; Control.UNDO -> "رجعت آخر ضربة."; Control.CANCEL -> "لغيت. الي انرسم محفوظ." }))
+                save(); return
+            }
+        }
+        val image = _ref.value; _ref.value = null
         scope.launch {
-            try { handle(t) } catch (e: Throwable) {
+            queue.lock()
+            _thinking.value = true
+            try { handle(t, image) } catch (e: Throwable) {
                 com.mersam.android.diag.ErrorCenter.report("شخبط", "فشل تنفيذ الطلب", e)
-                add(Msg(false, "صار خطأ وأني أنفذ: ${com.mersam.android.diag.ErrorCenter.mask(e.message ?: e.javaClass.simpleName)}. الطلب ما ضاع؛ جرب مرة ثانية."))
-            } finally { _thinking.value = false; save() }
+                add(Msg(false, "صار خطأ: ${com.mersam.android.diag.ErrorCenter.mask(e.message ?: e.javaClass.simpleName)}. الرسمة والمحادثة محفوظة؛ عيد الطلب أو كلي «كمل»."))
+            } finally { _thinking.value = false; save(); queue.unlock() }
         }
     }
 
-    private fun handle(text: String) {
-        val bibles = Bibles.get(c).all()
-        val side = lastProject?.let { LivePainter.loadSide(c, it) }
-        val turn = artist.respond(text, bibles, hasDrawing = side != null, newId = { System.currentTimeMillis().toString(36) })
-        android.util.Log.i("MERSAM", "artist action=${turn.action::class.simpleName} " + when (val a = turn.action) {
-            is Action.Draw -> "title=${a.spec.title} style=${a.spec.style} subject=${a.spec.subject::class.simpleName}"
-            is Action.Correct -> "regions=${a.regions}"
-            is Action.Approve -> "bible=${a.bible.name} v${a.bible.version}"
-            is Action.NewCharacter -> "draft=${a.bible.name}"
-            else -> ""
-        })
-        when (val a = turn.action) {
-            is Action.Draw -> { add(Msg(false, turn.text)); draw(a.spec) }
-            is Action.Correct -> { add(Msg(false, turn.text)); correct(a.regions, side) }
-            is Action.NewCharacter -> { Bibles.get(c).put(a.bible.copy(projectId = a.bible.projectId ?: lastProject)); add(Msg(false, turn.text)) }
-            is Action.Approve -> { Bibles.get(c).put(a.bible.copy(projectId = a.bible.projectId ?: lastProject)); add(Msg(false, turn.text)); a.drawNow?.let { draw(it) } }
-            is Action.Ctl -> {
-                if (!LivePainter.active && a.control != Control.CANCEL) {
-                    // ماكو رسم شغال: «كمل» يعني استكمال رسمة توقفت بالنص (إذا موجودة)
-                    val job = if (a.control == Control.RESUME) lastProject?.let { LivePainter.resumeJob(c, it) } else null
-                    if (job != null) { add(Msg(false, "ألكى رسمة «${job.title}» واكفة بالنص. أفتحها وأكمل من آخر ضربة (اضغط استكمال بالشريط).")); LivePaintStarter.start(c, job) }
-                    else add(Msg(false, "هسه ماكو رسم شغال."))
-                } else {
-                    when (a.control) { Control.PAUSE -> LivePainter.pause(); Control.RESUME -> LivePainter.resume(); Control.UNDO -> LivePainter.undo(); Control.CANCEL -> LivePainter.cancel() }
-                    add(Msg(false, turn.text))
-                }
-            }
-            is Action.Produce -> {
-                add(Msg(false, turn.text))
-                com.mersam.android.prod.ProductionManager.get(c).send(a.text)
-            }
-            is Action.Propose -> add(Msg(false, turn.text))
-            Action.None -> add(Msg(false, smallTalk(text, turn.text)))
-        }
-    }
-
-    /** سوالف: إذا المستخدم شغل مزود خارجي نسأله، وإلا جواب شخبط المحلي (المعرفة من الكتب). */
-    private fun smallTalk(text: String, local: String): String {
+    private suspend fun handle(text: String, image: ByteArray?) {
         val ps = com.mersam.android.ai.ProviderStore.get(c)
-        if (!ps.canChat()) return local
-        return runCatching {
-            val hist = _chat.value.takeLast(10).map { com.mersam.android.prod.ChatMsg(it.fromUser, it.text) }
-            ps.chatAs(Persona.system(com.shakhbat.knowledge.ArtKnowledge.search(text, 3).joinToString("\n") { it.ar() }), text, hist)
-        }.getOrElse { local + "\n(المزود ما جاوب، فجاوبتك من معرفتي المحلية.)" }
-    }
-
-    fun draw(spec: ArtSpec) {
-        val origin = if (key == "harrikha") "harrikha" else "studio"
-        LivePaintStarter.forArt(c, spec, origin)
-        LivePainter.pending?.let { _ -> watchProject() }
-    }
-
-    /** نعرف المشروع الجديد من الرسام لما يبدأ (حتى «صلح العين» بعدين يروح لنفس المشروع). */
-    private fun watchProject() {
-        scope.launch {
-            val before = LivePainter.lastProject
-            repeat(300) {
-                val now = LivePainter.lastProject
-                if (now != null && now != before) { lastProject = now; save(); return@launch }
-                kotlinx.coroutines.delay(200)
+        if (!ps.canAgent()) {
+            add(Msg(false, "حتى أفكر وأرسم أحتاج اتصال بنموذج ذكاء اصطناعي، وهسه ماكو اتصال مفعّل. فعّله من «النماذج والاتصال» (أكو مزود مجاني بدون مفتاح). ما راح أرسم رسمة جاهزة بداله."))
+            return
+        }
+        // إذا الرسم الي قبله بعده شغال، ننتظره يخلص حتى ما يتضاربون على اللوحة
+        kotlinx.coroutines.withTimeoutOrNull(600_000) { while (LivePainter.active || LivePainter.pending != null) kotlinx.coroutines.delay(300) }
+        val knowledge = buildString {
+            Bibles.get(c).all().filter { b -> b.name.length > 1 && text.contains(b.name) }.take(2).forEach { append("ملف الشخصية «${it.name}» (التزم بيه):\n").append(it.summaryAr()).append('\n') }
+            com.shakhbat.knowledge.ArtKnowledge.search(text, 2).forEach { append(it.ar()).append('\n') }
+        }
+        var userMsg = text
+        var img = image
+        if (image != null) imageSent = false
+        for (round in 0 until 5) {
+            val history = _chat.value.dropLast(if (round == 0) 1 else 0).takeLast(12).map { (if (it.fromUser) "user" else "assistant") to it.text }
+            val res = agent.respond(book, history, userMsg, img, knowledge)
+            if (img != null && round == 0 && image != null && !imageSent) add(Msg(false, "(الصورة ما انرسلت: النموذج المتصل ما يدعم الصور. فعّل نموذج «فهم الصور» إذا تريدني أشوفها.)"))
+            val t = res.turn
+            android.util.Log.i("MERSAM", "agent round=$round acts=${t.acts.size} rejected=${t.rejected.size} next=${t.next} new=${t.newCanvas} doc=${res.doc?.ops?.size} problems=${res.problems.size}")
+            if (t.say.isNotBlank()) add(Msg(false, t.say))
+            if (t.rejected.isNotEmpty()) addLog("انرفض ${t.rejected.size} فعل: ${t.rejected.first()}")
+            val doc = res.doc
+            if (doc == null) {
+                if (res.problems.isNotEmpty()) add(Msg(false, "المحرك رفض أوامر الرسم (${res.problems.first().ar}). ما رسمت شي حتى ما أخرب اللوحة."))
+                save(); return
             }
+            if (t.newCanvas) lastProject = null
+            saveBook()
+            val r = execute(doc, text) ?: run { add(Msg(false, "الرسم ما خلص بالوقت المتوقع. الي انرسم محفوظ؛ كلي «كمل» أكمل.")); return }
+            saveBook()
+            val sum = "نُفذ ${r.done - r.failed} من ${r.total} أمر" + (if (r.failed > 0) "، المحرك رفض ${r.failed}" else "") + " (${r.state})"
+            addLog(sum)
+            if (r.state != "DONE") { add(Msg(false, if (r.state == "CANCELLED") "وكفت الرسم. الي انرسم محفوظ." else "الرسم ما كمل: $sum")); return }
+            if (t.next == "wait" || round == 4) return
+            // دور تلقائي: الوكيل يكمل أو يراجع
+            val canLook = t.next == "look" && snapshotAllowed(c)
+            img = if (canLook) LivePainter.lastPng else null
+            userMsg = "(رسالة من التطبيق، مو من المستخدم) خلص تنفيذ دورك: $sum." +
+                (r.review?.let { " فحص تلقائي للرسمة: $it." } ?: "") +
+                if (t.next == "look") (if (canLook) " هاي لقطة اللوحة الحالية: راجعها ويا الطلب وصحح بس الي يحتاج." else " اللقطة ما انرسلت لأن المستخدم ما فعّل إرسال لقطة اللوحة؛ اعتمد على وصف اللوحة.") else " كمل الخطوة الجاية."
         }
     }
 
-    private fun correct(regions: Set<String>, side: LivePainter.Side?) {
-        val s = side ?: run { add(Msg(false, "ما لكيت الرسمة السابقة محفوظة؛ ارسمها من جديد.")); return }
-        val pid = lastProject ?: return
-        val newSpec = artist.last ?: s.specJson?.let { runCatching { ArtSpecJson.parse(it) }.getOrNull() }
-            ?: run { add(Msg(false, "ما أعرف مواصفات الرسمة السابقة، فما أكدر أصحح جزء بس.")); return }
-        val newDoc = Painter.doc(newSpec, s.doc.width, s.doc.height, s.doc.taskId, s.doc.documentId)
-        val fix = Correction.fromNew(s.doc, newDoc, regions) ?: Correction.ops(s.doc, regions)
-        if (fix.ops.isEmpty()) { add(Msg(false, "الجزء الي طلبته مو موجود بهاي الرسمة.")); return }
-        val full = Correction.merged(s.doc, newDoc, regions)
-        LivePaintStarter.start(c, LivePainter.Pending(fix, s.title, s.kind, "correction", pid, specJson = ArtSpecJson.write(newSpec),
-            workId = s.workId, layers = LivePainter.layersOf(s), fullDoc = full))
+    /** ينفذ مستند الدور باللوحة (نفس المشروع أو مشروع جديد) وينتظر النتيجة الحقيقية. */
+    private suspend fun execute(doc: com.shakhbat.dcp.Doc, request: String): LivePainter.Result? {
+        val before = LivePainter.runs
+        val pid = lastProject
+        val layers = pid?.let { LivePainter.loadSide(c, it) }?.let { LivePainter.layersOf(it) } ?: emptyMap()
+        val title = request.lineSequence().first().take(28).ifBlank { "رسمة" }
+        val kind = if (key == "harrikha") "animation" else "drawing"
+        LivePaintStarter.start(c, LivePainter.Pending(doc, title, kind, if (key == "harrikha") "harrikha" else "studio", pid, layers = layers))
+        kotlinx.coroutines.withTimeoutOrNull(900_000) { while (LivePainter.runs == before) kotlinx.coroutines.delay(250) } ?: return null
+        val r = LivePainter.lastResult
+        r?.projectId?.let { lastProject = it }
+        return r
     }
 
-    fun clear() { _chat.value = emptyList(); artist.restore(null, null, null); save() }
+    fun clear() { _chat.value = emptyList(); _log.value = emptyList(); book = Sketchbook(); lastProject = null; save(); saveBook() }
 
     private fun add(m: Msg) { _chat.value = (_chat.value + m).takeLast(200) }
+    private fun addLog(s: String) { _log.value = (_log.value + s).takeLast(30) }
+
+    @Synchronized private fun saveBook() = runCatching {
+        val tmp = File(bookFile.path + ".tmp")
+        tmp.writeText(Json.write(mapOf("project" to lastProject, "book" to book.toJson())))
+        tmp.renameTo(bookFile)
+    }
 
     @Synchronized private fun save() = runCatching {
         val tmp = File(file.path + ".tmp")
         tmp.writeText(Json.write(mapOf(
             "chat" to _chat.value.map { mapOf("u" to it.fromUser, "t" to it.text, "at" to it.time) },
-            "last" to artist.last?.let { ArtSpecJson.write(it) }, "pending" to artist.pending?.let { ArtSpecJson.write(it) },
-            "draft" to artist.draft?.toJson(), "project" to lastProject,
+            "log" to _log.value,
         )))
         tmp.renameTo(file)
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun load() = runCatching {
-        if (!file.isFile) return@runCatching
-        val o = JObj(Json.parse(file.readText()) as Map<String, Any?>)
-        _chat.value = o.objs("chat").map { Msg(it.bool("u"), it.str("t"), it.num("at").toLong()) }
-        fun spec(k: String) = o.strOrNull(k)?.let { runCatching { ArtSpecJson.parse(it) }.getOrNull() }
-        artist.restore(spec("pending"), o.strOrNull("draft")?.let { runCatching { Bible.parse(it) }.getOrNull() }, spec("last"))
-        lastProject = o.strOrNull("project")
+    private fun load() {
+        runCatching {
+            if (!file.isFile) return@runCatching
+            val o = JObj(Json.parse(file.readText()) as Map<String, Any?>)
+            _chat.value = o.objs("chat").map { Msg(it.bool("u"), it.str("t"), it.num("at").toLong()) }
+            _log.value = o.list("log").map { it.toString() }
+        }
+        runCatching {
+            if (!bookFile.isFile) return@runCatching
+            val o = JObj(Json.parse(bookFile.readText()) as Map<String, Any?>)
+            book = Sketchbook.parse(o.str("book"))
+            // المشروع لازم يكون بعده موجود (ممكن المستخدم مسحه)، وإلا نبدأ لوحة جديدة
+            lastProject = o.strOrNull("project")?.takeIf { LivePainter.sideFile(c, it).isFile }
+            if (lastProject == null) book = Sketchbook()
+        }
     }
 
     companion object {
         private val all = HashMap<String, ArtistSession>()
         fun get(c: Context, key: String = "studio"): ArtistSession = synchronized(all) { all.getOrPut(key) { ArtistSession(c.applicationContext, key) } }
+        /** الجلسة الي ترسم على هذا المشروع (لشريط المحادثة داخل اللوحة). */
+        fun forProject(pid: String): ArtistSession? = synchronized(all) { all.values.firstOrNull { it.lastProject == pid } }
+
+        private fun prefs(c: Context) = c.getSharedPreferences("shakhbat_agent", Context.MODE_PRIVATE)
+        /** إرسال لقطة اللوحة للنموذج حتى يراجع رسمه: مطفي افتراضياً، والمستخدم يقرر. */
+        fun snapshotAllowed(c: Context) = prefs(c).getBoolean("send_snapshot", false)
+        fun setSnapshotAllowed(c: Context, v: Boolean) = prefs(c).edit().putBoolean("send_snapshot", v).apply()
     }
 }
 

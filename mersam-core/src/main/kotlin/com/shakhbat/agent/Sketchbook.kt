@@ -50,6 +50,9 @@ class Sketchbook(val width: Int = 1080, val height: Int = 1080) {
     var frames = 1; private set
     var turn = 0; private set
 
+    /** لوحة جديدة: ينسى الأجزاء (الرسمة القديمة تبقى بمشروعها ودفترها المحفوظ). */
+    fun reset() { parts.clear(); layerSeq = 0; frames = 1; turn = 0 }
+
     private fun sx(x: Float) = (x.coerceIn(0f, 1000f) / 1000f) * width
     private fun sy(y: Float) = (y.coerceIn(0f, 1000f) / 1000f) * height
 

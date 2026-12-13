@@ -164,7 +164,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
                     Text(if (page == Page.HOME) "شخبط" else page.ar, color = p.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Text(if (page == Page.HOME) "فنان رقمي يرسم وياك ضربة ضربة" else "شخبط • ${page.section.ar}", color = p.text2, fontSize = 12.sp)
                 }
-                if (page == Page.HOME) { com.shakhbat.ui.SwordMark(Modifier.size(34.dp)); Spacer(Modifier.padding(start = 6.dp)) }
+                if (page == Page.HOME && com.shakhbat.ui.decorOn(androidx.compose.ui.platform.LocalContext.current)) { com.shakhbat.ui.SwordMark(Modifier.size(34.dp)); Spacer(Modifier.padding(start = 6.dp)) }
                 SpinButton("layers", size = 38.dp) { menu = !menu }
             }
             Box(Modifier.weight(1f)) {

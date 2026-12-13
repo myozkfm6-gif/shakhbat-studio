@@ -98,15 +98,24 @@ object Llm {
         return listOfNotNull(req?.let { "طلبات: $it" }, day?.let { "باليوم: $it" }, tok?.let { "توكنات: $it" }).joinToString(" • ").ifBlank { null }
     }
 
-    fun chat(protocol: String, base0: String, model: String, key: String?, system: String, msgs: List<Pair<String, String>>, maxTokens: Int, http: Http = urlHttp): Reply {
+    /**
+     * محادثة. [image] (PNG) إذا موجودة تنلصك بآخر رسالة مستخدم فقط، وتنرسل بس إذا المستخدم وافق (القرار بالتطبيق).
+     */
+    fun chat(protocol: String, base0: String, model: String, key: String?, system: String, msgs: List<Pair<String, String>>, maxTokens: Int,
+             http: Http = urlHttp, image: ByteArray? = null): Reply {
         val base = base0.trim().trimEnd('/'); checkBase(base)
+        val b64 = image?.let { java.util.Base64.getEncoder().encodeToString(it) }
+        val lastUser = msgs.indexOfLast { it.first == "user" }
         val t0 = System.currentTimeMillis()
         fun auth() = if (key.isNullOrBlank()) emptyMap() else mapOf("Authorization" to "Bearer $key")
         val jsonH = mapOf("Content-Type" to "application/json; charset=utf-8")
         return when (protocol) {
             "anthropic" -> {
                 if (key.isNullOrBlank()) throw LlmError("هذا المزود يحتاج مفتاح")
-                val body = mapOf("model" to model, "max_tokens" to maxTokens, "system" to system, "messages" to msgs.map { mapOf("role" to it.first, "content" to it.second) })
+                val body = mapOf("model" to model, "max_tokens" to maxTokens, "system" to system, "messages" to msgs.mapIndexed { i, m ->
+                    mapOf("role" to m.first, "content" to if (b64 != null && i == lastUser) listOf(
+                        mapOf("type" to "image", "source" to mapOf("type" to "base64", "media_type" to "image/png", "data" to b64)),
+                        mapOf("type" to "text", "text" to m.second)) else m.second) })
                 val (c, h, t) = http.send("POST", "$base/messages", jsonH + mapOf("x-api-key" to key, "anthropic-version" to "2023-06-01"), Json.write(body), 90_000)
                 val o = json(c, t)
                 Reply(o.objs("content").filter { it.str("type") == "text" }.joinToString("") { it.str("text") }, System.currentTimeMillis() - t0,
@@ -115,7 +124,8 @@ object Llm {
             "gemini" -> {
                 if (key.isNullOrBlank()) throw LlmError("هذا المزود يحتاج مفتاح")
                 val body = mapOf("systemInstruction" to mapOf("parts" to listOf(mapOf("text" to system))),
-                    "contents" to msgs.map { mapOf("role" to if (it.first == "assistant") "model" else "user", "parts" to listOf(mapOf("text" to it.second))) },
+                    "contents" to msgs.mapIndexed { i, m -> mapOf("role" to if (m.first == "assistant") "model" else "user",
+                        "parts" to (if (b64 != null && i == lastUser) listOf(mapOf("inline_data" to mapOf("mime_type" to "image/png", "data" to b64))) else emptyList()) + listOf(mapOf("text" to m.second))) },
                     "generationConfig" to mapOf("maxOutputTokens" to maxTokens))
                 val (c, h, t) = http.send("POST", "$base/models/$model:generateContent", jsonH + mapOf("x-goog-api-key" to key), Json.write(body), 90_000)
                 val o = json(c, t)
@@ -124,7 +134,10 @@ object Llm {
             }
             "openai", "openai-direct" -> {
                 val url = if (protocol == "openai-direct") base else "$base/chat/completions"
-                val body = mapOf("model" to model, "max_tokens" to maxTokens, "messages" to listOf(mapOf("role" to "system", "content" to system)) + msgs.map { mapOf("role" to it.first, "content" to it.second) })
+                val body = mapOf("model" to model, "max_tokens" to maxTokens, "messages" to listOf(mapOf("role" to "system", "content" to system)) + msgs.mapIndexed { i, m ->
+                    mapOf("role" to m.first, "content" to if (b64 != null && i == lastUser) listOf(
+                        mapOf("type" to "text", "text" to m.second),
+                        mapOf("type" to "image_url", "image_url" to mapOf("url" to "data:image/png;base64,$b64"))) else m.second) })
                 val (c, h, t) = http.send("POST", url, jsonH + auth(), Json.write(body), 90_000)
                 val o = json(c, t)
                 val text = o.objs("choices").firstOrNull()?.obj("message")?.str("content") ?: throw LlmError("رد فارغ من المزود")

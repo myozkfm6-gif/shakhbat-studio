@@ -261,6 +261,10 @@ fun SettingsScreen(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit, onTabs: (List<Pa
                     }
                     ToggleRow("اهتزاز خفيف عند اللمس", null, ux.haptics) { onUx(ux.copy(haptics = it)) }
                     ToggleRow("تخفيف الحركة", "الحركات تبقى، بس أسرع وأهدى (ما تنطفي كلياً).", ux.reduceMotion) { onUx(ux.copy(reduceMotion = it)) }
+                    var decor by remember { mutableStateOf(com.shakhbat.ui.decorOn(ctx)) }
+                    ToggleRow("زخارف الواجهة (الدمية والسيف)", "مطفية افتراضياً حتى تبقى الواجهة استوديو هادئ.", decor) { decor = it; com.shakhbat.ui.setDecor(ctx, it) }
+                    var snap by remember { mutableStateOf(com.shakhbat.app.ArtistSession.snapshotAllowed(ctx)) }
+                    ToggleRow("إرسال لقطة اللوحة للنموذج", "حتى شخبط يشوف رسمته ويراجعها. اللقطة تطلع للمزود المتصل؛ مطفي افتراضياً.", snap) { snap = it; com.shakhbat.app.ArtistSession.setSnapshotAllowed(ctx, it) }
                 }
             }
         }
