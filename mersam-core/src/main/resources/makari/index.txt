@@ -20,8 +20,8 @@ line_art/line_art.md
 lip_sync/lipsync.md
 mersam_tools/overview.md
 mesh_deformation/mesh.md
-personality/makari.md
 perspective/perspective.md
+personality/shakhbat.md
 poses/poses.md
 quality_control/qc.md
 rigging/rig.md
@@ -31,5 +31,4 @@ sound/sound.md
 storyboard/storyboard.md
 troubleshooting/errors.md
 vibetoon_tools_reference/editor_tools.md
-personality/adomi.md
 vibetoon_tools_reference/live_brush.md

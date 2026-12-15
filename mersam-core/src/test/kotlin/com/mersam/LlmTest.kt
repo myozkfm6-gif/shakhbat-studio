@@ -66,7 +66,9 @@ class LlmTest {
         val ids = Llm.PRESETS.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(Llm.PRESETS.filter { it.defaultOn }.all { it.keyless && it.trust != "low" })
-        assertTrue(Llm.preset("keylessai")!!.trust == "low" && !Llm.preset("keylessai")!!.defaultOn)
+        // المزودات المجهولة أو الي ما تشتغل انشالت من القائمة
+        for (gone in listOf("keylessai", "visco", "horde", "ovh")) assertTrue(gone, Llm.preset(gone) == null)
+        assertTrue(Llm.preset("groq")!!.keyUrl.contains("console.groq.com"))
         assertEquals("aion-labs/aion-rp-llama-3.1-8b", Llm.preset("openrouter")!!.model)
     }
 
@@ -78,8 +80,6 @@ class LlmTest {
         assertEquals("POST", method)
         assertEquals("https://viscodev.x10.mx/F-v4/", url)
         assertTrue(sent.contains("كن فناناً") && sent.contains("ارسم قطة") && sent.contains("ابدأ") && sent.contains("\"model\":\"gen-ai\""))
-        val p = Llm.preset("visco")!!
-        assertTrue(p.trust == "low" && !p.defaultOn && p.keyless)
     }
 
     @Test fun visco_empty_reply_is_an_error() {

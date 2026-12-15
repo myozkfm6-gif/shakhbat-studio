@@ -91,7 +91,7 @@ class ArtistTest {
         // ثبات بين الزوايا والتعابير
         val rep = Consistency.evaluate(back.spec)
         assertTrue(rep.ar(), rep.score >= 80)
-        val mk = Consistency.evaluate(Cast.MAKARI); assertTrue(mk.ar(), mk.score >= 80)
+        val mk = Consistency.evaluate(Cast.LUZ); assertTrue(mk.ar(), mk.score >= 80)
     }
 
     @Test fun unapproved_character_is_not_drawn() {

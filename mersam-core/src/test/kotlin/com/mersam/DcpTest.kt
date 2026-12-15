@@ -19,7 +19,7 @@ import javax.imageio.ImageIO
 /** بروتوكول أوامر الرسم: التحويل، التحقق، التنفيذ بإيقاف واستكمال وتراجع وإلغاء، الناقد، والتصحيح الموضعي. */
 class DcpTest {
     private fun doc(sketchOnly: Boolean = false): Doc {
-        val s = Shot("t", "t", "plain", TimeOfDay.DAY, listOf(Role("adomi", 0.5f, yaw = -15f, motion = "idle", expr = Expr.HAPPY)), seconds = 1f)
+        val s = Shot("t", "t", "plain", TimeOfDay.DAY, listOf(Role("bunduq", 0.5f, yaw = -15f, motion = "idle", expr = Expr.HAPPY)), seconds = 1f)
         val fin = FrameRenderer(960, 720, Level.FINAL).render(s, 0.3f).picture
         val rough = FrameRenderer(960, 720, Level.ROUGH).render(s, 0.3f).picture
         return FromPlan.build(BrushPlan.of(fin, rough), "task1", "proj1", sketchOnly)

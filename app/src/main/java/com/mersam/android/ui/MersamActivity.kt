@@ -50,7 +50,7 @@ import com.mersam.android.prod.ProductionManager
 
 /** أقسام التطبيق. */
 enum class Page(val ar: String, val icon: String) {
-    HOME("الرئيسية", "house"), MAKARI("شخبط", "message-circle"), HARRIKHA("حَرِّكها", "circle-play"), GALLERY("المعرض", "images"),
+    HOME("الرئيسية", "house"), LUZ("شخبط", "message-circle"), HARRIKHA("حَرِّكها", "circle-play"), GALLERY("المعرض", "images"),
     CHAR_STUDIO("رسم شخصية", "user-round-pen"), KNOWLEDGE("المعرفة الفنية", "book-open"), DRAW("الاستوديو", "pen-tool"), PRODUCTION("الإنتاج", "film"), CENTER("المركز", "layers"),
     PROJECTS("المشاريع", "folder-open"), ANIMATE("استوديو التحريك", "bone"), RIG("استوديو العظام", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
     SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("النماذج والاتصال", "plug"), SETTINGS("الإعدادات", "settings"),
@@ -58,8 +58,8 @@ enum class Page(val ar: String, val icon: String) {
 
     /** القسم الأب بشريط التنقل . */
     val section: Page get() = when (this) {
-        HOME, MAKARI, DRAW, PRODUCTION, CENTER, HARRIKHA, GALLERY -> this
-        CHAR_STUDIO -> MAKARI
+        HOME, LUZ, DRAW, PRODUCTION, CENTER, HARRIKHA, GALLERY -> this
+        CHAR_STUDIO -> LUZ
         RIG -> HARRIKHA
         KNOWLEDGE -> HARRIKHA
         PROJECTS, ANIMATE -> DRAW
@@ -161,7 +161,7 @@ class MersamActivity : ComponentActivity() {
 
 private fun navPrefs(c: Context) = c.getSharedPreferences("shakhbat_nav", Context.MODE_PRIVATE)
 fun navTabs(c: Context): List<Page> = navPrefs(c).getString("tabs", null)?.split(',')?.mapNotNull { runCatching { Page.valueOf(it) }.getOrNull() }?.takeIf { it.isNotEmpty() }
-    ?: listOf(Page.HOME, Page.MAKARI, Page.HARRIKHA, Page.GALLERY, Page.CENTER)
+    ?: listOf(Page.HOME, Page.LUZ, Page.HARRIKHA, Page.GALLERY, Page.CENTER)
 fun setNavTabs(c: Context, tabs: List<Page>) = navPrefs(c).edit().putString("tabs", tabs.joinToString(",") { it.name }).apply()
 
 @Composable
@@ -199,7 +199,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
                         Box(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                             when (pg) {
                                 Page.HOME -> com.shakhbat.ui.ShakhbatHome(go)
-                                Page.MAKARI -> com.shakhbat.ui.ArtistChatScreen("studio", com.shakhbat.ui.STUDIO_IDEAS, go)
+                                Page.LUZ -> com.shakhbat.ui.ArtistChatScreen("studio", com.shakhbat.ui.STUDIO_IDEAS, go)
                                 Page.HARRIKHA -> com.shakhbat.ui.HarrikhaScreen(go)
                                 Page.RIG -> com.shakhbat.rigui.RigStudioScreen(go)
                                 Page.GALLERY -> com.shakhbat.ui.GalleryScreen(go)

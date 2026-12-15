@@ -117,7 +117,7 @@ class Speech(private val context: Context) : AutoCloseable {
     }
 
     fun voice(character: String): Pair<Float, Float> = when (character) {
-        "adomi" -> 0.92f to 1.05f; "makari" -> 1.18f to 1.1f; "teacher" -> 0.72f to 0.92f; "girl" -> 1.45f to 1.08f
+        "bunduq" -> 0.92f to 1.05f; "luz" -> 1.18f to 1.1f; "teacher" -> 0.72f to 0.92f; "girl" -> 1.45f to 1.08f
         "boy" -> 1.3f to 1.1f; "mom" -> 1.25f to 0.98f; "dad" -> 0.78f to 0.95f; else -> 1f to 1f
     }
 

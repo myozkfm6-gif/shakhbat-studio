@@ -53,8 +53,8 @@ class BrushPlanTest {
         File(dir).mkdirs(); ImageIO.write(img, "png", File(dir, "$name.png"))
     }
 
-    @Test fun adomi_becomes_real_brush_strokes() {
-        val p = plan("plain", listOf(Role("adomi", 0.5f, yaw = -20f, motion = "idle", expr = Expr.HAPPY)))
+    @Test fun bunduq_becomes_real_brush_strokes() {
+        val p = plan("plain", listOf(Role("bunduq", 0.5f, yaw = -20f, motion = "idle", expr = Expr.HAPPY)))
         assertTrue("سكتش", p.sketch.size > 10)
         assertTrue("تلوين", p.fills.size > 10)
         assertTrue("حبر", p.ink.size > 20)
@@ -68,13 +68,13 @@ class BrushPlanTest {
         // الضربة تبدأ خفيفة وتمتلئ بالوسط
         val s = p.ink.maxByOrNull { it.points }!!
         assertTrue(s.pts[2] < s.pts[(s.points / 2) * 3 + 2])
-        replay(p, "brush_adomi_1_sketch", 1)
-        replay(p, "brush_adomi_2_colour", 2)
-        replay(p, "brush_adomi_3_final", 3)
+        replay(p, "brush_bunduq_1_sketch", 1)
+        replay(p, "brush_bunduq_2_colour", 2)
+        replay(p, "brush_bunduq_3_final", 3)
     }
 
     @Test fun scene_with_background_and_two_characters() {
-        val p = plan("park", listOf(Role("adomi", 0.32f, yaw = -25f, motion = "idle"), Role("makari", 0.7f, yaw = 25f, motion = "idle")))
+        val p = plan("park", listOf(Role("bunduq", 0.32f, yaw = -25f, motion = "idle"), Role("luz", 0.7f, yaw = 25f, motion = "idle")))
         assertTrue(p.fills.size > 30 && p.ink.size > 40)
         replay(p, "brush_park_final", 3)
     }

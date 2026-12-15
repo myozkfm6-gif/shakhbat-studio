@@ -63,7 +63,7 @@
                 android:resource="@xml/file_paths" />
         </provider>
         <service
-            android:name="com.shakhbat.device.FloatingAdomi"
+            android:name="com.shakhbat.device.FloatingShakhbat"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Floating assistant bubble the user opens to chat with Adomi over other apps" />

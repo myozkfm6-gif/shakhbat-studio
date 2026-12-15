@@ -8,28 +8,27 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** شخبط: المساعد اسمه أدومي. مناداته لا تجعله يرسم نفسه، وطلب رسمه يرسمه. */
+/** شخبط: المساعد اسمه شخبط. مناداته لا تجعله يرسم شخصية، وطلب رسم بندق يرسمه. */
 class ShakhbatPersonaTest {
-    @Test fun calling_adomi_is_not_drawing_him() {
-        val a = Understand.parse("أدومي، ارسم قطة بالحديقة")
-        assertFalse("adomi" in a.characters)
-        val b = Understand.parse("ادومي ارسم سكتش لولد يركض")
-        assertFalse("adomi" in b.characters)
+    @Test fun calling_name_is_not_drawing() {
+        val a = Understand.parse("شخبط، ارسم قطة بالحديقة")
+        assertFalse("bunduq" in a.characters)
+        val b = Understand.parse("شخبط ارسم سكتش لولد يركض")
+        assertFalse("bunduq" in b.characters)
         assertEquals(Mode.SKETCH, b.mode)
     }
-    @Test fun drawing_adomi_still_draws_him() {
-        assertTrue("adomi" in Understand.parse("ارسم أدومي بالحديقة").characters)
-        assertTrue("adomi" in Understand.parse("أدومي يرقص بالغرفة").characters)
+    @Test fun drawing_bunduq_still_draws_him() {
+        assertTrue("bunduq" in Understand.parse("ارسم بندق بالحديقة").characters)
+        assertTrue("bunduq" in Understand.parse("بندق يرقص بالغرفة").characters)
     }
     @Test fun persona_is_shakhbat() {
-        assertEquals("شخبط", Makari.NAME); assertTrue("أدومي" in Makari.CALL_NAMES)
+        assertEquals("شخبط", Makari.NAME); assertFalse("أدومي" in Makari.CALL_NAMES); assertFalse("مكاري" in Makari.CALL_NAMES)
     }
 }
 
 class ShakhbatKnowledgeTest {
-    @Test fun adomi_knows_his_brush() {
+    @Test fun shakhbat_knows_his_brush() {
         val hits = com.mersam.makari.Knowledge.search("شلون ترسم بالفرشاة داخل المحرك")
         assertEquals("vibetoon_tools_reference/live_brush.md", hits[0].first.path)
-        assertTrue(com.mersam.makari.Knowledge.search("منو أدومي").any { it.first.path == "personality/adomi.md" })
     }
 }

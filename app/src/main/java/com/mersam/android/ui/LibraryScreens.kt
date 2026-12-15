@@ -60,8 +60,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** يرسل طلباً لأدومي وينقل المستخدم لغرفته. */
-private fun ask(mgr: ProductionManager, go: (Page) -> Unit, text: String) { mgr.send(text); go(Page.MAKARI) }
+/** يرسل طلباً لشخبط وينقل المستخدم لغرفته. */
+private fun ask(mgr: ProductionManager, go: (Page) -> Unit, text: String) { mgr.send(text); go(Page.LUZ) }
 
 @Composable
 fun ConfirmDialog(title: String, text: String, onYes: () -> Unit, onDismiss: () -> Unit) {
@@ -87,14 +87,14 @@ fun ProjectsScreen(go: (Page) -> Unit) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton("مشروع رسم جديد", "plus") { MersamActivity.openEditor(ctx) }
-                PrimaryButton("اطلب من شخبط", "sparkles", color = p.ok) { go(Page.MAKARI) }
+                PrimaryButton("اطلب من شخبط", "sparkles", color = p.ok) { go(Page.LUZ) }
             }
         }
         item { SectionHeader("أعمال شخبط (${prods.size})") }
         if (prods.isEmpty()) item { Text("ماكو أعمال بعد. اكتب فكرة لشخبط.", color = p.text2) }
         items(prods, key = { "p" + it.id }) { pr ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { RecentRow(pr) { mgr.open(pr.id); go(Page.MAKARI) } }
+                Box(Modifier.weight(1f)) { RecentRow(pr) { mgr.open(pr.id); go(Page.LUZ) } }
                 SpinButton("trash-2", spin = false, tint = p.bad, size = 38.dp) {
                     confirm = "تحذف «${pr.story.title}» وكل إطاراته؟ (المشروع القابل للتعديل يبقى بالمحرر)" to { if (live.production?.id == pr.id) mgr.stop(); mgr.store.delete(pr.id); tick++ }
                 }
@@ -142,28 +142,28 @@ fun StudioScreen(kind: Page, go: (Page) -> Unit) {
             item { SectionHeader("شخبط يرسم بالفرشاة قدامك") }
             item { Text("يفتح مشروع جديد بالمحرك ويرسم بنفسه: سكتش أزرق خفيف ← تلوين بالحبل ← حبر أسود بضغط متغير (حجم 8). كل ضربة حقيقية تكدر تعدلها أو تتراجع عنها.", color = p.text2, fontSize = 13.sp, lineHeight = 19.sp) }
             items(listOf(
-                "ارسم أدومي واقف" to "أدومي نفسه",
-                "ارسم أدومي ياكل بالمطبخ" to "وضعية: ياكل",
-                "ارسم أدومي ومكاري بالحديقة" to "مشهد بخلفية وشخصيتين",
-                "ارسم سكتش لأدومي يركض" to "سكتش بس، بلا تلوين",
+                "ارسم بندق واقف" to "بندق نفسه",
+                "ارسم بندق ياكل بالمطبخ" to "وضعية: ياكل",
+                "ارسم بندق ولوز بالحديقة" to "مشهد بخلفية وشخصيتين",
+                "ارسم سكتش لبندق يركض" to "سكتش بس، بلا تلوين",
                 "ارسم بنت وقطة بالغرفة بالليل" to "مشهد ليلي",
             )) { (cmd, d) -> Card(onClick = { ask(mgr, go, cmd) }) { Column { Text(d, color = p.text); Text("«$cmd»", color = p.accent, fontSize = 12.sp) } } }
             item { SectionHeader("مستويات الرسم — اطلب أي مستوى من شخبط") }
             items(listOf(
-                "ارسم سكتش أولي لأدومي يركض" to "سكتش أولي: أشكال هندسية وخط الحركة بالأزرق، بلا تلوين",
-                "ارسم سكتش نظيف لمكاري واقف" to "سكتش نظيف: خطوط مثبتة بلا ألوان",
-                "ارسم خطوط نهائية لأدومي ومكاري بالحديقة" to "خطوط نهائية: حبر أسود متناسق",
-                "ارسم مكاري بالمطبخ ألوان مسطحة" to "ألوان مسطحة: كل منطقة بلونها المقفل",
-                "ارسم أدومي ومكاري بالشارع وقت الغروب" to "رسم نهائي: ظل، إضاءة، خلفية كاملة",
+                "ارسم سكتش أولي لبندق يركض" to "سكتش أولي: أشكال هندسية وخط الحركة بالأزرق، بلا تلوين",
+                "ارسم سكتش نظيف للوز واقف" to "سكتش نظيف: خطوط مثبتة بلا ألوان",
+                "ارسم خطوط نهائية لبندق ولوز بالحديقة" to "خطوط نهائية: حبر أسود متناسق",
+                "ارسم لوز بالمطبخ ألوان مسطحة" to "ألوان مسطحة: كل منطقة بلونها المقفل",
+                "ارسم بندق ولوز بالشارع وقت الغروب" to "رسم نهائي: ظل، إضاءة، خلفية كاملة",
             )) { (cmd, d) -> Card(onClick = { ask(mgr, go, cmd) }) { Column { Text(d, color = p.text); Text("«$cmd»", color = p.accent, fontSize = 12.sp) } } }
         }
     } else {
-        var who by remember { mutableStateOf(Cast.ADOMI) }
+        var who by remember { mutableStateOf(Cast.BUNDUQ) }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Card {
                     Column {
-                        Title("استوديو التحريك", "اختار شخصية وحركة: المعاينة هنا حية من المحرك، وزر «حرّك» يخلي مكاري يرسمها إطاراً بإطار ويطلعها فيديو ومشروع بطبقات.")
+                        Title("استوديو التحريك", "اختار شخصية وحركة: المعاينة هنا حية من المحرك، وزر «حرّك» يخلي لوز يرسمها إطاراً بإطار ويطلعها فيديو ومشروع بطبقات.")
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Cast.ALL.forEach { c -> Chip(c.nameAr, selected = c.id == who.id) { who = c } }
                         }
@@ -232,7 +232,7 @@ fun VideoScreen(go: (Page) -> Unit) {
                 }
             }
         }
-        item { PrimaryButton("فيديو تجريبي: أدومي يتأخر عن المدرسة", "clapperboard") { ask(mgr, go, "أريد فيديو كرتوني عن أدومي ومكاري يروحون للمدرسة ويتأخر أدومي، مدته دقيقة، باللهجة العراقية. مكاري ابدأ الإنتاج") } }
+        item { PrimaryButton("فيديو تجريبي: بندق يتأخر عن المدرسة", "clapperboard") { ask(mgr, go, "أريد فيديو كرتوني عن بندق ولوز يروحون للمدرسة ويتأخر بندق، مدته دقيقة، باللهجة العراقية. لوز ابدأ الإنتاج") } }
         item { SectionHeader("الفيديوهات (${videos.size})") }
         items(videos, key = { it.id }) { pr -> Column { ProductionCard(pr, "", live.running && live.production?.id == pr.id, go); pr.videoPath?.let { Text("📁 $it", color = p.text2, fontSize = 11.sp) } } }
         item { Spacer(Modifier.height(20.dp)) }
@@ -248,7 +248,7 @@ fun CharactersScreen(go: (Page) -> Unit) {
     val mgr = remember { ProductionManager.get(ctx) }
     val p = LocalPal.current
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("كل شخصية لها ملف هوية مقفل: النسب، شكل الرأس، الشعر، الملابس، وألوان بمعرّفات ثابتة. مكاري يستعملها بكل الإطارات بدون ما يغيرها.", color = p.text2, fontSize = 13.sp) }
+        item { Text("كل شخصية لها ملف هوية مقفل: النسب، شكل الرأس، الشعر، الملابس، وألوان بمعرّفات ثابتة. لوز يستعملها بكل الإطارات بدون ما يغيرها.", color = p.text2, fontSize = 13.sp) }
         items(Cast.ALL, key = { it.id }) { c -> CharacterCard(c, mgr, go) }
         item { Spacer(Modifier.height(20.dp)) }
     }
@@ -292,7 +292,7 @@ fun BackgroundsScreen(go: (Page) -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { TimeOfDay.entries.forEach { t -> Chip(t.ar, selected = t == time) { time = t } } } }
         items(Backgrounds.ALL, key = { it.id }) { b ->
-            Card(onClick = { ask(mgr, go, "ارسم أدومي ومكاري ب${b.ar}" + if (time == TimeOfDay.NIGHT) " بالليل" else if (time == TimeOfDay.SUNSET) " وقت الغروب" else "") }) {
+            Card(onClick = { ask(mgr, go, "ارسم بندق ولوز ب${b.ar}" + if (time == TimeOfDay.NIGHT) " بالليل" else if (time == TimeOfDay.SUNSET) " وقت الغروب" else "") }) {
                 Column {
                     Box(Modifier.clip(RoundedCornerShape(10.dp))) {
                         PictureView(b.id + time, scale = 1f) { synchronized(r) { r.render(Shot("bg", b.ar, b.id, time, emptyList(), seconds = 1f), 0f).picture } }
@@ -353,15 +353,15 @@ fun TemplatesScreen(go: (Page) -> Unit) {
     val mgr = remember { ProductionManager.get(ctx) }
     val p = LocalPal.current
     val t = listOf(
-        Triple("التأخير عن المدرسة", "فيديو دقيقة: أدومي يتأخر ومكاري يحاول يساعده، لهجة عراقية", "أريد فيديو كرتوني عن أدومي ومكاري يروحون للمدرسة ويتأخر أدومي، مدته دقيقة، باللهجة العراقية"),
-        Triple("يوم ممطر", "فيديو قصير: المطر يفاجئهم بالشارع", "أريد فيديو كرتوني عن أدومي ومكاري بيوم ممطر مدته 30 ثانية"),
-        Triple("السوق", "فيديو: يتسوقون ويصير موقف مضحك", "أريد فيديو كرتوني عن أدومي ومكاري بالسوق مدته 40 ثانية"),
-        Triple("البحر", "فيديو عطلة على الساحل", "أريد فيديو كرتوني عن أدومي ومكاري بالبحر مدته 30 ثانية"),
-        Triple("العيد", "فيديو تهنئة بالعيد", "أريد فيديو كرتوني عن أدومي ومكاري بالعيد مدته 30 ثانية"),
-        Triple("ورقة شخصية", "Model Sheet ودوران وتعابير وعظام لمكاري", "جهز شخصية مكاري للتحريك"),
-        Triple("دورة مشي", "أدومي يمشي إطاراً بإطار", "حرك أدومي وهو يمشي فريم باي فريم"),
-        Triple("مشهد حوار", "أدومي ومكاري يتكلمون بالصف", "ارسم أدومي يتكلم ويا مكاري بالصف"),
-        Triple("سكتش سريع", "خطوط بناء بدون تلوين", "ارسم سكتش لأدومي يركض"),
+        Triple("التأخير عن المدرسة", "فيديو دقيقة: بندق يتأخر ولوز يحاول يساعده، لهجة عراقية", "أريد فيديو كرتوني عن بندق ولوز يروحون للمدرسة ويتأخر بندق، مدته دقيقة، باللهجة العراقية"),
+        Triple("يوم ممطر", "فيديو قصير: المطر يفاجئهم بالشارع", "أريد فيديو كرتوني عن بندق ولوز بيوم ممطر مدته 30 ثانية"),
+        Triple("السوق", "فيديو: يتسوقون ويصير موقف مضحك", "أريد فيديو كرتوني عن بندق ولوز بالسوق مدته 40 ثانية"),
+        Triple("البحر", "فيديو عطلة على الساحل", "أريد فيديو كرتوني عن بندق ولوز بالبحر مدته 30 ثانية"),
+        Triple("العيد", "فيديو تهنئة بالعيد", "أريد فيديو كرتوني عن بندق ولوز بالعيد مدته 30 ثانية"),
+        Triple("ورقة شخصية", "Model Sheet ودوران وتعابير وعظام للوز", "جهز شخصية لوز للتحريك"),
+        Triple("دورة مشي", "بندق يمشي إطاراً بإطار", "حرك بندق وهو يمشي فريم باي فريم"),
+        Triple("مشهد حوار", "بندق ولوز يتكلمون بالصف", "ارسم بندق يتكلم ويا لوز بالصف"),
+        Triple("سكتش سريع", "خطوط بناء بدون تلوين", "ارسم سكتش لبندق يركض"),
     )
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(t) { (n, d, cmd) -> Card(onClick = { ask(mgr, go, cmd + if (cmd.startsWith("أريد فيديو")) ". شخبط ابدأ" else "") }) { Column { Text(n, color = p.text, fontWeight = FontWeight.Bold); Text(d, color = p.text2, fontSize = 12.sp) } } }

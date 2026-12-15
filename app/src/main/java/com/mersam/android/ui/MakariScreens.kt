@@ -68,12 +68,12 @@ fun HomeScreen(go: (Page) -> Unit) {
         item {
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LiveCharacter(Cast.ADOMI, "wave", modifier = Modifier.size(110.dp, 150.dp))
+                    LiveCharacter(Cast.BUNDUQ, "wave", modifier = Modifier.size(110.dp, 150.dp))
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
                         Text("هلا! آني شخبط", color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text("من الفكرة للشخصية، ومن أول إطار للفيديو النهائي. اكتبلي فكرتك وأنفذها.", color = p.text2, fontSize = 13.sp)
                         Spacer(Modifier.height(10.dp))
-                        PrimaryButton("كلّم شخبط", "message-circle") { go(Page.MAKARI) }
+                        PrimaryButton("كلّم شخبط", "message-circle") { go(Page.LUZ) }
                     }
                 }
             }
@@ -90,7 +90,7 @@ fun HomeScreen(go: (Page) -> Unit) {
         live.production?.let { pr -> item { SectionHeader("المهمة الحالية"); ProductionCard(pr, live.detail, live.running, go) } }
         if (recent.isNotEmpty()) {
             item { SectionHeader("آخر الأعمال") }
-            items(recent, key = { it.id }) { pr -> RecentRow(pr) { mgr.open(pr.id); go(Page.MAKARI) } }
+            items(recent, key = { it.id }) { pr -> RecentRow(pr) { mgr.open(pr.id); go(Page.LUZ) } }
         }
         item { Spacer(Modifier.height(20.dp)) }
     }
@@ -119,7 +119,7 @@ fun ProductionCard(pr: Production, detail: String, running: Boolean, go: ((Page)
     val ctx = LocalContext.current
     val mgr = remember { ProductionManager.get(ctx) }
     val prog by animateFloatAsState(pr.progress(), tween(400), label = "prog")
-    Card(onClick = go?.let { { it(Page.MAKARI) } }) {
+    Card(onClick = go?.let { { it(Page.LUZ) } }) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -156,7 +156,7 @@ fun MakariScreen(go: (Page) -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LiveCharacter(Cast.ADOMI, if (thinking) "think" else if (live.running) "talk" else "idle", talking = thinking || live.running, expr = if (live.production?.error != null) Expr.WORRIED else Expr.HAPPY, modifier = Modifier.size(64.dp, 88.dp))
+            LiveCharacter(Cast.BUNDUQ, if (thinking) "think" else if (live.running) "talk" else "idle", talking = thinking || live.running, expr = if (live.production?.error != null) Expr.WORRIED else Expr.HAPPY, modifier = Modifier.size(64.dp, 88.dp))
             Column(Modifier.weight(1f)) {
                 Text("شخبط", color = p.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Text(when { thinking -> "يفكر…"; live.running -> "يشتغل: ${live.stage?.ar ?: ""}"; else -> "جاهز" }, color = if (live.running) p.accent else p.text2, fontSize = 12.sp)

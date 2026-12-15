@@ -14,7 +14,7 @@ data class CharacterSpec(
     val headH: Float,
     /** عمق الرأس (يظهر عرضه من الجانب). */
     val headD: Float = headW * 0.9f,
-    /** ميل الرأس الثابت المميز (أدومي رأسه مائل قليلاً). */
+    /** ميل الرأس الثابت المميز . */
     val headTiltDeg: Float = 0f,
     val neckLen: Float,
     val torsoLen: Float,
@@ -44,7 +44,7 @@ data class CharacterSpec(
     val signaturePose: String,
     val signatureExpr: Expr,
     val signatureYaw: Float,
-    /** الملامح المميزة بالعربية (تظهر في ملف الهوية ويقرؤها مكاري). */
+    /** الملامح المميزة بالعربية (تظهر في ملف الهوية ويقرؤها شخبط). */
     val traits: List<String>,
     val personality: String = "",
     /** بذرة ثابتة لتفاصيل الشعر والسكتش. */
@@ -68,7 +68,7 @@ data class CharacterSpec(
 
     fun color(token: String): Int = palette[token] ?: Palette.COMMON[token] ?: error("اللون «$token» غير موجود في لوحة ${nameAr}")
 
-    /** نسخة بلون جديد لجزء واحد (تعديل مقصود من المستخدم: «غير لون قميص أدومي للأزرق»). */
+    /** نسخة بلون جديد لجزء واحد (تعديل مقصود من المستخدم: «غير لون قميص بندق للأزرق»). */
     fun recolor(token: String, argb: Int): CharacterSpec = copy(palette = palette + (token to argb))
 }
 
@@ -121,70 +121,58 @@ object Palette {
 /** الشخصيات الجاهزة. */
 object Cast {
     /**
-     * أدومي كما في صورته المرجعية التي أرسلها صاحب المشروع (رأس مربع مستدير كبير مائل، شعر حلقات سوداء،
-     * عينان مغمضتان مبتسمتان، أنف دائري بلفة، ابتسامة وردية واسعة، قميص عنابي بكم قصير، بنطال أبيض، حذاء بني).
-     * الألوان منقولة كما هي من ورقة شخصيته في استوديو ڤيلرو.
+     * بندق: شخصية شخبط الأصلية. مدوّر وقصير، راس دائري كبير، بشرة حنطية، شعر بني مجعد، عيون بيضوية كبيرة،
+     * أنف زر، وشاح فيروزي، قميص كريمي بكم قصير، بنطال بني وحذاء أحمر. (نفس هوية بندق بنظام العظام.)
      */
-    val ADOMI = CharacterSpec(
-        id = "adomi", nameAr = "أدومي", nameEn = "Adomi",
-        head = HeadShape.ROUNDED_SQUARE, headW = 360f, headH = 340f, headD = 320f, headTiltDeg = -6f,
-        neckLen = 18f, torsoLen = 250f, shoulderHalfW = 92f, hipHalfW = 64f, chestDepth = 110f,
-        upperArm = 118f, foreArm = 104f, handLen = 52f, armR = 23f,
-        legLen = 300f, legR = 40f, footLen = 96f, footH = 36f,
-        hair = HairStyle.CURLY_SCRIBBLE, eyes = EyeStyle.HAPPY_ARCS, nose = NoseStyle.ROUND_CURL, ears = false,
-        sleeves = Sleeves.SHORT, legwear = Legwear.PANTS, accessories = emptySet(),
+    val BUNDUQ = CharacterSpec(
+        id = "bunduq", nameAr = "بندق", nameEn = "Bunduq",
+        head = HeadShape.ROUND, headW = 330f, headH = 300f, headD = 300f, headTiltDeg = 0f,
+        neckLen = 16f, torsoLen = 230f, shoulderHalfW = 90f, hipHalfW = 70f, chestDepth = 115f,
+        upperArm = 110f, foreArm = 98f, handLen = 50f, armR = 24f,
+        legLen = 250f, legR = 32f, footLen = 92f, footH = 34f,
+        hair = HairStyle.CURLY_SCRIBBLE, eyes = EyeStyle.BIG_OVAL, nose = NoseStyle.BUTTON, ears = true,
+        sleeves = Sleeves.SHORT, legwear = Legwear.PANTS, accessories = setOf(Accessory.SCARF),
         palette = mapOf(
-            "skin" to Palette.argb(0xB8957A), "shirt" to Palette.argb(0x7A3848), "pants" to Palette.argb(0xEDEDED),
-            "shoes" to Palette.argb(0x5A3A22), "mouth" to Palette.argb(0xE49AA0), "hair" to Palette.argb(0x111111),
-            "blush" to 0x33E07A7A
+            "skin" to Palette.argb(0xC98B55), "shirt" to Palette.argb(0xF2E6CF), "pants" to Palette.argb(0x6B4A2E),
+            "shoes" to Palette.argb(0xD9483B), "mouth" to Palette.argb(0x8E3B3B), "hair" to Palette.argb(0x5B3920),
+            "acc2" to Palette.argb(0x2C8A8F), "blush" to 0x33E07A7A
         ),
-        lineWeight = 7f, signaturePose = "crossed_arms", signatureExpr = Expr.HAPPY, signatureYaw = -28f,
+        lineWeight = 7f, signaturePose = "wave", signatureExpr = Expr.HAPPY, signatureYaw = -20f,
         traits = listOf(
-            "رأس كبير جداً مربع بزوايا مستديرة، مائل قليلاً، نحو خُمسي الطول",
-            "شعر أسود حلقات مجعدة كالخربشة، فوق الرأس ونازل على الجانبين، والبشرة تظهر من بينه",
-            "عينان مغمضتان مبتسمتان على شكل قوسين",
-            "أنف دائري بلفة صغيرة",
-            "ابتسامة واسعة بفم وردي مفتوح وغمازتان",
-            "قميص عنابي بكم قصير وفتحة رقبة دائرية، بنطال أبيض، حذاء بني",
-            "الوضعية المميزة: ذراعان متقاطعتان على الصدر"
+            "راس دائري كبير وجسم مدوّر قصير",
+            "شعر بني مجعد",
+            "عيون بيضوية كبيرة وأنف زر",
+            "وشاح فيروزي، قميص كريمي بكم قصير، بنطال بني، حذاء أحمر"
         ),
-        personality = "مرح، يتأخر دائماً، طيب القلب ويحب المقالب الخفيفة",
+        personality = "مدوّر وحنون، سريع الضحك، يتحمس بسرعة وينسى بسرعة، يحب الأكل ويخاف من الظلام",
         seed = 7171L
     )
 
     /**
-     * مكاري: شخصية أصلية جديدة لمرسام، مختلفة عن أدومي في كل شيء: رأس بيضوي طولي أصغر، عينان كبيرتان مفتوحتان
-     * خلف نظارة دائرية، قبعة صوف تركوازية، غرة مدببة، وشاح برتقالي، سترة خردلية بكم طويل، بنطال كحلي،
-     * حذاء رياضي أبيض، وقلم رصاص خلف الأذن (هو رسام الاستوديو ومخرجه). أطول وأنحف من أدومي.
+     * لوز: صديق بندق. طويل ونحيف، راس بيضوي طولي، بشرة نعناعية، شعر أخضر قصير، عيون بيضوية كبيرة،
+     * سترة بنفسجية فوق قميص كريمي، بنطال كحلي، حذاء أبيض.
      */
-    val MAKARI = CharacterSpec(
-        id = "makari", nameAr = "مكاري", nameEn = "Makari",
-        head = HeadShape.EGG, headW = 250f, headH = 290f, headD = 240f, headTiltDeg = 0f,
-        neckLen = 34f, torsoLen = 270f, shoulderHalfW = 78f, hipHalfW = 54f, chestDepth = 90f,
-        upperArm = 138f, foreArm = 128f, handLen = 54f, armR = 19f,
-        legLen = 368f, legR = 25f, footLen = 98f, footH = 30f,
-        hair = HairStyle.BEANIE_FRINGE, eyes = EyeStyle.BIG_OVAL, nose = NoseStyle.SMALL_L, ears = true,
-        sleeves = Sleeves.JACKET, legwear = Legwear.PANTS,
-        accessories = setOf(Accessory.ROUND_GLASSES, Accessory.SCARF, Accessory.PENCIL_EAR),
+    val LUZ = CharacterSpec(
+        id = "luz", nameAr = "لوز", nameEn = "Luz",
+        head = HeadShape.EGG, headW = 240f, headH = 300f, headD = 240f, headTiltDeg = 0f,
+        neckLen = 30f, torsoLen = 280f, shoulderHalfW = 74f, hipHalfW = 54f, chestDepth = 90f,
+        upperArm = 136f, foreArm = 124f, handLen = 50f, armR = 19f,
+        legLen = 360f, legR = 24f, footLen = 94f, footH = 30f,
+        hair = HairStyle.SHORT_SPIKY, eyes = EyeStyle.BIG_OVAL, nose = NoseStyle.SMALL_L, ears = false,
+        sleeves = Sleeves.JACKET, legwear = Legwear.PANTS, accessories = emptySet(),
         palette = mapOf(
-            "skin" to Palette.argb(0xE9BF97), "shirt" to Palette.argb(0xE0A22E), "shirt2" to Palette.argb(0xF4EBDD),
+            "skin" to Palette.argb(0x9FD8B4), "shirt" to Palette.argb(0x6A63D6), "shirt2" to Palette.argb(0xF4EBDD),
             "pants" to Palette.argb(0x2C4458), "shoes" to Palette.argb(0xF7F7F2), "sole" to Palette.argb(0xD64A3A),
-            "mouth" to Palette.argb(0x8E3B3B), "hair" to Palette.argb(0x3A2A20),
-            "acc1" to Palette.argb(0x1E8C8C), "acc2" to Palette.argb(0xF07B3F), "acc3" to Palette.argb(0xF2C94C),
-            "blush" to 0x33F08A6A
+            "mouth" to Palette.argb(0x8E3B3B), "hair" to Palette.argb(0x3F8F43), "blush" to 0x33F08A6A
         ),
         lineWeight = 6.5f, signaturePose = "think", signatureExpr = Expr.NEUTRAL, signatureYaw = 25f,
         traits = listOf(
-            "رأس بيضوي طولي، أصغر نسبياً من أدومي",
-            "قبعة صوف تركوازية بحافة مضلعة، وغرة شعر بني مدببة تحتها",
-            "عينان كبيرتان بيضاويتان مفتوحتان خلف نظارة دائرية",
-            "أنف صغير على شكل حرف L، وأذنان ظاهرتان",
-            "وشاح برتقالي، سترة خردلية بكم طويل فوق قميص كريمي",
-            "بنطال كحلي وحذاء رياضي أبيض بنعل أحمر",
-            "قلم رصاص أصفر خلف أذنه اليمنى",
-            "أطول وأنحف من أدومي، حركته هادئة ودقيقة"
+            "طويل ونحيف، راس بيضوي طولي",
+            "بشرة نعناعية وشعر أخضر قصير",
+            "عيون بيضوية كبيرة",
+            "سترة بنفسجية فوق قميص كريمي، بنطال كحلي، حذاء أبيض"
         ),
-        personality = "مخرج ورسام هادئ وجاد في العمل، خفيف الظل في وقته، يشرح قراراته الفنية بإيجاز",
+        personality = "جدي بالشغل ودقيق، بس يحب المقالب، يقفز بدل ما يمشي لما يفرح",
         seed = 4242L
     )
 
@@ -249,7 +237,7 @@ object Cast {
         traits = listOf("دشداشة بيضاء", "شارب أسود"), seed = 9191L
     )
 
-    val ALL: List<CharacterSpec> = listOf(ADOMI, MAKARI, TEACHER, BOY, GIRL, MOM, DAD)
+    val ALL: List<CharacterSpec> = listOf(BUNDUQ, LUZ, TEACHER, BOY, GIRL, MOM, DAD)
 
     fun byId(id: String): CharacterSpec? = ALL.firstOrNull { it.id == id }
 }

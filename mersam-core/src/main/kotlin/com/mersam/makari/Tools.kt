@@ -64,7 +64,7 @@ class Tool(
 }
 
 /**
- * سجل أدوات مكاري (Tool Calling): كل أداة من قائمة المواصفات تنفذ عملية حقيقية على المحرك وتعيد نجاحاً أو فشلاً واضحاً.
+ * سجل أدوات شخبط (Tool Calling): كل أداة من قائمة المواصفات تنفذ عملية حقيقية على المحرك وتعيد نجاحاً أو فشلاً واضحاً.
  * [run] يتحقق من المدخلات الإلزامية وأنواعها وحالة المشروع قبل التنفيذ، ويلتقط أي استثناء كفشل موصوف.
  */
 object Tools {
@@ -83,7 +83,7 @@ object Tools {
         return if (r != null && r.level == lv) r else FrameRenderer(r?.width ?: ctx.output.width / 2, r?.height ?: ctx.output.height / 2, lv, overrides = ctx.characters + (ctx.production?.locked ?: emptyMap()))
     }
     private fun single(ctx: ToolCtx, a: JObj, lv: Level): ToolResult {
-        val who = a.strOrNull("character") ?: "adomi"; ctx.spec(who)
+        val who = a.strOrNull("character") ?: "bunduq"; ctx.spec(who)
         val motion = a.strOrNull("motion")?.also { m -> Poses.motion(m) ?: throw ToolError("الحركة «$m» غير موجودة") }
         val place = a.strOrNull("place") ?: "plain"
         if (Backgrounds.ALL.none { it.id == place }) throw ToolError("المكان «$place» غير موجود")
@@ -102,14 +102,14 @@ object Tools {
     }
 
     val ALL: List<Tool> = listOf(
-        Tool("analyze_idea", "تحليل الفكرة", "غرفة مكاري (تلقائي مع كل رسالة)", "يفهم نوع الطلب (A–F) والشخصيات والمكان والوقت والحركة والتعبير والمدة والمستوى.",
+        Tool("analyze_idea", "تحليل الفكرة", "غرفة شخبط (تلقائي مع كل رسالة)", "يفهم نوع الطلب (A–F) والشخصيات والمكان والوقت والحركة والتعبير والمدة والمستوى.",
             listOf(Param("text", "نص الفكرة", required = true)), "النوع، ملخص عربي، والحقول المستنتجة.", "Understand.parse يطبع النص (بدون تشكيل) ويطابق قواميس الأسماء والأماكن والحركات والألوان.",
-            "خلط السكتش بالحركة، أو اعتبار سؤال طلب رسم.", "دائماً قبل أي إنتاج.", "لا شيء.", listOf("ارسم سكتش لأدومي يركض", "أريد فيديو عن المدرسة")) { ctx, a ->
+            "خلط السكتش بالحركة، أو اعتبار سؤال طلب رسم.", "دائماً قبل أي إنتاج.", "لا شيء.", listOf("ارسم سكتش لبندق يركض", "أريد فيديو عن المدرسة")) { ctx, a ->
             val i = Understand.parse(a.str("text"), ctx.production != null)
             ToolResult(true, i.summaryAr(), mapOf("mode" to i.mode.code, "characters" to i.characters, "place" to i.place, "motion" to i.motion, "level" to i.level?.name, "seconds" to i.seconds))
         },
-        Tool("create_project", "إنشاء مشروع", "غرفة مكاري ← لوحة الإنتاج", "ينشئ مشروع إنتاج بمراحله ويقفل هويات الشخصيات وألوانها.",
-            listOf(Param("text", "الطلب", required = true)), "معرف المشروع، النوع، عدد الإطارات.", "إذا وُجدت مسودة قصة (create_story) تستعمل؛ وإلا يكتب مكاري القصة المناسبة للنوع.",
+        Tool("create_project", "إنشاء مشروع", "غرفة شخبط ← لوحة الإنتاج", "ينشئ مشروع إنتاج بمراحله ويقفل هويات الشخصيات وألوانها.",
+            listOf(Param("text", "الطلب", required = true)), "معرف المشروع، النوع، عدد الإطارات.", "إذا وُجدت مسودة قصة (create_story) تستعمل؛ وإلا يكتب لوز القصة المناسبة للنوع.",
             "إنشاء مشروع فيديو بدون قصة واضحة.", "بداية أي عمل.", "للتعديل على مشروع موجود (استعمل apply_color أو render_frame).", listOf("ابدأ مشروع جديد")) { ctx, a ->
             val text = a.str("text"); val i = Understand.parse(text, false)
             val draft = ctx.story
@@ -119,7 +119,7 @@ object Tools {
             ctx.production = p
             ToolResult(true, "انشأ المشروع «${p.story.title}» (${p.intent.mode.ar})، ${p.frames.size} إطار.", mapOf("id" to p.id, "frames" to p.frames.size, "stages" to p.stagesFor().map { it.name }))
         },
-        Tool("create_story", "كتابة القصة", "غرفة مكاري ← لوحة الإنتاج ← السيناريو", "يكتب سيناريو بمشاهد ولقطات وحوار ومؤثرات بمدة محددة.",
+        Tool("create_story", "كتابة القصة", "غرفة شخبط ← لوحة الإنتاج ← السيناريو", "يكتب سيناريو بمشاهد ولقطات وحوار ومؤثرات بمدة محددة.",
             listOf(Param("text", "الفكرة", required = true), Param("seconds", "المدة بالثواني", "number")), "العنوان، المشاهد، اللقطات، المدة، النص.",
             "StoryWriter.write يختار قالباً حسب الموضوع ثم fit يوزع المدة.", "مدة غير واقعية (أقل من ثانيتين للقطة).", "قبل الفيديو.", "للصور الثابتة.", listOf("اكتب قصة عن يوم ممطر")) { ctx, a ->
             var i = Understand.parse(a.str("text"))
@@ -132,7 +132,7 @@ object Tools {
             "يبني SceneSpec بلقطة تحوي شخصيات القصة بوضعية وقوف.", "مكان غير موجود بالمكتبة.", "تطوير القصة يدوياً.", "بعد بدء الإنتاج (أنشئ مشروعاً جديداً).", listOf("أضف مشهد بالسوق")) { ctx, a ->
             val st = needStory(ctx); val place = a.str("place")
             if (Backgrounds.ALL.none { it.id == place }) throw ToolError("المكان «$place» غير موجود")
-            val chars = st.characters.ifEmpty { listOf("adomi") }
+            val chars = st.characters.ifEmpty { listOf("bunduq") }
             val roles = chars.mapIndexed { k, c -> Role(c, 0.3f + 0.4f * k / maxOf(1, chars.size - 1).coerceAtLeast(1), yaw = if (k == 0) -25f else 25f, motion = "idle") }
             val sec = (a.numOrNull("seconds")?.toFloat() ?: 4f).coerceIn(1f, 30f)
             val ns = st.copy(scenes = st.scenes + SceneSpec("s${st.scenes.size + 1}", a.str("title"), listOf(Shot("", a.str("title"), place, time(a.strOrNull("time")), roles, seconds = sec))))
@@ -141,7 +141,7 @@ object Tools {
         },
         Tool("create_shot", "إضافة لقطة", "لوحة الإنتاج ← السيناريو", "يضيف لقطة لآخر مشهد: شخصية وحركة وتعبير وحوار.",
             listOf(Param("character", "الشخصية", required = true), Param("motion", "الحركة"), Param("line", "جملة حوار"), Param("seconds", "المدة", "number")), "عدد اللقطات.",
-            "Shot جديد بمكان آخر مشهد، وتوقيت الحوار يتوزع على المدة.", "حوار أطول من المدة.", "إضافة لحظة للقصة.", "للصورة الواحدة.", listOf("أضف لقطة أدومي يضحك")) { ctx, a ->
+            "Shot جديد بمكان آخر مشهد، وتوقيت الحوار يتوزع على المدة.", "حوار أطول من المدة.", "إضافة لحظة للقصة.", "للصورة الواحدة.", listOf("أضف لقطة بندق يضحك")) { ctx, a ->
             val st = needStory(ctx); val c = a.str("character"); ctx.spec(c)
             val m = a.strOrNull("motion")?.also { Poses.motion(it) ?: throw ToolError("الحركة «$it» غير موجودة") } ?: "talk"
             val last = st.scenes.lastOrNull() ?: throw ToolError("ماكو مشاهد")
@@ -161,7 +161,7 @@ object Tools {
         },
         Tool("create_character", "إنشاء شخصية", "الشخصيات", "ينشئ شخصية مشتقة من شخصية أساسية باسم وألوان جديدة، بهوية مقفلة وبصمة.",
             listOf(Param("base", "الشخصية الأساس", required = true), Param("id", "معرف جديد", required = true), Param("name", "الاسم العربي"), Param("colors", "ألوان {رمز: لون}", "object")), "البصمة واللوحة.",
-            "copy على CharacterSpec + recolor لكل رمز.", "رمز لون غير موجود بلوحة الأساس.", "شخصية ثانوية جديدة.", "لتعديل أدومي أو مكاري (استعمل apply_color).", listOf("سوي شخصية بنت جديدة")) { ctx, a ->
+            "copy على CharacterSpec + recolor لكل رمز.", "رمز لون غير موجود بلوحة الأساس.", "شخصية ثانوية جديدة.", "لتعديل بندق أو لوز (استعمل apply_color).", listOf("سوي شخصية بنت جديدة")) { ctx, a ->
             val base = ctx.spec(a.str("base")); val id = a.str("id")
             require(Regex("[a-z][a-z0-9_]{1,23}").matches(id)) { "المعرف لازم حروف إنجليزية صغيرة" }
             if (Cast.byId(id) != null) throw ToolError("المعرف «$id» محجوز")
@@ -172,7 +172,7 @@ object Tools {
         },
         Tool("create_model_sheet", "ورقة النموذج", "الشخصيات ← ورقة الشخصية", "يرسم أوراق الشخصية: الدوران، التعابير، الوضعيات، الأفواه، الأيدي، المستويات.",
             listOf(Param("character", "الشخصية", required = true), Param("sheet", "turnaround/expressions/poses/mouths/hands/levels")), "صورة أو صور.",
-            "Sheets.* من ملف الشخصية المقفل.", "ورقة باسم خاطئ.", "تصميم الشخصية والمرجع.", "داخل الفيديو.", listOf("ورّيني ورقة تعابير مكاري")) { ctx, a ->
+            "Sheets.* من ملف الشخصية المقفل.", "ورقة باسم خاطئ.", "تصميم الشخصية والمرجع.", "داخل الفيديو.", listOf("ورّيني ورقة تعابير لوز")) { ctx, a ->
             val s = ctx.spec(a.str("character"))
             val all = mapOf("turnaround" to { Sheets.turnaround(s) }, "expressions" to { Sheets.expressions(s) }, "poses" to { Sheets.poses(s) }, "mouths" to { Sheets.mouths(s) }, "hands" to { Sheets.hands(s) }, "levels" to { Sheets.levels(s) })
             val want = a.strOrNull("sheet")?.let { n -> listOf(n to (all[n] ?: throw ToolError("الورقة «$n» غير موجودة"))) } ?: all.toList()
@@ -203,15 +203,15 @@ object Tools {
         },
         Tool("draw_sketch", "رسم سكتش", "استوديو الرسم", "سكتش أولي: خط الحركة وأشكال البناء بالأزرق والخطوط بالرصاصي، بلا تلوين.",
             listOf(Param("character", "الشخصية"), Param("motion", "الحركة"), Param("pose", "الوضعية"), Param("place", "المكان"), Param("level", "ROUGH أو CLEAN")), "صورة بلا تعبئة.",
-            "المستوى ROUGH يحول الأشكال لخطوط بناء.", "تلوين السكتش.", "«سكتش»، «لا تلون».", "الصورة النهائية.", listOf("سكتش لأدومي يركض")) { ctx, a ->
+            "المستوى ROUGH يحول الأشكال لخطوط بناء.", "تلوين السكتش.", "«سكتش»، «لا تلون».", "الصورة النهائية.", listOf("سكتش لبندق يركض")) { ctx, a ->
             single(ctx, a, level(a.strOrNull("level"), Level.ROUGH).takeIf { !it.hasFill } ?: Level.ROUGH)
         },
         Tool("draw_line_art", "رسم الخطوط النهائية", "استوديو الرسم", "خطوط سوداء نهائية متناسقة بلا ألوان.",
             listOf(Param("character", "الشخصية"), Param("motion", "الحركة"), Param("pose", "الوضعية"), Param("place", "المكان")), "صورة خطوط.",
-            "المستوى LINE_ART.", "فجوات بالخط.", "قبل التلوين اليدوي.", "إذا المطلوب ملون.", listOf("خطوط نهائية لمكاري")) { ctx, a -> single(ctx, a, Level.LINE_ART) },
+            "المستوى LINE_ART.", "فجوات بالخط.", "قبل التلوين اليدوي.", "إذا المطلوب ملون.", listOf("خطوط نهائية للوز")) { ctx, a -> single(ctx, a, Level.LINE_ART) },
         Tool("apply_color", "تلوين/تغيير لون", "الشخصيات أو المشروع الحالي", "يغير لون جزء من شخصية (رمز لوني) بكل المشاهد، ويعيد رسم إطاراتها فقط.",
             listOf(Param("character", "الشخصية", required = true), Param("part", "الرمز: shirt/pants/shoes/hair/acc1/acc2/skin", required = true), Param("color", "اسم عربي أو #RRGGBB", required = true)), "عدد الإطارات المعاد رسمها.",
-            "Edit.Recolor على النسخة المقفلة؛ Production.apply يبطل إطارات الشخصية.", "تلوين اللوحة العامة بدل الشخصية.", "وضع F.", "—", listOf("غير لون قميص أدومي للأزرق")) { ctx, a ->
+            "Edit.Recolor على النسخة المقفلة؛ Production.apply يبطل إطارات الشخصية.", "تلوين اللوحة العامة بدل الشخصية.", "وضع F.", "—", listOf("غير لون قميص بندق للأزرق")) { ctx, a ->
             val who = a.str("character"); val part = a.str("part"); val c = color(a.str("color")); val s = ctx.spec(who)
             if (part !in s.palette) throw ToolError("الرمز «$part» غير موجود بلوحة ${s.nameAr}: ${s.palette.keys.joinToString("، ")}")
             val p = ctx.production
@@ -226,7 +226,7 @@ object Tools {
             ToolResult(true, p.locked.values.joinToString("، ") { "${it.nameAr}: ${it.fingerprint().take(8)}" }, mapOf("locked" to p.locked.mapValues { it.value.fingerprint() }))
         },
         Tool("create_rig", "تجهيز العظام", "استوديو التحريك ← جهزه للعظام", "يفصل الشخصية لست طبقات ويبني ست عظام ويربطها.",
-            listOf(Param("character", "الشخصية", required = true)), "الطبقات والعظام والروابط.", "Rigging.build من مفاصل الوضعية المحايدة.", "طبقة بلا عظم.", "وضع C.", "الرسم الإطاري البحت.", listOf("جهز مكاري للتحريك")) { ctx, a ->
+            listOf(Param("character", "الشخصية", required = true)), "الطبقات والعظام والروابط.", "Rigging.build من مفاصل الوضعية المحايدة.", "طبقة بلا عظم.", "وضع C.", "الرسم الإطاري البحت.", listOf("جهز لوز للتحريك")) { ctx, a ->
             val s = ctx.spec(a.str("character")); val r = Rigging.build(s, 600, 900)
             ctx.bones.clear(); ctx.bones += r.bones; ctx.bind.clear(); ctx.bind += r.bind
             ToolResult(true, "${r.layers.size} طبقات و${r.bones.size} عظام لـ${s.nameAr}.", mapOf("layers" to r.layers.map { it.id }, "bones" to r.bones.map { it.id }, "bind" to r.bind))
@@ -249,7 +249,7 @@ object Tools {
         },
         Tool("create_pose", "وضعية", "استوديو التحريك", "يحسب مفاصل شخصية بوضعية مسماة، أو يوصل يد/قدم لهدف بالحركة العكسية.",
             listOf(Param("character", "الشخصية", required = true), Param("pose", "اسم الوضعية"), Param("ik_target_x", "هدف x للرسغ الأيمن", "number"), Param("ik_target_y", "هدف y", "number")), "مواضع المفاصل.",
-            "Rig(spec, pose) ثم Ik.twoBone إذا وُجد هدف.", "وضعية جلوس بلا سند.", "قبل المفاتيح.", "—", listOf("خلي أدومي يأشر")) { ctx, a ->
+            "Rig(spec, pose) ثم Ik.twoBone إذا وُجد هدف.", "وضعية جلوس بلا سند.", "قبل المفاتيح.", "—", listOf("خلي بندق يأشر")) { ctx, a ->
             val s = ctx.spec(a.str("character")); val pose = Poses.named(a.strOrNull("pose") ?: "stand")
             val rig = Rig(s, pose); val joints = rig.p2.mapValues { listOf(it.value.x, it.value.y) }.toMutableMap()
             val tx = a.numOrNull("ik_target_x"); val ty = a.numOrNull("ik_target_y")
@@ -275,9 +275,9 @@ object Tools {
             val poses: List<Pose> = (0 until n).map { k -> m.at(k.toFloat() / n) }
             ToolResult(true, "${n} إطار بيني لـ${m.ar}.", mapOf("frames" to poses.map { mapOf("lean" to it.lean, "armR" to it.armR.swing, "legR" to it.legR.swing, "legL" to it.legL.swing) }))
         },
-        Tool("create_animation", "إنشاء حركة إطارية", "غرفة مكاري / استوديو التحريك", "ينشئ مشروع حركة إطاراً بإطار لشخصية.",
+        Tool("create_animation", "إنشاء حركة إطارية", "غرفة شخبط / استوديو التحريك", "ينشئ مشروع حركة إطاراً بإطار لشخصية.",
             listOf(Param("character", "الشخصية", required = true), Param("motion", "الحركة", required = true), Param("seconds", "المدة", "number")), "المشروع وعدد الإطارات.",
-            "Makari.start بوضع ANIMATE.", "حركة غير موجودة.", "«حرك».", "صورة ثابتة.", listOf("حرك أدومي يمشي")) { ctx, a ->
+            "Makari.start بوضع ANIMATE.", "حركة غير موجودة.", "«حرك».", "صورة ثابتة.", listOf("حرك بندق يمشي")) { ctx, a ->
             val c = ctx.spec(a.str("character")); val m = Poses.motion(a.str("motion")) ?: throw ToolError("الحركة غير موجودة")
             val text = "حرك ${c.nameAr} ${m.ar}" + (a.numOrNull("seconds")?.let { " مدته ${it.toInt()} ثانية" } ?: "")
             val i = Understand.parse(text).copy(mode = Mode.ANIMATE, characters = listOf(c.id), motion = m.id, start = true, frameByFrame = true)
@@ -339,7 +339,7 @@ object Tools {
     fun get(name: String): Tool? = ALL.firstOrNull { it.name == name }
 
     /**
-     * أمر أداة مكتوب بالدردشة: «أداة draw_sketch character=adomi motion=run». القيم بمسافات بين «» أو "".
+     * أمر أداة مكتوب بالدردشة: «أداة draw_sketch character=bunduq motion=run». القيم بمسافات بين «» أو "".
      * يرجع null إذا الرسالة ليست أمر أداة.
      */
     fun parseCommand(text: String): Pair<String, Map<String, Any?>>? {

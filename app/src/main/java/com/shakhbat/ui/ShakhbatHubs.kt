@@ -159,15 +159,15 @@ fun CenterHub(go: (Page) -> Unit) {
             }
         }
         item {
-            var floating by remember { mutableStateOf(com.shakhbat.device.FloatingAdomi.running) }
+            var floating by remember { mutableStateOf(com.shakhbat.device.FloatingShakhbat.running) }
             var note by remember { mutableStateOf<String?>(null) }
             Card {
                 Column {
                     ToggleRow("شخبط العائم", "فقاعة فوق كل التطبيقات: اكتب لشخبط من أي مكان، ونفس المحادثة والمهام.", floating) { on ->
                         if (on) {
-                            if (!com.shakhbat.device.FloatingAdomi.canShow(ctx)) { note = "اسمح لشخبط بـ«الظهور فوق التطبيقات» وارجع فعّلها."; com.shakhbat.device.FloatingAdomi.askPermission(ctx) }
-                            else { note = com.shakhbat.device.FloatingAdomi.start(ctx); floating = note == null }
-                        } else { com.shakhbat.device.FloatingAdomi.stop(ctx); floating = false }
+                            if (!com.shakhbat.device.FloatingShakhbat.canShow(ctx)) { note = "اسمح لشخبط بـ«الظهور فوق التطبيقات» وارجع فعّلها."; com.shakhbat.device.FloatingShakhbat.askPermission(ctx) }
+                            else { note = com.shakhbat.device.FloatingShakhbat.start(ctx); floating = note == null }
+                        } else { com.shakhbat.device.FloatingShakhbat.stop(ctx); floating = false }
                     }
                     note?.let { Text(it, color = p.text2, fontSize = 12.sp) }
                 }

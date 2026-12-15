@@ -10,11 +10,11 @@ import org.junit.Test
 class SmokeRequestsTest {
     @Test fun emulator_requests_go_to_their_modes() {
         val cases = listOf(
-            "ارسم أدومي ومكاري بالحديقة" to Mode.SCENE,
-            "ارسم سكتش لأدومي يركض" to Mode.SKETCH,
-            "حرك أدومي وهو يمشي" to Mode.ANIMATE,
-            "جهز شخصية مكاري للتحريك" to Mode.CHARACTER,
-            "أريد فيديو كرتوني عن أدومي ومكاري يروحون للمدرسة ويتأخر أدومي مدته 20 ثانية باللهجة العراقية. مكاري ابدأ الإنتاج" to Mode.VIDEO,
+            "ارسم بندق ولوز بالحديقة" to Mode.SCENE,
+            "ارسم سكتش لبندق يركض" to Mode.SKETCH,
+            "حرك بندق وهو يمشي" to Mode.ANIMATE,
+            "جهز شخصية لوز للتحريك" to Mode.CHARACTER,
+            "أريد فيديو كرتوني عن بندق ولوز يروحون للمدرسة ويتأخر بندق مدته 20 ثانية باللهجة العراقية. لوز ابدأ الإنتاج" to Mode.VIDEO,
         )
         var cur: Production? = null; var n = 0
         for ((m, mode) in cases) {
@@ -23,7 +23,7 @@ class SmokeRequestsTest {
             assertEquals(m, mode, r.production!!.intent.mode)
             cur = r.production
         }
-        val (r, _) = Makari.respond("غير لون قميص أدومي للأزرق بكل المشاهد", { "t${n++}" }, Output(), null, cur)
+        val (r, _) = Makari.respond("غير لون قميص بندق للأزرق بكل المشاهد", { "t${n++}" }, Output(), null, cur)
         assertEquals(Mode.EDIT, r.action)
     }
 
@@ -31,15 +31,15 @@ class SmokeRequestsTest {
         for (w in listOf("للأزرق", "الأزرق", "بالأزرق", "ازرق", "والأزرق", "بأزرق"))
             assertEquals(w, "ازرق", Understand.colorIn("خلي القميص $w")?.key)
         assertEquals(null, Understand.colorIn("ازرقاق"))
-        val i = Understand.parse("غير لون قميص أدومي للأحمر", hasProject = true)
+        val i = Understand.parse("غير لون قميص بندق للأحمر", hasProject = true)
         assertEquals(Mode.EDIT, i.mode)
         assertTrue(i.edit is Edit.Recolor)
     }
 
     @Test fun travelling_characters_face_where_they_go() {
         val r = com.mersam.art.FrameRenderer(320, 180)
-        val right = com.mersam.art.Role("adomi", 0.1f, 0.9f, yaw = -72f, motion = "walk")
-        val left = com.mersam.art.Role("adomi", 0.9f, 0.1f, yaw = -72f, motion = "walk")
+        val right = com.mersam.art.Role("bunduq", 0.1f, 0.9f, yaw = -72f, motion = "walk")
+        val left = com.mersam.art.Role("bunduq", 0.9f, 0.1f, yaw = -72f, motion = "walk")
         assertTrue("يمشي لليمين ووجهه لليمين", r.poseFor(right, 0.5f).yaw > 20f)
         assertTrue("يمشي لليسار ووجهه لليسار", r.poseFor(left, 0.5f).yaw < -20f)
     }

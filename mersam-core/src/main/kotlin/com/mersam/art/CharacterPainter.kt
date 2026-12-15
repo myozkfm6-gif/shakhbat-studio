@@ -163,7 +163,7 @@ object CharacterPainter {
         add(headDepth, head.first)
         parts += head.second
 
-        // ------------------------------------------------ وشاح مكاري (فوق الرقبة وتحت الذقن)
+        // ------------------------------------------------ وشاح بندق (فوق الرقبة وتحت الذقن)
         if (Accessory.SCARF in spec.accessories) {
             val sc = neckBase.lerp(chest, 0.55f)
             val w = rig.seenHalf(spec.headW * 0.42f, spec.headD * 0.38f)
@@ -375,7 +375,7 @@ object CharacterPainter {
             HairStyle.HIJAB, HairStyle.BALD -> {}
         }
 
-        // قلم الرصاص خلف أذن مكاري اليمنى
+        // قلم الرصاص خلف أذن الشخصية اليمنى
         if (Accessory.PENCIL_EAR in spec.accessories && earDepthR > -spec.headW * 0.3f) {
             val ex = earR
             val a = P(ex - 10f, -hh * 0.35f); val b = P(ex + 30f, hh * 0.25f)
@@ -393,9 +393,9 @@ object CharacterPainter {
         val profile = abs(u) > 0.82f
         val sgn = if (u == 0f) 1f else sign(u)
         val fx = u * hw * 0.58f
-        val adomi = spec.eyes == EyeStyle.HAPPY_ARCS
-        val eyeY = if (adomi) -hh * 0.1f else if (Accessory.ROUND_GLASSES in spec.accessories) hh * 0.0f else -hh * 0.06f
-        val sep = spec.headW * (if (adomi) 0.2f else 0.19f)
+        val arcs = spec.eyes == EyeStyle.HAPPY_ARCS
+        val eyeY = if (arcs) -hh * 0.1f else if (Accessory.ROUND_GLASSES in spec.accessories) hh * 0.0f else -hh * 0.06f
+        val sep = spec.headW * (if (arcs) 0.2f else 0.19f)
         val eyes = ArrayList<Pair<P, Float>>()   // المركز ومعامل الانضغاط
         if (profile) eyes += P(sgn * hw * 0.5f, eyeY) to 0.75f
         else {
@@ -427,19 +427,19 @@ object CharacterPainter {
                 add(Path.ellipse(px - w * 0.15f, py - eh * 0.2f, w * 0.12f, w * 0.12f), "white", null, 0f, "glint", Kind.SHAPE, 1f)
             }
             when (expr) {
-                Expr.HAPPY, Expr.LAUGH -> if (adomi || expr == Expr.LAUGH) arcUp() else openEye(1f, 1f)
-                Expr.NEUTRAL -> if (adomi) arcUp() else openEye(1f, 1f)
-                Expr.SAD, Expr.CRY -> if (adomi) arcDown() else { openEye(0.9f, 0.9f); add(Path.polygon(listOf(ec + P(-w * 1.1f, -eh * 1.1f), ec + P(w * 1.1f, -eh * 1.1f), ec + P(w * 1.1f, -eh * 0.2f), ec + P(-w * 1.1f, -eh * 0.6f))), "skin", "line", sw, "lid", Kind.SHAPE, 1f) }
+                Expr.HAPPY, Expr.LAUGH -> if (arcs || expr == Expr.LAUGH) arcUp() else openEye(1f, 1f)
+                Expr.NEUTRAL -> if (arcs) arcUp() else openEye(1f, 1f)
+                Expr.SAD, Expr.CRY -> if (arcs) arcDown() else { openEye(0.9f, 0.9f); add(Path.polygon(listOf(ec + P(-w * 1.1f, -eh * 1.1f), ec + P(w * 1.1f, -eh * 1.1f), ec + P(w * 1.1f, -eh * 0.2f), ec + P(-w * 1.1f, -eh * 0.6f))), "skin", "line", sw, "lid", Kind.SHAPE, 1f) }
                 Expr.SURPRISED, Expr.SCARED -> openEye(1.25f, 0.6f)
-                Expr.ANGRY -> { openEye(0.95f, 0.85f); if (!adomi) add(Path.polygon(listOf(ec + P(-w * 1.1f, -eh * 1.1f), ec + P(w * 1.1f, -eh * 1.1f), ec + P(if (i == 0) w * 1.1f else -w * 1.1f, -eh * 0.1f))), "skin", "line", sw, "lid", Kind.SHAPE, 1f) }
-                Expr.SLEEPY -> if (adomi) closedLine() else { openEye(1f, 0.9f); add(Path.polygon(listOf(ec + P(-w * 1.1f, -eh * 1.1f), ec + P(w * 1.1f, -eh * 1.1f), ec + P(w * 1.1f, 0f), ec + P(-w * 1.1f, 0f))), "skin", "line", sw, "lid", Kind.SHAPE, 1f) }
+                Expr.ANGRY -> { openEye(0.95f, 0.85f); if (!arcs) add(Path.polygon(listOf(ec + P(-w * 1.1f, -eh * 1.1f), ec + P(w * 1.1f, -eh * 1.1f), ec + P(if (i == 0) w * 1.1f else -w * 1.1f, -eh * 0.1f))), "skin", "line", sw, "lid", Kind.SHAPE, 1f) }
+                Expr.SLEEPY -> if (arcs) closedLine() else { openEye(1f, 0.9f); add(Path.polygon(listOf(ec + P(-w * 1.1f, -eh * 1.1f), ec + P(w * 1.1f, -eh * 1.1f), ec + P(w * 1.1f, 0f), ec + P(-w * 1.1f, 0f))), "skin", "line", sw, "lid", Kind.SHAPE, 1f) }
                 Expr.SLEEP -> closedLine()
-                Expr.THINK -> if (i == 0 && adomi) arcUp() else openEye(1f, 0.9f)
-                Expr.CONFUSED -> if (i == 1) openEye(1.1f, 0.8f) else if (adomi) arcUp() else openEye(0.85f, 0.9f)
+                Expr.THINK -> if (i == 0 && arcs) arcUp() else openEye(1f, 0.9f)
+                Expr.CONFUSED -> if (i == 1) openEye(1.1f, 0.8f) else if (arcs) arcUp() else openEye(0.85f, 0.9f)
                 Expr.WORRIED -> openEye(1f, 0.8f)
             }
             // الحاجب
-            val by = ec.y - eh * (if (adomi) 2.1f else if (Accessory.ROUND_GLASSES in spec.accessories) 1.75f else 1.6f)
+            val by = ec.y - eh * (if (arcs) 2.1f else if (Accessory.ROUND_GLASSES in spec.accessories) 1.75f else 1.6f)
             val inner = if (i == 0) w else -w   // جهة الأنف
             val (lift, innerLift) = when (expr) {
                 Expr.SURPRISED, Expr.SCARED -> -eh * 0.9f to 0f
@@ -452,7 +452,7 @@ object CharacterPainter {
             val b0 = P(ec.x - inner * 1.05f, by + lift)
             val b1 = P(ec.x, by + lift - eh * 0.35f)
             val b2 = P(ec.x + inner * 1.05f, by + lift + innerLift)
-            add(Path.smooth(listOf(b0, b1, b2)), null, "line", sw * (if (adomi) 0.95f else 1.1f), "brow", Kind.DETAIL, 1f)
+            add(Path.smooth(listOf(b0, b1, b2)), null, "line", sw * (if (arcs) 0.95f else 1.1f), "brow", Kind.DETAIL, 1f)
             if (expr == Expr.CRY) add(Path.smooth(listOf(ec + P(0f, eh), ec + P(-w * 0.2f, eh * 3.2f))), null, "tear", lw * 1.6f, "tear", Kind.DETAIL, 1f)
         }
         // النظارة الدائرية
@@ -464,7 +464,7 @@ object CharacterPainter {
         }
 
         // الأنف
-        val nose = P(fx + u * hw * 0.16f, hh * (if (adomi) 0.12f else 0.1f))
+        val nose = P(fx + u * hw * 0.16f, hh * (if (arcs) 0.12f else 0.1f))
         when (spec.nose) {
             NoseStyle.ROUND_CURL -> {
                 val r = spec.headW * 0.065f
@@ -489,14 +489,14 @@ object CharacterPainter {
         }
 
         // الفم
-        val mc = P(fx + u * hw * (if (adomi) 0.12f else 0.08f) - (if (adomi && !profile) hw * 0.06f * sgn else 0f), hh * (if (adomi) 0.42f else 0.4f))
-        val mw = spec.headW * (if (adomi) 0.27f else 0.16f) * (if (profile) 0.45f else (0.55f + 0.45f * c))
+        val mc = P(fx + u * hw * (if (arcs) 0.12f else 0.08f) - (if (arcs && !profile) hw * 0.06f * sgn else 0f), hh * (if (arcs) 0.42f else 0.4f))
+        val mw = spec.headW * (if (arcs) 0.27f else 0.16f) * (if (profile) 0.45f else (0.55f + 0.45f * c))
         val mp = if (profile) P(sgn * hw * 0.72f, mc.y) else mc
         mouth(spec, face, expr, mp, mw, hh, lw, sgn, add)
-        if (adomi && !profile && (expr == Expr.HAPPY || expr == Expr.LAUGH)) {
+        if (arcs && !profile && (expr == Expr.HAPPY || expr == Expr.LAUGH)) {
             for (s in listOf(-1f, 1f)) add(Path.smooth(Path.arc(mp + P(s * mw * 1.08f, -hh * 0.02f), 7f, 9f, if (s < 0) 120f else -60f, if (s < 0) 240f else 60f, 5)), null, "line", lw * 0.55f, "dimple", Kind.DETAIL, 1f)
         }
-        if (spec.palette.containsKey("blush") && (expr == Expr.HAPPY || expr == Expr.LAUGH) && !adomi) {
+        if (spec.palette.containsKey("blush") && (expr == Expr.HAPPY || expr == Expr.LAUGH) && !arcs) {
             for ((ec, _) in eyes) add(Path.ellipse(ec.x, ec.y + eh * 1.9f, ew * 0.9f, eh * 0.45f), "blush", null, 0f, "blush", Kind.SHAPE, 1f)
         }
         rng.next()

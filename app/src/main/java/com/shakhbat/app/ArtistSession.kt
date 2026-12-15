@@ -40,19 +40,21 @@ class ArtistSession private constructor(private val c: Context, val key: String)
     private val artist = Artist()
     private val agent = ArtistAgent(Brain { system, msgs, image ->
         _live.value = ""
-        val (text, sent) = ProviderStore.get(c).agentTurn(system, msgs, image) { partial ->
+        val (text, sent) = ProviderStore.get(c).agentTurn(system, msgs, image, drawing = drawingTurn, onDelta = { partial ->
             // الرد دا ينكتب: نعرض كلام شخبط أول بأول، وكم ضربة جهزت لحد هسه
             val (say, acts) = com.shakhbat.agent.AgentProtocol.preview(partial)
             _live.value = buildString {
                 append(say.ifBlank { "…" })
                 if (acts > 0) append("\n✏️ جهزت $acts ضربة لحد هسه…")
             }
-        }
+        })
         _live.value = ""
         if (image != null) imageSent = sent
         text
     }, if (key == "harrikha") ArtistAgent.Mode.ANIMATE else ArtistAgent.Mode.STUDIO)
     @Volatile private var imageSent = false
+    /** الدور الحالي رسم؟ (يروح لـGroq السريع إذا مفعّل، والسوالف لسيرفرك) */
+    @Volatile private var drawingTurn = false
     private val file = File(c.filesDir, "shakhbat/chat_$key.json").also { it.parentFile?.mkdirs() }
     private val bookFile = File(c.filesDir, "shakhbat/agent_$key.json")
 
@@ -134,6 +136,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         if (image != null) imageSent = false
         for (round in 0 until 7) {
             val history = _chat.value.dropLast(if (round == 0) 1 else 0).takeLast(12).map { (if (it.fromUser) "user" else "assistant") to it.text }
+            drawingTurn = round > 0 || com.shakhbat.agent.ArtistAgent.looksLikeDrawing(text)
             val res = agent.respond(book, history, userMsg, img, knowledge)
             if (image != null && round == 0) android.util.Log.i("MERSAM", "agent image sent=$imageSent")
             if (img != null && round == 0 && image != null && !imageSent) add(Msg(false, "(الصورة ما انرسلت: النموذج المتصل ما يدعم الصور. فعّل نموذج «فهم الصور» إذا تريدني أشوفها.)"))

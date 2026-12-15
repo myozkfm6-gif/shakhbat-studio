@@ -5,7 +5,7 @@ import com.mersam.art.Expr
 import com.mersam.art.Level
 import com.mersam.art.TimeOfDay
 
-/** أنواع الطلبات. مكاري لا يخلط بينها: كل نوع له خط إنتاج ومخرجات مختلفة. */
+/** أنواع الطلبات. شخبط لا يخلط بينها: كل نوع له خط إنتاج ومخرجات مختلفة. */
 enum class Mode(val code: String, val ar: String) {
     SKETCH("A", "سكتش فقط"),
     IMAGE("B", "صورة ثابتة"),
@@ -81,8 +81,8 @@ object Understand {
     private fun has(t: String, vararg w: String) = w.any { t.contains(it) }
 
     val NAMES = linkedMapOf(
-        "adomi" to listOf("ادومي", "ادم ", "adomi"),
-        "makari" to listOf("مكاري", "makari"),
+        "bunduq" to listOf("بندق", "bunduq"),
+        "luz" to listOf("لوز", "luz"),
         "teacher" to listOf("معلم", "استاذ", "المعلم", "الاستاذ", "مدرس", "ست "),
         "boy" to listOf("ولد", "طفل", "صبي", "تلميذ", "طالب"),
         "girl" to listOf("بنت", "طفله", "طالبه", "تلميذه"),
@@ -90,7 +90,7 @@ object Understand {
         "dad" to listOf("اب ", "ابوه", "ابوها", "بابا", "الاب", "والد "),
     )
 
-    fun nameAr(id: String) = when (id) { "adomi" -> "أدومي"; "makari" -> "مكاري"; "teacher" -> "المعلم"; "boy" -> "الولد"; "girl" -> "البنت"; "mom" -> "الأم"; "dad" -> "الأب"; else -> id }
+    fun nameAr(id: String) = when (id) { "bunduq" -> "بندق"; "luz" -> "لوز"; "teacher" -> "المعلم"; "boy" -> "الولد"; "girl" -> "البنت"; "mom" -> "الأم"; "dad" -> "الأب"; else -> id }
 
     private val MOTIONS = listOf(
         "walk" to listOf("يمشي", "تمشي", "مشي", "يتمشي", "ماشي"),
@@ -138,7 +138,7 @@ object Understand {
     }
 
     /** الأجزاء القابلة للتلوين ورموزها في لوحات الشخصيات. */
-    /** الأجزاء القابلة للتلوين ورموزها في لوحات الشخصيات (جاكيت مكاري رمزه shirt). */
+    /** الأجزاء القابلة للتلوين ورموزها في لوحات الشخصيات (جاكيت لوز رمزه shirt). */
     private val PARTS = listOf(
         Triple(listOf("قميص", "تيشيرت", "تيشرت", "بلوز"), "shirt", "القميص"),
         Triple(listOf("جاكيت", "سترة", "سترة", "جاكت", "معطف"), "shirt", "الجاكيت"),
@@ -170,10 +170,10 @@ object Understand {
     }
 
     /** يستنتج الطلب. [hasProject] هل يوجد مشروع مفتوح (يغير معنى «غير لون...» و«أعد رسم...»). */
-    /** كلمات أمر تأتي بعد مناداة المساعد («أدومي ارسم…»). */
+    /** كلمات أمر تأتي بعد مناداة المساعد («شخبط ارسم…»). */
     private val CALL_VERBS = listOf("ارسم", "ارسملي", "ابدا", "ابدء", "حرك", "سوي", "سويلي", "اريد", "ابي", "لا ", "نفذ", "جهز", "انشي", "اعد", "غير", "اوقف", "وقف", "تابع", "كمل", "اشرح", "صور", "لون", "شنو", "شلون", "هلا", "مرحبا", "شلونك", "منو", "عرفني")
 
-    /** يشيل مناداة المساعد من بداية الرسالة: «أدومي، ارسم قطة» = «ارسم قطة» (أما «ارسم أدومي» فيبقى). */
+    /** يشيل مناداة المساعد من بداية الرسالة: «شخبط، ارسم قطة» = «ارسم قطة». */
     fun stripCall(t: String): String {
         val name = Makari.CALL_NAMES.map { " " + norm(it).trim() + " " }.firstOrNull { t.startsWith(it) } ?: return t
         val rest = t.substring(name.length - 1)
@@ -196,8 +196,6 @@ object Understand {
         val pos = HashMap<String, Int>()
         for ((id, ws) in NAMES) for (w in ws) { val i = t.indexOf(w); if (i >= 0) { pos[id] = minOf(pos[id] ?: i, i) } }
         chars += pos.entries.sortedBy { it.value }.map { it.key }
-        // «ارسم نفسك» تعني مكاري نفسه
-        if (has(t, "نفسك", "روحك", "صورتك")) { chars.remove("makari"); chars.add(0, "makari") }
 
         val place = Backgrounds.guess(t.replace(" ", " "))
         val time = when { has(t, "ليل", "بالليل", "مساء", "نجوم", "قمر") -> TimeOfDay.NIGHT; has(t, "غروب", "مغرب", "عصر") -> TimeOfDay.SUNSET; else -> TimeOfDay.DAY }
@@ -242,7 +240,7 @@ object Understand {
         val color = colorIn(t)
         if (changeVerb && color != null && (hasProject || has(t, "كل المشاهد", "جميع المشاهد", "كل الاطارات", "بكل", "في كل"))) {
             val part = PARTS.firstOrNull { (ws, _, _) -> ws.any { t.contains(it) } } ?: PARTS[0]
-            val who = chars.firstOrNull() ?: "adomi"
+            val who = chars.firstOrNull() ?: "bunduq"
             return base.copy(mode = Mode.EDIT, edit = Edit.Recolor(who, part.second, part.third, color.value.first.toInt(), color.value.second))
         }
         if (hasProject && (has(t, "حول المشروع", "خلي المشروع", "كل المشروع")) && level != Level.FINAL) return base.copy(mode = Mode.EDIT, edit = Edit.ChangeLevel(level))
@@ -276,12 +274,12 @@ object Understand {
 
         var intent = base.copy(mode = mode, theme = theme)
         // بلا شخصيات في صورة/مشهد/تحريك: المشهد خلفية فقط إلا إن ذكر فعلاً لشخص
-        if (mode == Mode.ANIMATE && chars.isEmpty()) intent = intent.copy(characters = listOf("adomi"))
-        if (mode == Mode.CHARACTER && chars.isEmpty()) intent = intent.copy(characters = listOf("makari"))
-        if (mode == Mode.VIDEO && chars.isEmpty()) intent = intent.copy(characters = listOf("adomi", "makari"))
-        if ((mode == Mode.IMAGE || mode == Mode.SKETCH || mode == Mode.SCENE) && chars.isEmpty() && place == null && motion != null) intent = intent.copy(characters = listOf("adomi"))
+        if (mode == Mode.ANIMATE && chars.isEmpty()) intent = intent.copy(characters = listOf("bunduq"))
+        if (mode == Mode.CHARACTER && chars.isEmpty()) intent = intent.copy(characters = listOf("luz"))
+        if (mode == Mode.VIDEO && chars.isEmpty()) intent = intent.copy(characters = listOf("bunduq", "luz"))
+        if ((mode == Mode.IMAGE || mode == Mode.SKETCH || mode == Mode.SCENE) && chars.isEmpty() && place == null && motion != null) intent = intent.copy(characters = listOf("bunduq"))
         if ((mode == Mode.IMAGE || mode == Mode.SKETCH) && chars.isEmpty() && place == null)
-            intent = intent.copy(question = "شنو أرسم بالضبط؟ اكتب شخصية (أدومي، مكاري، ولد، بنت...) أو مكان (شارع، مدرسة، غرفة، حديقة...).")
+            intent = intent.copy(question = "شنو أرسم بالضبط؟ اكتب شخصية (بندق، لوز، ولد، بنت...) أو مكان (شارع، مدرسة، غرفة، حديقة...).")
         return intent
     }
 }

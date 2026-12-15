@@ -49,7 +49,7 @@ class RigPartsTest {
 
     @Test fun rotating_a_part_is_rigid_around_its_pivot() {
         // تدوير طبقة الذراع حول رأس عظمتها (الكتف) لا يغير بعد أي نقطة عن المحور: ماكو تشوه بالتحريك الصلب
-        val r = Rigging.build(Cast.ADOMI, 800, 800)
+        val r = Rigging.build(Cast.BUNDUQ, 800, 800)
         val bone = r.bones.first { it.id == "armR" }
         val ang = 0.6f; val c = cos(ang); val s = sin(ang)
         val tail = bone.tail

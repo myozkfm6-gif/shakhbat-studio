@@ -164,6 +164,9 @@ fun RigStudioScreen(go: (Page) -> Unit) {
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (d in Cast.ALL) Chip(d.nameAr, (stage as? Stage.Rig)?.design?.id == d.id) { stage = builtIn(d, View.FRONT); anim = null; time = 0f; playing = false; selected = null }
+                for (m in Mascots.ALL) Chip(m.nameAr, (stage as? Stage.Rig)?.let { it.design == null && it.entryId == null && it.title == m.nameAr } == true) {
+                    stage = Stage.Rig(m.nameAr, RigDocument(MascotBuilder.build(m)), null, null, emptyMap(), null, null); anim = null; time = 0f; playing = false; selected = null
+                }
                 for (e in projects) Chip(e.name, (stage as? Stage.Rig)?.entryId == e.id) {
                     scope.launch {
                         try {

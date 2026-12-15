@@ -103,7 +103,7 @@ fun CharacterStudioScreen(go: (Page) -> Unit) {
             else -> "رسمة ملونة"
         }
         com.shakhbat.app.ArtistSession.get(ctx, "studio").send("ارسم الشخصية «${b.name}» حسب ملف هويتها: $how. ابدأ.")
-        go(Page.MAKARI)
+        go(Page.LUZ)
     }
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

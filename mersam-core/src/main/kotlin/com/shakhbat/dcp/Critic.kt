@@ -77,9 +77,12 @@ object Critic {
         }
         val coveredLater = BooleanArray(gw * gh)
         val visibleFill = HashMap<String, IntArray>()
+        // خلايا تغطيها تعبئة مجموعة لاحقة (مثل الشعر فوق حد الراس): خط تحتها مخفي بالرسم الصحيح فما يُحسب ناقص
+        val hiddenByLater = HashMap<String, BooleanArray>()
         for (g in active.reversed()) {
             val cells = fillColor.getValue(g.id)
             visibleFill[g.id] = IntArray(gw * gh) { if (cells[it] != 0 && !coveredLater[it]) cells[it] else 0 }
+            hiddenByLater[g.id] = coveredLater.copyOf()
             for (i in cells.indices) if (cells[i] != 0) coveredLater[i] = true
         }
         for (g in active) {
@@ -107,9 +110,12 @@ object Critic {
             // الخطوط: نسبة نقاط الضربات التي تحتها حبر
             if (strokes.isNotEmpty()) {
                 var hit = 0; var all = 0
+                val under = hiddenByLater.getValue(g.id)
                 for (s in strokes) for (k in s.pts.indices step 4) {
-                    val p = s.pts[k]; all++
+                    val p = s.pts[k]
                     val cx = (p.x / sx).toInt().coerceIn(0, gw - 1); val cy = (p.y / sy).toInt().coerceIn(0, gh - 1)
+                    if (under[cy * gw + cx]) continue
+                    all++
                     val want = strokeColor[s.seq] ?: 0xFF000000.toInt()
                     if (nearColor(gw, gh, cx, cy) { dist(shotAt(it % gw, it / gw), want) <= 90 }) hit++
                 }

@@ -40,7 +40,7 @@ import kotlin.math.abs
  * المحادثة نفسها هي محادثة التطبيق (نفس الذاكرة والمهام)، فلا تتكرر أو تضيع.
  * خدمة أمامية بإشعار ظاهر، كما يشترط أندرويد لأي نافذة تبقى أثناء استعمال تطبيقات أخرى.
  */
-class FloatingAdomi : Service() {
+class FloatingShakhbat : Service() {
 
     companion object {
         private const val CHANNEL = "shakhbat_floating"
@@ -57,13 +57,13 @@ class FloatingAdomi : Service() {
         fun start(c: Context): String? {
             if (!canShow(c)) return "يحتاج إذن «الظهور فوق التطبيقات» أولاً."
             return try {
-                c.startForegroundService(Intent(c, FloatingAdomi::class.java)); null
+                c.startForegroundService(Intent(c, FloatingShakhbat::class.java)); null
             } catch (e: Exception) {
                 ErrorCenter.report("شخبط العائم", "تعذر تشغيل النافذة العائمة", e); "تعذر تشغيل النافذة العائمة: ${e.message}"
             }
         }
 
-        fun stop(c: Context) { c.stopService(Intent(c, FloatingAdomi::class.java)) }
+        fun stop(c: Context) { c.stopService(Intent(c, FloatingShakhbat::class.java)) }
     }
 
     private val mgr by lazy { ProductionManager.get(applicationContext) }
@@ -245,7 +245,7 @@ class FloatingAdomi : Service() {
     private fun notification(): Notification {
         val m = getSystemService(NotificationManager::class.java)
         if (m.getNotificationChannel(CHANNEL) == null) m.createNotificationChannel(NotificationChannel(CHANNEL, "شخبط العائم", NotificationManager.IMPORTANCE_MIN))
-        val stop = PendingIntent.getService(this, 1, Intent(this, FloatingAdomi::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1, Intent(this, FloatingShakhbat::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("شخبط العائم يعمل")

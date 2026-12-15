@@ -185,7 +185,17 @@ private fun ProviderEditor(old: Provider?, onDone: () -> Unit) {
                     }
                 }
                 if (preset.trust == "low" || preset.trust == "experimental") item { Text("هذا المزود ${if (preset.trust == "low") "مجهول المصدر" else "تجريبي"}: ما ينضاف للسلسلة التلقائية، ولا ترسل له بيانات خاصة.", color = p.bad, fontSize = 12.sp) }
-                if (preset.keyUrl.isNotBlank()) item { Text("المفتاح تجيبه من: ${preset.keyUrl}", color = p.text2, fontSize = 12.sp) }
+                if (preset.keyUrl.isNotBlank()) item {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    val site = preset.keyUrl.takeIf { ' ' !in it && '.' in it }
+                    Column {
+                        Text("المفتاح تجيبه من: ${preset.keyUrl}", color = p.text2, fontSize = 12.sp)
+                        if (preset.id == "groq") Text("سجّل دخول بحساب Google مالتك بالموقع، اضغط Create API Key، انسخه والصقه بحقل المفتاح هنا. مرة وحدة بس.", color = p.text2, fontSize = 12.sp)
+                        if (site != null) androidx.compose.material3.TextButton({
+                            runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://$site")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        }) { Text("افتح موقع المفتاح", color = p.accent) }
+                    }
+                }
                 item { Field("الاسم", name) { name = it } }
                 item { Field("عنوان الخدمة (Base URL)", url) { url = it } }
                 item { Field("معرّف النموذج (Model ID)", model) { model = it } }

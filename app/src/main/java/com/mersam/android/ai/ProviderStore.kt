@@ -65,6 +65,8 @@ class ProviderStore private constructor(private val context: Context) {
             Provider(p.str("id"), preset, p.str("name"), p.str("baseUrl"), p.str("model"), p.strs("caps").toSet(), p.strOrNull("key"), p.str("status", "لم يُختبر"), p.bool("enabled", true),
                 if (s == null) Stats() else Stats(s.int("req"), s.int("fail"), s.num("lat").toLong(), s.num("at").toLong(), (s.m["ok"] as? Boolean), s.num("in").toLong(), s.num("out").toLong(), s.strOrNull("rem"), s.bool("tk")))
         }
+        // مزودات انشالت لأنها ما تشتغل أو مجهولة المصدر
+        providers = providers.filter { it.preset !in REMOVED }
         roles = o.obj("roles")?.m?.mapNotNull { (k, v) -> runCatching { Role.valueOf(k) to (v as String) }.getOrNull() }?.toMap() ?: emptyMap()
     }
 
@@ -213,7 +215,7 @@ class ProviderStore private constructor(private val context: Context) {
                 val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image,
                     readTimeoutMs = if (p.preset == "brain") 300_000 else 90_000,
                     // سيرفرك: الرد يتدفق ويبين أول بأول (باقي المزودين سريعين وما يحتاجون)
-                    onDelta = if (p.preset == "brain") onDelta else null)
+                    onDelta = if (p.preset == "brain" || p.preset == "groq") onDelta else null)
                 android.util.Log.i("MERSAM", "llm ok provider=${p.preset} ms=${r.latencyMs} chars=${r.text.length} out=${r.outTokens}")
                 lastSources = r.sources
                 record(p, true, r, false); return r.text
@@ -237,16 +239,27 @@ class ProviderStore private constructor(private val context: Context) {
      * دور عقل الفنان. إذا أكو صورة (مرجع رفعه المستخدم، أو لقطة لوحة بموافقته) نجرب نموذج «فهم الصور» أول؛
      * إذا ماكو نموذج يقبل صور، نرسل بدون الصورة ونكول للنموذج بصراحة إنه ما شافها. يرجع (الرد، هل انرسلت الصورة).
      */
-    fun agentTurn(system: String, msgs: List<Pair<String, String>>, image: ByteArray?, onDelta: ((String) -> Unit)? = null): Pair<String, Boolean> {
+    /** مزود سريع مفعّل بمفتاح (Groq أول) للرسم. */
+    fun fastDrawer(): Provider? = providers.filter { it.enabled && it.hasKey && it.preset != "brain" }
+        .sortedBy { if (it.preset == "groq") 0 else 1 }.firstOrNull { it.preset == "groq" }
+    /** سيرفر المستخدم (عقل شخبط) إذا مفعّل. */
+    fun ownBrain(): Provider? = providers.firstOrNull { it.enabled && it.preset == "brain" && it.hasKey }
+
+    /**
+     * دور عقل الفنان. [drawing]: الطلب رسم (أوامر ضربات طويلة) فيروح لـGroq السريع إذا مفعّل؛
+     * السوالف والأسئلة تروح لسيرفرك. إذا واحد فشل نجرب الثاني.
+     */
+    fun agentTurn(system: String, msgs: List<Pair<String, String>>, image: ByteArray?, onDelta: ((String) -> Unit)? = null, drawing: Boolean = false): Pair<String, Boolean> {
+        val prefer = if (drawing) listOfNotNull(fastDrawer(), ownBrain()) else listOfNotNull(ownBrain(), fastDrawer())
         if (image != null) {
             val vision = byRole(Role.VISION) ?: providers.firstOrNull { it.enabled && "vision" in it.caps }
             if (vision != null) runCatching { return complete(vision, system, msgs, 4000, image, onDelta) to true }
                 .onFailure { ErrorCenter.report("المزودون", "نموذج الصور «${vision.name}» ما قبل الصورة؛ أكمل بدونها", it, ErrorCenter.Severity.WARNING) }
             val note = msgs.dropLast(1) + (msgs.last().first to msgs.last().second + "\n\n(ملاحظة من التطبيق: أكو صورة بس النموذج الحالي ما يدعم الصور، فما انرسلت. لا تدّعي إنك شفتها.)")
-            return withFallback(Role.TOOLS) { complete(it, system, note, 4000, onDelta = onDelta) } to false
+            return withFallback(Role.TOOLS, prefer) { complete(it, system, note, 4000, onDelta = onDelta) } to false
         }
         val role = if (byRole(Role.TOOLS) != null) Role.TOOLS else Role.TEXT
-        return withFallback(role) { complete(it, system, msgs, 4000, onDelta = onDelta) } to false
+        return withFallback(role, prefer) { complete(it, system, msgs, 4000, onDelta = onDelta) } to false
     }
 
     /** اختبار الاتصال: «Reply exactly: SHAKHBAT_CONNECTION_OK» وبس. ما ينرسل أي شي من بيانات المستخدم. */
@@ -290,8 +303,8 @@ class ProviderStore private constructor(private val context: Context) {
     fun storyJson(i: Intent): String? = withFallback(Role.PLANNING) { complete(it, Prompts.storySystem(), listOf("user" to Prompts.storyUser(i)), 3500) }
 
     /** الأساسي، بعدين الاحتياطي، بعدين السلسلة المجانية (إذا مفعلة). كل فشل ينسجل بمركز الأخطاء بدون المفتاح. */
-    private fun <T> withFallback(r: Role, f: (Provider) -> T): T {
-        val order = (listOfNotNull(byRole(r), fallback()) + chain()).distinctBy { it.id }
+    private fun <T> withFallback(r: Role, prefer: List<Provider> = emptyList(), f: (Provider) -> T): T {
+        val order = (prefer + listOfNotNull(byRole(r), fallback()) + chain()).distinctBy { it.id }
         if (order.isEmpty()) throw ApiError("لا يوجد مزود لدور «${r.ar}»")
         var last: Exception? = null
         for ((i, p) in order.withIndex()) {
@@ -305,6 +318,7 @@ class ProviderStore private constructor(private val context: Context) {
 
     companion object {
         private const val ALIAS = "mersam_provider_keys"
+        val REMOVED = setOf("horde", "keylessai", "visco", "ovh")
         @Volatile private var inst: ProviderStore? = null
         fun get(context: Context): ProviderStore = inst ?: synchronized(this) { inst ?: ProviderStore(context.applicationContext).also { inst = it } }
     }

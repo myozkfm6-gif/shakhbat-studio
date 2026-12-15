@@ -63,7 +63,7 @@ fun ShakhbatHome(go: (Page) -> Unit) {
                         Text("هلا، آني شخبط", color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text("فنان ذكاء اصطناعي: احچيلي فكرتك، وأرسمها قدامك باللوحة خط خط، وبعدين عدّلها وياي بالكلام.", color = p.text2, fontSize = 13.sp, lineHeight = 19.sp)
                         Spacer(Modifier.height(10.dp))
-                        PrimaryButton("كلّم شخبط", "message-circle") { go(Page.MAKARI) }
+                        PrimaryButton("كلّم شخبط", "message-circle") { go(Page.LUZ) }
                     }
                 }
             }

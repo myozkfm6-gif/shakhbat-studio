@@ -82,7 +82,7 @@ object Shapes {
         return fills to details
     }
 
-    /** حلقة شعر مجعدة كالخربشة (أدومي): دائرة مهتزة مغلقة أو لولب مفتوح. */
+    /** حلقة شعر مجعدة كالخربشة (بندق): دائرة مهتزة مغلقة أو لولب مفتوح. */
     fun curl(c: P, r: Float, rng: Rng, open: Boolean): List<Cmd> {
         val pts = ArrayList<P>()
         val turns = if (open) 1.35f else 1.0f

@@ -130,7 +130,7 @@ class Path {
 
         fun circle(c: P, r: Float) = ellipse(c.x, c.y, r, r)
 
-        /** مستطيل بزوايا مستديرة، مع دوران حول مركزه (رأس أدومي «مربع مستدير مائل»). */
+        /** مستطيل بزوايا مستديرة، مع دوران حول مركزه (رأس «مربع مستدير مائل»). */
         fun roundRect(cx: Float, cy: Float, w: Float, h: Float, r: Float, rot: Float = 0f): List<Cmd> {
             val x = Xf.t(cx, cy) * Xf.r(rot)
             val hw = w / 2; val hh = h / 2

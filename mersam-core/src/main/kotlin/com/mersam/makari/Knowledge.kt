@@ -1,10 +1,10 @@
 package com.mersam.makari
 
 /**
- * قاعدة معرفة مكاري: ملفات Markdown عربية في resources/makari/<الموضوع>/... مكتوبة لهذا المشروع.
+ * قاعدة معرفة شخبط: ملفات Markdown عربية في resources/makari/<الموضوع>/... مكتوبة لهذا المشروع.
  * كل ملف درس بأقسام ثابتة (الشرح الفني، الشرح الهندسي، متى، الأدوات، الخطوات، صحيح، خطأ، السبب، الإصلاح، اختبار الإتقان).
  * الاسترجاع (RAG) محلي: ترجيح الكلمات المشتركة بين السؤال وعنوان الدرس وكلماته المفتاحية ونصه.
- * هذا ليس تدريب أوزان نموذج؛ هو معرفة منظمة يقرؤها مكاري ويرسلها للمزود عند وجوده.
+ * هذا ليس تدريب أوزان نموذج؛ هو معرفة منظمة يقرؤها شخبط ويرسلها للمزود عند وجوده.
  */
 object Knowledge {
     data class Doc(val path: String, val folder: String, val title: String, val keys: List<String>, val body: String) {
@@ -73,7 +73,7 @@ object Knowledge {
             append("📐 ${d.title}\n\n").append(main.take(700))
             steps?.let { append("\n\nالخطوات:\n").append(it.take(600)) }
             mistakes?.let { append("\n\nانتبه:\n").append(it.take(300)) }
-            append("\n\n📚 من قاعدة معرفة أدومي: ${d.folder}/${d.path.substringAfter('/')}")
+            append("\n\n📚 من قاعدة معرفة شخبط: ${d.folder}/${d.path.substringAfter('/')}")
         }
     }
 

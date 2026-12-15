@@ -115,8 +115,8 @@ object StoryWriter {
     }
 
     fun write(i: Intent): Story {
-        val cs = i.characters.ifEmpty { listOf("adomi", "makari") }
-        val a = cs[0]; val b = cs.getOrElse(1) { if (a == "makari") "adomi" else "makari" }
+        val cs = i.characters.ifEmpty { listOf("bunduq", "luz") }
+        val a = cs[0]; val b = cs.getOrElse(1) { if (a == "luz") "bunduq" else "luz" }
         val story = when (i.theme) {
             "school_late" -> schoolLate(a, b)
             "rain" -> rain(a, b)
