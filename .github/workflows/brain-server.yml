@@ -104,6 +104,7 @@ jobs:
                      $S 'cat /proc/loadavg; grep -E "^cpu " /proc/stat' ;;
             status)  $S 'systemctl --no-pager status shakhbat-a shakhbat-brain shakhbat-bot shakhbat-tunnel | grep -E "●|Active|Memory"; journalctl -u shakhbat-tunnel --no-pager -n 30 | sed -E "s/[a-z0-9-]+\\.trycloudflare\\.com/<host>.trycloudflare.com/g" | cut -c1-220; h=$(cat /opt/shakhbat/host.txt); getent hosts $h | head -1 | sed "s/ .*//;s/^/dns: /"; curl -sv -m 20 https://$h/health 2>&1 | grep -E "^< HTTP|Connected|Could not|error" | head -5; free -m' ;;
             diag)    $S 'bash /root/diag.sh' ;;
+            llamalog) $S 'journalctl -u shakhbat-a --no-pager --since "-90 min" | grep -E "eval time|total time|n_prompt_tokens|new prompt|cache|context|slot (launch|release)|truncat" | tail -60 | cut -c1-230; echo ---; top -bn1 | head -15; nproc; cat /proc/loadavg; systemctl show shakhbat-a -p ExecStart | tr " " "\n" | grep -E "^-|^[0-9]" | tr "\n" " "' ;;
             telegram) printf '%s' "$TG" | $S 'bash /root/tg_status.sh' ;;
             *) echo "unknown action"; exit 1 ;;
           esac
