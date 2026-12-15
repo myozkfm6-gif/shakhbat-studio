@@ -127,6 +127,11 @@ class MersamActivity : ComponentActivity() {
             val all = w.list(null, "", com.shakhbat.data.Works.Sort.NEWEST, null)
             android.util.Log.i("MERSAM", "works n=${all.size} kinds=${all.groupingBy { it.kind }.eachCount()} editable=${all.count { w.projectExists(it.projectId) }}")
         }.start()
+        i.getStringExtra("mersam.scene")?.let { id -> Thread {
+            val t0 = System.currentTimeMillis()
+            val rep = runCatching { val sp = (com.shakhbat.scene.Projects.ALL + com.shakhbat.scene.Episodes.ALL).first { it.id == id }; com.shakhbat.sceneui.exportSceneBlocking(c, sp) }.getOrElse { "ERR " + it }
+            android.util.Log.i("MERSAM", "scene export $id in ${(System.currentTimeMillis() - t0) / 1000}s -> ${rep.replace('\n', ' ')}")
+        }.start() }
         if (i.hasExtra("mersam.exportfmt")) Thread {
             // تصدير صناعي (دائرة تتحرك) بكل صيغة، ثم فحص الملف الناتج فعلياً
             for (f in com.shakhbat.rigui.VideoFormat.entries) {

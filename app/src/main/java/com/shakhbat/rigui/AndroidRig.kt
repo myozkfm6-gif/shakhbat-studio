@@ -124,10 +124,12 @@ class AndroidRig(private val atlas: Atlas? = null, private val pages: Map<String
                 val okDur = kotlin.math.abs(dur / 1000f - seconds) <= 0.15f
                 val okSize = vw == w && vh == h
                 val okFrames = n == null || kotlin.math.abs(n - frames) <= 1
+                val hasAudio = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
                 buildString {
                     append(if (okDur && okSize && okFrames) "✓ تم التحقق من الفيديو: " else "⚠ الفيديو لا يطابق المطلوب: ")
                     append("المدة ${"%.2f".format(dur / 1000f)} ث (المطلوب ${"%.2f".format(seconds)})، المقاس ${vw}×$vh (المطلوب ${w}×$h)")
                     append(if (n != null) "، الإطارات $n (المطلوب $frames)" else "، عدد الإطارات غير متاح بهذا الإصدار من أندرويد")
+                    append(if (hasAudio) "، فيه صوت" else "، بلا صوت")
                 }
             } catch (e: Exception) { "⚠ تعذر فحص الفيديو: ${e.message}" } finally { runCatching { m.release() } }
         }

@@ -263,18 +263,23 @@ private fun ScenePlayerView(sp: SceneProject, onClose: () -> Unit, onEdit: () ->
     }
 }
 
+/** تصدير مشهد لملف MP4 ويا الصوت وحفظه بالمعرض (يشتغل على خيط خلفي). */
+fun exportSceneBlocking(ctx: android.content.Context, sp: SceneProject, progress: (Int) -> Unit = {}): String {
+    val pl = ScenePlayer(sp)
+    val pcm = Sfx.render(pl.soundPlan())
+    val out = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "scene_${sp.id}_${System.currentTimeMillis()}.mp4")
+    val rep = AndroidRig.exportVideo(out, VideoFormat.MP4, sp.width, sp.height, sp.fps, sp.frames, progress, audio = pcm) { i, c, _ ->
+        c.drawColor(android.graphics.Color.WHITE); drawLayers(c, pl.frame(i), c.width / sp.width.toFloat())
+    }
+    Works.get(ctx).addFile(sp.title, "video", "المشاريع الجاهزة", out, durationMs = (sp.seconds * 1000).toLong(), frames = sp.frames)
+    return "$rep\nانحفظ «${sp.title}» بمعرض الشخابيط."
+}
+
 private fun exportScene(ctx: android.content.Context, sp: SceneProject, onBusy: (String?) -> Unit, onProgress: (Int) -> Unit, done: (String) -> Unit) {
     onBusy("أصدّر «${sp.title}» (${sp.frames} إطار ويا الصوت)…")
     Thread {
         val msg = try {
-            val pl = ScenePlayer(sp)
-            val pcm = Sfx.render(pl.soundPlan())
-            val out = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "scene_${sp.id}_${System.currentTimeMillis()}.mp4")
-            val rep = AndroidRig.exportVideo(out, VideoFormat.MP4, sp.width, sp.height, sp.fps, sp.frames, { onProgressPost(onProgress, it) }, audio = pcm) { i, c, _ ->
-                c.drawColor(android.graphics.Color.WHITE); drawLayers(c, pl.frame(i), c.width / sp.width.toFloat())
-            }
-            Works.get(ctx).addFile(sp.title, "video", "المشاريع الجاهزة", out, durationMs = (sp.seconds * 1000).toLong(), frames = sp.frames)
-            "$rep\nانحفظ «${sp.title}» بمعرض الشخابيط."
+            exportSceneBlocking(ctx, sp) { onProgressPost(onProgress, it) }
         } catch (e: Throwable) { ErrorCenter.report("المشاريع الجاهزة", "تصدير مشهد", e); "⚠ فشل التصدير: ${e.message}" }
         android.os.Handler(android.os.Looper.getMainLooper()).post { onBusy(null); onProgress(0); done(msg) }
     }.start()

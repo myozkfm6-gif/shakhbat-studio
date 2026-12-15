@@ -22,7 +22,7 @@ mem() { adb shell dumpsys meminfo $pkg | grep -E "TOTAL PSS|TOTAL RSS|TOTAL:" | 
 alive || die "the app closed right after launch"
 shot 00-home; mem start
 n=1
-for p in HOME MAKARI HARRIKHA GALLERY CHAR_STUDIO KNOWLEDGE DRAW PRODUCTION CENTER PROJECTS ANIMATE VIDEO CHARACTERS PROVIDERS SETTINGS HELP ERRORS ABOUT; do
+for p in HOME LUZ HARRIKHA GALLERY CHAR_STUDIO KNOWLEDGE DRAW PRODUCTION CENTER PROJECTS SCENES ANIMATE VIDEO CHARACTERS PROVIDERS SETTINGS HELP ERRORS ABOUT; do
   adb shell am start -f 0x20000000 -n $act --es mersam.page $p >/dev/null; sleep 5
   alive || die "the app closed on page $p"
   shot "$(printf %02d $n)-$p"; n=$((n+1))
@@ -109,6 +109,10 @@ t=0; while [ "$(cnt 'imgjob (done|failed)')" -lt 1 ] && [ $t -lt 300 ]; do sleep
 echo "freeimggen: $(log | grep imgjob | tail -1)" | tee -a smoke/results.txt; shot 7-freeimggen
 # 7) المزودين البلا مفتاح بنص الاختبار الثابت
 bc "--ez mersam.exportfmt true"; sleep 25
+# مشروع جاهز (20 ثانية) يتصدّر ويا الصوت المولّد
+bc "--es mersam.scene sun_moon"
+t=0; while [ "$(cnt 'scene export sun_moon')" -lt 1 ] && [ $t -lt 600 ]; do sleep 10; t=$((t+10)); alive || die "the app closed during the scene export"; done
+echo "scene: $(last 'scene export')" | tee -a smoke/results.txt
 log | grep "export \(MP4\|WEBM\|PNG\)" | sed 's/^.*MERSAM *: /export: /' | tee -a smoke/results.txt
 bc "--ez mersam.probe true"
 t=0; while [ "$(cnt 'probe end')" -lt 1 ] && [ $t -lt 300 ]; do sleep 10; t=$((t+10)); done
