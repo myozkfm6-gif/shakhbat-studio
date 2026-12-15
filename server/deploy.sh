@@ -138,7 +138,10 @@ MemoryMax=200M
 [Install]
 WantedBy=multi-user.target
 UNIT
-systemctl daemon-reload; systemctl enable -q shakhbat-tunnel; systemctl restart shakhbat-tunnel
+systemctl daemon-reload
+# الأنفاق السريعة ما انحلّ اسمها (DNS) من هذا السيرفر؛ يتفعّل النفق بس إذا وُجد الملف tunnel.enabled
+if [ -f $D/tunnel.enabled ]; then systemctl enable -q shakhbat-tunnel; systemctl restart shakhbat-tunnel
+else systemctl disable --now shakhbat-tunnel 2>/dev/null || true; echo "tunnel: off"; fi
 # firewall: SSH only (the tunnel is outbound; model and gateway ports stay local)
 ufw allow "$SSH_PORT"/tcp >/dev/null
 for r in 80/tcp 443/tcp 8090/tcp; do ufw delete allow $r >/dev/null 2>&1 || true; done
