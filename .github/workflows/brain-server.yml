@@ -75,7 +75,7 @@ jobs:
                      test -f /tmp/restore/brain/brain.py && test -f /tmp/restore/ops/notify.py && echo "RESTORE_FILES_OK"
                      if [ -f /tmp/restore/kb/index.json.gz ]; then SHAKHBAT_HOME=/tmp/restore BRAIN_KEY=x python3 /tmp/restore/brain/brain.py selftest "منظور" && echo "RESTORE_KB_OK"; fi ;;
             bench)   $S 'python3 /root/bench.py' ;;
-            status)  $S 'systemctl --no-pager status shakhbat-a shakhbat-b | head -30; journalctl -u shakhbat-a -u shakhbat-b --no-pager -n 40; free -m' ;;
+            status)  $S 'systemctl --no-pager status shakhbat-a shakhbat-brain shakhbat-bot shakhbat-tunnel | grep -E "●|Active|Memory"; journalctl -u shakhbat-tunnel --no-pager -n 30 | sed -E "s/[a-z0-9-]+\\.trycloudflare\\.com/<host>.trycloudflare.com/g" | cut -c1-220; h=$(cat /opt/shakhbat/host.txt); getent hosts $h | head -1 | sed "s/ .*//;s/^/dns: /"; curl -sv -m 20 https://$h/health 2>&1 | grep -E "^< HTTP|Connected|Could not|error" | head -5; free -m' ;;
             diag)    $S 'bash /root/diag.sh' ;;
             telegram) printf '%s' "$TG" | $S 'bash /root/tg_status.sh' ;;
             *) echo "unknown action"; exit 1 ;;
