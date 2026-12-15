@@ -121,6 +121,7 @@ fun ProductionHub(go: (Page) -> Unit) {
             item { com.mersam.android.ui.ProductionCard(pr, live.detail, live.running, go) }
         }
         item { SectionHeader("أدوات الإنتاج") }
+        item { Tile("clapperboard", "المشاريع الجاهزة", "35 مشروع: شارع، شروق وقمر، مطر، مقهى، و15 حلقة صامتة لشلة الأغبياء. تشغيل ويا الصوت، تعديل، وتصدير MP4.", Color(0xFFFF8A65)) { go(Page.SCENES) } }
         item { Tile("clapperboard", "استوديو الفيديو", "من فكرة لفيديو: سيناريو، مشاهد، لقطات، صوت، مزامنة فم، وتصدير MP4.", p.accent) { go(Page.VIDEO) } }
         item { Tile("bone", "استوديو التحريك", "حركات جاهزة إطار بإطار، وتجهيز الشخصية بالعظام.", p.ok) { go(Page.ANIMATE) } }
         item { Tile("palette", "دستور الأسلوب", "قواعد خطوطك وألوانك ونسبك وظلالك، وأمثلة مقبولة ومرفوضة. شخبط يلتزم بيها بكل رسمة.", Color(0xFFE8A25C)) { styleOpen = true } }

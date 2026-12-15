@@ -86,6 +86,9 @@ fun ShakhbatHome(go: (Page) -> Unit) {
                     Action("book-open", "المعرفة الفنية", "مبادئ الكتب بأرقام الصفحات", Modifier.weight(1f)) { go(Page.KNOWLEDGE) }
                     Action("film", "الإنتاج", "فيديو، مشاهد، صوت", Modifier.weight(1f)) { go(Page.PRODUCTION) }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Action("clapperboard", "المشاريع الجاهزة", "35 مشهد وحلقة ويا الصوت، تتعدل", Modifier.weight(1f)) { go(Page.SCENES) }
+                }
             }
         }
         if (recent.isNotEmpty()) {

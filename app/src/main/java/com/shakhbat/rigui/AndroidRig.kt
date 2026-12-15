@@ -61,7 +61,7 @@ class AndroidRig(private val atlas: Atlas? = null, private val pages: Map<String
          * [frame] يستلم (رقم الإطار، اللوحة، شفاف؟)؛ عند الشفافية لا يرسم الخلفية.
          * بعد التصدير يُفحص الملف الناتج فعلياً ويرجع تقرير الفحص.
          */
-        fun exportVideo(out: File, fmt: VideoFormat, width: Int, height: Int, fps: Int, frames: Int, progress: (Int) -> Unit = {}, cancelled: () -> Boolean = { false }, frame: (Int, Canvas, Boolean) -> Unit): String {
+        fun exportVideo(out: File, fmt: VideoFormat, width: Int, height: Int, fps: Int, frames: Int, progress: (Int) -> Unit = {}, cancelled: () -> Boolean = { false }, audio: ShortArray? = null, audioRate: Int = 22050, frame: (Int, Canvas, Boolean) -> Unit): String {
             val w = width and 1.inv(); val h = height and 1.inv()
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
@@ -83,6 +83,7 @@ class AndroidRig(private val atlas: Atlas? = null, private val pages: Map<String
             }
             val wr = Mp4Writer(out, w, h, fps, webm = fmt == VideoFormat.WEBM)
             try {
+                if (audio != null && audio.isNotEmpty()) wr.setAudio(audio, audioRate)
                 wr.start()
                 for (i in 0 until frames) {
                     if (cancelled()) throw InterruptedException("أُلغي التصدير")

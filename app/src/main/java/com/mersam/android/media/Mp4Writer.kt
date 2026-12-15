@@ -41,7 +41,7 @@ class Mp4Writer(private val file: File, val width: Int, val height: Int, private
                 if (!eos) {
                     val i = c.dequeueInputBuffer(10_000)
                     if (i >= 0) {
-                        val buf = c.getInputBuffer(i)!!; buf.clear()
+                        val buf = c.getInputBuffer(i)!!; buf.clear(); buf.order(java.nio.ByteOrder.nativeOrder())
                         val n = minOf(buf.capacity() / 2, pcm.size - pos)
                         if (n <= 0) { c.queueInputBuffer(i, 0, 0, pos * 1_000_000L / sampleRate, MediaCodec.BUFFER_FLAG_END_OF_STREAM); eos = true }
                         else { for (k in 0 until n) buf.putShort(pcm[pos + k]); c.queueInputBuffer(i, 0, n * 2, pos * 1_000_000L / sampleRate, 0); pos += n }

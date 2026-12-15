@@ -235,6 +235,12 @@ object MascotBuilder {
         if ("crown" in m.extras) extra += Organic.polyline(listOf(Pt(-24f, top - 4f), Pt(-26f, top + 22f), Pt(-12f, top + 10f), Pt(0f, top + 28f), Pt(12f, top + 10f), Pt(26f, top + 22f), Pt(24f, top - 4f)), true) to 0xFFFFC928.toInt()
         if ("curl" in m.extras) extra += Organic.closedSmooth(listOf(Pt(-6f, top - 6f), Pt(-14f, top + 18f), Pt(4f, top + 30f), Pt(18f, top + 18f), Pt(8f, top + 12f), Pt(2f, top + 20f), Pt(-4f, top + 14f), Pt(6f, top - 6f)), 0.8f) to Organic.shade(m.color, 0.8f)
         if ("broccoli" in m.extras) extra += Organic.closedSmooth(outline("cloud", 0f, top + m.h * 0.12f, m.w * 1.25f, m.h * 0.62f), 1f) to m.extraColor
+        if ("craters" in m.extras) {
+            val cr = Organic.shade(m.color, 0.88f)
+            val cc = listOf(Triple(-0.45f, 0.45f, 0.16f), Triple(0.5f, 0.35f, 0.11f), Triple(0.35f, -0.55f, 0.13f), Triple(-0.55f, -0.35f, 0.09f))
+                .flatMap { (dx, dy, r) -> Organic.closedSmooth(Organic.ellipse(dx * m.w, cy + dy * m.h, r * m.w, r * m.h * 0.85f, 10)) }
+            put("accent", "hips", vec("craters", cc, cr, null, weights = weighted(cc, wf)))
+        }
         if (extra.isNotEmpty()) {
             val all = extra.flatMap { it.first }
             // كل زينة شكل منفصل؛ نخليهن بخانة وحدة إذا نفس اللون، وإلا خانات متتالية
@@ -360,6 +366,11 @@ object Mascots {
         Mascot("malik", "مليك", "كرة ذهبية بتاج، يتصرف كأنه ملك الحارة.", "blob", 54f, 56f, 0xFFF2B33D.toInt(), extras = setOf("crown", "cheeks")),
         Mascot("ziryab", "زرياب", "غيمة فيروزية موسيقية، تغني وهي تمشي.", "cloud", 58f, 50f, 0xFF2BB3A6.toInt(), eyes = "dot", eyeR = 12f, extras = setOf("cheeks")),
     )
-    fun byId(id: String) = ALL.firstOrNull { it.id == id }
-    fun byName(s: String) = ALL.firstOrNull { s.contains(it.nameAr) }
+    /** شخصيات السماء للمشاريع الجاهزة (قمر وغيمة بيضة فرحانة). تتحرك بالعظام مثل الباقي، وعادة تنرسم بلا أطراف. */
+    val SKY = listOf(
+        Mascot("qamar", "قمور", "قمر فرحان ونشيط، يطلع بالليل يبتسم للكل.", "blob", 60f, 60f, 0xFFF6E7A8.toInt(), eyeR = 12f, extras = setOf("craters", "cheeks")),
+        Mascot("ghayma", "غيمة بيضة", "غيمة بيضة فرحانة تمطر مطر الخير.", "cloud", 70f, 50f, 0xFFFDFDFF.toInt(), handColor = 0xFFFDFDFF.toInt(), eyes = "dot", eyeR = 11f, extras = setOf("cheeks")),
+    )
+    fun byId(id: String) = ALL.firstOrNull { it.id == id } ?: SKY.firstOrNull { it.id == id }
+    fun byName(s: String) = (ALL + SKY).firstOrNull { s.contains(it.nameAr) }
 }

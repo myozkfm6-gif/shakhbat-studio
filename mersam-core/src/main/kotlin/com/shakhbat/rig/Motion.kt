@@ -97,6 +97,8 @@ object Motion {
             "sad", "حزين" -> Triple("half", "sad", Triple(20f, 2f, 0f))
             "fear", "خائف" -> Triple("wide", "E", Triple(15f, 7f, 0f))
             "surprise", "متفاجئ" -> Triple("wide", "surprise", Triple(0f, 9f, 0f))
+            "sleepy", "نعسان", "نعسانة" -> Triple("half", "M", Triple(12f, -3f, 0f))
+            "sleep", "نايم", "نايمة" -> Triple("closed", "M", Triple(0f, -2f, 0f))
             else -> Triple("open", "rest", Triple(0f, 0f, 0f))
         }
         for (s in listOf("L", "R")) {

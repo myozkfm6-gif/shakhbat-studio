@@ -52,7 +52,7 @@ import com.mersam.android.prod.ProductionManager
 enum class Page(val ar: String, val icon: String) {
     HOME("الرئيسية", "house"), LUZ("شخبط", "message-circle"), HARRIKHA("حَرِّكها", "circle-play"), GALLERY("المعرض", "images"),
     CHAR_STUDIO("رسم شخصية", "user-round-pen"), KNOWLEDGE("المعرفة الفنية", "book-open"), DRAW("الاستوديو", "pen-tool"), PRODUCTION("الإنتاج", "film"), CENTER("المركز", "layers"),
-    PROJECTS("المشاريع", "folder-open"), ANIMATE("استوديو التحريك", "bone"), RIG("استوديو العظام", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
+    PROJECTS("المشاريع", "folder-open"), SCENES("المشاريع الجاهزة", "clapperboard"), ANIMATE("استوديو التحريك", "bone"), RIG("استوديو العظام", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
     SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("النماذج والاتصال", "plug"), SETTINGS("الإعدادات", "settings"),
     HELP("المساعدة", "circle-help"), ERRORS("مركز الأخطاء", "bug"), ABOUT("حول وحقوق", "info");
 
@@ -63,7 +63,7 @@ enum class Page(val ar: String, val icon: String) {
         RIG -> HARRIKHA
         KNOWLEDGE -> HARRIKHA
         PROJECTS, ANIMATE -> DRAW
-        VIDEO, CHARACTERS, BACKGROUNDS, SOUNDS, TEMPLATES -> PRODUCTION
+        VIDEO, CHARACTERS, BACKGROUNDS, SOUNDS, TEMPLATES, SCENES -> PRODUCTION
         PROVIDERS, SETTINGS, HELP, ERRORS, ABOUT -> CENTER
     }
 }
@@ -209,6 +209,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
                                 Page.PRODUCTION -> com.shakhbat.ui.ProductionHub(go)
                                 Page.CENTER -> com.shakhbat.ui.CenterHub(go)
                                 Page.PROJECTS -> ProjectsScreen(go)
+                                Page.SCENES -> com.shakhbat.sceneui.ScenesScreen(go)
                                 Page.ANIMATE -> StudioScreen(Page.ANIMATE, go)
                                 Page.VIDEO -> VideoScreen(go)
                                 Page.CHARACTERS -> com.shakhbat.ui.CharacterStudioScreen(go)
