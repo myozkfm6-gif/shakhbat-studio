@@ -24,8 +24,8 @@ object Llm {
     )
 
     val PRESETS = listOf(
-        Preset("brain", "عقل شخبط (سيرفرك)", "https://SERVER.sslip.io/v1", "openai", "shakhbat", true,
-            limitNote = "سيرفرك الخاص: بلا حد يومي، السرعة حسب المعالج (نموذج صغير على 2 نواة)",
+        Preset("brain", "عقل شخبط (سيرفرك)", "https://SERVER/v1", "openai", "shakhbat", true,
+            limitNote = "سيرفرك الخاص: بلا حد يومي، السرعة حسب المعالج (نموذج صغير على 2 نواة). العنوان ممكن يتغير بعد إعادة تشغيل السيرفر؛ الجديد يوصلك على تيليجرام",
             privacy = "طلباتك تروح لسيرفرك بس. يضيف مقاطع من كتب الرسم (استرجاع RAG، مو تدريب) ويذكر مصدرها",
             keyUrl = "العنوان والمفتاح يوصلوك برسالة تيليجرام من بوت السيرفر"),
         Preset("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta", "gemini", "gemini-2.5-flash", true,
@@ -99,7 +99,7 @@ object Llm {
         if (!(base.startsWith("https://") || base.startsWith("http://127.0.0.1") || base.startsWith("http://localhost")))
             throw LlmError("عنوان الخدمة غير صالح (لازم يبدأ بـ https://)")
         if (base.contains("ACCOUNT_ID")) throw LlmError("حط رقم حساب Cloudflare بالعنوان بدل ACCOUNT_ID")
-        if (base.contains("SERVER.sslip.io")) throw LlmError("حط عنوان سيرفرك (من رسالة تيليجرام) بدل SERVER.sslip.io")
+        if (base.contains("://SERVER/")) throw LlmError("حط عنوان سيرفرك من رسالة تيليجرام (ينتهي بـ trycloudflare.com/v1) بدل SERVER")
     }
 
     @Suppress("UNCHECKED_CAST")

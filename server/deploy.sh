@@ -117,42 +117,31 @@ systemctl daemon-reload
 systemctl enable -q shakhbat-a shakhbat-brain shakhbat-bot shakhbat-check.timer shakhbat-daily.timer shakhbat-clean.timer shakhbat-backup.timer
 systemctl restart shakhbat-a shakhbat-brain shakhbat-bot
 systemctl start shakhbat-check.timer shakhbat-daily.timer shakhbat-clean.timer shakhbat-backup.timer
-# HTTPS in front of the gateway: Caddy + a free Let's Encrypt certificate on <ip>.sslip.io,
-# so the API key never travels in clear text. The gateway itself listens on 127.0.0.1 only.
-if [ ! -x /usr/local/bin/caddy ]; then
-  cu=$(curl -s https://api.github.com/repos/caddyserver/caddy/releases/latest | python3 -c 'import sys,json
-d=json.load(sys.stdin); a=[x["browser_download_url"] for x in d.get("assets",[]) if x["name"].endswith("_linux_amd64.tar.gz")]; print(a[0] if a else "")')
-  [ -n "$cu" ] || cu=https://github.com/caddyserver/caddy/releases/download/v2.8.4/caddy_2.8.4_linux_amd64.tar.gz
-  curl -sL "$cu" | tar -xz -C /usr/local/bin caddy; chmod +x /usr/local/bin/caddy
+# HTTPS without open ports: the server sits behind NAT, so Let's Encrypt cannot reach it.
+# A Cloudflare quick tunnel (outbound connection only) gives an https://….trycloudflare.com address.
+systemctl disable --now shakhbat-https 2>/dev/null || true; rm -f /etc/systemd/system/shakhbat-https.service
+if [ ! -x /usr/local/bin/cloudflared ]; then
+  curl -sL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
+  chmod +x /usr/local/bin/cloudflared
 fi
-PUBIP=$(curl -4 -s -m 10 https://api.ipify.org || true)
-HOSTN="$(echo "$PUBIP" | tr . -).sslip.io"
-echo "$HOSTN" > $D/host.txt
-mkdir -p /etc/caddy /var/lib/caddy
-cat > /etc/caddy/Caddyfile <<CADDY
-$HOSTN {
-	encode gzip
-	reverse_proxy 127.0.0.1:8090 {
-		flush_interval -1
-	}
-}
-CADDY
-cat > /etc/systemd/system/shakhbat-https.service <<UNIT
+cloudflared --version | head -1
+rm -f $D/.link_sent $D/host.txt
+cat > /etc/systemd/system/shakhbat-tunnel.service <<UNIT
 [Unit]
-Description=Shakhbat HTTPS front (Caddy)
+Description=Shakhbat HTTPS tunnel (Cloudflare, outbound only)
 After=network-online.target shakhbat-brain.service
 [Service]
-Environment=XDG_DATA_HOME=/var/lib/caddy
-ExecStart=/usr/local/bin/caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+ExecStart=/usr/bin/python3 $D/ops/tunnel.py
 Restart=always
-RestartSec=10
+RestartSec=15
 MemoryMax=200M
 [Install]
 WantedBy=multi-user.target
 UNIT
-systemctl daemon-reload; systemctl enable -q shakhbat-https; systemctl restart shakhbat-https
-# firewall: SSH + HTTPS only (model and gateway ports stay local)
-ufw allow "$SSH_PORT"/tcp >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; ufw delete allow 8090/tcp >/dev/null 2>&1 || true
+systemctl daemon-reload; systemctl enable -q shakhbat-tunnel; systemctl restart shakhbat-tunnel
+# firewall: SSH only (the tunnel is outbound; model and gateway ports stay local)
+ufw allow "$SSH_PORT"/tcp >/dev/null
+for r in 80/tcp 443/tcp 8090/tcp; do ufw delete allow $r >/dev/null 2>&1 || true; done
 ufw --force enable >/dev/null; ufw status | head -8
 systemctl enable -q --now fail2ban; dpkg-reconfigure -f noninteractive unattended-upgrades >/dev/null 2>&1 || true
 # wait for the model download + load
@@ -160,22 +149,14 @@ for i in $(seq 1 60); do
   [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)" = 200 ] && { echo "model ready"; break; }; sleep 10
 done
 curl -s -m 10 http://127.0.0.1:8090/health; echo
-for i in $(seq 1 18); do   # certificate issuance
-  code=$(curl -s -o /dev/null -w '%{http_code}' -m 10 "https://$HOSTN/health" || true)
-  [ "$code" = 200 ] && { echo "HTTPS_OK (valid certificate)"; break; }; sleep 10
+for i in $(seq 1 12); do
+  HOSTN=$(cat $D/host.txt 2>/dev/null || true)
+  if [ -n "$HOSTN" ] && [ "$(curl -s -o /dev/null -w '%{http_code}' -m 15 "https://$HOSTN/health" || true)" = 200 ]; then echo "HTTPS_OK (tunnel)"; break; fi; sleep 10
 done
-[ "${code:-}" = 200 ] || { echo "HTTPS_NOT_READY"; journalctl -u shakhbat-https --no-pager -n 15 | sed "s/$PUBIP/<ip>/g"; }
+[ -n "${HOSTN:-}" ] || echo "TUNNEL_NOT_READY"
 ( find $D/models -name "*.gguf" -exec sha256sum {} \; ) | tee $D/models.sha256
 systemctl --no-pager --lines=0 status shakhbat-a shakhbat-brain shakhbat-bot | grep -E "●|Active|Memory" || true
 systemctl list-timers 'shakhbat-*' --no-pager | head -8
 free -m; df -h / | tail -1
-if { [ $newkey = 1 ] || [ ! -f $D/.link_sent ]; } && [ -s $D/tg.token ] && [ -s $D/tg.chat ]; then
-  python3 - <<PY
-import sys; sys.path.insert(0, "$D/ops"); from tg import send
-k = open("$D/api.key").read().strip()
-h = open("$D/host.txt").read().strip()
-send("🔑 ربط تطبيق شخبط بعقلك الخاص (لا تشاركه مع أحد):\nبالتطبيق: الإعدادات ← المزودون ← «عقل شخبط (سيرفرك)»\nالعنوان:\nhttps://" + h + "/v1\nالمفتاح:\n" + k + "\nبعد ما تنسخهم امسح هذه الرسالة.")
-PY
-  touch $D/.link_sent; echo "app link (address + key) sent to the owner's Telegram (not printed here)"
-fi
+[ $newkey = 1 ] && rm -f $D/.key_sent   # a new key is announced by the tunnel service with the address
 python3 $D/ops/notify.py now

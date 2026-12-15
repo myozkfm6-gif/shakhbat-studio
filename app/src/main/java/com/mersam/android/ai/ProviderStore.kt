@@ -186,7 +186,7 @@ class ProviderStore private constructor(private val context: Context) {
         val p = providers.firstOrNull { it.preset == "brain" && it.enabled } ?: return
         val key = keyOf(p) ?: return
         val url = p.baseUrl.trim().trimEnd('/').removeSuffix("/v1") + "/events"
-        if (!url.startsWith("https://") || "SERVER.sslip.io" in url) return
+        if (!url.startsWith("https://") || "://SERVER/" in url) return
         Thread {
             runCatching {
                 Llm.urlHttp.send("POST", url, mapOf("Content-Type" to "application/json; charset=utf-8", "Authorization" to "Bearer $key"),
