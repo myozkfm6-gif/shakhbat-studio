@@ -26,6 +26,7 @@ def img_ui():  # fake toolbar: 3 colored buttons on a dark bar + a big white can
         return b"\xff\xff\xff"
     return png(160, 120, px)
 
+SPEED = []
 def call(messages, schema=None, max_tokens=500):
     body = {"messages": messages, "max_tokens": max_tokens, "temperature": 0.3, "chat_template_kwargs": {"enable_thinking": False}}
     if schema:
@@ -35,6 +36,7 @@ def call(messages, schema=None, max_tokens=500):
     t = time.time()
     d = json.load(urllib.request.urlopen(urllib.request.Request(URL + "/v1/chat/completions", json.dumps(body).encode(), h), timeout=1200))
     tm = d.get("timings", {})
+    if tm.get("predicted_per_second"): SPEED.append((tm.get("prompt_per_second") or 0, tm["predicted_per_second"]))
     return d["choices"][0]["message"]["content"] or "", time.time() - t, tm.get("prompt_per_second"), tm.get("predicted_per_second")
 
 SYS = ("انت شخبط، فنان رقمي بالذكاء الاصطناعي، تحچي عراقي بسيط ومهذب. تفهم الفصحى والعامية. "
@@ -97,5 +99,7 @@ for kind, data, q, want in [
     except Exception as e:
         rec(kind, q, f"ERROR {e}", 0, False, "vision not available")
 passed = sum(t["ok"] for t in tests)
+gen = sorted(x[1] for x in SPEED); pp = sorted(x[0] for x in SPEED)
 print("EVAL_JSON " + json.dumps({"model": NAME, "passed": passed, "total": len(tests),
+                                 "gen_tps": round(gen[len(gen)//2], 1) if gen else 0, "prompt_tps": round(pp[len(pp)//2], 1) if pp else 0,
       "avg_sec": round(sum(t["sec"] for t in tests) / len(tests), 1), "tests": tests}, ensure_ascii=False))

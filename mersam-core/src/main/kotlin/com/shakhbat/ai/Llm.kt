@@ -170,7 +170,7 @@ object Llm {
      * محادثة. [image] (PNG) إذا موجودة تنلصك بآخر رسالة مستخدم فقط، وتنرسل بس إذا المستخدم وافق (القرار بالتطبيق).
      */
     fun chat(protocol: String, base0: String, model: String, key: String?, system: String, msgs: List<Pair<String, String>>, maxTokens: Int,
-             http: Http = urlHttp, image: ByteArray? = null): Reply {
+             http: Http = urlHttp, image: ByteArray? = null, readTimeoutMs: Int = 90_000): Reply {
         val base = cleanBase(base0); checkBase(base)
         val b64 = image?.let { java.util.Base64.getEncoder().encodeToString(it) }
         val lastUser = msgs.indexOfLast { it.first == "user" }
@@ -184,7 +184,7 @@ object Llm {
                     mapOf("role" to m.first, "content" to if (b64 != null && i == lastUser) listOf(
                         mapOf("type" to "image", "source" to mapOf("type" to "base64", "media_type" to "image/png", "data" to b64)),
                         mapOf("type" to "text", "text" to m.second)) else m.second) })
-                val (c, h, t) = http.send("POST", "$base/messages", jsonH + mapOf("x-api-key" to key, "anthropic-version" to "2023-06-01"), Json.write(body), 90_000)
+                val (c, h, t) = http.send("POST", "$base/messages", jsonH + mapOf("x-api-key" to key, "anthropic-version" to "2023-06-01"), Json.write(body), readTimeoutMs)
                 val o = json(c, t)
                 Reply(o.objs("content").filter { it.str("type") == "text" }.joinToString("") { it.str("text") }, System.currentTimeMillis() - t0,
                     o.obj("usage")?.numOrNull("input_tokens")?.toInt(), o.obj("usage")?.numOrNull("output_tokens")?.toInt(), remaining(h))
@@ -195,7 +195,7 @@ object Llm {
                     "contents" to msgs.mapIndexed { i, m -> mapOf("role" to if (m.first == "assistant") "model" else "user",
                         "parts" to (if (b64 != null && i == lastUser) listOf(mapOf("inline_data" to mapOf("mime_type" to "image/png", "data" to b64))) else emptyList()) + listOf(mapOf("text" to m.second))) },
                     "generationConfig" to mapOf("maxOutputTokens" to maxTokens))
-                val (c, h, t) = http.send("POST", "$base/models/$model:generateContent", jsonH + mapOf("x-goog-api-key" to key), Json.write(body), 90_000)
+                val (c, h, t) = http.send("POST", "$base/models/$model:generateContent", jsonH + mapOf("x-goog-api-key" to key), Json.write(body), readTimeoutMs)
                 val o = json(c, t)
                 val text = o.objs("candidates").firstOrNull()?.obj("content")?.objs("parts")?.joinToString("") { it.str("text") } ?: throw LlmError("رد فارغ من Gemini")
                 Reply(text, System.currentTimeMillis() - t0, o.obj("usageMetadata")?.numOrNull("promptTokenCount")?.toInt(), o.obj("usageMetadata")?.numOrNull("candidatesTokenCount")?.toInt(), remaining(h))
@@ -206,7 +206,7 @@ object Llm {
                     mapOf("role" to m.first, "content" to if (b64 != null && i == lastUser) listOf(
                         mapOf("type" to "text", "text" to m.second),
                         mapOf("type" to "image_url", "image_url" to mapOf("url" to "data:image/png;base64,$b64"))) else m.second) })
-                val (c, h, t) = http.send("POST", url, jsonH + auth(), Json.write(body), 90_000)
+                val (c, h, t) = http.send("POST", url, jsonH + auth(), Json.write(body), readTimeoutMs)
                 val o = json(c, t)
                 val text = o.objs("choices").firstOrNull()?.obj("message")?.str("content") ?: throw LlmError("رد فارغ من المزود")
                 Reply(text, System.currentTimeMillis() - t0, o.obj("usage")?.numOrNull("prompt_tokens")?.toInt(), o.obj("usage")?.numOrNull("completion_tokens")?.toInt(), remaining(h), sourcesNote(o))

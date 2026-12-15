@@ -208,7 +208,9 @@ class ProviderStore private constructor(private val context: Context) {
             if (gap > 0) Thread.sleep(gap)
             lastCallAt[p.id] = System.currentTimeMillis()
             try {
-                val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image)
+                // سيرفرك الخاص معالجه بطيء (نواتين مشتركتين): ننطيه وقت أطول بدل ما نقطع الرد بنصه
+                val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image,
+                    readTimeoutMs = if (p.preset == "brain") 300_000 else 90_000)
                 android.util.Log.i("MERSAM", "llm ok provider=${p.preset} ms=${r.latencyMs} chars=${r.text.length} out=${r.outTokens}")
                 lastSources = r.sources
                 record(p, true, r, false); return r.text
