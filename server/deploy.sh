@@ -35,6 +35,23 @@ elif [ ! -s $D/api.key ]; then python3 -c 'import secrets;print("shk-"+secrets.t
 umask 022
 cp -f /root/up/brain/brain.py $D/brain/; cp -f /root/up/ops/*.py /root/up/ops/*.sh $D/ops/; chmod +x $D/ops/*
 echo "$MODEL" > $D/model.txt
+# download the approved weights ourselves (resumable), so the hashes are known and llama.cpp needs no HTTPS
+REPO=${MODEL%%:*}; QUANT=${MODEL##*:}
+read -r GG MM < <(curl -s "https://huggingface.co/api/models/$REPO" | python3 -c '
+import sys,json; q=sys.argv[1].lower(); f=[x["rfilename"] for x in json.load(sys.stdin).get("siblings",[])]
+g=[x for x in f if x.lower().endswith(".gguf") and q in x.lower() and "mmproj" not in x.lower() and "/" not in x]
+m=sorted([x for x in f if "mmproj" in x.lower() and x.endswith(".gguf")], key=lambda x: (("bf16" not in x.lower()) and ("f16" not in x.lower()), x))
+print(g[0] if g else "-", m[0] if m else "-")' "$QUANT")
+[ "$GG" != "-" ] || { echo "MODEL_FILE_NOT_FOUND $MODEL"; exit 1; }
+mkdir -p $D/models/$REPO
+for f in $GG $MM; do
+  [ "$f" = "-" ] && continue
+  if [ ! -s "$D/models/$REPO/$f" ]; then
+    nice -n 10 curl -sL --retry 5 -C - -o "$D/models/$REPO/$f.part" "https://huggingface.co/$REPO/resolve/main/$f" && mv "$D/models/$REPO/$f.part" "$D/models/$REPO/$f"
+  fi
+  echo "weights: $f $(du -h "$D/models/$REPO/$f" | cut -f1)"
+done
+MARGS="-m $D/models/$REPO/$GG"; [ "$MM" != "-" ] && MARGS="$MARGS --mmproj $D/models/$REPO/$MM"
 # old two-model services from the first install attempt are removed (models kept on disk)
 for s in shakhbat-b; do systemctl disable --now $s 2>/dev/null || true; rm -f /etc/systemd/system/$s.service; done
 cat > /etc/systemd/system/shakhbat-a.service <<UNIT
@@ -44,7 +61,7 @@ After=network-online.target
 [Service]
 Environment=LLAMA_CACHE=$D/models
 Environment=LD_LIBRARY_PATH=$(dirname "$SRV")
-ExecStart=$D/bin/llama-server -hf $MODEL --host 127.0.0.1 --port 8080 -c 8192 -t 2 --api-key-file $D/api.key --jinja --reasoning-budget 0 -np 1 --no-webui
+ExecStart=$D/bin/llama-server $MARGS --host 127.0.0.1 --port 8080 -c 8192 -t 2 --api-key-file $D/api.key --jinja --reasoning-budget 0 -np 1 --no-webui
 Restart=on-failure
 RestartSec=10
 MemoryMax=6G
@@ -97,7 +114,7 @@ timer daily  "*-*-* 00:00:00 Asia/Baghdad"   "/usr/bin/python3 $D/ops/notify.py 
 timer clean  "*-*-* 00:10:00 Asia/Baghdad"   "/usr/bin/python3 $D/ops/cleanup.py --apply"
 timer backup "*-*-* 00:20:00 Asia/Baghdad"   "/bin/bash $D/ops/backup.sh"
 systemctl daemon-reload
-systemctl enable -q shakhbat-a shakhbat-brain shakhbat-bot shakhbat-https shakhbat-check.timer shakhbat-daily.timer shakhbat-clean.timer shakhbat-backup.timer
+systemctl enable -q shakhbat-a shakhbat-brain shakhbat-bot shakhbat-check.timer shakhbat-daily.timer shakhbat-clean.timer shakhbat-backup.timer
 systemctl restart shakhbat-a shakhbat-brain shakhbat-bot
 systemctl start shakhbat-check.timer shakhbat-daily.timer shakhbat-clean.timer shakhbat-backup.timer
 # HTTPS in front of the gateway: Caddy + a free Let's Encrypt certificate on <ip>.sslip.io,
@@ -139,7 +156,7 @@ ufw allow "$SSH_PORT"/tcp >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443
 ufw --force enable >/dev/null; ufw status | head -8
 systemctl enable -q --now fail2ban; dpkg-reconfigure -f noninteractive unattended-upgrades >/dev/null 2>&1 || true
 # wait for the model download + load
-for i in $(seq 1 120); do
+for i in $(seq 1 60); do
   [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)" = 200 ] && { echo "model ready"; break; }; sleep 10
 done
 curl -s -m 10 http://127.0.0.1:8090/health; echo
