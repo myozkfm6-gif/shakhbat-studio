@@ -84,6 +84,13 @@ class ArtistSession private constructor(private val c: Context, val key: String)
                 save(); return
             }
         }
+        // أوامر التحريك بالعظام/إطار بإطار للشخصيات المعروفة (بندق، لوز) أو القطرات: نعرض الخطة ونفتح استوديو العظام
+        val plan = com.shakhbat.rig.MotionCommand.plan(t)
+        if (plan != null && (com.shakhbat.rig.Cast.byName(t) != null || plan.method == com.shakhbat.rig.Method.FBF)) {
+            com.shakhbat.rigui.RigInbox.pending = t
+            add(Msg(false, plan.summaryAr() + "\n\nجهزت الخطة باستوديو العظام. افتحه، راجع الخطة، ووافق حتى أنفذها.", workId = "rig"))
+            save(); return
+        }
         val image = _ref.value; _ref.value = null
         scope.launch {
             queue.lock()

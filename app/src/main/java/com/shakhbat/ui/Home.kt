@@ -79,6 +79,10 @@ fun ShakhbatHome(go: (Page) -> Unit) {
                     Action("pen-tool", "لوحة فارغة", "المحرر بكل أدواته", Modifier.weight(1f)) { MersamActivity.openEditor(ctx) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Action("bone", "استوديو العظام", "بندق ولوز، حركات، استيراد مشروع", Modifier.weight(1f)) { go(Page.RIG) }
+                    Action("timer", "إطار بإطار", "اكتب الأمر وشوف الخطة", Modifier.weight(1f)) { go(Page.RIG) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Action("book-open", "المعرفة الفنية", "مبادئ الكتب بأرقام الصفحات", Modifier.weight(1f)) { go(Page.KNOWLEDGE) }
                     Action("film", "الإنتاج", "فيديو، مشاهد، صوت", Modifier.weight(1f)) { go(Page.PRODUCTION) }
                 }

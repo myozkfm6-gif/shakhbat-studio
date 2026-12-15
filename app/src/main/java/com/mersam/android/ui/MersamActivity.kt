@@ -52,7 +52,7 @@ import com.mersam.android.prod.ProductionManager
 enum class Page(val ar: String, val icon: String) {
     HOME("الرئيسية", "house"), MAKARI("شخبط", "message-circle"), HARRIKHA("حَرِّكها", "circle-play"), GALLERY("المعرض", "images"),
     CHAR_STUDIO("رسم شخصية", "user-round-pen"), KNOWLEDGE("المعرفة الفنية", "book-open"), DRAW("الاستوديو", "pen-tool"), PRODUCTION("الإنتاج", "film"), CENTER("المركز", "layers"),
-    PROJECTS("المشاريع", "folder-open"), ANIMATE("استوديو التحريك", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
+    PROJECTS("المشاريع", "folder-open"), ANIMATE("استوديو التحريك", "bone"), RIG("استوديو العظام", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
     SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("النماذج والاتصال", "plug"), SETTINGS("الإعدادات", "settings"),
     HELP("المساعدة", "circle-help"), ERRORS("مركز الأخطاء", "bug"), ABOUT("حول وحقوق", "info");
 
@@ -60,6 +60,7 @@ enum class Page(val ar: String, val icon: String) {
     val section: Page get() = when (this) {
         HOME, MAKARI, DRAW, PRODUCTION, CENTER, HARRIKHA, GALLERY -> this
         CHAR_STUDIO -> MAKARI
+        RIG -> HARRIKHA
         KNOWLEDGE -> HARRIKHA
         PROJECTS, ANIMATE -> DRAW
         VIDEO, CHARACTERS, BACKGROUNDS, SOUNDS, TEMPLATES -> PRODUCTION
@@ -186,6 +187,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
                                 Page.HOME -> com.shakhbat.ui.ShakhbatHome(go)
                                 Page.MAKARI -> com.shakhbat.ui.ArtistChatScreen("studio", com.shakhbat.ui.STUDIO_IDEAS, go)
                                 Page.HARRIKHA -> com.shakhbat.ui.HarrikhaScreen(go)
+                                Page.RIG -> com.shakhbat.rigui.RigStudioScreen(go)
                                 Page.GALLERY -> com.shakhbat.ui.GalleryScreen(go)
                                 Page.CHAR_STUDIO -> com.shakhbat.ui.CharacterStudioScreen(go)
                                 Page.KNOWLEDGE -> com.shakhbat.ui.KnowledgeScreen()

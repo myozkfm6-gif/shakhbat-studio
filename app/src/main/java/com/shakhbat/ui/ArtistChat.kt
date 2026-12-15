@@ -26,6 +26,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -139,7 +140,11 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
                     }
                 }
             }
-            items(chat) { m -> Bubble(m.fromUser, m.text) }
+            items(chat) { m ->
+                Bubble(m.fromUser, m.text)
+                // أمر تحريك بالعظام أو إطار بإطار: الخطة جاهزة باستوديو العظام
+                if (m.workId == "rig") TextButton({ go(Page.RIG) }) { Text("افتح استوديو العظام ونفّذ الخطة", color = LocalPal.current.accent) }
+            }
             if (thinking) item { Bubble(false, "…") }
         }
         AnimatedVisibility(showIdeas) {
