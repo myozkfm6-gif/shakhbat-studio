@@ -66,7 +66,7 @@ jobs:
                      ls -la /tmp/index.json.gz; sha256sum /tmp/index.json.gz
                      sshpass -e scp -q -P "$P" /tmp/index.json.gz "$U@$H:/opt/shakhbat/kb/index.json.gz"
                      $S 'chmod 600 /opt/shakhbat/kb/index.json.gz; systemctl restart shakhbat-brain; sleep 4; curl -s http://127.0.0.1:8090/health; echo; python3 /opt/shakhbat/brain/brain.py selftest' ;;
-            opstest) $S 'python3 /opt/shakhbat/ops/cleanup.py --dry-run | tail -20; python3 /opt/shakhbat/ops/notify.py check; python3 /opt/shakhbat/ops/notify.py daily; systemctl list-timers "shakhbat-*" --no-pager; systemctl is-active shakhbat-bot' ;;
+            opstest) $S 'h=$(cat /opt/shakhbat/host.txt); echo "tunnel health: $(curl -s -o /dev/null -w %{http_code} -m 20 https://$h/health)"; echo "tunnel auth (no key, expect 401): $(curl -s -o /dev/null -w %{http_code} -m 20 https://$h/v1/models)"; python3 /opt/shakhbat/ops/cleanup.py --dry-run | tail -20; python3 /opt/shakhbat/ops/notify.py check; python3 /opt/shakhbat/ops/notify.py daily; systemctl list-timers "shakhbat-*" --no-pager; systemctl is-active shakhbat-bot' ;;
             backuptest) $S 'bash /opt/shakhbat/ops/backup.sh'
                      f=$($S 'ls -1t /opt/shakhbat/backups/*.tar.gz | head -1')
                      sshpass -e scp -q -P "$P" "$U@$H:$f" /tmp/b.tgz
