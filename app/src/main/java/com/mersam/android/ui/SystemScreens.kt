@@ -229,6 +229,7 @@ private fun ProviderEditor(old: Provider?, onDone: () -> Unit) {
                 runCatching {
                     require(url.startsWith("https://") || url.startsWith("http://127.0.0.1") || url.startsWith("http://localhost")) { "العنوان لازم يبدأ بـ https:// (أو 127.0.0.1 للنماذج المحلية)" }
                     require(!url.contains("ACCOUNT_ID")) { "بدّل ACCOUNT_ID برقم حسابك بـCloudflare" }
+                    require(runCatching { Llm.cleanBase(url) }.isSuccess) { "بصمة الشهادة بآخر العنوان ناقصة أو غلط؛ انسخ العنوان كامل من رسالة تيليجرام" }
                     val hadKey = store.providers.firstOrNull { it.id == old?.id }?.hasKey == true || (old == null && store.providers.any { it.id == draft().id && it.hasKey })
                     if (preset.needsKey && !hadKey) require(key.isNotBlank()) { "هذا المزود يحتاج مفتاح API" }
                     val d = draft()

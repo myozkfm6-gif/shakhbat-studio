@@ -25,9 +25,9 @@ object Llm {
 
     val PRESETS = listOf(
         Preset("brain", "عقل شخبط (سيرفرك)", "https://SERVER/v1", "openai", "shakhbat", true,
-            limitNote = "سيرفرك الخاص: بلا حد يومي، السرعة حسب المعالج (نموذج صغير على 2 نواة). العنوان ممكن يتغير بعد إعادة تشغيل السيرفر؛ الجديد يوصلك على تيليجرام",
+            limitNote = "سيرفرك الخاص: بلا حد يومي، السرعة حسب المعالج (نموذج صغير على 2 نواة). الاتصال مشفّر وبشهادة السيرفر نفسه (البصمة بآخر العنوان)",
             privacy = "طلباتك تروح لسيرفرك بس. يضيف مقاطع من كتب الرسم (استرجاع RAG، مو تدريب) ويذكر مصدرها",
-            keyUrl = "العنوان والمفتاح يوصلوك برسالة تيليجرام من بوت السيرفر"),
+            keyUrl = "العنوان (ويا البصمة) والمفتاح يوصلوك برسالة تيليجرام من بوت السيرفر"),
         Preset("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta", "gemini", "gemini-2.5-flash", true,
             limitNote = "حصة مجانية يومية حسب النموذج (تتغير)", privacy = "بالخطة المجانية Google ممكن تستخدم المحتوى لتحسين خدماتها", keyUrl = "aistudio.google.com"),
         Preset("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "openai", "aion-labs/aion-rp-llama-3.1-8b", true,
@@ -72,8 +72,49 @@ object Llm {
     /** نقل HTTP قابل للاستبدال بالاختبارات. يرجع (الرمز، الترويسات بأحرف صغيرة، النص). */
     fun interface Http { fun send(method: String, url: String, headers: Map<String, String>, body: String?, timeoutMs: Int): Triple<Int, Map<String, String>, String> }
 
+    /** بصمات شهادات السيرفرات الخاصة (host:port → SHA-256 بالهيكس). تنسجل من العنوان «…#sha256=…». */
+    val pins = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * يرجع العنوان بدون البصمة ويسجلها. سيرفر شخبط ورا NAT وعلى منفذ غير قياسي، فما ينطيه شهادة عامة؛
+     * شهادته خاصة والتطبيق يثق بيها بس إذا بصمتها تطابق بالضبط (أقوى من الثقة العامة لهذا السيرفر).
+     */
+    fun cleanBase(base0: String): String {
+        val s = base0.trim(); val i = s.indexOf("#sha256=")
+        if (i < 0) return s.trimEnd('/')
+        val b = s.substring(0, i).trim().trimEnd('/')
+        val pin = s.substring(i + 8).trim().lowercase().replace(":", "")
+        if (!Regex("[0-9a-f]{64}").matches(pin)) throw LlmError("بصمة الشهادة بالعنوان ناقصة أو غلط؛ انسخ العنوان كامل من رسالة تيليجرام")
+        val u = runCatching { URL(b) }.getOrElse { throw LlmError("عنوان الخدمة غير صالح") }
+        if (u.protocol != "https") throw LlmError("البصمة تنفع بس ويا https://")
+        pins[pinKey(u)] = pin
+        return b
+    }
+
+    private fun pinKey(u: URL) = u.host.lowercase() + ":" + (if (u.port < 0) u.defaultPort else u.port)
+
+    private fun pinned(pin: String): javax.net.ssl.SSLSocketFactory {
+        val tm = object : javax.net.ssl.X509TrustManager {
+            override fun checkClientTrusted(chain: Array<java.security.cert.X509Certificate>?, authType: String?) = throw java.security.cert.CertificateException("client")
+            override fun checkServerTrusted(chain: Array<java.security.cert.X509Certificate>?, authType: String?) {
+                val leaf = chain?.firstOrNull() ?: throw java.security.cert.CertificateException("no certificate")
+                val got = java.security.MessageDigest.getInstance("SHA-256").digest(leaf.encoded).joinToString("") { "%02x".format(it) }
+                if (got != pin) throw java.security.cert.CertificateException("pin mismatch")
+            }
+            override fun getAcceptedIssuers(): Array<java.security.cert.X509Certificate> = emptyArray()
+        }
+        return javax.net.ssl.SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), java.security.SecureRandom()) }.socketFactory
+    }
+
     val urlHttp = Http { method, url, headers, body, timeout ->
-        val c = URL(url).openConnection() as HttpURLConnection
+        val u = URL(url)
+        val c = u.openConnection() as HttpURLConnection
+        val pin = if (c is javax.net.ssl.HttpsURLConnection) pins[pinKey(u)] else null
+        if (pin != null) {
+            c as javax.net.ssl.HttpsURLConnection
+            c.sslSocketFactory = pinned(pin)
+            c.hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true }   // الهوية مثبتة بالبصمة نفسها
+        }
         try {
             c.requestMethod = method; c.connectTimeout = 15_000; c.readTimeout = timeout
             headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
@@ -82,6 +123,8 @@ object Llm {
             val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
             val h = c.headerFields.filterKeys { it != null }.mapKeys { it.key.lowercase() }.mapValues { it.value.joinToString(",") }
             Triple(code, h, text)
+        } catch (e: javax.net.ssl.SSLException) {
+            throw LlmError(if (pin != null) "شهادة السيرفر ما تطابق البصمة المحفوظة؛ لا تكمل، وتأكد من العنوان برسالة تيليجرام" else "فشل الاتصال الآمن: ${e.javaClass.simpleName}")
         } catch (e: java.io.IOException) { throw LlmError("تعذر الاتصال بالشبكة: ${e.javaClass.simpleName}") } finally { c.disconnect() }
     }
 
@@ -99,7 +142,7 @@ object Llm {
         if (!(base.startsWith("https://") || base.startsWith("http://127.0.0.1") || base.startsWith("http://localhost")))
             throw LlmError("عنوان الخدمة غير صالح (لازم يبدأ بـ https://)")
         if (base.contains("ACCOUNT_ID")) throw LlmError("حط رقم حساب Cloudflare بالعنوان بدل ACCOUNT_ID")
-        if (base.contains("://SERVER/")) throw LlmError("حط عنوان سيرفرك من رسالة تيليجرام (ينتهي بـ trycloudflare.com/v1) بدل SERVER")
+        if (base.contains("://SERVER/") || base.endsWith("://SERVER")) throw LlmError("الصق عنوان سيرفرك كامل من رسالة تيليجرام (يبدأ بـ https:// وبآخره #sha256=…) بدل SERVER")
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -128,7 +171,7 @@ object Llm {
      */
     fun chat(protocol: String, base0: String, model: String, key: String?, system: String, msgs: List<Pair<String, String>>, maxTokens: Int,
              http: Http = urlHttp, image: ByteArray? = null): Reply {
-        val base = base0.trim().trimEnd('/'); checkBase(base)
+        val base = cleanBase(base0); checkBase(base)
         val b64 = image?.let { java.util.Base64.getEncoder().encodeToString(it) }
         val lastUser = msgs.indexOfLast { it.first == "user" }
         val t0 = System.currentTimeMillis()
@@ -188,7 +231,7 @@ object Llm {
 
     /** قائمة النماذج مع القدرات الي يرجعها المزود (OpenRouter وKilo يرجعون الأنماط والمعاملات؛ Gemini يرجع الطرق). */
     fun models(protocol: String, base0: String, key: String?, http: Http = urlHttp): List<Model> {
-        val base = base0.trim().trimEnd('/'); checkBase(base)
+        val base = cleanBase(base0); checkBase(base)
         return when (protocol) {
             "gemini" -> {
                 if (key.isNullOrBlank()) throw LlmError("يحتاج مفتاح")
@@ -231,7 +274,7 @@ object Llm {
      */
     @Suppress("UNCHECKED_CAST")
     fun capTest(kind: String, protocol: String, base0: String, model: String, key: String?, http: Http = urlHttp): CapResult {
-        val base = base0.trim().trimEnd('/'); checkBase(base)
+        val base = cleanBase(base0); checkBase(base)
         val t0 = System.currentTimeMillis()
         val jsonH = mapOf("Content-Type" to "application/json; charset=utf-8")
         fun auth() = if (key.isNullOrBlank()) emptyMap() else mapOf("Authorization" to "Bearer $key")

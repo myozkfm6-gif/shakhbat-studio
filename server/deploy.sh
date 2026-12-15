@@ -4,10 +4,12 @@
 # Env: MODEL (hf repo:quant, required), BRAIN_API_KEY (optional), SSH_PORT (required)
 set -euo pipefail
 : "${MODEL:?missing}" "${SSH_PORT:?missing}"
+# PUB_HOST / PUB_PORT: the public address the app uses (NAT: PUB_PORT outside -> 443 inside)
+PUB_HOST="${PUB_HOST:-}"; PUB_PORT="${PUB_PORT:-}"
 export DEBIAN_FRONTEND=noninteractive
 D=/opt/shakhbat; mkdir -p $D/models $D/bin $D/brain $D/ops $D/kb $D/logs $D/tmp $D/backups
 apt-get update -qq
-apt-get install -y -qq curl unzip ca-certificates python3 libgomp1 ufw fail2ban unattended-upgrades >/dev/null
+apt-get install -y -qq curl unzip ca-certificates openssl python3 libgomp1 ufw fail2ban unattended-upgrades >/dev/null
 # llama.cpp official prebuilt (kept if already present)
 if [ ! -x $D/bin/llama-server ]; then
   url=$(curl -s https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | python3 -c 'import sys,json
@@ -68,11 +70,22 @@ MemoryMax=6G
 [Install]
 WantedBy=multi-user.target
 UNIT
+# self-signed certificate (kept across deploys so the app's pinned fingerprint stays valid)
+mkdir -p $D/tls; chmod 700 $D/tls
+if [ ! -s $D/tls/cert.pem ]; then
+  SAN="DNS:shakhbat"; [ -n "$PUB_HOST" ] && SAN="$SAN,IP:$PUB_HOST"
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+    -subj "/CN=shakhbat" -addext "subjectAltName=$SAN" -keyout $D/tls/key.pem -out $D/tls/cert.pem 2>/dev/null
+  chmod 600 $D/tls/key.pem; rm -f $D/.link_sent
+fi
+PIN=$(openssl x509 -in $D/tls/cert.pem -outform der | sha256sum | cut -c1-64)
+echo "certificate pin: $PIN"
 cat > /etc/systemd/system/shakhbat-brain.service <<UNIT
 [Unit]
 Description=Shakhbat knowledge gateway (RAG + API)
 After=shakhbat-a.service
 [Service]
+Environment=BRAIN_TLS_PORT=443 BRAIN_TLS_CERT=$D/tls/cert.pem BRAIN_TLS_KEY=$D/tls/key.pem
 ExecStart=/usr/bin/python3 $D/brain/brain.py
 Restart=always
 RestartSec=5
@@ -125,7 +138,6 @@ if [ ! -x /usr/local/bin/cloudflared ]; then
   chmod +x /usr/local/bin/cloudflared
 fi
 cloudflared --version | head -1
-rm -f $D/.link_sent $D/host.txt
 cat > /etc/systemd/system/shakhbat-tunnel.service <<UNIT
 [Unit]
 Description=Shakhbat HTTPS tunnel (Cloudflare, outbound only)
@@ -142,9 +154,9 @@ systemctl daemon-reload
 # الأنفاق السريعة ما انحلّ اسمها (DNS) من هذا السيرفر؛ يتفعّل النفق بس إذا وُجد الملف tunnel.enabled
 if [ -f $D/tunnel.enabled ]; then systemctl enable -q shakhbat-tunnel; systemctl restart shakhbat-tunnel
 else systemctl disable --now shakhbat-tunnel 2>/dev/null || true; echo "tunnel: off"; fi
-# firewall: SSH only (the tunnel is outbound; model and gateway ports stay local)
-ufw allow "$SSH_PORT"/tcp >/dev/null
-for r in 80/tcp 443/tcp 8090/tcp; do ufw delete allow $r >/dev/null 2>&1 || true; done
+# firewall: SSH + the gateway's HTTPS (443 inside, forwarded from PUB_PORT); model and plain gateway stay local
+ufw allow "$SSH_PORT"/tcp >/dev/null; ufw allow 443/tcp >/dev/null
+for r in 80/tcp 8090/tcp; do ufw delete allow $r >/dev/null 2>&1 || true; done
 ufw --force enable >/dev/null; ufw status | head -8
 systemctl enable -q --now fail2ban; dpkg-reconfigure -f noninteractive unattended-upgrades >/dev/null 2>&1 || true
 # wait for the model download + load
@@ -152,14 +164,23 @@ for i in $(seq 1 60); do
   [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)" = 200 ] && { echo "model ready"; break; }; sleep 10
 done
 curl -s -m 10 http://127.0.0.1:8090/health; echo
-for i in $(seq 1 12); do
-  HOSTN=$(cat $D/host.txt 2>/dev/null || true)
-  if [ -n "$HOSTN" ] && [ "$(curl -s -o /dev/null -w '%{http_code}' -m 15 "https://$HOSTN/health" || true)" = 200 ]; then echo "HTTPS_OK (tunnel)"; break; fi; sleep 10
-done
-[ -n "${HOSTN:-}" ] || echo "TUNNEL_NOT_READY"
+# local HTTPS check with the pinned certificate
+code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 --cacert $D/tls/cert.pem --resolve shakhbat:443:127.0.0.1 https://shakhbat:443/health || true)
+echo "local https health: $code"
+if [ -n "$PUB_HOST" ] && [ -n "$PUB_PORT" ]; then
+  echo "https://$PUB_HOST:$PUB_PORT/v1#sha256=$PIN" > $D/link.txt; chmod 600 $D/link.txt
+fi
 ( find $D/models -name "*.gguf" -exec sha256sum {} \; ) | tee $D/models.sha256
 systemctl --no-pager --lines=0 status shakhbat-a shakhbat-brain shakhbat-bot | grep -E "●|Active|Memory" || true
 systemctl list-timers 'shakhbat-*' --no-pager | head -8
 free -m; df -h / | tail -1
-[ $newkey = 1 ] && rm -f $D/.key_sent   # a new key is announced by the tunnel service with the address
+[ $newkey = 1 ] && rm -f $D/.link_sent
+if [ -s $D/link.txt ] && [ ! -f $D/.link_sent ] && [ "$code" = 200 ] && [ -s $D/tg.token ] && [ -s $D/tg.chat ]; then
+  python3 - <<PY && touch $D/.link_sent && echo "app link (address + key) sent to the owner's Telegram (not printed here)"
+import sys; sys.path.insert(0, "$D/ops"); from tg import send
+k = open("$D/api.key").read().strip(); l = open("$D/link.txt").read().strip()
+ok = send("🔑 ربط تطبيق شخبط بسيرفرك (لا تشاركه مع أحد):\nبالتطبيق: النماذج والاتصال ← «عقل شخبط (سيرفرك)»\n\nالعنوان (انسخه كامل ويا بصمة الشهادة بآخره):\n" + l + "\n\nالمفتاح:\n" + k + "\n\nالعناوين القديمة (trycloudflare) ما تشتغل، انساها. بعد ما تنسخهم امسح هذه الرسالة.")
+sys.exit(0 if ok else 1)
+PY
+fi
 python3 $D/ops/notify.py now

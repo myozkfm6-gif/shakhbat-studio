@@ -185,7 +185,7 @@ class ProviderStore private constructor(private val context: Context) {
     fun reportEvent(type: String, title: String, extra: Map<String, Any?> = emptyMap()) {
         val p = providers.firstOrNull { it.preset == "brain" && it.enabled } ?: return
         val key = keyOf(p) ?: return
-        val url = p.baseUrl.trim().trimEnd('/').removeSuffix("/v1") + "/events"
+        val url = (runCatching { Llm.cleanBase(p.baseUrl) }.getOrNull() ?: return).removeSuffix("/v1") + "/events"
         if (!url.startsWith("https://") || "://SERVER/" in url) return
         Thread {
             runCatching {

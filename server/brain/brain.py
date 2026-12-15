@@ -238,4 +238,18 @@ if __name__ == "__main__":
             for h in IDX.search(q, 3): print("  ", h["score"], h["title"], "p", h["page"], h.get("topics"))
         sys.exit(0)
     print(f"brain gateway on :{PORT}, chunks={len(IDX.docs)}", flush=True)
+    H.timeout = 120   # a silent or slow client cannot hold a thread forever
+    tls_port = int(os.environ.get("BRAIN_TLS_PORT", "0") or 0)
+    if tls_port:
+        # HTTPS for the app: the server is behind NAT on a non-standard public port, so a public
+        # certificate cannot be issued; a self-signed one is used and the app pins its SHA-256.
+        import ssl
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        ctx.load_cert_chain(os.environ["BRAIN_TLS_CERT"], os.environ["BRAIN_TLS_KEY"])
+        tls = ThreadingHTTPServer(("0.0.0.0", tls_port), H)
+        # handshake happens in the request thread, so a stalled handshake never blocks accept()
+        tls.socket = ctx.wrap_socket(tls.socket, server_side=True, do_handshake_on_connect=False)
+        tls.daemon_threads = True
+        threading.Thread(target=tls.serve_forever, daemon=True).start()
+        print(f"brain gateway https on :{tls_port}", flush=True)
     ThreadingHTTPServer((os.environ.get("BRAIN_HOST", "127.0.0.1"), PORT), H).serve_forever()
