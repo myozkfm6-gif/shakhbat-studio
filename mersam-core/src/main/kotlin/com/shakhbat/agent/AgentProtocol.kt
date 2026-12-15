@@ -42,6 +42,19 @@ object AgentProtocol {
         return null
     }
 
+    /**
+     * معاينة رد لسه دا ينكتب (تدفق): الكلام لحد هسه (حتى لو ناقص)، وعدد أفعال الرسم الي بدت.
+     * للعرض بس؛ التنفيذ يصير على الرد الكامل بعد التحقق.
+     */
+    fun preview(partial: String): Pair<String, Int> {
+        val m = Regex("\"say\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)").find(partial)
+        val say = m?.groupValues?.get(1).orEmpty()
+            .replace("\\n", "\n").replace("\\\"", "\"").replace("\\\\", "\\").removeSuffix("\\")
+        val a = partial.indexOf("\"actions\"")
+        val acts = if (a < 0) 0 else Regex("\"t\"\\s*:").findAll(partial, a).count()
+        return say to acts
+    }
+
     @Suppress("UNCHECKED_CAST")
     fun parse(text: String): AgentTurn {
         val js = extractJson(text) ?: return salvage(text) ?: throw AgentError("ماكو JSON بالرد")

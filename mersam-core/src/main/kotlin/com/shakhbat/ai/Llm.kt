@@ -106,7 +106,8 @@ object Llm {
         return javax.net.ssl.SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), java.security.SecureRandom()) }.socketFactory
     }
 
-    val urlHttp = Http { method, url, headers, body, timeout ->
+    /** يفتح اتصال، ويطبّق بصمة الشهادة إذا العنوان إله بصمة مسجلة. يرجع (الاتصال، البصمة أو null). */
+    private fun open(url: String): Pair<HttpURLConnection, String?> {
         val u = URL(url)
         val c = u.openConnection() as HttpURLConnection
         val pin = if (c is javax.net.ssl.HttpsURLConnection) pins[pinKey(u)] else null
@@ -115,6 +116,53 @@ object Llm {
             c.sslSocketFactory = pinned(pin)
             c.hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true }   // الهوية مثبتة بالبصمة نفسها
         }
+        return c to pin
+    }
+
+    private fun netError(e: java.io.IOException, pin: String?): LlmError = when (e) {
+        is javax.net.ssl.SSLException -> LlmError(if (pin != null) "شهادة السيرفر ما تطابق البصمة المحفوظة؛ لا تكمل، وتأكد من العنوان برسالة تيليجرام" else "فشل الاتصال الآمن: ${e.javaClass.simpleName}")
+        is java.net.SocketTimeoutException -> LlmError("السيرفر ما رد بالوقت المحدد (SocketTimeoutException)")
+        else -> LlmError("تعذر الاتصال بالشبكة: ${e.javaClass.simpleName}")
+    }
+
+    /**
+     * رد متدفق (OpenAI SSE): الكلمات توصل أول بأول وتنعرض للمستخدم بدل ما ينتظر الرد كله.
+     * [onDelta] ينادى بالنص المتجمع لحد هسه (على الأكثر كل ربع ثانية).
+     */
+    private fun stream(url: String, headers: Map<String, String>, body: String, timeout: Int, onDelta: (String) -> Unit): Triple<String, Int?, String> {
+        val (c, pin) = open(url)
+        try {
+            c.requestMethod = "POST"; c.connectTimeout = 15_000; c.readTimeout = timeout
+            headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
+            c.setRequestProperty("Accept", "text/event-stream")
+            c.doOutput = true; c.outputStream.use { it.write(body.toByteArray()) }
+            val code = c.responseCode
+            if (code !in 200..299) json(code, c.errorStream?.bufferedReader()?.readText() ?: "")
+            val src = c.getHeaderField("X-Shakhbat-Sources")?.let { String(it.toByteArray(Charsets.ISO_8859_1), Charsets.UTF_8) }.orEmpty()
+            val sb = StringBuilder(); var out: Int? = null; var last = 0L
+            c.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                for (line in lines) {
+                    if (!line.startsWith("data:")) continue
+                    val d = line.removePrefix("data:").trim()
+                    if (d == "[DONE]") break
+                    @Suppress("UNCHECKED_CAST")
+                    val o = runCatching { JObj(Json.parse(d) as Map<String, Any?>) }.getOrNull() ?: continue
+                    o.objs("choices").firstOrNull()?.obj("delta")?.str("content")?.let { sb.append(it) }
+                    o.obj("usage")?.numOrNull("completion_tokens")?.let { out = it.toInt() }
+                    val now = System.currentTimeMillis()
+                    if (now - last > 250) { last = now; runCatching { onDelta(sb.toString()) } }
+                }
+            }
+            if (sb.isEmpty()) throw LlmError("رد فارغ من المزود")
+            runCatching { onDelta(sb.toString()) }
+            val note = src.split(";").map { it.trim() }.filter { it.isNotBlank() }.take(3)
+                .joinToString("، ") { it.replace(Regex(" p(\\d+)$"), " ص$1") }.let { if (it.isBlank()) "" else "📚 من الكتب: $it" }
+            return Triple(sb.toString(), out, note)
+        } catch (e: java.io.IOException) { throw netError(e, pin) } finally { c.disconnect() }
+    }
+
+    val urlHttp = Http { method, url, headers, body, timeout ->
+        val (c, pin) = open(url)
         try {
             c.requestMethod = method; c.connectTimeout = 15_000; c.readTimeout = timeout
             headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
@@ -123,9 +171,7 @@ object Llm {
             val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
             val h = c.headerFields.filterKeys { it != null }.mapKeys { it.key.lowercase() }.mapValues { it.value.joinToString(",") }
             Triple(code, h, text)
-        } catch (e: javax.net.ssl.SSLException) {
-            throw LlmError(if (pin != null) "شهادة السيرفر ما تطابق البصمة المحفوظة؛ لا تكمل، وتأكد من العنوان برسالة تيليجرام" else "فشل الاتصال الآمن: ${e.javaClass.simpleName}")
-        } catch (e: java.io.IOException) { throw LlmError("تعذر الاتصال بالشبكة: ${e.javaClass.simpleName}") } finally { c.disconnect() }
+        } catch (e: java.io.IOException) { throw netError(e, pin) } finally { c.disconnect() }
     }
 
     /** عقل شخبط يرجع المصادر التي استرجعها من الكتب؛ نعرضها تحت الرد حتى يعرف المستخدم من وين جت المعلومة. */
@@ -170,7 +216,7 @@ object Llm {
      * محادثة. [image] (PNG) إذا موجودة تنلصك بآخر رسالة مستخدم فقط، وتنرسل بس إذا المستخدم وافق (القرار بالتطبيق).
      */
     fun chat(protocol: String, base0: String, model: String, key: String?, system: String, msgs: List<Pair<String, String>>, maxTokens: Int,
-             http: Http = urlHttp, image: ByteArray? = null, readTimeoutMs: Int = 90_000): Reply {
+             http: Http = urlHttp, image: ByteArray? = null, readTimeoutMs: Int = 90_000, onDelta: ((String) -> Unit)? = null): Reply {
         val base = cleanBase(base0); checkBase(base)
         val b64 = image?.let { java.util.Base64.getEncoder().encodeToString(it) }
         val lastUser = msgs.indexOfLast { it.first == "user" }
@@ -206,6 +252,10 @@ object Llm {
                     mapOf("role" to m.first, "content" to if (b64 != null && i == lastUser) listOf(
                         mapOf("type" to "text", "text" to m.second),
                         mapOf("type" to "image_url", "image_url" to mapOf("url" to "data:image/png;base64,$b64"))) else m.second) })
+                if (onDelta != null && protocol == "openai") {
+                    val (txt, out, note) = stream(url, jsonH + auth(), Json.write(body + ("stream" to true)), readTimeoutMs, onDelta)
+                    return Reply(txt, System.currentTimeMillis() - t0, null, out, null, note)
+                }
                 val (c, h, t) = http.send("POST", url, jsonH + auth(), Json.write(body), readTimeoutMs)
                 val o = json(c, t)
                 val text = o.objs("choices").firstOrNull()?.obj("message")?.str("content") ?: throw LlmError("رد فارغ من المزود")

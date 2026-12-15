@@ -51,6 +51,7 @@ fun AgentDock(projectId: String) {
     val session = remember(projectId, LivePainter.runs) { ArtistSession.forProject(projectId) } ?: return
     val chat by session.chat.collectAsState()
     val thinking by session.thinking.collectAsState()
+    val live by session.live.collectAsState()
     var open by rememberSaveable(projectId) { mutableStateOf(false) }
     var input by rememberSaveable(projectId) { mutableStateOf("") }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -62,7 +63,7 @@ fun AgentDock(projectId: String) {
                             Text((if (m.fromUser) "انت: " else "شخبط: ") + m.text, color = if (m.fromUser) Color(0xFFB9B2A8) else Color(0xFFF1ECE4),
                                 fontSize = 12.sp, maxLines = 4, modifier = Modifier.padding(bottom = 4.dp))
                         }
-                        if (thinking) Text("شخبط يفكر…", color = Color(0xFFE7A65A), fontSize = 12.sp)
+                        if (thinking) Text(live.lineSequence().lastOrNull { it.isNotBlank() }?.take(60) ?: "شخبط يفكر…", color = Color(0xFFE7A65A), fontSize = 12.sp, maxLines = 1)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             BasicTextField(input, { input = it }, Modifier.weight(1f).heightIn(min = 36.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x22FFFFFF)).padding(8.dp),
                                 textStyle = TextStyle(color = Color(0xFFF1ECE4), fontSize = 13.sp), cursorBrush = SolidColor(Color(0xFFE7A65A)),

@@ -68,6 +68,7 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
     val p = LocalPal.current
     val chat by s.chat.collectAsState()
     val thinking by s.thinking.collectAsState()
+    val live by s.live.collectAsState()
     val paint by LivePainter.progress.collectAsState()
     var input by rememberSaveable(key) { mutableStateOf("") }
     var showIdeas by rememberSaveable(key) { mutableStateOf(false) }   // هنا: سجل التنفيذ
@@ -83,7 +84,7 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
     val voice = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
         r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { input = if (input.isBlank()) it else "$input $it" }
     }
-    LaunchedEffect(chat.size, thinking) { if (chat.isNotEmpty()) list.animateScrollToItem(chat.size - 1 + if (thinking) 1 else 0) }
+    LaunchedEffect(chat.size, thinking, live.length / 40) { if (chat.isNotEmpty()) list.animateScrollToItem(chat.size - 1 + if (thinking) 1 else 0) }
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -145,7 +146,7 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
                 // أمر تحريك بالعظام أو إطار بإطار: الخطة جاهزة باستوديو العظام
                 if (m.workId == "rig") TextButton({ go(Page.RIG) }) { Text("افتح استوديو العظام ونفّذ الخطة", color = LocalPal.current.accent) }
             }
-            if (thinking) item { Bubble(false, "…") }
+            if (thinking) item { Bubble(false, live.ifBlank { "…" }) }
         }
         AnimatedVisibility(showIdeas) {
             Card(Modifier.padding(vertical = 4.dp)) {

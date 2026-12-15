@@ -198,7 +198,8 @@ class ProviderStore private constructor(private val context: Context) {
     /** مصادر الكتب لآخر رد (من عقل شخبط فقط؛ فارغة لباقي المزودين). */
     @Volatile var lastSources: String = ""
 
-    private fun complete(p: Provider, system: String, msgs: List<Pair<String, String>>, maxTokens: Int, image: ByteArray? = null): String {
+    private fun complete(p: Provider, system: String, msgs: List<Pair<String, String>>, maxTokens: Int, image: ByteArray? = null,
+                         onDelta: ((String) -> Unit)? = null): String {
         val key = keyOf(p)
         if (p.info.needsKey && key.isNullOrBlank()) throw ApiError("ما مدخل مفتاح لـ«${p.name}»")
         var tries = 0
@@ -210,7 +211,9 @@ class ProviderStore private constructor(private val context: Context) {
             try {
                 // سيرفرك الخاص معالجه بطيء (نواتين مشتركتين): ننطيه وقت أطول بدل ما نقطع الرد بنصه
                 val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image,
-                    readTimeoutMs = if (p.preset == "brain") 300_000 else 90_000)
+                    readTimeoutMs = if (p.preset == "brain") 300_000 else 90_000,
+                    // سيرفرك: الرد يتدفق ويبين أول بأول (باقي المزودين سريعين وما يحتاجون)
+                    onDelta = if (p.preset == "brain") onDelta else null)
                 android.util.Log.i("MERSAM", "llm ok provider=${p.preset} ms=${r.latencyMs} chars=${r.text.length} out=${r.outTokens}")
                 lastSources = r.sources
                 record(p, true, r, false); return r.text
@@ -234,16 +237,16 @@ class ProviderStore private constructor(private val context: Context) {
      * دور عقل الفنان. إذا أكو صورة (مرجع رفعه المستخدم، أو لقطة لوحة بموافقته) نجرب نموذج «فهم الصور» أول؛
      * إذا ماكو نموذج يقبل صور، نرسل بدون الصورة ونكول للنموذج بصراحة إنه ما شافها. يرجع (الرد، هل انرسلت الصورة).
      */
-    fun agentTurn(system: String, msgs: List<Pair<String, String>>, image: ByteArray?): Pair<String, Boolean> {
+    fun agentTurn(system: String, msgs: List<Pair<String, String>>, image: ByteArray?, onDelta: ((String) -> Unit)? = null): Pair<String, Boolean> {
         if (image != null) {
             val vision = byRole(Role.VISION) ?: providers.firstOrNull { it.enabled && "vision" in it.caps }
-            if (vision != null) runCatching { return complete(vision, system, msgs, 4000, image) to true }
+            if (vision != null) runCatching { return complete(vision, system, msgs, 4000, image, onDelta) to true }
                 .onFailure { ErrorCenter.report("المزودون", "نموذج الصور «${vision.name}» ما قبل الصورة؛ أكمل بدونها", it, ErrorCenter.Severity.WARNING) }
             val note = msgs.dropLast(1) + (msgs.last().first to msgs.last().second + "\n\n(ملاحظة من التطبيق: أكو صورة بس النموذج الحالي ما يدعم الصور، فما انرسلت. لا تدّعي إنك شفتها.)")
-            return withFallback(Role.TOOLS) { complete(it, system, note, 4000) } to false
+            return withFallback(Role.TOOLS) { complete(it, system, note, 4000, onDelta = onDelta) } to false
         }
         val role = if (byRole(Role.TOOLS) != null) Role.TOOLS else Role.TEXT
-        return withFallback(role) { complete(it, system, msgs, 4000) } to false
+        return withFallback(role) { complete(it, system, msgs, 4000, onDelta = onDelta) } to false
     }
 
     /** اختبار الاتصال: «Reply exactly: SHAKHBAT_CONNECTION_OK» وبس. ما ينرسل أي شي من بيانات المستخدم. */

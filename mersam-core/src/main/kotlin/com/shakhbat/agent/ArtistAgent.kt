@@ -19,8 +19,11 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
     enum class Mode { STUDIO, ANIMATE }
 
     fun respond(book: Sketchbook, history: List<Pair<String, String>>, user: String, image: ByteArray? = null, knowledge: String = ""): AgentResult {
-        val system = systemPrompt(mode, knowledge)
-        val ctx = "حالة اللوحة الآن:\n${book.describe()}\n\nرسالة المستخدم:\n$user"
+        // التعليمات الثابتة أول شي وما تتغير بين الرسائل، فالسيرفر يعيد استخدامها من ذاكرته بدل ما يقراها كل مرة.
+        // الي يتغير (ملاحظات الكتب، حالة اللوحة، الرسالة) يجي بآخر رسالة.
+        val system = systemPrompt(mode)
+        val notes = if (knowledge.isNotBlank()) "ملاحظات فنية من مراجع شخبط (بصياغة أصلية، التزم بيها):\n${knowledge.take(1500)}\n\n" else ""
+        val ctx = "${notes}حالة اللوحة الآن:\n${book.describe()}\n\nرسالة المستخدم:\n$user"
         val msgs = history.takeLast(12) + ("user" to ctx)
         var raw = brain.complete(system, msgs, image)
         var turn = runCatching { AgentProtocol.parse(raw) }.getOrElse { e ->

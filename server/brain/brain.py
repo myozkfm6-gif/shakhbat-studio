@@ -153,10 +153,15 @@ def with_rag(body):
         for t in h.get("topics", []):
             if t in TOPIC_TOOLS and t not in tops: tops.append(t)
     if tops: ref += "\nطبّق القاعدة بأدوات المحرك الحقيقية فقط: " + "؛ ".join(f"{t}: {TOPIC_TOOLS[t]}" for t in tops[:3])
-    if msgs and msgs[0].get("role") == "system" and isinstance(msgs[0].get("content"), str):
-        msgs = [{"role": "system", "content": msgs[0]["content"] + "\n\n" + ref}] + msgs[1:]
+    # the excerpts go with the LAST user message, never into the system prompt: the long fixed
+    # instructions then stay identical between messages and the model reuses them from its cache
+    li = max((i for i, m in enumerate(msgs) if m.get("role") == "user"), default=-1)
+    if li >= 0 and isinstance(msgs[li].get("content"), str):
+        msgs = msgs[:li] + [{"role": "user", "content": ref + "\n\n" + msgs[li]["content"]}] + msgs[li + 1:]
+    elif li >= 0 and isinstance(msgs[li].get("content"), list):
+        msgs = msgs[:li] + [{"role": "user", "content": [{"type": "text", "text": ref}] + msgs[li]["content"]}] + msgs[li + 1:]
     else:
-        msgs = [{"role": "system", "content": ref}] + msgs
+        msgs = msgs + [{"role": "user", "content": ref}]
     body["messages"] = msgs
     return body, hits
 

@@ -39,7 +39,16 @@ class ArtistSession private constructor(private val c: Context, val key: String)
     /** العقل القديم: بس لكلمات التحكم السريعة بالرسم الجاري (وكف/كمل/تراجع/الغي). */
     private val artist = Artist()
     private val agent = ArtistAgent(Brain { system, msgs, image ->
-        val (text, sent) = ProviderStore.get(c).agentTurn(system, msgs, image)
+        _live.value = ""
+        val (text, sent) = ProviderStore.get(c).agentTurn(system, msgs, image) { partial ->
+            // الرد دا ينكتب: نعرض كلام شخبط أول بأول، وكم ضربة جهزت لحد هسه
+            val (say, acts) = com.shakhbat.agent.AgentProtocol.preview(partial)
+            _live.value = buildString {
+                append(say.ifBlank { "…" })
+                if (acts > 0) append("\n✏️ جهزت $acts ضربة لحد هسه…")
+            }
+        }
+        _live.value = ""
         if (image != null) imageSent = sent
         text
     }, if (key == "harrikha") ArtistAgent.Mode.ANIMATE else ArtistAgent.Mode.STUDIO)
@@ -51,6 +60,9 @@ class ArtistSession private constructor(private val c: Context, val key: String)
     val chat: StateFlow<List<Msg>> = _chat
     private val _thinking = MutableStateFlow(false)
     val thinking: StateFlow<Boolean> = _thinking
+    /** رد شخبط وهو دا ينكتب (من سيرفرك المتدفق)؛ فارغ إذا ماكو. */
+    private val _live = MutableStateFlow("")
+    val live: StateFlow<String> = _live
     /** سجل تنفيذ مختصر (شنو رسم فعلاً بكل دور). */
     private val _log = MutableStateFlow<List<String>>(emptyList())
     val log: StateFlow<List<String>> = _log
@@ -100,7 +112,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
                 val m = com.mersam.android.diag.ErrorCenter.mask(e.message ?: e.javaClass.simpleName)
                 add(Msg(false, if ("429" in m) "المزود وصل حد الطلبات (المزودات المجانية البلا مفتاح حدها قليل كلش). انتظر شوية وعيد، أو أضف مفتاحك من «النماذج والاتصال» (OpenRouter عنده نماذج مجانية بحد أعلى). الرسمة والمحادثة محفوظة."
                     else "صار خطأ: $m. الرسمة والمحادثة محفوظة؛ عيد الطلب أو كلي «كمل»."))
-            } finally { _thinking.value = false; save(); queue.unlock(); android.util.Log.i("MERSAM", "agent idle key=$key") }
+            } finally { _thinking.value = false; _live.value = ""; save(); queue.unlock(); android.util.Log.i("MERSAM", "agent idle key=$key") }
         }
     }
 
