@@ -54,6 +54,9 @@ for f in $GG $MM; do
   echo "weights: $f $(du -h "$D/models/$REPO/$f" | cut -f1)"
 done
 MARGS="-m $D/models/$REPO/$GG"; [ "$MM" != "-" ] && MARGS="$MARGS --mmproj $D/models/$REPO/$MM"
+# speed: reuse the cached long instructions instead of re-reading ~3000 tokens (~45 s) on every message
+MARGS="$MARGS --cache-reuse 256"
+$D/bin/llama-server --help 2>&1 | grep -q -- "--cache-ram" && MARGS="$MARGS --cache-ram 1024"
 # old two-model services from the first install attempt are removed (models kept on disk)
 for s in shakhbat-b; do systemctl disable --now $s 2>/dev/null || true; rm -f /etc/systemd/system/$s.service; done
 cat > /etc/systemd/system/shakhbat-a.service <<UNIT

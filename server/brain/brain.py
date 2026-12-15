@@ -142,11 +142,12 @@ def with_rag(body):
     msgs = body.get("messages", [])
     q = last_user_text(msgs)
     if not q or body.get("rag") is False: return body, []
-    hits = [h for h in IDX.search(q, k=int(body.pop("rag_k", 3)) if isinstance(body.get("rag_k"), int) else 3) if h["score"] >= 4.0]
+    # 2 short excerpts: every extra token costs ~15 ms of reading on this 2-core server
+    hits = [h for h in IDX.search(q, k=int(body.pop("rag_k", 2)) if isinstance(body.get("rag_k"), int) else 2) if h["score"] >= 4.0]
     body.pop("rag", None)
     if not hits: return body, []
     ref = "مراجع من كتب الرسم المفهرسة (استخدمها إذا تفيد، واذكر المصدر بالاسم والصفحة إذا اعتمدت عليها، ولا تخترع مصدر):\n" + \
-          "\n".join(f"[{h['title']} ص{h['page']} | {', '.join(h.get('topics', []))}] {h['text'][:700]}" for h in hits)
+          "\n".join(f"[{h['title']} ص{h['page']} | {', '.join(h.get('topics', []))}] {h['text'][:450]}" for h in hits)
     tops = []
     for h in hits:
         for t in h.get("topics", []):
