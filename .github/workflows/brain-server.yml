@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: probe | install | bench | status | telegram
+        description: probe | install | bench | status | telegram | diag
         required: true
         default: probe
       model_a:
@@ -50,6 +50,7 @@ jobs:
                      printf '%s' "$KEY" | $S "BRAIN_API_KEY=\$(cat) MODEL_A='$MA' MODEL_B='$MB' bash /root/install.sh" ;;
             bench)   $S 'python3 /root/bench.py' ;;
             status)  $S 'systemctl --no-pager status shakhbat-a shakhbat-b | head -30; journalctl -u shakhbat-a -u shakhbat-b --no-pager -n 40; free -m' ;;
+            diag)    $S 'bash /root/diag.sh' ;;
             telegram) printf '%s' "$TG" | $S 'bash /root/tg_status.sh' ;;
             *) echo "unknown action"; exit 1 ;;
           esac
