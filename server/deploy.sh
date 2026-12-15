@@ -47,7 +47,7 @@ Environment=LD_LIBRARY_PATH=$(dirname "$SRV")
 ExecStart=$D/bin/llama-server -hf $MODEL --host 127.0.0.1 --port 8080 -c 8192 -t 2 --api-key-file $D/api.key --jinja --reasoning-budget 0 -np 1 --no-webui
 Restart=on-failure
 RestartSec=10
-MemoryMax=5G
+MemoryMax=6G
 [Install]
 WantedBy=multi-user.target
 UNIT
