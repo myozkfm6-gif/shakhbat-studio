@@ -15,8 +15,8 @@ on:
       model:
         description: approved brain for deploy (hf repo:quant)
         default: unsloth/gemma-4-E2B-it-GGUF:Q4_K_M
-      kb_url:
-        description: private release asset API url of the knowledge index (kb action)
+      kb_pass:
+        description: one-time passphrase of the encrypted knowledge index (kb action)
         default: ""
       model_b:
         description: second brain (hf repo:quant)
@@ -48,9 +48,10 @@ jobs:
           MA: ${{ inputs.model_a }}
           MB: ${{ inputs.model_b }}
           MODEL: ${{ inputs.model }}
-          KB_URL: ${{ inputs.kb_url }}
+          KB_PASS: ${{ inputs.kb_pass }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          [ -n "$KB_PASS" ] && echo "::add-mask::$KB_PASS"
           S="sshpass -e ssh -p $P -o ServerAliveInterval=30 $U@$H"
           sshpass -e scp -q -P "$P" server/*.sh server/*.py "$U@$H:/root/"
           $S 'rm -rf /root/up && mkdir -p /root/up'
@@ -60,7 +61,8 @@ jobs:
             install) test -n "$KEY" || { echo "BRAIN_API_KEY secret missing"; exit 1; }
                      printf '%s' "$KEY" | $S "BRAIN_API_KEY=\$(cat) MODEL_A='$MA' MODEL_B='$MB' bash /root/install.sh" ;;
             deploy)  printf '%s' "$KEY" | $S "BRAIN_API_KEY=\$(cat) MODEL='$MODEL' SSH_PORT='$P' bash /root/deploy.sh" ;;
-            kb)      curl -sfL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$KB_URL" -o /tmp/index.json.gz
+            kb)      git fetch -q --depth 1 origin claude/kb-private && git show FETCH_HEAD:index.enc > /tmp/index.enc
+                     printf '%s' "$KB_PASS" > /tmp/kbp; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/index.enc -out /tmp/index.json.gz -pass file:/tmp/kbp; rm -f /tmp/kbp
                      ls -la /tmp/index.json.gz; sha256sum /tmp/index.json.gz
                      sshpass -e scp -q -P "$P" /tmp/index.json.gz "$U@$H:/opt/shakhbat/kb/index.json.gz"
                      $S 'chmod 600 /opt/shakhbat/kb/index.json.gz; systemctl restart shakhbat-brain; sleep 4; curl -s http://127.0.0.1:8090/health; echo; python3 /opt/shakhbat/brain/brain.py selftest' ;;

@@ -57,6 +57,8 @@ TOPICS = {  # spec §3 categories, by English keywords
 WORD = re.compile(r"[A-Za-z]{2,}|[ء-ي]{2,}")
 STOP = set("the and for with that this from are was were you your can will have has not but its into they their them then than when what which while there here also more most some such only very just each other one two may out how all any been our who him his her she use used using made make like over under".split())
 
+AR_STOP = set("شلون اريد أريد ارسم ارسملي رسم رسمه رسمة سوي سوّي سويلي كيف هذا هذه هاي ذاك على الى إلى من في مع عن بس شنو ليش وين لو او أو كل جدا هواية شوية كرتوني كرتونيه كرتونية كرتون ابي ابغى عندي قبلها بعدها وحده وحدة واحد".split())
+
 def norm_ar(w):
     w = re.sub("[إأآا]", "ا", w); w = w.replace("ة", "ه").replace("ى", "ي")
     return w[2:] if w.startswith("ال") and len(w) > 4 else w
@@ -69,10 +71,13 @@ def toks(t):
             if w in STOP: continue
             if len(w) > 4 and w.endswith("s"): w = w[:-1]
         else:
+            if w in AR_STOP: continue
             w = norm_ar(w)
+            if w in AR_STOP_N: continue
         out.append(w)
     return out
 
+AR_STOP_N = {norm_ar(w) for w in AR_STOP}
 AR_EN_N = {norm_ar(k): v for k, v in AR_EN.items()}
 
 class Index:
@@ -217,7 +222,7 @@ if __name__ == "__main__":
         print("chunks", len(IDX.docs))
         for q in sys.argv[2:] or ["شلون ارسم عيون كرتونية معبرة", "منظور غرفة بنقطة تلاشي وحدة", "توقيت القفزة والتوقع قبلها"]:
             print("Q:", q)
-            for h in IDX.search(q, 3): print("  ", h["score"], h["title"], "p", h["page"], h.get("topics"), h["text"][:100].replace("\n", " "))
+            for h in IDX.search(q, 3): print("  ", h["score"], h["title"], "p", h["page"], h.get("topics"))
         sys.exit(0)
     print(f"brain gateway on :{PORT}, chunks={len(IDX.docs)}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
