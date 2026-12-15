@@ -108,6 +108,8 @@ bc "--es mersam.img 'a simple red apple, flat cartoon'"
 t=0; while [ "$(cnt 'imgjob (done|failed)')" -lt 1 ] && [ $t -lt 300 ]; do sleep 10; t=$((t+10)); alive || die "the app closed during FreeImgGen"; done
 echo "freeimggen: $(log | grep imgjob | tail -1)" | tee -a smoke/results.txt; shot 7-freeimggen
 # 7) المزودين البلا مفتاح بنص الاختبار الثابت
+bc "--ez mersam.exportfmt true"; sleep 25
+log | grep "export \(MP4\|WEBM\|PNG\)" | sed 's/^.*MERSAM *: /export: /' | tee -a smoke/results.txt
 bc "--ez mersam.probe true"
 t=0; while [ "$(cnt 'probe end')" -lt 1 ] && [ $t -lt 300 ]; do sleep 10; t=$((t+10)); done
 log | grep "probe " | sed 's/^/provider: /' | tee -a smoke/results.txt

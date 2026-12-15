@@ -127,6 +127,20 @@ class MersamActivity : ComponentActivity() {
             val all = w.list(null, "", com.shakhbat.data.Works.Sort.NEWEST, null)
             android.util.Log.i("MERSAM", "works n=${all.size} kinds=${all.groupingBy { it.kind }.eachCount()} editable=${all.count { w.projectExists(it.projectId) }}")
         }.start()
+        if (i.hasExtra("mersam.exportfmt")) Thread {
+            // تصدير صناعي (دائرة تتحرك) بكل صيغة، ثم فحص الملف الناتج فعلياً
+            for (f in com.shakhbat.rigui.VideoFormat.entries) {
+                val out = java.io.File(c.cacheDir, "smoke_export.${f.ext}")
+                val rep = runCatching {
+                    com.shakhbat.rigui.AndroidRig.exportVideo(out, f, 320, 240, 12, 24) { k, cv, clear ->
+                        if (!clear) cv.drawColor(android.graphics.Color.WHITE)
+                        cv.drawCircle(40f + k * 10f, 120f, 30f, android.graphics.Paint().apply { color = android.graphics.Color.RED; isAntiAlias = true })
+                    }
+                }.getOrElse { "ERR " + it.message }
+                android.util.Log.i("MERSAM", "export ${f.name} bytes=${out.length()} -> ${rep.replace('\n', ' ')}")
+                out.delete()
+            }
+        }.start()
         if (i.hasExtra("mersam.probe")) Thread {
             // فحص المزودين البلا مفتاح فقط بنص الاختبار الثابت؛ ما ينرسل أي شي من بيانات المستخدم
             val st = com.mersam.android.ai.ProviderStore.get(c); st.setKeylessChain(true)
