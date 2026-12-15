@@ -37,20 +37,20 @@ jobs:
           for m in ${{ inputs.models }}; do
             echo "::group::$m"
             export LD_LIBRARY_PATH=$(dirname $SRV) LLAMA_CACHE=/tmp/models
-            $SRV -hf "$m" --host 127.0.0.1 --port 8080 -c 8192 -t 2 --jinja -np 1 --no-webui > out/server.log 2>&1 &
+            $SRV -hf "$m" --host 127.0.0.1 --port 8080 -c 8192 -t 2 --jinja --reasoning-budget 0 -np 1 --no-webui > out/server.log 2>&1 &
             pid=$!; ok=0
             for i in $(seq 1 120); do c=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health || true); [ "$c" = 200 ] && { ok=1; break; }; kill -0 $pid 2>/dev/null || break; sleep 10; done
             if [ $ok = 1 ]; then
-              files=$(ls -la /tmp/models/*.gguf 2>/dev/null | awk '{print $5, $9}')
+              files=$(find /tmp/models -name '*.gguf' -printf '%s %f\n')
               echo "$files"
-              for f in /tmp/models/*.gguf; do sha256sum "$f"; done | tee -a out/hashes.txt
+              find /tmp/models -name "*.gguf" -exec sha256sum {} \; | tee -a out/hashes.txt
               MODEL_NAME="$m" python3 server/eval/eval.py 2>&1 | tee "out/$(echo $m | tr '/:' '__').log"
               rss=$(ps -o rss= -p $pid | awk '{print int($1/1024)}'); echo "PEAK_RSS_MB $m $rss" | tee -a out/rss.txt
               grep -h "^EVAL_JSON" out/*.log | tail -1 >/dev/null
             else
               echo "MODEL_FAILED $m"; tail -30 out/server.log
             fi
-            kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -f /tmp/models/*.gguf
+            kill $pid 2>/dev/null; wait $pid 2>/dev/null; find /tmp/models -name "*.gguf" -delete
             echo "::endgroup::"
           done
           echo "===== SUMMARY"; grep -h "^EVAL_JSON" out/*.log | python3 -c 'import sys,json

@@ -27,7 +27,7 @@ def img_ui():  # fake toolbar: 3 colored buttons on a dark bar + a big white can
     return png(160, 120, px)
 
 def call(messages, schema=None, max_tokens=500):
-    body = {"messages": messages, "max_tokens": max_tokens, "temperature": 0.3}
+    body = {"messages": messages, "max_tokens": max_tokens, "temperature": 0.3, "chat_template_kwargs": {"enable_thinking": False}}
     if schema:
         body["response_format"] = {"type": "json_schema", "json_schema": {"name": "out", "schema": schema}}
     h = {"Content-Type": "application/json"}
@@ -40,7 +40,7 @@ def call(messages, schema=None, max_tokens=500):
 SYS = ("انت شخبط، فنان رقمي بالذكاء الاصطناعي، تحچي عراقي بسيط ومهذب. تفهم الفصحى والعامية. "
        "لا تدّعي إنك شفت صورة إذا ما وصلتك.")
 PARTS = {"type": "object", "required": ["say", "steps"], "properties": {
-    "say": {"type": "string"},
+    "say": {"type": "string", "maxLength": 160},
     "steps": {"type": "array", "minItems": 2, "maxItems": 12, "items": {"type": "object",
         "required": ["tool", "layer", "what"], "properties": {
             "tool": {"enum": ["pencil", "ink", "fill", "eraser", "shade", "new_layer"]},

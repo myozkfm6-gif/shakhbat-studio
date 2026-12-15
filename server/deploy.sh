@@ -44,7 +44,7 @@ After=network-online.target
 [Service]
 Environment=LLAMA_CACHE=$D/models
 Environment=LD_LIBRARY_PATH=$(dirname "$SRV")
-ExecStart=$D/bin/llama-server -hf $MODEL --host 127.0.0.1 --port 8080 -c 8192 -t 2 --api-key-file $D/api.key --jinja -np 1 --no-webui
+ExecStart=$D/bin/llama-server -hf $MODEL --host 127.0.0.1 --port 8080 -c 8192 -t 2 --api-key-file $D/api.key --jinja --reasoning-budget 0 -np 1 --no-webui
 Restart=on-failure
 RestartSec=10
 MemoryMax=5G
@@ -148,7 +148,7 @@ for i in $(seq 1 18); do   # certificate issuance
   [ "$code" = 200 ] && { echo "HTTPS_OK (valid certificate)"; break; }; sleep 10
 done
 [ "${code:-}" = 200 ] || { echo "HTTPS_NOT_READY"; journalctl -u shakhbat-https --no-pager -n 15 | sed "s/$PUBIP/<ip>/g"; }
-( cd $D && for f in models/*.gguf; do sha256sum "$f"; done ) | tee $D/models.sha256
+( find $D/models -name "*.gguf" -exec sha256sum {} \; ) | tee $D/models.sha256
 systemctl --no-pager --lines=0 status shakhbat-a shakhbat-brain shakhbat-bot | grep -E "●|Active|Memory" || true
 systemctl list-timers 'shakhbat-*' --no-pager | head -8
 free -m; df -h / | tail -1
