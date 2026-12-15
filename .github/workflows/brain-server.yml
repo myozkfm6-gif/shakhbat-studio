@@ -1,0 +1,53 @@
+name: brain-server
+# Runs scripts from server/ on the Shakhbat brain server over SSH.
+# Secrets (set by the owner in Settings > Secrets and variables > Actions):
+#   SERVER_HOST, SERVER_PORT, SERVER_USER, SERVER_PASS, BRAIN_API_KEY
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: probe | install | bench | status
+        required: true
+        default: probe
+      model_a:
+        description: first brain (hf repo:quant)
+        default: ggml-org/gemma-4-E2B-it-GGUF:Q4_K_M
+      model_b:
+        description: second brain (hf repo:quant)
+        default: Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: ssh setup
+        env:
+          SSHPASS: ${{ secrets.SERVER_PASS }}
+        run: |
+          sudo apt-get install -y -qq sshpass >/dev/null
+          echo "::add-mask::${{ secrets.SERVER_HOST }}"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          ssh-keyscan -p "${{ secrets.SERVER_PORT }}" "${{ secrets.SERVER_HOST }}" > ~/.ssh/known_hosts 2>/dev/null
+          test -s ~/.ssh/known_hosts || { echo "server not reachable"; exit 1; }
+      - name: run
+        env:
+          SSHPASS: ${{ secrets.SERVER_PASS }}
+          H: ${{ secrets.SERVER_HOST }}
+          P: ${{ secrets.SERVER_PORT }}
+          U: ${{ secrets.SERVER_USER }}
+          KEY: ${{ secrets.BRAIN_API_KEY }}
+          ACTION: ${{ inputs.action }}
+          MA: ${{ inputs.model_a }}
+          MB: ${{ inputs.model_b }}
+        run: |
+          S="sshpass -e ssh -p $P -o ServerAliveInterval=30 $U@$H"
+          sshpass -e scp -q -P "$P" server/*.sh server/*.py "$U@$H:/root/"
+          case "$ACTION" in
+            probe)   $S 'bash /root/probe.sh' ;;
+            install) test -n "$KEY" || { echo "BRAIN_API_KEY secret missing"; exit 1; }
+                     printf '%s' "$KEY" | $S "BRAIN_API_KEY=\$(cat) MODEL_A='$MA' MODEL_B='$MB' bash /root/install.sh" ;;
+            bench)   $S 'python3 /root/bench.py' ;;
+            status)  $S 'systemctl --no-pager status shakhbat-a shakhbat-b | head -30; journalctl -u shakhbat-a -u shakhbat-b --no-pager -n 40; free -m' ;;
+            *) echo "unknown action"; exit 1 ;;
+          esac
