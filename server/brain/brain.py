@@ -225,4 +225,4 @@ if __name__ == "__main__":
             for h in IDX.search(q, 3): print("  ", h["score"], h["title"], "p", h["page"], h.get("topics"))
         sys.exit(0)
     print(f"brain gateway on :{PORT}, chunks={len(IDX.docs)}", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
+    ThreadingHTTPServer((os.environ.get("BRAIN_HOST", "127.0.0.1"), PORT), H).serve_forever()

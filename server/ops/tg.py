@@ -30,7 +30,7 @@ def status_text(title):
     load = sh("cut -d' ' -f1-3 /proc/loadavg")
     cpu = sh("top -bn1 | awk '/Cpu\\(s\\)/{print 100-$8}'")
     svcs = []
-    for s, label in [("shakhbat-a", "النموذج"), ("shakhbat-brain", "خدمة المعرفة"), ("shakhbat-bot", "البوت")]:
+    for s, label in [("shakhbat-a", "النموذج"), ("shakhbat-brain", "خدمة المعرفة"), ("shakhbat-bot", "البوت"), ("shakhbat-https", "بوابة HTTPS")]:
         if sh(f"systemctl list-unit-files {s}.service --no-legend"):
             svcs.append(f"• {label}: {'✅ شغّال' if sh(f'systemctl is-active {s}') == 'active' else '❌ ' + sh(f'systemctl is-active {s}')}")
     model = sh(f"cat {D}/model.txt 2>/dev/null") or "غير معروف"

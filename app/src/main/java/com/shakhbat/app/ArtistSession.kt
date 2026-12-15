@@ -113,6 +113,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         // إذا الرسم الي قبله بعده شغال، ننتظره يخلص حتى ما يتضاربون على اللوحة
         kotlinx.coroutines.withTimeoutOrNull(600_000) { while (LivePainter.active || LivePainter.pending != null) kotlinx.coroutines.delay(300) }
         val knowledge = buildString {
+            append(com.shakhbat.data.StyleBibles.get(c).promptAr())
             Bibles.get(c).all().filter { b -> b.name.length > 1 && text.contains(b.name) }.take(2).forEach { append("ملف الشخصية «${it.name}» (التزم بيه):\n").append(it.summaryAr()).append('\n') }
             com.shakhbat.knowledge.ArtKnowledge.search(text, 2).forEach { append(it.ar()).append('\n') }
         }
@@ -127,7 +128,8 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             val t = res.turn
             android.util.Log.i("MERSAM", "agent round=$round acts=${t.acts.size} rejected=${t.rejected.size} next=${t.next} new=${t.newCanvas} doc=${res.doc?.ops?.size} problems=${res.problems.size}")
             if (t.acts.isEmpty() && t.rejected.isNotEmpty()) android.util.Log.i("MERSAM", "agent unreadable why=${t.rejected.first().take(100)} raw=${com.mersam.android.diag.ErrorCenter.mask(res.raw).replace('\n', ' ').take(400)}")
-            if (t.say.isNotBlank()) add(Msg(false, t.say))
+            val src = ProviderStore.get(c).lastSources.also { ProviderStore.get(c).lastSources = "" }
+            if (t.say.isNotBlank()) add(Msg(false, if (src.isNotBlank()) t.say + "\n\n" + src else t.say))
             if (t.rejected.isNotEmpty()) addLog("انرفض ${t.rejected.size} فعل: ${t.rejected.first()}")
             val doc = res.doc
             if (doc == null) {

@@ -98,6 +98,7 @@ class Works private constructor(private val c: Context) : SQLiteOpenHelper(c, "s
             put("state", if (failed > 0) "partial" else "ready"); put("updated", System.currentTimeMillis())
             put("review", review); thumb?.let { put("thumb", it) }
         }
+        com.mersam.android.ai.ProviderStore.get(c).reportEvent(if (failed > 0 && shot == null) "task_failed" else "drawing", w.name)
     }
 
     /** صورة أو فيديو أو ملف منتج (تصدير، صورة مرجعية من FreeImgGen...). */
@@ -108,6 +109,8 @@ class Works private constructor(private val c: Context) : SQLiteOpenHelper(c, "s
             put("id", id); put("name", name.ifBlank { file.nameWithoutExtension }); put("project_id", projectId); put("kind", kind); put("origin", origin)
             put("file", file.path); put("thumb", t); put("created", now); put("updated", now); put("duration_ms", durationMs); put("frames", frames)
         })
+        if (kind == "video" || kind == "frames")
+            com.mersam.android.ai.ProviderStore.get(c).reportEvent("video", name, mapOf("seconds" to durationMs / 1000.0, "frames" to frames))
         return get(id)!!
     }
 

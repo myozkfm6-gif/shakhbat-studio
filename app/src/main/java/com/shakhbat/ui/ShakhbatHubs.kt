@@ -113,6 +113,8 @@ fun ProductionHub(go: (Page) -> Unit) {
     val mgr = remember { ProductionManager.get(ctx) }
     val p = LocalPal.current
     val live by mgr.live.collectAsState()
+    var styleOpen by remember { mutableStateOf(false) }
+    if (styleOpen) StyleBibleDialog { styleOpen = false }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         live.production?.let { pr ->
             item { SectionHeader("الشغل الحالي") }
@@ -121,6 +123,7 @@ fun ProductionHub(go: (Page) -> Unit) {
         item { SectionHeader("أدوات الإنتاج") }
         item { Tile("clapperboard", "استوديو الفيديو", "من فكرة لفيديو: سيناريو، مشاهد، لقطات، صوت، مزامنة فم، وتصدير MP4.", p.accent) { go(Page.VIDEO) } }
         item { Tile("bone", "استوديو التحريك", "حركات جاهزة إطار بإطار، وتجهيز الشخصية بالعظام.", p.ok) { go(Page.ANIMATE) } }
+        item { Tile("palette", "دستور الأسلوب", "قواعد خطوطك وألوانك ونسبك وظلالك، وأمثلة مقبولة ومرفوضة. شخبط يلتزم بيها بكل رسمة.", Color(0xFFE8A25C)) { styleOpen = true } }
         item { Tile("users", "الشخصيات", "شخبط، شخبط وغيرهم: ملف هوية وألوان مقفلة بكل الإطارات.", Color(0xFFB79CF2)) { go(Page.CHARACTERS) } }
         item { Tile("image", "الخلفيات", "أماكن جاهزة بأوقات اليوم: شارع، مدرسة، حديقة، غرفة…", Color(0xFF7CC4F2)) { go(Page.BACKGROUNDS) } }
         item { Tile("music", "الأصوات", "مؤثرات وأصوات الحوار.", Color(0xFFF2C46B)) { go(Page.SOUNDS) } }
@@ -178,4 +181,56 @@ fun CenterHub(go: (Page) -> Unit) {
         item { Tile("info", "حول وحقوق", "مبني على VibeToon (استخدام شخصي غير تجاري) والتراخيص.", p.text2) { go(Page.ABOUT) } }
         item { Spacer(Modifier.height(8.dp)) }
     }
+}
+
+
+/** محرر دستور الأسلوب: كل قسم مربع نص، سطر لكل قاعدة. */
+@Composable
+private fun StyleBibleDialog(close: () -> Unit) {
+    val ctx = LocalContext.current
+    val p = LocalPal.current
+    var bible by remember { mutableStateOf(com.shakhbat.data.StyleBibles.get(ctx)) }
+    val texts = remember { androidx.compose.runtime.mutableStateMapOf<com.shakhbat.artist.StyleBible.Section, String>().apply {
+        com.shakhbat.artist.StyleBible.Section.entries.forEach { put(it, bible.get(it).joinToString("\n")) } } }
+    var note by remember { mutableStateOf("") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = close,
+        title = { Text("دستور الأسلوب (إصدار ${bible.version})", color = p.text) },
+        text = {
+            LazyColumn(Modifier.height(460.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { Text("كل سطر قاعدة. شخبط يقرأ هذا الدستور قبل كل رسمة. هذه تعليمات للنموذج، مو تدريب له.", color = p.text2, fontSize = 12.sp) }
+                com.shakhbat.artist.StyleBible.Section.entries.forEach { s ->
+                    item {
+                        androidx.compose.material3.OutlinedTextField(texts[s] ?: "", { texts[s] = it }, label = { Text(s.ar) },
+                            modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 6)
+                    }
+                }
+                if (note.isNotEmpty()) item { Text(note, color = p.accent, fontSize = 12.sp) }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.TextButton({
+                            if (com.shakhbat.data.StyleBibles.undo(ctx)) { bible = com.shakhbat.data.StyleBibles.get(ctx); com.shakhbat.artist.StyleBible.Section.entries.forEach { texts[it] = bible.get(it).joinToString("\n") }; note = "رجعت للنسخة السابقة." }
+                            else note = "ماكو نسخة سابقة."
+                        }) { Text("رجوع للسابق") }
+                        androidx.compose.material3.TextButton({
+                            com.shakhbat.data.StyleBibles.reset(ctx); bible = com.shakhbat.data.StyleBibles.get(ctx)
+                            com.shakhbat.artist.StyleBible.Section.entries.forEach { texts[it] = bible.get(it).joinToString("\n") }; note = "رجعت للدستور الافتراضي."
+                        }) { Text("الافتراضي") }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton({
+                var b = bible
+                com.shakhbat.artist.StyleBible.Section.entries.forEach { s ->
+                    val items = (texts[s] ?: "").lines()
+                    if (items.map { it.trim() }.filter { it.isNotEmpty() } != b.get(s)) b = b.with(s, items)
+                }
+                if (b != bible) com.shakhbat.data.StyleBibles.save(ctx, b)
+                close()
+            }) { Text("حفظ") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(close) { Text("إلغاء") } },
+    )
 }

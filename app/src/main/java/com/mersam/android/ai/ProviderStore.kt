@@ -178,6 +178,26 @@ class ProviderStore private constructor(private val context: Context) {
             ?: throw ApiError("حدد معرّف النموذج لـ«${p.name}»")
     }
 
+    /**
+     * يبلّغ عقل شخبط (سيرفرك) إن رسمة أو فيديو خلص أو مهمة فشلت، حتى تقرير تيليجرام اليومي يحسبها.
+     * يرسل بيانات وصفية فقط (النوع، الاسم، المدة، الإطارات) ولا يرسل أي صورة. يشتغل بس إذا مزود «عقل شخبط» مفعّل.
+     */
+    fun reportEvent(type: String, title: String, extra: Map<String, Any?> = emptyMap()) {
+        val p = providers.firstOrNull { it.preset == "brain" && it.enabled } ?: return
+        val key = keyOf(p) ?: return
+        val url = p.baseUrl.trim().trimEnd('/').removeSuffix("/v1") + "/events"
+        if (!url.startsWith("https://") || "SERVER.sslip.io" in url) return
+        Thread {
+            runCatching {
+                Llm.urlHttp.send("POST", url, mapOf("Content-Type" to "application/json; charset=utf-8", "Authorization" to "Bearer $key"),
+                    Json.write(mapOf("type" to type, "title" to title.take(80)) + extra), 15_000)
+            }.onFailure { android.util.Log.i("MERSAM", "event not sent: ${it.javaClass.simpleName}") }
+        }.start()
+    }
+
+    /** مصادر الكتب لآخر رد (من عقل شخبط فقط؛ فارغة لباقي المزودين). */
+    @Volatile var lastSources: String = ""
+
     private fun complete(p: Provider, system: String, msgs: List<Pair<String, String>>, maxTokens: Int, image: ByteArray? = null): String {
         val key = keyOf(p)
         if (p.info.needsKey && key.isNullOrBlank()) throw ApiError("ما مدخل مفتاح لـ«${p.name}»")
@@ -190,6 +210,7 @@ class ProviderStore private constructor(private val context: Context) {
             try {
                 val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image)
                 android.util.Log.i("MERSAM", "llm ok provider=${p.preset} ms=${r.latencyMs} chars=${r.text.length} out=${r.outTokens}")
+                lastSources = r.sources
                 record(p, true, r, false); return r.text
             } catch (e: Llm.LlmError) {
                 android.util.Log.i("MERSAM", "llm fail provider=${p.preset} status=${e.status} ${ErrorCenter.mask(e.message ?: "").take(120)}")

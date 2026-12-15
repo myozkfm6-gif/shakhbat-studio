@@ -24,6 +24,10 @@ object Llm {
     )
 
     val PRESETS = listOf(
+        Preset("brain", "عقل شخبط (سيرفرك)", "https://SERVER.sslip.io/v1", "openai", "shakhbat", true,
+            limitNote = "سيرفرك الخاص: بلا حد يومي، السرعة حسب المعالج (نموذج صغير على 2 نواة)",
+            privacy = "طلباتك تروح لسيرفرك بس. يضيف مقاطع من كتب الرسم (استرجاع RAG، مو تدريب) ويذكر مصدرها",
+            keyUrl = "العنوان والمفتاح يوصلوك برسالة تيليجرام من بوت السيرفر"),
         Preset("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta", "gemini", "gemini-2.5-flash", true,
             limitNote = "حصة مجانية يومية حسب النموذج (تتغير)", privacy = "بالخطة المجانية Google ممكن تستخدم المحتوى لتحسين خدماتها", keyUrl = "aistudio.google.com"),
         Preset("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "openai", "aion-labs/aion-rp-llama-3.1-8b", true,
@@ -60,7 +64,7 @@ object Llm {
     /** «Retry after 30s» أو ترويسة Retry-After: كم ننتظر قبل نعيد (أو null). */
     fun retryAfterSec(message: String): Int? = Regex("(?i)retry after (\\d+)").find(message)?.groupValues?.get(1)?.toIntOrNull()
 
-    data class Reply(val text: String, val latencyMs: Long, val inTokens: Int?, val outTokens: Int?, val remaining: String?)
+    data class Reply(val text: String, val latencyMs: Long, val inTokens: Int?, val outTokens: Int?, val remaining: String?, val sources: String = "")
     data class Model(val id: String, val name: String, val caps: Set<String>, val free: Boolean)
 
     class LlmError(msg: String, val status: Int = 0) : Exception(msg)
@@ -81,10 +85,21 @@ object Llm {
         } catch (e: java.io.IOException) { throw LlmError("تعذر الاتصال بالشبكة: ${e.javaClass.simpleName}") } finally { c.disconnect() }
     }
 
+    /** عقل شخبط يرجع المصادر التي استرجعها من الكتب؛ نعرضها تحت الرد حتى يعرف المستخدم من وين جت المعلومة. */
+    internal fun sourcesNote(o: JObj): String {
+        val src = runCatching { o.objs("shakhbat_sources") }.getOrNull().orEmpty()
+        if (src.isEmpty()) return ""
+        return "📚 من الكتب: " + src.take(3).joinToString("، ") { s ->
+            val pg = s.numOrNull("page")?.toInt()
+            s.str("book") + (if (pg != null) " ص$pg" else "")
+        }
+    }
+
     private fun checkBase(base: String) {
         if (!(base.startsWith("https://") || base.startsWith("http://127.0.0.1") || base.startsWith("http://localhost")))
             throw LlmError("عنوان الخدمة غير صالح (لازم يبدأ بـ https://)")
         if (base.contains("ACCOUNT_ID")) throw LlmError("حط رقم حساب Cloudflare بالعنوان بدل ACCOUNT_ID")
+        if (base.contains("SERVER.sslip.io")) throw LlmError("حط عنوان سيرفرك (من رسالة تيليجرام) بدل SERVER.sslip.io")
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -151,7 +166,7 @@ object Llm {
                 val (c, h, t) = http.send("POST", url, jsonH + auth(), Json.write(body), 90_000)
                 val o = json(c, t)
                 val text = o.objs("choices").firstOrNull()?.obj("message")?.str("content") ?: throw LlmError("رد فارغ من المزود")
-                Reply(text, System.currentTimeMillis() - t0, o.obj("usage")?.numOrNull("prompt_tokens")?.toInt(), o.obj("usage")?.numOrNull("completion_tokens")?.toInt(), remaining(h))
+                Reply(text, System.currentTimeMillis() - t0, o.obj("usage")?.numOrNull("prompt_tokens")?.toInt(), o.obj("usage")?.numOrNull("completion_tokens")?.toInt(), remaining(h), sourcesNote(o))
             }
             "visco" -> {
                 // واجهة بسيطة: نص واحد ونموذج، بلا أدوار. نجمع التعليمات والمحادثة بنص واحد (POST حتى النص الطويل ما ينقطع)
