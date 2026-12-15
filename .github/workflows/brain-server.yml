@@ -68,7 +68,7 @@ jobs:
                      $S 'chmod 600 /opt/shakhbat/kb/index.json.gz; systemctl restart shakhbat-brain; sleep 4; curl -s http://127.0.0.1:8090/health; echo; python3 /opt/shakhbat/brain/brain.py selftest' ;;
             opstest) h=$($S 'cat /opt/shakhbat/host.txt'); echo "::add-mask::$h"
            for i in 1 2 3 4 5 6; do c=$(curl -s -o /dev/null -w %{http_code} -m 20 "https://$h/health" || true); [ "$c" = 200 ] && break; sleep 10; done
-           echo "tunnel health from the internet: $c"; echo "tunnel without key (expect 401): $(curl -s -o /dev/null -w %{http_code} -m 20 "https://$h/v1/models")"
+           echo "tunnel health from the internet: $c"; [ "$c" = 200 ] || { echo "host length: ${#h}"; curl -sv -m 20 "https://$h/health" 2>&1 | grep -E "^\* (Could|Failed|Connected|SSL|Trying)|^< HTTP" | head -6; dig +short "$h" | head -3 | sed "s/^/dns: /"; }; echo "tunnel without key (expect 401): $(curl -s -o /dev/null -w %{http_code} -m 20 "https://$h/v1/models")"
            $S 'python3 /opt/shakhbat/ops/cleanup.py --dry-run | tail -20; python3 /opt/shakhbat/ops/notify.py check; python3 /opt/shakhbat/ops/notify.py daily; systemctl list-timers "shakhbat-*" --no-pager; systemctl is-active shakhbat-bot' ;;
             backuptest) $S 'bash /opt/shakhbat/ops/backup.sh'
                      f=$($S 'ls -1t /opt/shakhbat/backups/*.tar.gz | head -1')
