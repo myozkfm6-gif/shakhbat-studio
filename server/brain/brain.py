@@ -54,6 +54,14 @@ TOPICS = {  # spec §3 categories, by English keywords
  "حركة": ["animation", "timing", "spacing", "walk", "action", "motion", "anticipation", "squash", "pose", "in-between", "inbetween", "key"],
  "Rigging": ["rig", "joint", "puppet", "bones", "pivot"],
 }
+# كل موضوع ← أدوات المحرك الحقيقية التي تطبقه (نفس معرفات سجل الأدوات بالتطبيق)
+TOPIC_TOOLS = {
+ "تشريح": "paint.brush (الفرشاة) على طبقة سكتش جديدة layer.new", "منظور": "layer.new لخطوط المنظور + paint.brush",
+ "تكوين": "layer.new لكل عنصر + paint.brush", "ألوان": "paint.color + fill.lasso / fill.bucket",
+ "إضاءة": "طبقة ظل layer.new + fill.lasso بلون أغمق", "شخصيات": "layer.new لكل جزء + paint.brush + fill.lasso",
+ "خلفيات": "layer.new خلف الشخصية + fill.bucket + paint.brush", "حركة": "frame.add + onion.skin + frame.hold (التوقيت)",
+ "Rigging": "استوديو العظام: bones.layer / bones.bind / mesh.deform",
+}
 WORD = re.compile(r"[A-Za-z]{2,}|[ء-ي]{2,}")
 STOP = set("the and for with that this from are was were you your can will have has not but its into they their them then than when what which while there here also more most some such only very just each other one two may out how all any been our who him his her she use used using made make like over under".split())
 
@@ -139,6 +147,11 @@ def with_rag(body):
     if not hits: return body, []
     ref = "مراجع من كتب الرسم المفهرسة (استخدمها إذا تفيد، واذكر المصدر بالاسم والصفحة إذا اعتمدت عليها، ولا تخترع مصدر):\n" + \
           "\n".join(f"[{h['title']} ص{h['page']} | {', '.join(h.get('topics', []))}] {h['text'][:700]}" for h in hits)
+    tops = []
+    for h in hits:
+        for t in h.get("topics", []):
+            if t in TOPIC_TOOLS and t not in tops: tops.append(t)
+    if tops: ref += "\nطبّق القاعدة بأدوات المحرك الحقيقية فقط: " + "؛ ".join(f"{t}: {TOPIC_TOOLS[t]}" for t in tops[:3])
     if msgs and msgs[0].get("role") == "system" and isinstance(msgs[0].get("content"), str):
         msgs = [{"role": "system", "content": msgs[0]["content"] + "\n\n" + ref}] + msgs[1:]
     else:

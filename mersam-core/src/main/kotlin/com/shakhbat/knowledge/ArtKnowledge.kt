@@ -11,9 +11,14 @@ import com.mersam.util.Json
  */
 object ArtKnowledge {
     data class Entry(val id: String, val source: String, val pages: List<Int>, val title: String, val tags: List<String>, val principle: String,
-                     val steps: List<String>, val test: String, val applies: String) {
+                     val steps: List<String>, val test: String, val applies: String, val tools: List<String> = emptyList()) {
         fun cite(): String = "${if (source == "loomis") "لوميس، Fun with a Pencil" else "دليل الرسم العملي"} ص${pages.joinToString("،")}"
-        fun ar(): String = "«$title» (${cite()}):\n$principle\n" + steps.joinToString("\n") { "• $it" }
+        fun ar(): String = "«$title» (${cite()}):\n$principle\n" + steps.joinToString("\n") { "• $it" } + toolsAr()
+        /** كيف تتطبق القاعدة بأدوات المحرك الحقيقية (من سجل الأدوات). */
+        fun toolsAr(): String {
+            val ts = tools.mapNotNull { com.shakhbat.dcp.ToolRegistry.byId(it) }
+            return if (ts.isEmpty()) "" else "\nتطبيقها بالمحرك: " + ts.joinToString("، ") { "${it.ar} (${it.id}, ${it.statusAr})" }
+        }
     }
     data class Source(val id: String, val title: String, val author: String, val pages: Int, val rights: String)
 
@@ -24,7 +29,7 @@ object ArtKnowledge {
         val txt = ArtKnowledge::class.java.getResourceAsStream("/shakhbat/knowledge.json")!!.readBytes().toString(Charsets.UTF_8)
         @Suppress("UNCHECKED_CAST") val o = JObj(Json.parse(txt) as Map<String, Any?>)
         entries = o.objs("entries").map { e ->
-            Entry(e.str("id"), e.str("source"), e.list("pages").map { (it as Number).toInt() }, e.str("title"), e.strs("tags"), e.str("principle"), e.strs("steps"), e.str("test"), e.str("applies"))
+            Entry(e.str("id"), e.str("source"), e.list("pages").map { (it as Number).toInt() }, e.str("title"), e.strs("tags"), e.str("principle"), e.strs("steps"), e.str("test"), e.str("applies"), e.strs("tools"))
         }
         sources = o.obj("sources")!!.m.map { (k, v) -> @Suppress("UNCHECKED_CAST") val s = JObj(v as Map<String, Any?>); Source(k, s.str("title"), s.str("author"), s.int("pages"), s.str("rights")) }
     }

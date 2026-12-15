@@ -42,7 +42,11 @@
     "اختار الخط النهائي وامسح البناء"
    ],
    "test": "هل الشكل يبين مجسم لو مسطح؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-lopsided-ball",
@@ -66,7 +70,10 @@
     "ابنِ الملامح عليها"
    ],
    "test": "بدأت من كتلة لو من التفاصيل؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-light-then-strong",
@@ -90,7 +97,12 @@
     "اخفِ السكتش بالنهاية"
    ],
    "test": "هل خطوط البناء مخفية بالرسمة النهائية؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush",
+    "layer.visible"
+   ]
   },
   {
    "id": "lm-middle-eye-line",
@@ -114,7 +126,10 @@
     "حدد خط الأذن"
    ],
    "test": "الملامح ماشية ويا انحناء الكرة؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-cranium-first",
@@ -136,7 +151,10 @@
     "التفاصيل آخر شي"
    ],
    "test": "هل غيّرت شخصية الوجه بتغيير القطع المضافة؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-blocky",
@@ -159,7 +177,10 @@
     "منحنيات ناعمة للأطفال"
    ],
    "test": "الخط يناسب طبع الشخصية؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-overlap-circles",
@@ -183,7 +204,10 @@
     "كمل وجه"
    ],
    "test": "طلعت شخصية مختلفة من نفس التمرين؟",
-   "applies": "exercise"
+   "applies": "exercise",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-supplementary",
@@ -204,7 +228,10 @@
     "ركبها على الكرة"
    ],
    "test": "كل جزء إله حجم؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-projection",
@@ -228,7 +255,11 @@
     "ابنِ المنظر الثاني على نفس الارتفاعات"
    ],
    "test": "العين والأنف والفم بنفس الارتفاع بكل الزوايا؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-grid-distort",
@@ -250,7 +281,11 @@
     "انقل الخط على الشبكة الجديدة"
    ],
    "test": "المبالغة زادت الشخصية لو خربتها؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-divided-ball",
@@ -277,7 +312,10 @@
     "ركب الملامح"
    ],
    "test": "إذا الرأس غلط، تكدر تلكى وين الخطأ؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-types-from-skull",
@@ -298,7 +336,10 @@
     "غيّر طول المستوى"
    ],
    "test": "عندك شخصيتين تختلفن بالهيكل مو باللون بس؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-eye-gap",
@@ -320,7 +361,10 @@
     "حطها بين العينين"
    ],
    "test": "المسافة بين العينين قريبة من عرض عين؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-checking",
@@ -341,7 +385,11 @@
     "قارن مكان كل ملمح"
    ],
    "test": "كشفت ملمح بغير مكانه؟",
-   "applies": "review"
+   "applies": "review",
+   "tools": [
+    "canvas.snapshot",
+    "history.undo"
+   ]
   },
   {
    "id": "lm-doohinkus",
@@ -367,7 +415,10 @@
     "الأطراف منحنية مو مستقيمة"
    ],
    "test": "الأطراف إلها انحناء طبيعي؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-proportion-vary",
@@ -388,7 +439,10 @@
     "ثبتها بملف الهوية"
    ],
    "test": "النسبة ثابتة بين رسمة ورسمة؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-action-first",
@@ -413,7 +467,11 @@
     "بعدين الحجم والملابس"
    ],
    "test": "الوضعية مقروءة كظل أسود؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush",
+    "layer.new"
+   ]
   },
   {
    "id": "lm-invent",
@@ -433,7 +491,10 @@
     "غيّر وابتكر"
    ],
    "test": "أضفت شي من عندك؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-foreshortening",
@@ -455,7 +516,10 @@
     "صغّر البعيد"
    ],
    "test": "الجزء القريب أكبر فعلاً؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-plan-first",
@@ -475,7 +539,11 @@
     "نفذ بعد التخطيط"
    ],
    "test": "خططت قبل التفاصيل؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-ground-plane",
@@ -499,7 +567,11 @@
     "حبّر"
    ],
    "test": "كل شي واقف على الأرض مو طاير؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush"
+   ]
   },
   {
    "id": "lm-light",
@@ -521,7 +593,12 @@
     "ظل واحد متسق"
    ],
    "test": "كل الظلال بنفس الاتجاه؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.color",
+    "fill.lasso",
+    "layer.new"
+   ]
   },
   {
    "id": "lm-nature",
@@ -544,7 +621,11 @@
     "ابنِ"
    ],
    "test": "الرسمة بيها صفة خاصة بالشي؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "ai.image_gen",
+    "paint.brush"
+   ]
   },
   {
    "id": "ad-workflow",
@@ -568,7 +649,13 @@
     "سجل نتيجة كل أمر ولا تخفي الفشل"
    ],
    "test": "النتيجة الظاهرة تطابق الطلب؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush",
+    "fill.lasso",
+    "export.png"
+   ]
   },
   {
    "id": "ad-live-not-shapes",
@@ -593,7 +680,10 @@
     "لا تخلي خطوط البناء ظاهرة"
    ],
    "test": "أكو دائرة أو مستطيل ظاهر كشكل نهائي؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "ad-observe",
@@ -616,7 +706,11 @@
     "إذا الوصف يعارض الصورة اسأل منو المعتمد"
    ],
    "test": "كتبت الصفات المرئية قبل التنفيذ؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "ai.image_gen",
+    "paint.brush"
+   ]
   },
   {
    "id": "ad-gesture",
@@ -640,7 +734,11 @@
     "وضّح اليد أو القدم القائدة"
    ],
    "test": "الوضعية مقروءة كظل؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush"
+   ]
   },
   {
    "id": "ad-turnaround",
@@ -663,7 +761,12 @@
     "قارن المسافات بورقة الشخصية المعتمدة"
    ],
    "test": "نفس الشخصية بكل الزوايا؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush",
+    "onion.skin"
+   ]
   },
   {
    "id": "ad-expressions",
@@ -688,7 +791,11 @@
     "اختار ملمح قائد"
    ],
    "test": "التعبير مقروء بحجم صغير؟",
-   "applies": "exercise"
+   "applies": "exercise",
+   "tools": [
+    "layer.new",
+    "paint.brush"
+   ]
   },
   {
    "id": "ad-proportions",
@@ -711,7 +818,10 @@
     "راجع الظل قبل الملابس"
    ],
    "test": "الطول بالرؤوس نفسه بكل رسمة؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "ad-hands",
@@ -734,7 +844,11 @@
     "تمرن على المسك والدفع والتلويح"
    ],
    "test": "اليد مقروءة بدون عدّ أصابع؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush",
+    "paint.eraser"
+   ]
   },
   {
    "id": "ad-hair",
@@ -756,7 +870,11 @@
     "اربط الجذور بالرأس"
    ],
    "test": "شكل الشعر مميز بكل زاوية؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush",
+    "fill.lasso"
+   ]
   },
   {
    "id": "ad-clothes",
@@ -778,7 +896,11 @@
     "ثبت تصميم الزي"
    ],
    "test": "الثنيات إلها سبب؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush",
+    "fill.lasso"
+   ]
   },
   {
    "id": "ad-clean-ink",
@@ -802,7 +924,12 @@
     "لا تسكر كل شكل آلياً"
    ],
    "test": "الخط الخارجي أثخن من الداخلي؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush",
+    "layer.visible"
+   ]
   },
   {
    "id": "ad-color",
@@ -826,7 +953,12 @@
     "لا تكثر التدرج بالأسلوب المسطح"
    ],
    "test": "الظلال كلها من نفس الضوء؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.color",
+    "fill.lasso",
+    "fill.bucket"
+   ]
   },
   {
    "id": "ad-background",
@@ -849,7 +981,12 @@
     "اختبر وضوح الشخصية فوق الخلفية"
    ],
    "test": "الشخصية واضحة فوق الخلفية؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush",
+    "fill.bucket"
+   ]
   },
   {
    "id": "ad-perspective",
@@ -870,7 +1007,11 @@
     "اخفِ الإرشاد قبل التسليم"
    ],
    "test": "خطوط الإرشاد مخفية؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush"
+   ]
   },
   {
    "id": "ad-sky",
@@ -891,7 +1032,11 @@
     "اتجاه الشمس"
    ],
    "test": "الغيوم متنوعة؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "fill.bucket",
+    "paint.brush"
+   ]
   },
   {
    "id": "ad-trees",
@@ -913,7 +1058,11 @@
     "ظل الشجرة مقروء من بعيد"
    ],
    "test": "الشجرة إلها تفرعات؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush",
+    "fill.lasso"
+   ]
   },
   {
    "id": "ad-water",
@@ -935,7 +1084,11 @@
     "افصل الماء عن الصخور"
    ],
    "test": "اتجاه الجريان واضح؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush",
+    "fill.lasso"
+   ]
   },
   {
    "id": "ad-buildings",
@@ -958,7 +1111,12 @@
     "تأكد الأشياء على الأرض"
    ],
    "test": "الباب يناسب طول الشخصية؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush",
+    "fill.lasso"
+   ]
   },
   {
    "id": "ad-12-principles",
@@ -982,7 +1140,12 @@
     "متابعة للأجزاء المرنة"
    ],
    "test": "الحجم محفوظ وقت المط؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "frame.add",
+    "onion.skin",
+    "frame.hold"
+   ]
   },
   {
    "id": "ad-fbf",
@@ -1007,7 +1170,13 @@
     "احذف الإطارات الزايدة"
    ],
    "test": "المسار ماشي بقوس؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "frame.add",
+    "frame.duplicate",
+    "onion.skin",
+    "frame.goto"
+   ]
   },
   {
    "id": "ad-timing",
@@ -1029,7 +1198,11 @@
     "راقب الكتلة مو اليد بس"
    ],
    "test": "أكو تسارع وتباطؤ؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "frame.hold",
+    "frame.add"
+   ]
   },
   {
    "id": "ad-walk",
@@ -1052,7 +1225,12 @@
     "دورة 8 أو 12 إطار"
    ],
    "test": "القدم الثابتة ما تزحف؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "frame.add",
+    "onion.skin",
+    "frame.hold"
+   ]
   },
   {
    "id": "ad-run-jump",
@@ -1075,7 +1253,12 @@
     "امتصاص الصدمة"
    ],
    "test": "الهبوط يمتص الصدمة؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "frame.add",
+    "onion.skin",
+    "frame.hold"
+   ]
   },
   {
    "id": "ad-overlap",
@@ -1098,7 +1281,11 @@
     "الثانوية أصغر من الرئيسية"
    ],
    "test": "الشعر يتأخر عن الرأس؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "frame.add",
+    "onion.skin"
+   ]
   },
   {
    "id": "ad-lipsync",
@@ -1120,7 +1307,10 @@
     "راجع بالصوت"
    ],
    "test": "الفم ساكت وقت السكوت؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "lipsync"
+   ]
   },
   {
    "id": "ad-rigging",
@@ -1143,7 +1333,12 @@
     "نسخة غير مربوطة"
    ],
    "test": "كل مفصل يدور من مكانه الصحيح؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "bones.layer",
+    "bones.bind",
+    "bones.mode"
+   ]
   },
   {
    "id": "ad-skinning",
@@ -1167,7 +1362,11 @@
     "لا تعتمد قبل دورة كاملة"
    ],
    "test": "أكو فراغ بالمفصل بوضعية قصوى؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "mesh.deform",
+    "bones.bind"
+   ]
   },
   {
    "id": "ad-secondary-physics",
@@ -1189,7 +1388,11 @@
     "خيار إيقاف"
    ],
    "test": "الحركة تهدى بعد التوقف؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "bones.keys",
+    "frame.add"
+   ]
   },
   {
    "id": "ad-scenes",
@@ -1210,7 +1413,11 @@
     "افصل الخلفية والشخصيات والصوت"
    ],
    "test": "الأصول منفصلة؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "camera"
+   ]
   },
   {
    "id": "ad-storyboard",
@@ -1232,7 +1439,11 @@
     "اختبر التسلسل"
    ],
    "test": "كل لقطة إلها وظيفة؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "frame.add",
+    "export.png"
+   ]
   },
   {
    "id": "ad-sound",
@@ -1254,7 +1465,11 @@
     "زامن الفم ورد الفعل"
    ],
    "test": "الحوار مسموع فوق المؤثرات؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "audio.import",
+    "lipsync"
+   ]
   },
   {
    "id": "ad-engine-api",
@@ -1278,7 +1493,10 @@
     "سجل رقم الأمر ونتيجته"
    ],
    "test": "كل أمر إله نتيجة مسجلة؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "canvas.snapshot"
+   ]
   },
   {
    "id": "ad-protocol",
@@ -1302,7 +1520,11 @@
     "حفظ بعد نجاح الفحص"
    ],
    "test": "وقفت عند أول رفض؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "history.undo",
+    "history.redo"
+   ]
   },
   {
    "id": "ad-bible",
@@ -1325,7 +1547,11 @@
     "سجل التغييرات المعتمدة"
    ],
    "test": "الرسمة الجديدة تطابق المرجع؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "canvas.snapshot",
+    "export.png"
+   ]
   },
   {
    "id": "ad-iraqi",
@@ -1347,7 +1573,8 @@
     "خطة قصيرة قبل المهام الكبيرة"
    ],
    "test": "سألت أكثر من اللازم؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": []
   },
   {
    "id": "ad-errors",
@@ -1369,7 +1596,10 @@
     "استعلم عن الطبقات"
    ],
    "test": "عرفت نوع الخطأ قبل الإصلاح؟",
-   "applies": "review"
+   "applies": "review",
+   "tools": [
+    "history.undo"
+   ]
   },
   {
    "id": "ad-budget",
@@ -1391,7 +1621,8 @@
     "أوقف الطلبات عند نقص الرصيد"
    ],
    "test": "الرسم يكمل حتى لو المزود فشل؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": []
   },
   {
    "id": "ad-android-perf",
@@ -1414,7 +1645,10 @@
     "قياس الذاكرة والحرارة"
    ],
    "test": "قست الأداء على الجهاز؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.merge"
+   ]
   },
   {
    "id": "ad-quality",
@@ -1437,7 +1671,11 @@
     "الحفظ وإعادة الفتح يشتغلن؟"
    ],
    "test": "فحصت قبل ما تكول خلصت؟",
-   "applies": "review"
+   "applies": "review",
+   "tools": [
+    "canvas.snapshot",
+    "history.undo"
+   ]
   },
   {
    "id": "ad-char-design",
@@ -1460,7 +1698,12 @@
     "طبقات واختبار حركة"
    ],
    "test": "الشخصية تنرسم مرة ثانية بنفس الشكل؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "layer.new",
+    "paint.brush",
+    "fill.lasso"
+   ]
   },
   {
    "id": "ad-ex-park",
@@ -1482,7 +1725,12 @@
     "ظلال متسقة"
    ],
    "test": "الشخصيات راح تبين فوقها؟",
-   "applies": "exercise"
+   "applies": "exercise",
+   "tools": [
+    "layer.new",
+    "paint.brush",
+    "fill.lasso"
+   ]
   },
   {
    "id": "ad-ex-headturn",
@@ -1505,7 +1753,12 @@
     "شغل وراجع الوزن"
    ],
    "test": "الشعر يتأخر ويستقر؟",
-   "applies": "exercise"
+   "applies": "exercise",
+   "tools": [
+    "frame.add",
+    "onion.skin",
+    "paint.brush"
+   ]
   },
   {
    "id": "ad-command-templates",
@@ -1527,7 +1780,10 @@
     "استعمل دوال موجودة فعلاً"
    ],
    "test": "الأمر استعمل دالة موجودة؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": [
+    "paint.brush"
+   ]
   },
   {
    "id": "ad-delivery",
@@ -1546,7 +1802,12 @@
     "راجع القائمة كلها"
    ],
    "test": "ذكرت الناقص بصراحة؟",
-   "applies": "review"
+   "applies": "review",
+   "tools": [
+    "export.video",
+    "export.png_seq",
+    "export.png"
+   ]
   },
   {
    "id": "ad-learning-plan",
@@ -1569,7 +1830,8 @@
     "قياس التحسن"
    ],
    "test": "قست التحسن؟",
-   "applies": "draw"
+   "applies": "draw",
+   "tools": []
   }
  ]
 }
