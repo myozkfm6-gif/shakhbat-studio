@@ -9,9 +9,11 @@ D = os.environ.get("SHAKHBAT_HOME", "/opt/shakhbat")
 URL = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 
 def main():
-    p = subprocess.Popen(["/usr/local/bin/cloudflared", "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:8090"],
+    p = subprocess.Popen(["/usr/local/bin/cloudflared", "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://127.0.0.1:8090"],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     for line in p.stdout:
+        if "ERR" in line or "INF Registered" in line or "error" in line.lower():
+            print(URL.sub("https://<host>.trycloudflare.com", line.strip())[:220], flush=True)
         m = URL.search(line)
         if not m: continue
         host = m.group(0).replace("https://", "")
