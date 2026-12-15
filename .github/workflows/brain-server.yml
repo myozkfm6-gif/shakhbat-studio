@@ -6,12 +6,18 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: probe | install | bench | status | telegram | diag
+        description: probe | deploy | kb | opstest | backuptest | status | telegram | diag | bench
         required: true
         default: probe
       model_a:
         description: first brain (hf repo:quant)
         default: ggml-org/gemma-4-E2B-it-GGUF:Q4_K_M
+      model:
+        description: approved brain for deploy (hf repo:quant)
+        default: unsloth/gemma-4-E2B-it-GGUF:Q4_K_M
+      kb_url:
+        description: private release asset API url of the knowledge index (kb action)
+        default: ""
       model_b:
         description: second brain (hf repo:quant)
         default: Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M
@@ -41,13 +47,31 @@ jobs:
           ACTION: ${{ inputs.action }}
           MA: ${{ inputs.model_a }}
           MB: ${{ inputs.model_b }}
+          MODEL: ${{ inputs.model }}
+          KB_URL: ${{ inputs.kb_url }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           S="sshpass -e ssh -p $P -o ServerAliveInterval=30 $U@$H"
           sshpass -e scp -q -P "$P" server/*.sh server/*.py "$U@$H:/root/"
+          $S 'rm -rf /root/up && mkdir -p /root/up'
+          sshpass -e scp -q -r -P "$P" server/brain server/ops "$U@$H:/root/up/"
           case "$ACTION" in
             probe)   $S 'bash /root/probe.sh' ;;
             install) test -n "$KEY" || { echo "BRAIN_API_KEY secret missing"; exit 1; }
                      printf '%s' "$KEY" | $S "BRAIN_API_KEY=\$(cat) MODEL_A='$MA' MODEL_B='$MB' bash /root/install.sh" ;;
+            deploy)  printf '%s' "$KEY" | $S "BRAIN_API_KEY=\$(cat) MODEL='$MODEL' SSH_PORT='$P' bash /root/deploy.sh" ;;
+            kb)      curl -sfL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$KB_URL" -o /tmp/index.json.gz
+                     ls -la /tmp/index.json.gz; sha256sum /tmp/index.json.gz
+                     sshpass -e scp -q -P "$P" /tmp/index.json.gz "$U@$H:/opt/shakhbat/kb/index.json.gz"
+                     $S 'chmod 600 /opt/shakhbat/kb/index.json.gz; systemctl restart shakhbat-brain; sleep 4; curl -s http://127.0.0.1:8090/health; echo; python3 /opt/shakhbat/brain/brain.py selftest' ;;
+            opstest) $S 'python3 /opt/shakhbat/ops/cleanup.py --dry-run | tail -20; python3 /opt/shakhbat/ops/notify.py check; python3 /opt/shakhbat/ops/notify.py daily; systemctl list-timers "shakhbat-*" --no-pager; systemctl is-active shakhbat-bot' ;;
+            backuptest) $S 'bash /opt/shakhbat/ops/backup.sh'
+                     f=$($S 'ls -1t /opt/shakhbat/backups/*.tar.gz | head -1')
+                     sshpass -e scp -q -P "$P" "$U@$H:$f" /tmp/b.tgz
+                     # restore test in a SEPARATE environment (this runner), never on production
+                     mkdir -p /tmp/restore && tar -xzf /tmp/b.tgz -C /tmp/restore && ls -R /tmp/restore | head -40
+                     test -f /tmp/restore/brain/brain.py && test -f /tmp/restore/ops/notify.py && echo "RESTORE_FILES_OK"
+                     if [ -f /tmp/restore/kb/index.json.gz ]; then SHAKHBAT_HOME=/tmp/restore BRAIN_KEY=x python3 /tmp/restore/brain/brain.py selftest "منظور" && echo "RESTORE_KB_OK"; fi ;;
             bench)   $S 'python3 /root/bench.py' ;;
             status)  $S 'systemctl --no-pager status shakhbat-a shakhbat-b | head -30; journalctl -u shakhbat-a -u shakhbat-b --no-pager -n 40; free -m' ;;
             diag)    $S 'bash /root/diag.sh' ;;

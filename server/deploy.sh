@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Deploys the APPROVED brain only (spec §4/§21): one model, the knowledge gateway, the
+# Telegram bot, timers, firewall. The studio itself is never uploaded here.
+# Env: MODEL (hf repo:quant, required), BRAIN_API_KEY (optional), SSH_PORT (required)
+set -euo pipefail
+: "${MODEL:?missing}" "${SSH_PORT:?missing}"
+export DEBIAN_FRONTEND=noninteractive
+D=/opt/shakhbat; mkdir -p $D/models $D/bin $D/brain $D/ops $D/kb $D/logs $D/tmp $D/backups
+apt-get update -qq
+apt-get install -y -qq curl unzip ca-certificates python3 libgomp1 ufw fail2ban unattended-upgrades >/dev/null
+# llama.cpp official prebuilt (kept if already present)
+if [ ! -x $D/bin/llama-server ]; then
+  url=$(curl -s https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | python3 -c 'import sys,json
+d=json.load(sys.stdin); a=[x["browser_download_url"] for x in d.get("assets",[]) if "bin-ubuntu-x64" in x["name"] and (x["name"].endswith(".zip") or x["name"].endswith(".tar.gz"))]; print(a[0] if a else "")')
+  mkdir -p $D/llama
+  case "$url" in
+    *.zip) curl -sL "$url" -o $D/tmp/llama.zip && unzip -q -o $D/tmp/llama.zip -d $D/llama && rm -f $D/tmp/llama.zip ;;
+    *.tar.gz) curl -sL "$url" | tar -xz -C $D/llama ;;
+  esac
+  srv=$(find $D/llama -name llama-server -type f | head -1)
+  if [ -z "$srv" ]; then   # one-time build, -j1 to stay gentle on the production CPU
+    apt-get install -y -qq build-essential cmake git libcurl4-openssl-dev >/dev/null
+    git clone -q --depth 1 https://github.com/ggml-org/llama.cpp $D/src
+    cmake -S $D/src -B $D/src/b -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=ON >/dev/null
+    nice -n 19 cmake --build $D/src/b --target llama-server -j1 >/dev/null; srv=$D/src/b/bin/llama-server
+  fi
+  ln -sf "$srv" $D/bin/llama-server
+fi
+SRV=$(readlink -f $D/bin/llama-server); echo "llama-server: $($SRV --version 2>&1 | tail -1)"
+# API key: given > existing > generated (then sent once to the owner's Telegram)
+umask 077
+newkey=0
+if [ -n "${BRAIN_API_KEY:-}" ]; then printf '%s' "$BRAIN_API_KEY" > $D/api.key
+elif [ ! -s $D/api.key ]; then python3 -c 'import secrets;print("shk-"+secrets.token_urlsafe(32),end="")' > $D/api.key; newkey=1; fi
+umask 022
+cp -f /root/up/brain/brain.py $D/brain/; cp -f /root/up/ops/*.py /root/up/ops/*.sh $D/ops/; chmod +x $D/ops/*
+echo "$MODEL" > $D/model.txt
+# old two-model services from the first install attempt are removed (models kept on disk)
+for s in shakhbat-b; do systemctl disable --now $s 2>/dev/null || true; rm -f /etc/systemd/system/$s.service; done
+cat > /etc/systemd/system/shakhbat-a.service <<UNIT
+[Unit]
+Description=Shakhbat brain model ($MODEL)
+After=network-online.target
+[Service]
+Environment=LLAMA_CACHE=$D/models
+Environment=LD_LIBRARY_PATH=$(dirname "$SRV")
+ExecStart=$D/bin/llama-server -hf $MODEL --host 127.0.0.1 --port 8080 -c 8192 -t 2 --api-key-file $D/api.key --jinja -np 1 --no-webui
+Restart=on-failure
+RestartSec=10
+MemoryMax=5G
+[Install]
+WantedBy=multi-user.target
+UNIT
+cat > /etc/systemd/system/shakhbat-brain.service <<UNIT
+[Unit]
+Description=Shakhbat knowledge gateway (RAG + API)
+After=shakhbat-a.service
+[Service]
+ExecStart=/usr/bin/python3 $D/brain/brain.py
+Restart=always
+RestartSec=5
+MemoryMax=600M
+[Install]
+WantedBy=multi-user.target
+UNIT
+cat > /etc/systemd/system/shakhbat-bot.service <<UNIT
+[Unit]
+Description=Shakhbat Telegram bot (owner only)
+After=network-online.target
+[Service]
+ExecStart=/usr/bin/python3 $D/ops/bot.py
+Restart=always
+RestartSec=15
+[Install]
+WantedBy=multi-user.target
+UNIT
+timer() { # name calendar command
+cat > /etc/systemd/system/shakhbat-$1.service <<UNIT
+[Unit]
+Description=Shakhbat $1
+[Service]
+Type=oneshot
+ExecStart=$3
+UNIT
+cat > /etc/systemd/system/shakhbat-$1.timer <<UNIT
+[Unit]
+Description=Shakhbat $1 timer
+[Timer]
+OnCalendar=$2
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+}
+timer check  "*:0/5"                         "/usr/bin/python3 $D/ops/notify.py check"
+timer daily  "*-*-* 00:00:00 Asia/Baghdad"   "/usr/bin/python3 $D/ops/notify.py daily"
+timer clean  "*-*-* 00:10:00 Asia/Baghdad"   "/usr/bin/python3 $D/ops/cleanup.py --apply"
+timer backup "*-*-* 00:20:00 Asia/Baghdad"   "/bin/bash $D/ops/backup.sh"
+systemctl daemon-reload
+systemctl enable -q shakhbat-a shakhbat-brain shakhbat-bot shakhbat-check.timer shakhbat-daily.timer shakhbat-clean.timer shakhbat-backup.timer
+systemctl restart shakhbat-a shakhbat-brain shakhbat-bot
+systemctl start shakhbat-check.timer shakhbat-daily.timer shakhbat-clean.timer shakhbat-backup.timer
+# firewall: SSH + the gateway only (the model port stays local)
+ufw allow "$SSH_PORT"/tcp >/dev/null; ufw allow 8090/tcp >/dev/null
+ufw --force enable >/dev/null; ufw status | head -8
+systemctl enable -q --now fail2ban; dpkg-reconfigure -f noninteractive unattended-upgrades >/dev/null 2>&1 || true
+# wait for the model download + load
+for i in $(seq 1 120); do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)" = 200 ] && { echo "model ready"; break; }; sleep 10
+done
+curl -s -m 10 http://127.0.0.1:8090/health; echo
+( cd $D && for f in models/*.gguf; do sha256sum "$f"; done ) | tee $D/models.sha256
+systemctl --no-pager --lines=0 status shakhbat-a shakhbat-brain shakhbat-bot | grep -E "●|Active|Memory" || true
+systemctl list-timers 'shakhbat-*' --no-pager | head -8
+free -m; df -h / | tail -1
+if [ $newkey = 1 ] && [ -s $D/tg.token ] && [ -s $D/tg.chat ]; then
+  python3 - <<PY
+import sys; sys.path.insert(0, "$D/ops"); from tg import send
+k = open("$D/api.key").read().strip()
+send("🔑 مفتاح عقل شخبط (لا تشاركه مع أحد). حطه بالتطبيق بإعدادات المزوّد، وبعدين امسح هذه الرسالة:\n" + k)
+PY
+  echo "new api key sent to the owner's Telegram (not printed here)"
+fi
+python3 $D/ops/notify.py now
