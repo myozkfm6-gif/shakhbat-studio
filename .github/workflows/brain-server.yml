@@ -1,12 +1,12 @@
 name: brain-server
 # Runs scripts from server/ on the Shakhbat brain server over SSH.
 # Secrets (set by the owner in Settings > Secrets and variables > Actions):
-#   SERVER_HOST, SERVER_PORT, SERVER_USER, SERVER_PASS, BRAIN_API_KEY
+#   SERVER_HOST, SERVER_PORT, SERVER_USER, SERVER_PASS, BRAIN_API_KEY, TELEGRAM_BOT_TOKEN
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: probe | install | bench | status
+        description: probe | install | bench | status | telegram
         required: true
         default: probe
       model_a:
@@ -37,6 +37,7 @@ jobs:
           P: ${{ secrets.SERVER_PORT }}
           U: ${{ secrets.SERVER_USER }}
           KEY: ${{ secrets.BRAIN_API_KEY }}
+          TG: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           ACTION: ${{ inputs.action }}
           MA: ${{ inputs.model_a }}
           MB: ${{ inputs.model_b }}
@@ -49,5 +50,6 @@ jobs:
                      printf '%s' "$KEY" | $S "BRAIN_API_KEY=\$(cat) MODEL_A='$MA' MODEL_B='$MB' bash /root/install.sh" ;;
             bench)   $S 'python3 /root/bench.py' ;;
             status)  $S 'systemctl --no-pager status shakhbat-a shakhbat-b | head -30; journalctl -u shakhbat-a -u shakhbat-b --no-pager -n 40; free -m' ;;
+            telegram) printf '%s' "$TG" | $S 'bash /root/tg_status.sh' ;;
             *) echo "unknown action"; exit 1 ;;
           esac
