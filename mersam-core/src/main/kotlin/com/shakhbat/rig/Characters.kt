@@ -65,7 +65,28 @@ val HANDS = listOf("open", "fist", "point")
 object CharacterBuilder {
     private const val BLACK = 0xFF1B1B1F.toInt()
 
-    fun build(d: CharacterDesign, view: View = View.FRONT): SkeletonData {
+    /**
+     * تقصير المنظور (foreshortening) لزاويتي «من الأعلى» و«من الأسفل»: الأقرب للكاميرا يكبر والأبعد يصغر.
+     * من الأعلى: الراس أكبر، والأرجل أقصر، والقدم أصغر. من الأسفل: العكس (أرجل وأقدام أكبر، راس أصغر).
+     */
+    fun perspective(d: CharacterDesign, view: View): CharacterDesign {
+        val t = (view.pitch / 50f).coerceAtLeast(0f); val b = (-view.pitch / 40f).coerceAtLeast(0f)
+        if (t == 0f && b == 0f) return d
+        val headK = 1f + 0.16f * t - 0.14f * b
+        val legK = 1f - 0.42f * t + 0.12f * b
+        val armK = 1f - 0.18f * t + 0.05f * b
+        val footK = 1f - 0.22f * t + 0.22f * b
+        val legs = d.thigh + d.shin
+        return d.copy(
+            headRx = d.headRx * headK, headRy = d.headRy * headK, eyeRx = d.eyeRx * headK, eyeRy = d.eyeRy * headK,
+            thigh = d.thigh * legK, shin = d.shin * legK, hipY = d.hipY - legs * (1f - legK),
+            upperArm = d.upperArm * armK, foreArm = d.foreArm * armK, footL = d.footL * footK,
+            limbR = d.limbR * (1f - 0.06f * t + 0.06f * b),
+        )
+    }
+
+    fun build(d0: CharacterDesign, view: View = View.FRONT): SkeletonData {
+        val d = perspective(d0, view)
         val yaw = view.yaw; val pitch = view.pitch
         val cy = cos(yaw * DEG); val sy = sin(yaw * DEG)
         val pitchK = cos(pitch * DEG) // انضغاط عمودي بسيط عند النظر من الأعلى/الأسفل
@@ -82,7 +103,8 @@ object CharacterBuilder {
         bone("body", "hips", 0f, 0f, 90f, d.bodyH * pitchK, "الجذع", JointLimit(-35f, 35f))
         bone("head", "body", d.bodyH * pitchK, 0f, 0f, d.headRy * 2f, "الرأس", JointLimit(-40f, 40f))
         bone("face", "head", headCenter, 0f, -90f, 0f, "الوجه")
-        val pitchShift = pitch / 50f * d.headRy * 0.35f // من الأعلى تنزل الملامح للأسفل
+        // من الأعلى تنزل الملامح للأسفل ويبين تاج الراس؛ من الأسفل تصعد شوية ويبين الذقن
+        val pitchShift = if (pitch >= 0f) pitch / 50f * d.headRy * 0.35f else pitch / 40f * d.headRy * 0.16f
         fun featY(lat: Float) = d.headRy * sin(lat * DEG) * pitchK - pitchShift
         bone("eyeL", "face", xOf(d.eyeLon, d.headRx * 0.8f), featY(d.eyeLat), 0f, 0f, "العين اليسرى")
         bone("eyeR", "face", xOf(-d.eyeLon, d.headRx * 0.8f), featY(d.eyeLat), 0f, 0f, "العين اليمنى")
@@ -93,7 +115,11 @@ object CharacterBuilder {
         bone("nose", "face", xOf(0f, d.headRx * 0.9f), featY(-6f), 0f, 0f, "الأنف")
         bone("jaw", "face", xOf(0f, d.headRx * 0.84f), featY(-30f), 0f, 0f, "الفك")
         bone("mouth", "jaw", 0f, 0f, 0f, 0f, "الفم")
-        bone("hair", "head", d.headRy * 1.9f * pitchK, 0f, 0f, d.headRy * 0.4f, "الشعر", JointLimit(-40f, 40f))
+        // من الأعلى الشعر ينزل على تاج الراس (يبين أكثر)، من الأسفل يبقى على الحافة
+        // مكانه على حافة الراس المضغوط فعلياً (مركز الراس + نصف قطره بعد الانضغاط)
+        val headK = pitchK.coerceAtLeast(0.7f)
+        val hairAt = 0.95f + headK * (if (pitch > 0f) 0.95f - 0.15f * (pitch / 50f) else 0.95f)
+        bone("hair", "head", d.headRy * hairAt, 0f, 0f, d.headRy * 0.4f, "الشعر", JointLimit(-40f, 40f))
 
         // الأطراف: الكتف والورك على «خط طول» ±90 حول الجسم
         val shoulderY = d.hipY + d.bodyH * 0.82f * pitchK
