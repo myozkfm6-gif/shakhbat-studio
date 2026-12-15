@@ -277,6 +277,11 @@ fun RigStudioScreen(go: (Page) -> Unit) {
                     SpinButton("redo-2", size = 40.dp) { val u = r.doc.redo(); message = u.error ?: "أعدت"; rev++ }
                     Chip("العظام", showBones) { showBones = !showBones }
                     Chip("قشرة البصل", onion) { onion = !onion }
+                    Chip("العين الناقدة") {
+                        val rep = RigCritic.rig(r.doc.data)
+                        val mot = anim?.let { r.doc.data.animations[it] }?.let { RigCritic.motion(r.doc.data, it) }
+                        message = rep.summaryAr() + (mot?.let { "\n\n" + it.summaryAr() } ?: "")
+                    }
                     if (r.doc.data.animations.isNotEmpty()) Chip("مسح الحركة") { anim?.let { r.doc.run("delete_animation", mapOf("animation" to it)) }; anim = null; rev++ }
                 }
                 if (r.doc.data.animations.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -308,6 +313,7 @@ fun RigStudioScreen(go: (Page) -> Unit) {
                         exportRig(ctx, r, a, onBusy = { busy = it }, onProgress = { progress = it }, done = { message = it })
                     }
                 }
+                FormatPicker()
                 if (r.design != null) TextButton({ scope.launch { message = withContext(Dispatchers.Default) { saveSheet(ctx, r.design) } } }) { Text("حفظ ورقة الشخصية (كل الزوايا والتعابير) للمعرض", color = p.accent, fontSize = 13.sp) }
             }
         }
@@ -315,7 +321,16 @@ fun RigStudioScreen(go: (Page) -> Unit) {
         (stage as? Stage.Shot)?.let { s ->
             item {
                 Card { Text(s.shot.plan.summaryAr(), color = p.text, fontSize = 12.sp, modifier = Modifier.padding(10.dp)) }
+                TextButton({
+                    scope.launch {
+                        message = withContext(Dispatchers.Default) {
+                            val d = CharacterBuilder.build(s.shot.design, s.shot.view)
+                            RigCritic.motion(d, s.shot.clip.toAnimation("shot"), s.shot.plan.fps.toFloat(), s.shot.plan.loop).summaryAr()
+                        }
+                    }
+                }) { Text("افحص الحركة بالعين الناقدة", color = p.accent, fontSize = 13.sp) }
                 Spacer(Modifier.height(6.dp))
+                FormatPicker()
                 PrimaryButton("تصدير الفيديو والتحقق منه", "film") {
                     if (busy != null) return@PrimaryButton
                     exportShot(ctx, s.shot, onBusy = { busy = it }, onProgress = { progress = it }, done = { message = it })
@@ -331,6 +346,7 @@ fun RigStudioScreen(go: (Page) -> Unit) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Chip("قشرة البصل", onion) { onion = !onion } }
+                FormatPicker()
                 PrimaryButton("تصدير الفيديو والتحقق منه", "film") {
                     if (busy != null) return@PrimaryButton
                     exportFbf(ctx, f, onBusy = { busy = it }, onProgress = { progress = it }, done = { message = it })
@@ -520,8 +536,19 @@ private fun RigCanvas(st: Stage, rev: Int, time: Float, anim: String?, selected:
 
 // ---------------- التصدير
 
+/** الصيغة المختارة للتصدير (تبقى طوال الجلسة). */
+private var exportFormat by mutableStateOf(VideoFormat.MP4)
+
+@Composable
+private fun FormatPicker() {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("صيغة التصدير:", fontSize = 12.sp)
+        VideoFormat.entries.forEach { f -> Chip(f.ar, exportFormat == f) { exportFormat = f } }
+    }
+}
+
 private fun saveVideo(ctx: android.content.Context, f: File, name: String, seconds: Float, frames: Int, report: String): String {
-    Works.get(ctx).addFile(name, "video", "استوديو العظام", f, durationMs = (seconds * 1000).toLong(), frames = frames)
+    Works.get(ctx).addFile(name, if (f.extension == "zip") "frames" else "video", "استوديو العظام", f, durationMs = (seconds * 1000).toLong(), frames = frames)
     return "$report\nحُفظ «$name» في معرض الشخابيط."
 }
 
@@ -529,13 +556,14 @@ private fun exportRig(ctx: android.content.Context, r: Stage.Rig, a: Animation, 
     val fps = r.doc.data.fps.toInt().coerceIn(6, 60)
     val frames = kotlin.math.ceil(a.duration * fps).toInt().coerceAtLeast(1)
     val w = 1280; val h = 720
-    onBusy("أصدّر ${frames} إطار…")
+    val fmt = exportFormat
+    onBusy("أصدّر ${frames} إطار (${fmt.ar})…")
     Thread {
         val msg = try {
-            val out = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "rig_${System.currentTimeMillis()}.mp4")
+            val out = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "rig_${System.currentTimeMillis()}.${fmt.ext}")
             val sk = Skeleton(r.doc.data); val cam = fitCamera(r, w, h); val draw = AndroidRig(r.atlas, r.pages)
-            val rep = AndroidRig.exportMp4(out, w, h, fps, frames, onProgress) { i, c ->
-                c.drawColor(0xFFF4EFE6.toInt()); sk.setupPose(); a.apply(sk, i / fps.toFloat(), false); sk.updateWorld(); draw.draw(c, RigRender.items(sk, cam))
+            val rep = AndroidRig.exportVideo(out, fmt, w, h, fps, frames, onProgress) { i, c, clear ->
+                if (!clear) c.drawColor(0xFFF4EFE6.toInt()); sk.setupPose(); a.apply(sk, i / fps.toFloat(), false); sk.updateWorld(); draw.draw(c, RigRender.items(sk, cam))
             }
             saveVideo(ctx, out, "${r.title} - ${a.name}", frames / fps.toFloat(), frames, rep)
         } catch (e: Throwable) { ErrorCenter.report("استوديو العظام", "تصدير حركة عظام", e); "⚠ فشل التصدير: ${e.message}" }
@@ -545,15 +573,16 @@ private fun exportRig(ctx: android.content.Context, r: Stage.Rig, a: Animation, 
 
 private fun exportShot(ctx: android.content.Context, s: BoneShot, onBusy: (String?) -> Unit, onProgress: (Int) -> Unit, done: (String) -> Unit) {
     val plan = s.plan
-    onBusy("أصدّر ${plan.frames} إطار ${plan.width}×${plan.height}…")
+    val fmt = exportFormat
+    onBusy("أصدّر ${plan.frames} إطار ${plan.width}×${plan.height} (${fmt.ar})…")
     Thread {
         val msg = try {
-            val out = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "shot_${System.currentTimeMillis()}.mp4")
+            val out = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "shot_${System.currentTimeMillis()}.${fmt.ext}")
             // نصدّر بنصف الدقة إذا كانت 1080p حتى يبقى التصدير سريعاً على الهاتف، مع الحفاظ على النسبة
             val k = if (plan.width > 1280) 1280f / plan.width else 1f
             val w = (plan.width * k).toInt(); val h = (plan.height * k).toInt()
-            val rep = AndroidRig.exportMp4(out, w, h, plan.fps, plan.frames, onProgress) { i, c ->
-                c.save(); c.scale(w / plan.width.toFloat(), h / plan.height.toFloat()); val pic = s.picture(i); pic.background?.let { c.drawColor(it) }; PrimCanvas.draw(c, pic.inks, pic.labels); c.restore()
+            val rep = AndroidRig.exportVideo(out, fmt, w, h, plan.fps, plan.frames, onProgress) { i, c, clear ->
+                c.save(); c.scale(w / plan.width.toFloat(), h / plan.height.toFloat()); val pic = s.picture(i); if (!clear) pic.background?.let { c.drawColor(it) }; PrimCanvas.draw(c, pic.inks, pic.labels); c.restore()
             }
             saveVideo(ctx, out, plan.title, plan.seconds, plan.frames, rep)
         } catch (e: Throwable) { ErrorCenter.report("استوديو العظام", "تصدير لقطة", e); "⚠ فشل التصدير: ${e.message}" }
@@ -563,14 +592,15 @@ private fun exportShot(ctx: android.content.Context, s: BoneShot, onBusy: (Strin
 
 private fun exportFbf(ctx: android.content.Context, f: Stage.Fbf, onBusy: (String?) -> Unit, onProgress: (Int) -> Unit, done: (String) -> Unit) {
     val seq = f.seq
-    onBusy("أصدّر ${seq.frameCount} إطار…")
+    val fmt = exportFormat
+    onBusy("أصدّر ${seq.frameCount} إطار (${fmt.ar})…")
     Thread {
         val msg = try {
-            val out = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "fbf_${System.currentTimeMillis()}.mp4")
+            val out = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "fbf_${System.currentTimeMillis()}.${fmt.ext}")
             val k = if (seq.width > 1280) 1280f / seq.width else 1f
             val w = (seq.width * k).toInt(); val h = (seq.height * k).toInt()
-            val rep = AndroidRig.exportMp4(out, w, h, seq.fps, seq.frameCount, onProgress) { i, c ->
-                c.save(); c.scale(k, k); seq.background?.let { c.drawColor(it) }; PrimCanvas.draw(c, seq.picture(i).inks, emptyList()); c.restore()
+            val rep = AndroidRig.exportVideo(out, fmt, w, h, seq.fps, seq.frameCount, onProgress) { i, c, clear ->
+                c.save(); c.scale(k, k); if (!clear) seq.background?.let { c.drawColor(it) }; PrimCanvas.draw(c, seq.picture(i).inks, emptyList()); c.restore()
             }
             saveVideo(ctx, out, f.title, seq.duration, seq.frameCount, rep + if (seq.loop) "\nالحلقة: آخر إطار يتصل بالأول (مفحوصة بالاختبارات)." else "")
         } catch (e: Throwable) { ErrorCenter.report("استوديو العظام", "تصدير إطار بإطار", e); "⚠ فشل التصدير: ${e.message}" }

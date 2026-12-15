@@ -216,6 +216,7 @@ fun GalleryScreen(go: (Page) -> Unit) {
                 confirmButton = {
                     if (w.projectId != null && w.kind != "reference" && w.kind != "video") TextButton({ dialog = null; open(w) }) { Text("فتح بالاستوديو", color = p.accent) }
                     else if (w.file != null && w.kind == "video") TextButton({ dialog = null; playVideo(ctx, File(w.file)) }) { Text("تشغيل", color = p.accent) }
+                    else if (w.file != null && w.kind == "frames") TextButton({ dialog = null; shareFile(ctx, File(w.file), "application/zip") }) { Text("مشاركة الملف", color = p.accent) }
                 },
                 dismissButton = { TextButton({ dialog = null }) { Text("إغلاق") } })
         }
@@ -240,6 +241,13 @@ fun NameDialog(title: String, initial: String, dismiss: () -> Unit, ok: (String)
 }
 
 private fun date(t: Long): String = if (t <= 0) "" else SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date(t))
+
+fun shareFile(c: android.content.Context, f: File, mime: String) {
+    runCatching {
+        val uri = androidx.core.content.FileProvider.getUriForFile(c, c.packageName + ".fileprovider", f)
+        c.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType(mime).putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "مشاركة").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure { com.mersam.android.diag.ErrorCenter.report("المعرض", "تعذرت مشاركة الملف", it, com.mersam.android.diag.ErrorCenter.Severity.WARNING) }
+}
 
 fun playVideo(c: android.content.Context, f: File) {
     runCatching {

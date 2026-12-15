@@ -210,7 +210,7 @@ class Works private constructor(private val c: Context) : SQLiteOpenHelper(c, "s
     companion object {
         const val MINE = "mine"
         val KIND_AR = mapOf("drawing" to "رسمة", "sketch" to "سكتش", "character" to "شخصية", "background" to "خلفية", "animation" to "تحريك",
-            "video" to "فيديو", "reference" to "صورة مرجعية", "project" to "مشروع")
+            "video" to "فيديو", "frames" to "تسلسل PNG", "reference" to "صورة مرجعية", "project" to "مشروع")
         @Volatile private var inst: Works? = null
         fun get(c: Context): Works = inst ?: synchronized(this) { inst ?: Works(c.applicationContext).also { inst = it } }
         private fun newId() = "w-" + System.currentTimeMillis().toString(36) + "-" + (Math.random() * 1e6).toLong().toString(36)

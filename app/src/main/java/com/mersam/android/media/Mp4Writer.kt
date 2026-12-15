@@ -12,7 +12,8 @@ import java.nio.ByteBuffer
  * كاتب MP4 خاص بمرسام: فيديو H.264 من صور Bitmap (تحويل RGB→YUV420 على المعالج، بلا GL) وصوت AAC من PCM 16-بت.
  * يكتب إطاراً إطاراً فلا يحمل الفيديو كله في الذاكرة. الصوت (إن وُجد) يُرمّز أولاً لأنه صغير.
  */
-class Mp4Writer(private val file: File, val width: Int, val height: Int, private val fps: Int, private val bitrate: Int = width * height * 4) {
+class Mp4Writer(private val file: File, val width: Int, val height: Int, private val fps: Int, private val bitrate: Int = width * height * 4, private val webm: Boolean = false) {
+    private val mime get() = if (webm) MediaFormat.MIMETYPE_VIDEO_VP8 else MediaFormat.MIMETYPE_VIDEO_AVC
     private var codec: MediaCodec? = null
     private var muxer: MediaMuxer? = null
     private var videoTrack = -1
@@ -26,7 +27,7 @@ class Mp4Writer(private val file: File, val width: Int, val height: Int, private
 
     /** يرمّز الصوت مسبقاً (PCM أحادي 16-بت). */
     fun setAudio(pcm: ShortArray, sampleRate: Int) {
-        if (pcm.isEmpty()) return
+        if (pcm.isEmpty() || webm) return // WebM لا يقبل AAC؛ فيديو WebM يُكتب بلا صوت
         val fmt = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, 1).apply {
             setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
             setInteger(MediaFormat.KEY_BIT_RATE, 96_000)
@@ -64,17 +65,19 @@ class Mp4Writer(private val file: File, val width: Int, val height: Int, private
 
     fun start() {
         file.parentFile?.mkdirs(); file.delete()
-        val fmt = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
+        val fmt = MediaFormat.createVideoFormat(mime, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
             setInteger(MediaFormat.KEY_BIT_RATE, bitrate.coerceIn(1_000_000, 40_000_000))
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
         }
-        val c = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        if (android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).findEncoderForFormat(fmt) == null)
+            throw IllegalStateException(if (webm) "جهازك لا يحوي مرمّز VP8 لصيغة WebM؛ استخدم MP4 أو تسلسل PNG" else "جهازك لا يحوي مرمّز H.264 بهذا المقاس")
+        val c = MediaCodec.createEncoderByType(mime)
         try { c.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) } catch (e: Exception) { c.release(); throw IllegalStateException("مرمّز الفيديو بالجهاز رفض المقاس ${width}x$height: ${e.message}") }
         c.start()
         codec = c
-        muxer = MediaMuxer(file.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        muxer = MediaMuxer(file.absolutePath, if (webm) MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM else MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         y = ByteArray(width * height); u = ByteArray(width * height / 4); v = ByteArray(width * height / 4); argb = IntArray(width * height)
     }
 

@@ -14,6 +14,9 @@ import com.shakhbat.rig.DrawItem
 import java.io.File
 
 /** راسم عناصر الهيكل على Canvas أندرويد: أشكال متجهية، مثلثات مكسوة بصور الأطلس، وأقنعة قص. */
+/** صيغ التصدير المدعومة فعلاً. MOV غير مدعومة. */
+enum class VideoFormat(val ext: String, val ar: String) { MP4("mp4", "MP4"), WEBM("webm", "WebM"), PNG("zip", "PNG شفاف") }
+
 class AndroidRig(private val atlas: Atlas? = null, private val pages: Map<String, Bitmap> = emptyMap()) {
     private val texPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val shaders = HashMap<String, BitmapShader>()
@@ -50,24 +53,63 @@ class AndroidRig(private val atlas: Atlas? = null, private val pages: Map<String
          * يصدّر فيديو MP4 إطاراً إطاراً ثم يتحقق من الملف الناتج (المدة، المقاس، عدد الإطارات) ويرجع تقرير التحقق.
          * [frame] يرسم الإطار رقم i على Canvas بحجم width×height.
          */
-        fun exportMp4(out: File, width: Int, height: Int, fps: Int, frames: Int, progress: (Int) -> Unit = {}, cancelled: () -> Boolean = { false }, frame: (Int, Canvas) -> Unit): String {
+        fun exportMp4(out: File, width: Int, height: Int, fps: Int, frames: Int, progress: (Int) -> Unit = {}, cancelled: () -> Boolean = { false }, frame: (Int, Canvas) -> Unit): String =
+            exportVideo(out, VideoFormat.MP4, width, height, fps, frames, progress, cancelled) { i, c, _ -> frame(i, c) }
+
+        /**
+         * تصدير بالصيغة المختارة: MP4 (H.264)، WebM (VP8، بلا صوت)، أو تسلسل PNG بخلفية شفافة داخل ملف ZIP.
+         * [frame] يستلم (رقم الإطار، اللوحة، شفاف؟)؛ عند الشفافية لا يرسم الخلفية.
+         * بعد التصدير يُفحص الملف الناتج فعلياً ويرجع تقرير الفحص.
+         */
+        fun exportVideo(out: File, fmt: VideoFormat, width: Int, height: Int, fps: Int, frames: Int, progress: (Int) -> Unit = {}, cancelled: () -> Boolean = { false }, frame: (Int, Canvas, Boolean) -> Unit): String {
             val w = width and 1.inv(); val h = height and 1.inv()
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
-            val mp4 = Mp4Writer(out, w, h, fps)
+            if (fmt == VideoFormat.PNG) {
+                try {
+                    out.parentFile?.mkdirs()
+                    java.util.zip.ZipOutputStream(out.outputStream().buffered()).use { z ->
+                        for (i in 0 until frames) {
+                            if (cancelled()) throw InterruptedException("أُلغي التصدير")
+                            bmp.eraseColor(android.graphics.Color.TRANSPARENT)
+                            frame(i, c, true)
+                            z.putNextEntry(java.util.zip.ZipEntry("frame_%04d.png".format(i)))
+                            bmp.compress(Bitmap.CompressFormat.PNG, 100, z); z.closeEntry()
+                            if (i % 6 == 0) progress(i * 100 / frames)
+                        }
+                    }
+                } catch (e: Throwable) { out.delete(); throw e } finally { bmp.recycle() }
+                return verifyPng(out, w, h, frames)
+            }
+            val wr = Mp4Writer(out, w, h, fps, webm = fmt == VideoFormat.WEBM)
             try {
-                mp4.start()
+                wr.start()
                 for (i in 0 until frames) {
                     if (cancelled()) throw InterruptedException("أُلغي التصدير")
                     bmp.eraseColor(android.graphics.Color.WHITE)
-                    frame(i, c)
-                    mp4.frame(bmp)
+                    frame(i, c, false)
+                    wr.frame(bmp)
                     if (i % 6 == 0) progress(i * 100 / frames)
                 }
-                mp4.finish()
-            } catch (e: Throwable) { mp4.release(); out.delete(); throw e } finally { bmp.recycle() }
+                wr.finish()
+            } catch (e: Throwable) { wr.release(); out.delete(); throw e } finally { bmp.recycle() }
             return verify(out, w, h, frames / fps.toFloat(), frames)
         }
+
+        /** فحص تسلسل PNG: عدد الملفات، مقاس أول وآخر إطار، ووجود شفافية فعلية. */
+        fun verifyPng(f: File, w: Int, h: Int, frames: Int): String = try {
+            java.util.zip.ZipFile(f).use { z ->
+                val names = z.entries().toList().map { it.name }.filter { it.endsWith(".png") }.sorted()
+                fun dec(n: String) = z.getInputStream(z.getEntry(n)).use { android.graphics.BitmapFactory.decodeStream(it) }
+                val first = names.firstOrNull()?.let { dec(it) }; val last = names.lastOrNull()?.let { dec(it) }
+                val okSize = first != null && last != null && first.width == w && first.height == h && last.width == w && last.height == h
+                val alpha = first?.let { b -> b.hasAlpha() && b.getPixel(0, 0) ushr 24 == 0 } ?: false
+                first?.recycle(); last?.recycle()
+                val ok = okSize && names.size == frames
+                (if (ok) "✓ تم التحقق من تسلسل PNG: " else "⚠ تسلسل PNG لا يطابق المطلوب: ") +
+                    "${names.size} صورة (المطلوب $frames)، المقاس ${w}×$h، " + (if (alpha) "الخلفية شفافة" else "تنبيه: الزاوية ليست شفافة")
+            }
+        } catch (e: Exception) { "⚠ تعذر فحص تسلسل PNG: ${e.message}" }
 
         /** فحص الفيديو الناتج فعلياً بعد التصدير. */
         fun verify(f: File, w: Int, h: Int, seconds: Float, frames: Int): String {
