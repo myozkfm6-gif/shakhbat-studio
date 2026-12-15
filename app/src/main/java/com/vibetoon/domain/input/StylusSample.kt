@@ -12,6 +12,8 @@ import kotlin.math.hypot
 object StylusSample {
     /** Минимальный нажим кисти: даже самое лёгкое касание оставляет след. */
     const val MIN_PRESSURE = 0.02f
+    /** 0.8.0: «нет исторических нажимов» - один общий пустой (неизменяемый) массив. */
+    @JvmField val NO_HISTORY = FloatArray(0)
     /** Отпускание дальше этого (dp) от предыдущей точки за одно событие считается фантомной точкой. */
     const val PHANTOM_RELEASE_DP = 48f
 
@@ -28,7 +30,10 @@ object StylusSample {
 
     /** Реальные исторические нажимы, если их число совпадает с числом исторических точек; иначе интерполяция. */
     fun historical(real: FloatArray?, previous: Float, current: Float, count: Int, stylus: Boolean): FloatArray {
-        if (!stylus) return FloatArray(count.coerceAtLeast(0)) { 1f }
+        // 0.8.0 (финальная проверка): событие без исторических точек (частый случай) - общий пустой массив, а не новый
+        // FloatArray(0) на каждое событие пера/пальца; вызывающие только читают hp[i] для i < count
+        if (count <= 0) return NO_HISTORY
+        if (!stylus) return FloatArray(count) { 1f }
         if (real != null && real.size == count) {
             var last = previous
             return FloatArray(count) { i -> pressure(real[i], true, last).also { last = it } }

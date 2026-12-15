@@ -133,6 +133,24 @@ int main() {
     const uint8_t old[4] = {255, 255, 255, 255};    // прежний рисунок слоя вместо нового
     assert(!near(want, old, kMipTolerance));
 
+    // ---- 0.6.0: Redmi Note 13 Pro+ 5G (23090RA98G) - Mali-G610 MC4: запись в существующую текстуру выключена, mip -
+    // цепочкой blit (штрих «пунктиром» из-за glGenerateMipmap)
+    {
+        const State g610 = initial("Mali-G610 MC4");
+        assert(g610.reuseOff && g610.byGpu && mipsByBlit(g610) && !reuseAllowed(g610));
+        assert(mipsByBlit(initial("Immortalis-G715")));
+        assert(!mipsByBlit(initial("Adreno (TM) 735")) && !mipsByBlit(initial("PowerVR Rogue GE8320")));
+        // ошибка записи на не-Mali выключает перезапись, но mip остаются у glGenerateMipmap (там он верен)
+        State adreno = initial("Adreno (TM) 650");
+        adreno.reuseOff = true;
+        assert(!mipsByBlit(adreno));
+        // уровни - как у glTexStorage2D слоёв (1 + floor(log2(max)))
+        assert(mipLevels(1, 1) == 1 && mipLevels(2, 1) == 2 && mipLevels(2048, 1536) == 12 && mipLevels(1920, 1080) == 11);
+        assert(mipLevels(0, 0) == 0 && mipLevels(-5, 3) == 2);
+        assert(levelSide(1920, 0) == 1920 && levelSide(1920, 1) == 960 && levelSide(1080, 10) == 1 && levelSide(1080, 40) == 1);
+        assert(levelSide(0, 1) == 0 && levelSide(16, -1) == 0);
+    }
+
     std::puts("UploadVerifyPolicyTest OK");
     return 0;
 }

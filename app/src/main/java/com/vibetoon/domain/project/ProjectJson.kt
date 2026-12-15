@@ -48,12 +48,15 @@ object ProjectJson {
         if (!m.loop) root["loop"] = false
         if (m.magnet) root["magnet"] = true
         if (m.folder.isNotEmpty()) root["folder"] = m.folder
+        if (m.layerLength.isNotEmpty()) root[com.vibetoon.domain.anim.NewLayerLength.JSON_KEY] = m.layerLength   // 0.8.6
         d.psd?.let {
             root["psd"] = linkedMapOf("file" to it.file, "name" to it.name, "width" to it.width, "height" to it.height)
         }
         root["media"] = d.media.map(::mediaToMap)
         if (d.deleted.isNotEmpty()) root["deleted"] = d.deleted.sorted()
         if (d.markers.isNotEmpty()) root["markers"] = d.markers.sorted()
+        // 0.8.4: подписи флажков - отдельным ключом: старые версии читают «markers» как раньше
+        if (d.markerNames.isNotEmpty()) root["markerNames"] = d.markerNames.entries.sortedBy { it.key }.associate { (f, n) -> f.toString() to n }
         if (d.clips.isNotEmpty()) root["clips"] = d.clips.entries.associate { (id, c) -> id.toString() to clipToMap(c) }
         if (d.links.isNotEmpty()) root["links"] = d.links.entries.associate { (c, par) -> c.toString() to par }
         if (d.bones.isNotEmpty()) root["bones"] = d.bones.map {
@@ -96,10 +99,10 @@ object ProjectJson {
             root["pivots"] = d.pivots.toSortedMap().mapKeys { it.key.toString() }.mapValues { (_, p) -> listOf(p.first.toDouble(), p.second.toDouble()) }
         }
         if (d.pins.isNotEmpty()) root["pins"] = d.pins.entries.associate { (id, l) ->
-            id.toString() to l.map { p -> linkedMapOf<String, Any?>("u" to p.u.toDouble(), "v" to p.v.toDouble(), "s" to p.stiff, "r" to p.radius.toDouble()) }
+            id.toString() to l.map { p -> linkedMapOf<String, Any?>("u" to p.u.toDouble(), "v" to p.v.toDouble(), "s" to p.stiff, "r" to p.radius.toDouble()).also { m -> if (p.chain != 0) m["c"] = p.chain } }
         }
         if (d.fx.isNotEmpty()) root["fx"] = d.fx.entries.associate { (id, l) ->
-            id.toString() to l.map { e -> linkedMapOf<String, Any?>("t" to e.type, "p" to e.p.map { it.toDouble() }).also { if (e.slot >= 0) it["slot"] = e.slot } }
+            id.toString() to l.map { e -> linkedMapOf<String, Any?>("t" to e.type, "p" to e.p.map { it.toDouble() }).also { if (e.slot >= 0) it["slot"] = e.slot; e.cells?.let { c -> it["cells"] = c.toList() }; if (e.x.isNotEmpty()) it["x"] = e.x.map { v -> v.toDouble() }; if (!e.enabled) it["on"] = false } }   // 0.5.9 (дополнение): рисунки эффекта; 0.7.3: "x" - сторона и свои цвета; 0.7.4: "on" - «глазик» выключен
         }
         if (d.turbs.isNotEmpty()) root["turbs"] = d.turbs.entries.associate { (id, t) ->
             id.toString() to linkedMapOf<String, Any?>("i" to t.intensity.toDouble(), "s" to t.size.toDouble(), "c" to t.complexity, "b" to t.boil)
@@ -123,7 +126,15 @@ object ProjectJson {
         }
         if (d.meshes.isNotEmpty()) root["meshes"] = d.meshes.entries.associate { (id, m) ->
             id.toString() to linkedMapOf<String, Any?>("v" to MiniJson.Compact(m.verts.asList()), "t" to MiniJson.Compact(m.tris.asList()))
+                .also { o -> d.meshCells[id]?.let { o["cell"] = it } }   // 0.5.9: рисунок-хозяин сетки покадрового слоя
         }
+        // 0.6.1: черновики ручной сетки (точки и линии) - только начатые, по одному на слой
+        if (d.meshDrafts.isNotEmpty()) root["meshDrafts"] = d.meshDrafts.entries.associate { (id, dr) ->
+            id.toString() to com.vibetoon.domain.anim.MeshBuild.toJson(dr).mapValues { (_, v) -> if (v is List<*>) MiniJson.Compact(v) else v }
+        }
+        // 0.8.8 (Бета): 2D-контроллеры параметров - отдельным ключом, старые версии его пропускают
+        if (d.paramPads.isNotEmpty()) root[ParamPadJson.KEY] = ParamPadJson.toJson(d.paramPads)
+        if (d.paramFolders.isNotEmpty()) root[ParamPadJson.FOLDERS_KEY] = ParamPadJson.foldersToJson(d.paramFolders)   // 0.8.15
         root["base"] = LazyValues(d.base) { MiniJson.Compact(transformToMap(it)) }
         root["tracks"] = LazyValues(d.tracks) { track -> LazyList(track.keys) { MiniJson.Compact(keyToMap(it)) } }
         return root
@@ -164,13 +175,15 @@ object ProjectJson {
             updatedAt = root.long("updatedAt", 0L),
             loop = root["loop"] as? Boolean ?: true,
             magnet = root["magnet"] as? Boolean ?: false,
-            folder = root["folder"] as? String ?: ""
+            folder = root["folder"] as? String ?: "",
+            layerLength = (root[com.vibetoon.domain.anim.NewLayerLength.JSON_KEY] as? String)
+                ?.takeIf { k -> com.vibetoon.domain.anim.NewLayerLength.Mode.entries.any { it.key == k } } ?: ""
         )
     }
 
     /** Поля заголовка проекта - все они лежат на верхнем уровне project.json. */
     val META_KEYS = setOf("format", "version", "id", "name", "width", "height", "fps", "duration", "background",
-        "createdAt", "updatedAt", "loop", "magnet", "folder")
+        "createdAt", "updatedAt", "loop", "magnet", "folder", com.vibetoon.domain.anim.NewLayerLength.JSON_KEY)
 
     /**
      * Спринт 52: только заголовок проекта (для экрана проектов). Разбираются лишь поля верхнего уровня из [META_KEYS];
@@ -270,10 +283,18 @@ object ProjectJson {
                 clips[i] = Clip(
                     s, o.int("e", meta.durationFrames).coerceAtLeast(s + 1),
                     o.dbl("speed", 1.0).toFloat(), o["rev"] == true, o["freeze"] == true, o.int("off", 0), o["loop"] == true,
-                    o.dbl("kspeed", 1.0).toFloat().takeIf { it.isFinite() && it > 0f } ?: 1f
+                    o.dbl("kspeed", 1.0).toFloat().takeIf { it.isFinite() && it > 0f } ?: 1f,
+                    o.dbl("rspeed", 1.0).toFloat().takeIf { it.isFinite() && it > 0f } ?: 1f,   // 0.6.9
+                    auto = o["auto"] == true   // 0.8.6
                 )
             }
             val markers = (root["markers"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() }.filter { it >= 0 }.distinct().sorted()
+            val markerNames = HashMap<Int, String>()
+            (root["markerNames"] as? Map<*, *>)?.forEach { (k, v) ->
+                val f = (k as? String)?.toIntOrNull() ?: return@forEach
+                val n = com.vibetoon.domain.anim.TimelineFlags.cleanName(v as? String) ?: return@forEach
+                if (f in markers) markerNames[f] = n
+            }
             val links = HashMap<Int, Int>()
             root.obj("links")?.forEach { (key, v) ->
                 val c = key.toIntOrNull(); val par = (v as? Number)?.toInt()
@@ -339,6 +360,7 @@ object ProjectJson {
                 }
             }
             val meshes = HashMap<Int, com.vibetoon.domain.anim.Mesh>()
+            val meshCells = HashMap<Int, String>()   // 0.5.9: старые проекты - без «cell» (сетка на все рисунки до первой правки)
             root.obj("meshes")?.forEach { (key, v) ->
                 val i = key.toIntOrNull() ?: return@forEach
                 @Suppress("UNCHECKED_CAST")
@@ -347,7 +369,14 @@ object ProjectJson {
                 val tt = (o["t"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() }
                 val n = vv.size / 2
                 if (n in 3..com.vibetoon.domain.anim.MeshMath.MAX_VERTS && tt.isNotEmpty() && tt.size % 3 == 0 && tt.all { it in 0 until n })
-                    meshes[i] = com.vibetoon.domain.anim.Mesh(vv.toFloatArray(), tt.toIntArray())
+                    meshes[i] = com.vibetoon.domain.anim.Mesh(vv.toFloatArray(), tt.toIntArray()).also { (o["cell"] as? String)?.takeIf { c -> c.isNotEmpty() }?.let { c -> meshCells[i] = c } }
+            }
+            // 0.6.1: повреждённый черновик ручной сетки пропускается (проект открывается, сетки слоя не трогаются)
+            val meshDrafts = HashMap<Int, com.vibetoon.domain.anim.MeshDraft>()
+            root.obj("meshDrafts")?.forEach { (key, v) ->
+                val i = key.toIntOrNull() ?: return@forEach
+                val o = v as? Map<*, *> ?: return@forEach
+                com.vibetoon.domain.anim.MeshBuild.fromJson(o)?.let { meshDrafts[i] = it }
             }
             val skins = HashMap<Int, Map<Int, Float>>()
             root.obj("skins")?.forEach { (key, v) ->
@@ -376,7 +405,10 @@ object ProjectJson {
                     val t = (o["t"] as? Number)?.toInt() ?: return@mapNotNull null
                     if (com.vibetoon.domain.anim.EffectMath.def(t) == null) return@mapNotNull null
                     val p = (o["p"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toFloat() }
-                    com.vibetoon.domain.anim.Effect(t, List(8) { k -> com.vibetoon.domain.anim.EffectMath.clamp(t, k, p.getOrElse(k) { 0f }) }, (o["slot"] as? Number)?.toInt() ?: -1)
+                    com.vibetoon.domain.anim.Effect(t, List(8) { k -> com.vibetoon.domain.anim.EffectMath.clamp(t, k, p.getOrElse(k) { 0f }) }, (o["slot"] as? Number)?.toInt() ?: -1,
+                        (o["cells"] as? List<*>)?.mapNotNullTo(LinkedHashSet()) { (it as? String)?.takeIf { f -> f.isNotEmpty() } },
+                        com.vibetoon.domain.anim.ContourStyle.sanitize(t, (o["x"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toFloat() }),
+                        enabled = o["on"] != false)   // 0.7.4: старые проекты без "on" - эффект включён
                 }.take(com.vibetoon.domain.anim.EffectMath.MAX_PER_LAYER)
                 if (list.isNotEmpty()) fx[i] = com.vibetoon.domain.anim.EffectTracks.assignSlots(list)
             }
@@ -399,7 +431,8 @@ object ProjectJson {
                 val list = (v as? List<*>).orEmpty().mapNotNull { item ->
                     val o = item as? Map<*, *> ?: return@mapNotNull null
                     fun f(k: String, d: Float) = (o[k] as? Number)?.toFloat()?.takeIf { it.isFinite() } ?: d
-                    com.vibetoon.domain.anim.Pin(f("u", 0f).coerceIn(-0.5f, 1.5f), f("v", 0f).coerceIn(-0.5f, 1.5f), o["s"] == true, f("r", 180f).coerceIn(10f, 2000f))
+                    com.vibetoon.domain.anim.Pin(f("u", 0f).coerceIn(-0.5f, 1.5f), f("v", 0f).coerceIn(-0.5f, 1.5f), o["s"] == true, f("r", 180f).coerceIn(10f, 2000f),
+                        com.vibetoon.domain.anim.PinChains.clampChain((o["c"] as? Number)?.toInt() ?: 0))   // 0.6.0: цепочка пина
                 }.take(com.vibetoon.domain.anim.PuppetMath.MAX_PINS)
                 if (list.isNotEmpty()) pins[i] = list
             }
@@ -434,7 +467,8 @@ object ProjectJson {
                 if (list.isNotEmpty()) stackOrder[parent] = list
             }
             Result.success(ProjectData(meta, psd, base, tracks, media, deleted, clips, markers, links, bones, regroup, warps, meshes,
-                (root["persps"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() }.toSet(), skins, turbs, fx, pins, lprops, groupAnchors, warpSizes, dense, pivots, scenes, stackOrder))
+                (root["persps"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() }.toSet(), skins, turbs, fx, pins, lprops, groupAnchors, warpSizes, dense, pivots, scenes, stackOrder, meshCells, meshDrafts, markerNames,
+                ParamPadJson.fromJson(root[ParamPadJson.KEY]), ParamPadJson.foldersFromJson(root[ParamPadJson.FOLDERS_KEY])))
         }
     } catch (e: JsonException) {
         Result.failure(IllegalStateException("Повреждённый файл проекта: ${e.message}"))
@@ -580,7 +614,24 @@ object ProjectJson {
         "bend" to f.pathBend.toDouble(),
         "wt" to f.weight, "wtFrom" to f.weightFrom, "wtTo" to f.weightTo, "wtDur" to f.weightDur.toDouble(),
         "rnd" to f.random, "rndDur" to f.randomDur.toDouble()
-    )
+    ).also { m ->
+        // 0.6.3: текст по пути - только если отличается от умолчаний (старые проекты сохраняются байт в байт)
+        val d = TextFx()
+        if (f.layout != d.layout) m["lay"] = f.layout
+        if (f.pathKind != d.pathKind) m["pk"] = f.pathKind
+        if (f.pathW != d.pathW) m["pw"] = f.pathW.toDouble()
+        if (f.pathH != d.pathH) m["ph"] = f.pathH.toDouble()
+        if (f.pathCorner != d.pathCorner) m["pcr"] = f.pathCorner.toDouble()
+        if (f.pathRot != d.pathRot) m["prot"] = f.pathRot.toDouble()
+        if (f.pathPts.isNotEmpty()) m["ppts"] = f.pathPts.map { it.toDouble() }
+        if (f.pathClosed) m["pcl"] = true
+        if (f.pathOffset != d.pathOffset) m["poff"] = f.pathOffset.toDouble()
+        if (f.pathSpeed != d.pathSpeed) m["pspd"] = f.pathSpeed.toDouble()
+        if (f.pathAnchor != d.pathAnchor) m["panc"] = f.pathAnchor
+        if (f.pathTangent != d.pathTangent) m["ptan"] = f.pathTangent
+        if (f.pathPerChar != d.pathPerChar) m["pchr"] = f.pathPerChar
+        if (f.pathReverse) m["prev"] = true
+    }
 
     @Suppress("UNCHECKED_CAST")
     private fun textFxFromMap(m: Map<*, *>): TextFx {
@@ -595,13 +646,27 @@ object ProjectJson {
             pathBend = o.dbl("bend", 0.0).toFloat(),
             weight = o["wt"] as? Boolean ?: d.weight, weightFrom = o.int("wtFrom", d.weightFrom), weightTo = o.int("wtTo", d.weightTo),
             weightDur = o.dbl("wtDur", d.weightDur.toDouble()).toFloat(),
-            random = o["rnd"] as? Boolean ?: d.random, randomDur = o.dbl("rndDur", d.randomDur.toDouble()).toFloat()
+            random = o["rnd"] as? Boolean ?: d.random, randomDur = o.dbl("rndDur", d.randomDur.toDouble()).toFloat(),
+            layout = o.int("lay", d.layout).takeIf { it == TextFx.LAYOUT_LINE || it == TextFx.LAYOUT_PATH } ?: d.layout,
+            pathKind = o.int("pk", d.pathKind).takeIf { it in TextPathMath.KINDS } ?: d.pathKind,
+            pathW = o.dbl("pw", 0.0).toFloat().takeIf { it.isFinite() } ?: 0f,
+            pathH = o.dbl("ph", 0.0).toFloat().takeIf { it.isFinite() } ?: 0f,
+            pathCorner = o.dbl("pcr", d.pathCorner.toDouble()).toFloat().takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: d.pathCorner,
+            pathRot = o.dbl("prot", 0.0).toFloat().takeIf { it.isFinite() } ?: 0f,
+            pathPts = (o["ppts"] as? List<*>)?.mapNotNull { (it as? Number)?.toFloat()?.takeIf { v -> v.isFinite() } }?.let { if (it.size % 2 == 0) it else it.dropLast(1) } ?: emptyList(),
+            pathClosed = o["pcl"] == true,
+            pathOffset = o.dbl("poff", 0.0).toFloat().takeIf { it.isFinite() } ?: 0f,
+            pathSpeed = o.dbl("pspd", 0.0).toFloat().takeIf { it.isFinite() } ?: 0f,
+            pathAnchor = o.int("panc", d.pathAnchor).coerceIn(TextFx.ANCHOR_START, TextFx.ANCHOR_END),
+            pathTangent = o["ptan"] as? Boolean ?: d.pathTangent,
+            pathPerChar = o["pchr"] as? Boolean ?: d.pathPerChar,
+            pathReverse = o["prev"] == true
         )
     }
 
     private fun clipToMap(c: Clip) = linkedMapOf<String, Any?>(
         "s" to c.start, "e" to c.end, "speed" to c.speed.toDouble(), "rev" to c.reverse, "freeze" to c.freeze, "off" to c.offset, "loop" to c.loop
-    ).also { if (c.keySpeed != 1f) it["kspeed"] = c.keySpeed.toDouble() }
+    ).also { if (c.keySpeed != 1f) it["kspeed"] = c.keySpeed.toDouble(); if (c.rateSpeed != 1f) it["rspeed"] = c.rateSpeed.toDouble(); if (c.auto) it["auto"] = true }
 
     // 0.4.4: Float пишется коротко (MiniJson.floatText), читается как прежде - через Double в тот же Float
     private fun transformToMap(t: LayerTransform) = linkedMapOf<String, Any?>(
@@ -626,7 +691,12 @@ object ProjectJson {
         "sx" to k.scaleX, "sy" to k.scaleY,
         "rot" to k.rotation, "op" to k.opacity,
         "ease" to k.easing.name
-    ).also { m -> k.curve?.let { c -> m["curve"] = c } }
+    ).also { m ->
+        k.curve?.let { c -> m["curve"] = c }
+        // 0.7.5: раздельные ключи свойств - только у ключей не всех свойств и со своими кривыми свойств
+        if (k.mask != com.vibetoon.domain.anim.Channels.ALL) m["m"] = k.mask
+        k.channelCurves?.let { cc -> m["cc"] = cc.entries.sortedBy { it.key }.associate { it.key.toString() to it.value } }
+    }
 
     private val easingByName: Map<String, EasingType> = EasingType.entries.associateBy { it.name }
 
@@ -670,6 +740,21 @@ object ProjectJson {
         opacity = o.dbl("op", 1.0).toFloat(),
         // неизвестный тип плавности (из будущей версии) читаем как линейный
         easing = easingByName[o.str("ease", "")] ?: EasingType.LINEAR,
-        curve = (o["curve"] as? List<*>)?.mapNotNull { (it as? Number)?.toFloat() }?.takeIf { com.vibetoon.domain.anim.Curve.parse(it) != null }
+        curve = (o["curve"] as? List<*>)?.mapNotNull { (it as? Number)?.toFloat() }?.takeIf { com.vibetoon.domain.anim.Curve.parse(it) != null },
+        mask = o.int("m", com.vibetoon.domain.anim.Channels.ALL).let { if (it and com.vibetoon.domain.anim.Channels.ALL == 0) com.vibetoon.domain.anim.Channels.ALL else it and com.vibetoon.domain.anim.Channels.ALL },
+        channelCurves = channelCurvesOf(o["cc"])
     )
+
+    /** 0.7.5: свои кривые свойств ключа `{"0": [...], "4": [...]}`; повреждённые записи пропускаются. */
+    private fun channelCurvesOf(v: Any?): Map<Int, List<Float>>? {
+        val m = v as? Map<*, *> ?: return null
+        val out = LinkedHashMap<Int, List<Float>>()
+        for ((k, c) in m) {
+            val ch = (k as? String)?.toIntOrNull() ?: continue
+            if (ch !in 0 until com.vibetoon.domain.anim.Channels.COUNT) continue
+            val list = (c as? List<*>)?.mapNotNull { (it as? Number)?.toFloat() } ?: continue
+            if (com.vibetoon.domain.anim.CurveCache.parse(list) != null) out[ch] = list
+        }
+        return out.takeIf { it.isNotEmpty() }
+    }
 }

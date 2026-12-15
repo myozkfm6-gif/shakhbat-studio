@@ -35,7 +35,14 @@ object ClipSpeed {
     }
 
     /** Положение ползунка 0..1 -> скорость (логарифмическая шкала: 1x примерно на 2/3, замедление растянуто). */
-    fun fromSlider(pos: Float): Float = clamp(MIN * exp(pos.coerceIn(0f, 1f) * ln(MAX / MIN)))
+    fun fromSlider(pos: Float): Float {
+        val s = clamp(MIN * exp(pos.coerceIn(0f, 1f) * ln(MAX / MIN)))
+        // 0.7.0: «магнит» 1x - ползунок, отпущенный около 1x (0.96x–1.04x), даёт ровно 1x (исходное время клипа)
+        return if (kotlin.math.abs(s - 1f) <= SNAP_ONE + 1e-4f) 1f else s
+    }
+
+    /** 0.7.0: полуширина «магнита» 1x у ползунка скорости. */
+    const val SNAP_ONE = 0.04f
 
     fun toSlider(speed: Float): Float = (ln(clamp(speed) / MIN) / ln(MAX / MIN)).coerceIn(0f, 1f)
 

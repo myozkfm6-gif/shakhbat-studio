@@ -62,6 +62,74 @@ object CurveHit {
      * соседние узлы и их усики не меняются. Крайние узлы (0,0) и (1,1) не двигаются; узел не перепрыгивает соседей;
      * усики не выходят за соседние узлы по времени.
      */
+    /**
+     * 0.7.5: усики узла связаны (гладкий узел, как в Alight Motion): In и Out смотрят в противоположные стороны по одной
+     * прямой. У узла-угла (усики под углом или нулевой длины) усики раздельные.
+     */
+    fun isLinked(n: CurveNode): Boolean {
+        val li = hypot(n.inX, n.inY); val lo = hypot(n.outX, n.outY)
+        if (li < 1e-4f || lo < 1e-4f) return false
+        val cross = (n.inX * n.outY - n.inY * n.outX) / (li * lo)
+        val dot = (n.inX * n.outX + n.inY * n.outY) / (li * lo)
+        return dot < 0f && kotlin.math.abs(cross) < LINK_TOLERANCE
+    }
+
+    /**
+     * Перетаскивание с режимом связанных усиков: при [linked] = true и гладком узле второй усик поворачивается вслед,
+     * сохраняя свою длину (по времени не выходит за соседний узел). Узел-угол и крайние узлы двигаются как раньше.
+     */
+    fun drag(c: Curve, t: Target, x: Float, y: Float, linked: Boolean): Curve {
+        val n0 = c.nodes.getOrNull(t.index) ?: return c
+        val was = linked && t.kind != Kind.NODE && t.index > 0 && t.index < c.nodes.size - 1 && isLinked(n0)
+        val moved = drag(c, t, x, y)
+        if (!was || moved === c) return moved
+        val idx = t.index
+        val n = moved.nodes[idx]
+        val prevGap = n.x - moved.nodes[idx - 1].x
+        val nextGap = moved.nodes[idx + 1].x - n.x
+        val out = if (t.kind == Kind.HANDLE_IN) {
+            val li = hypot(n.inX, n.inY); val lo = hypot(n.outX, n.outY)
+            if (li < 1e-5f) return moved
+            var ox = -n.inX / li * lo; var oy = -n.inY / li * lo
+            if (ox > nextGap && ox > 0f) { val k = nextGap / ox; ox *= k; oy *= k }
+            n.copy(outX = ox.coerceAtLeast(0f), outY = oy)
+        } else {
+            val lo = hypot(n.outX, n.outY); val li = hypot(n.inX, n.inY)
+            if (lo < 1e-5f) return moved
+            var ix = -n.outX / lo * li; var iy = -n.outY / lo * li
+            if (-ix > prevGap && ix < 0f) { val k = prevGap / -ix; ix *= k; iy *= k }
+            n.copy(inX = ix.coerceAtMost(0f), inY = iy)
+        }
+        return moved.withNode(idx, out)
+    }
+
+    /** 0.7.5: «Сгладить» - усики узла по одной прямой (наклон между соседями), длина - треть до соседа. */
+    fun smooth(c: Curve, i: Int): Curve {
+        if (c.proc != null || i <= 0 || i >= c.nodes.size - 1) return c
+        val a = c.nodes[i - 1]; val n = c.nodes[i]; val b = c.nodes[i + 1]
+        val slope = (b.y - a.y) / (b.x - a.x).coerceAtLeast(1e-5f)
+        val hi = (n.x - a.x) / 3f; val ho = (b.x - n.x) / 3f
+        return c.withNode(i, n.copy(inX = -hi, inY = -slope * hi, outX = ho, outY = slope * ho))
+    }
+
+    /** 0.7.5: «Острый угол» - усики узла убраны: в узле излом (резкая смена движения). */
+    fun corner(c: Curve, i: Int): Curve {
+        if (c.proc != null || i < 0 || i >= c.nodes.size) return c
+        val n = c.nodes[i]
+        return c.withNode(i, n.copy(inX = 0f, inY = 0f, outX = 0f, outY = 0f))
+    }
+
+    /** 0.7.5: «Ровно» - усики горизонтальны (в узле значение замирает на миг: пик волны, вершина прыжка). */
+    fun flat(c: Curve, i: Int): Curve {
+        if (c.proc != null || i < 0 || i >= c.nodes.size) return c
+        val n = c.nodes[i]
+        val hi = if (i > 0) -(n.x - c.nodes[i - 1].x) / 3f else 0f
+        val ho = if (i < c.nodes.size - 1) (c.nodes[i + 1].x - n.x) / 3f else 0f
+        return c.withNode(i, n.copy(inX = hi, inY = 0f, outX = ho, outY = 0f))
+    }
+
+    const val LINK_TOLERANCE = 0.02f
+
     fun drag(c: Curve, t: Target, x: Float, y: Float): Curve {
         val n = c.nodes.getOrNull(t.index) ?: return c
         if (!x.isFinite() || !y.isFinite()) return c

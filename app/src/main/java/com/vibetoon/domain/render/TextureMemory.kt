@@ -35,6 +35,42 @@ object TextureBudget {
     /** Спринт 67: потолок бюджета текстур для 32-битного процесса. */
     const val MAX_32BIT = 384L * MIB
 
+    /**
+     * 0.7.7 (Honor Pad 10, Adreno): потолок, до которого бюджет может подниматься во время работы ([grow]). Стартовый
+     * бюджет ([compute]) считается по свободной памяти в момент создания GL-контекста - на планшетах с MagicOS/MIUI она
+     * в этот момент занята кэшем других приложений, и предел срабатывал рано, хотя система потом отдавала память.
+     * 64-битный процесс: до четверти всей памяти, но не больше [ELASTIC_MAX] (8 ГБ -> ~1.8 ГБ, 6 ГБ -> 1.5 ГБ);
+     * isLowRamDevice, слабый GPU и 32-битный процесс - прежние пределы.
+     */
+    const val ELASTIC_MAX = 2048L * MIB
+
+    fun ceiling(totalMem: Long, lowRam: Boolean, maxTextureSize: Int, is64Bit: Boolean = true): Long {
+        if (totalMem <= 0L) return DEFAULT
+        var c = minOf(totalMem / 4L, ELASTIC_MAX)
+        if (lowRam) c = minOf(c, 160L * MIB)
+        if (maxTextureSize in 1..4095) c = minOf(c, 256L * MIB)
+        if (!is64Bit) c = minOf(c, MAX_32BIT)
+        return maxOf(c, MIN)
+    }
+
+    /** Запас свободной памяти системы, который бюджет текстур никогда не занимает (сверх порога нехватки памяти). */
+    fun reserve(totalMem: Long): Long = maxOf(512L * MIB, totalMem / 10L)
+
+    /**
+     * 0.7.7: загрузка отклонена по бюджету, а у устройства СЕЙЧАС есть свободная память - бюджет поднимается (до
+     * [ceiling]) на половину свободной памяти сверх порога системы ([threshold], MemoryInfo.threshold) и запаса
+     * [reserve]. При lowMemory (система уже выгружает приложения) не растёт. Возвращает новый бюджет (или [current]).
+     */
+    fun grow(current: Long, totalMem: Long, availMem: Long, threshold: Long, lowMemory: Boolean, lowRam: Boolean,
+             maxTextureSize: Int, is64Bit: Boolean = true): Long {
+        if (lowMemory || totalMem <= 0L || availMem <= 0L) return current
+        val cap = ceiling(totalMem, lowRam, maxTextureSize, is64Bit)
+        if (current >= cap) return current
+        val spare = availMem - maxOf(0L, threshold) - reserve(totalMem)
+        if (spare < 32L * MIB) return current
+        return minOf(cap, current + spare / 2L)
+    }
+
     /** Доля бюджета под готовые формы символов (раньше 72 из 192 МБ - та же доля 3/8). */
     fun formBudget(textureBudget: Long): Long = (textureBudget / 8L * 3L).coerceIn(48L * MIB, 384L * MIB)
 
@@ -102,6 +138,8 @@ class TextureResidency(private val retryMs: Long = 5_000L, private val warnEvery
     data class Outcome(val evicted: List<Int>, val rejected: List<Int>, val warning: Warning?)
 
     private val missing = HashMap<Int, Long>()   // id -> не раньше какого времени восстанавливать
+    /** 0.7.7: отклонённые по бюджету (ждут места) - их можно повторить сразу, как только память освободится. */
+    private val budgetRejected = HashSet<Int>()
     private var lastWarnAt = Long.MIN_VALUE
     /** Отклонения за время экспорта (для строки в итоге). */
     var rejectedSinceMark = 0
@@ -114,10 +152,11 @@ class TextureResidency(private val retryMs: Long = 5_000L, private val warnEvery
         val ev = ArrayList<Int>(); val rej = ArrayList<Int>()
         var warn: Warning? = null
         for (e in events) when (e.kind) {
-            TextureEvents.EVICTED -> { missing[e.id] = 0L; ev += e.id }
+            TextureEvents.EVICTED -> { missing[e.id] = 0L; budgetRejected -= e.id; ev += e.id }
             TextureEvents.REJECTED_BUDGET, TextureEvents.REJECTED_SIZE -> {
                 val big = e.kind == TextureEvents.REJECTED_SIZE
                 missing[e.id] = if (big) Long.MAX_VALUE else now + retryMs
+                if (big) budgetRejected -= e.id else budgetRejected += e.id
                 rej += e.id
                 rejectedSinceMark++
                 if (warn == null && (lastWarnAt == Long.MIN_VALUE || now - lastWarnAt >= warnEveryMs)) warn = Warning(e.id, big)
@@ -133,16 +172,47 @@ class TextureResidency(private val retryMs: Long = 5_000L, private val warnEvery
         val out = ArrayList<Int>()
         for (id in sceneIds) {
             val at = missing[id] ?: continue
-            if (at <= now) { out += id; missing.remove(id) }
+            if (at <= now) { out += id; missing.remove(id); budgetRejected -= id }
         }
         return out
     }
 
     /** Текстуру загрузили заново другим путём (правка, замена файла): больше не отсутствует. */
-    fun forget(id: Int) { missing.remove(id) }
+    fun forget(id: Int) { missing.remove(id); budgetRejected -= id }
+
+    /** 0.7.7: есть текстуры, которые не загрузились из-за нехватки бюджета и ждут места. */
+    val waitingForRoom: Boolean get() = budgetRejected.isNotEmpty()
+
+    /**
+     * 0.7.7: память GPU освободилась (скрыли слой, плашка ушла далеко от кадра, бюджет вырос): отклонённые по бюджету
+     * текстуры повторяются СРАЗУ, без ожидания [retryMs] (раньше повтор ждал таймера и новой сборки сцены - показ
+     * восстанавливался только после перезапуска).
+     * Отклонённые по размеру не трогаются (тот же файл не поместится). true - что-то стало готово к повтору.
+     * Частота предупреждения не сбрасывается: если места всё ещё мало, второе предупреждение не появится сразу же.
+     */
+    fun freed(): Boolean {
+        if (budgetRejected.isEmpty()) return false
+        for (id in budgetRejected) if (id in missing) missing[id] = 0L
+        return true
+    }
+
+    /**
+     * 0.7.7: ближайшее время повтора отклонённых по бюджету текстур ИЗ [sceneIds] (null - повторять нечего): таймер
+     * повтора, когда новая сцена не собирается (кадр стоит). Текстуры вне сцены не учитываются - таймер не крутится зря.
+     */
+    fun nextRetryAt(sceneIds: IntArray): Long? {
+        if (budgetRejected.isEmpty()) return null
+        var best: Long? = null
+        for (id in sceneIds) {
+            if (id !in budgetRejected) continue
+            val at = missing[id] ?: continue
+            if (best == null || at < best) best = at
+        }
+        return best
+    }
 
     /** Начало экспорта: считать отклонения заново. */
     fun mark() { rejectedSinceMark = 0 }
 
-    fun clear() { missing.clear(); rejectedSinceMark = 0; lastWarnAt = Long.MIN_VALUE }
+    fun clear() { missing.clear(); budgetRejected.clear(); rejectedSinceMark = 0; lastWarnAt = Long.MIN_VALUE }
 }

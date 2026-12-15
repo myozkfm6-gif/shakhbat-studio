@@ -247,7 +247,7 @@ class Release030LassoTutorialTest {
         Regex("""TlIcon\(Icons\.Default\.\w+, if \([^)]*\) "([^"]+)" else "([^"]+)"""").findAll(all).forEach { ids += it.groupValues[1]; ids += it.groupValues[2] }
         val shell = File(root(), "ui/shell/EditorShell.kt").readText()
         val toolEnum = shell.substring(shell.indexOf("enum class ToolId")).let { it.substring(0, it.indexOf("\n}")) }
-        Regex("""[A-Z_]+\("([^"]+)", Icons""").findAll(toolEnum).forEach { ids += it.groupValues[1] }
+        Regex("""[A-Z_]+\("([^"]+)", (?:Icons|com\.vibetoon\.ui\.VtIcons)""").findAll(toolEnum).forEach { ids += it.groupValues[1] }
         ids += "Тестовый PSD"
         Regex("""CoachMenuItem\("([^"]+)"""").findAll(all).forEach { ids += it.groupValues[1] }
         ids

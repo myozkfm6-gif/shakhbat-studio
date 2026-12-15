@@ -163,7 +163,7 @@ class Release043Test {
         Regex("""coachTarget\("([^"]+)"\)""").findAll(all).forEach { ids += it.groupValues[1] }
         Regex("""(?:TlIcon|RepeatIcon|BarIcon|RailButton|RailItem)\((?:Icons\.Default|(?:com\.vibetoon\.ui\.)?VtIcons)\.\w+, "([^"]+)"""").findAll(all).forEach { ids += it.groupValues[1] }
         Regex("""CoachMenuItem\("([^"]+)"""").findAll(all).forEach { ids += it.groupValues[1] }
-        Regex("""[A-Z_]+\("([^"]+)", Icons""").findAll(shell.substring(shell.indexOf("enum class ToolId")).let { it.substring(0, it.indexOf("\n}")) }).forEach { ids += it.groupValues[1] }
+        Regex("""[A-Z_]+\("([^"]+)", (?:Icons|com\.vibetoon\.ui\.VtIcons)""").findAll(shell.substring(shell.indexOf("enum class ToolId")).let { it.substring(0, it.indexOf("\n}")) }).forEach { ids += it.groupValues[1] }
         ids
     }
 

@@ -60,7 +60,7 @@ class Sprint53WiringTest {
         // подпись меняется с состоянием: «Свернуть таймлайн» / «Развернуть таймлайн»
         Regex("""TlIcon\(Icons\.Default\.\w+, if \([^)]*\) "([^"]+)" else "([^"]+)"""").findAll(all).forEach { ids += it.groupValues[1]; ids += it.groupValues[2] }
         val toolEnum = kt("ui/shell/EditorShell.kt").let { s -> s.substring(s.indexOf("enum class ToolId")).let { it.substring(0, it.indexOf("\n}")) } }
-        Regex("""[A-Z_]+\("([^"]+)", Icons""").findAll(toolEnum).forEach { ids += it.groupValues[1] }
+        Regex("""[A-Z_]+\("([^"]+)", (?:Icons|com\.vibetoon\.ui\.VtIcons)""").findAll(toolEnum).forEach { ids += it.groupValues[1] }
         ids += "Тестовый PSD"   // цель внутри Popup меню «Действия» (особый случай CoachOverlay)
         Regex("""CoachMenuItem\("([^"]+)"""").findAll(all).forEach { ids += it.groupValues[1] }   // спринт 57: пункты меню «Действия»
         ids
@@ -76,7 +76,8 @@ class Sprint53WiringTest {
         val lits = HashSet<String>()
         for (f in sources) if (!f.name.endsWith("TutorialsScreen.kt")) Regex(""""((?:[^"\\]++|\\.)*+)"""").findAll(f.readText()).forEach { lits += it.groupValues[1] }
         // склонения, названия самих уроков и описательные имена
-        val allowed = setOf("Действиях", "Настройках", "Обучения", "Покадровая анимация", "Новый кадр: N", "ключ", "на двойках", "на единицах")
+        val allowed = setOf("Действиях", "Настройках", "Обучения", "Покадровая анимация", "Новый кадр: N", "ключ", "на двойках", "на единицах",
+            "Текст по пути, шрифты и эффекты текста", "Эффекты: путь, отголоски и группы")   // 0.6.6: ссылки на соседние уроки
         val bad = Regex("«([^»]+)»").findAll(tutorials).map { it.groupValues[1] }.distinct().filter { n ->
             val head = n.substringBefore("…")
             n !in allowed && n !in lits && lits.none { it.startsWith(head) }

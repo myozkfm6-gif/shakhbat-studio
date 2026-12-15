@@ -30,6 +30,7 @@
 #include "render/LayerBounds.h"
 #include "render/EffectRenderPolicy.h"
 #include "render/GroupFxPolicy.h"
+#include "render/HitPolicy.h"
 #include "render/MeshPosition.h"
 #include "render/UploadQueue.h"
 
@@ -241,7 +242,8 @@ void main() {
 // uMode: 0 ChromaKey, 1 Blur, 2 ColorCorrection, 3 Pixelate, 4 Glow, 5 DropShadow, 6 Invert, 7 Vignette,
 // 8 Stroke, 9 Wave, 10 Mirror, 11 Tiles, 12 Noise, 13 Shake, 14 MotionBlur, 15 ZoomBlur (16 Spin - на CPU),
 // 17 RGB Split / Glitch, 18 Pulse, 19 Displacement (процедурная карта смещения),
-// 22 Inner Glow, 23 Halftone, 24 Line Boil (Спринт 35).
+// 22 Inner Glow, 23 Halftone, 24 Line Boil (Спринт 35),
+// 26 Drawing Progress, 27 Contour Gradient, 28 Stroke Taper, 29 Edge Glow, 30 Repeat (0.6.4).
 // Параметры p0..p7 = uP0.xyzw, uP1.xyzw. Расстояния в параметрах - пиксели холста, здесь умножаются на uView.x.
 const char* kFragFx = R"(#version 300 es
 precision highp float;
@@ -252,6 +254,8 @@ uniform vec4 uView;        // масштаб холста, ox, oy (верх-ле
 uniform int uMode;
 uniform vec4 uP0;
 uniform vec4 uP1;
+uniform vec4 uP2;          // 0.7.3: расширение записи x0..x3 (Contour Gradient: сторона, течение, число цветов, цвет 1)
+uniform vec4 uP3;          // 0.7.3: x4..x7 (свои цвета 2..5)
 in vec2 vUv;
 out vec4 outColor;
 
@@ -300,6 +304,113 @@ float boilNoise(vec2 p, int kind, int oct) {
         a *= 0.5;
     }
     return n / max(sum, 0.0001);
+}
+
+// 0.6.4: палитры «Контурного градиента» (циклические: конец переходит в начало без шва).
+vec3 hsv2rgb(vec3 h) {
+    vec3 p = abs(fract(h.xxx + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+    return h.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), h.y);
+}
+vec3 fxPalette(float t, int m) {
+    if (m == 0) return hsv2rgb(vec3(t, 0.85, 1.0));                          // радуга
+    float w = 0.5 + 0.5 * cos(6.2831853 * t);
+    if (m == 1) return mix(vec3(0.6, 0.06, 0.02), vec3(1.0, 0.82, 0.22), w);  // огонь
+    if (m == 2) return mix(vec3(0.1, 0.28, 0.78), vec3(0.86, 0.97, 1.0), w);  // лёд
+    if (m == 3) return mix(vec3(1.0, 0.12, 0.8), vec3(0.1, 1.0, 0.9), w);     // неон
+    return mix(vec3(0.55, 0.35, 0.05), vec3(1.0, 0.92, 0.55), w);             // золото
+}
+
+// 0.7.3: свой цвет «Контурного градиента»: 0xRRGGBB целым числом во float (24 бита - точно в highp).
+vec3 fxRgb(float v) {
+    int iv = int(clamp(floor(v + 0.5), 0.0, 16777215.0));
+    return vec3(float((iv >> 16) & 255), float((iv >> 8) & 255), float(iv & 255)) / 255.0;
+}
+// 0.7.3: свои цвета по кругу (n = 2..5, uP2.w, uP3.xyzw): доли поровну, между соседними - плавный переход (smoothstep).
+vec3 fxCustomColor(int i) {
+    if (i <= 0) return fxRgb(uP2.w);
+    if (i == 1) return fxRgb(uP3.x);
+    if (i == 2) return fxRgb(uP3.y);
+    if (i == 3) return fxRgb(uP3.z);
+    return fxRgb(uP3.w);
+}
+// 0.7.6: переходы цветов в OKLab / OKLCh (как воспринимает глаз). Прежний mix в sRGB давал на стыке красного и
+// зелёного грязно-оливковый, фиолетового и зелёного - серо-бирюзовый, тёмные цвета уводил в чёрный. Теперь яркость и
+// насыщенность идут ровно, оттенок - по кратчайшей дуге круга (красный -> оранжевый -> жёлтый -> зелёный).
+// Те же формулы - ContourStyle.mixCustom / mixEdge (Kotlin, тесты).
+vec3 okLin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+vec3 okSrgb(vec3 c) { return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
+vec3 okCbrt(vec3 v) { return sign(v) * pow(abs(v), vec3(1.0 / 3.0)); }
+vec3 okLab(vec3 rgb) {
+    vec3 c = okLin(rgb);
+    vec3 lms = okCbrt(vec3(
+        dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)),
+        dot(c, vec3(0.2119034982, 0.6806995451, 0.1073969566)),
+        dot(c, vec3(0.0883024619, 0.2817188376, 0.6299787005))));
+    return vec3(
+        dot(lms, vec3(0.2104542553, 0.7936177850, -0.0040720468)),
+        dot(lms, vec3(1.9779984951, -2.4285922050, 0.4505937099)),
+        dot(lms, vec3(0.0259040371, 0.7827717662, -0.8086757660)));
+}
+vec3 okLinRgb(vec3 lab) {
+    vec3 l = vec3(
+        dot(lab, vec3(1.0, 0.3963377774, 0.2158037573)),
+        dot(lab, vec3(1.0, -0.1055613458, -0.0638541728)),
+        dot(lab, vec3(1.0, -0.0894841775, -1.2914855480)));
+    l = l * l * l;
+    return vec3(
+        dot(l, vec3(4.0767416621, -3.3077115913, 0.2309699292)),
+        dot(l, vec3(-1.2684380046, 2.6097574011, -0.3413193965)),
+        dot(l, vec3(-0.0041960863, -0.7034186147, 1.7076147010)));
+}
+// цвет вне охвата экрана: смещается к серому той же яркости (L³) ровно до края охвата - насыщенность уменьшается,
+// яркость и оттенок остаются (обрезка каналов темнила и уводила оттенок); без итераций, непрерывно
+vec3 okRgb(vec3 lab) {
+    lab.x = clamp(lab.x, 0.0, 1.0);
+    vec3 c = okLinRgb(lab);
+    float g = lab.x * lab.x * lab.x;
+    float s = 1.0;
+    for (int k = 0; k < 3; k++) {
+        if (c[k] > 1.0) s = min(s, (1.0 - g) / max(c[k] - g, 1e-6));
+        else if (c[k] < 0.0) s = min(s, g / max(g - c[k], 1e-6));
+    }
+    return okSrgb(vec3(g) + (c - vec3(g)) * s);
+}
+// смешение по оттенку (палитра «Свои цвета»): яркость и насыщенность линейно, оттенок по кратчайшей дуге
+vec3 okMixHue(vec3 c0, vec3 c1, float w) {
+    vec3 A = okLab(c0), B = okLab(c1);
+    float ca = length(A.yz), cb = length(B.yz);
+    if (ca < 0.02 && cb < 0.02) return okRgb(mix(A, B, w));
+    float ha = ca < 0.02 ? atan(B.z, B.y) : atan(A.z, A.y);
+    float hb = cb < 0.02 ? ha : atan(B.z, B.y);
+    float dh = hb - ha;
+    dh -= 6.2831853 * floor((dh + 3.14159265) / 6.2831853);
+    // 0.7.7: оттенок держится у своих концов и быстро проходит середину (чужой оттенок - зелёный между жёлтым и синим,
+    // голубой между фиолетовым и зелёным - мелькает коротко и не «съедает» выбранные цвета); яркость и насыщенность - ровно
+    float wh = w * w * (3.0 - 2.0 * w);
+    float h = ha + dh * wh;
+    float C = mix(ca, cb, w);
+    return okRgb(vec3(mix(A.x, B.x, w), C * cos(h), C * sin(h)));
+}
+// смешение цвета рисунка с цветом палитры у края (без провала в тёмный на стыке)
+vec3 okMix(vec3 c0, vec3 c1, float w) {
+    if (w <= 0.0) return c0;
+    if (w >= 1.0) return c1;
+    return okRgb(mix(okLab(c0), okLab(c1), w));
+}
+// 0.7.7: доля каждого цвета: первые FX_HOLD - чистый цвет, остаток - переход к следующему (smoothstep). Раньше переход
+// занимал всю долю, и чистым цвет был только в одной точке: фиолетовый рядом с зелёным, жёлтый рядом с синим почти не
+// читались, доминировал переход. Те же числа - ContourStyle.HOLD / mixCustom.
+const float FX_HOLD = 0.6;
+vec3 fxCustom(float t, int n) {
+    float f = (t - floor(t)) * float(n);
+    int i = int(clamp(floor(f), 0.0, float(n - 1)));
+    float a = f - float(i);
+    int j = i + 1 >= n ? 0 : i + 1;
+    if (a <= FX_HOLD) return fxCustomColor(i);
+    float u = clamp((a - FX_HOLD) / (1.0 - FX_HOLD), 0.0, 1.0);
+    float w = u * u * (3.0 - 2.0 * u);
+    if (w >= 1.0) return fxCustomColor(j);
+    return okMixHue(fxCustomColor(i), fxCustomColor(j), w);
 }
 
 // Гауссово размытие по спирали (золотой угол): веса exp(-r^2 / 2s^2), s = радиус / 2.
@@ -500,6 +611,154 @@ void main() {
         o = tx(uv + vec2(d.x, -d.y) * 2.0 * uP0.x * k / uSize);
         float gr = vnoise(m * 4.0 + 31.7);
         o *= clamp(1.0 - uP1.w * (gr - 0.3) * 1.4, 0.0, 1.0);               // дрожание текстуры (прозрачное зерно)
+    } else if (uMode == 26) {                       // 0.6.4 Drawing Progress: прогресс %, способ, угол, мягкость, центр x, y, кончик, неровность
+        if (c.a > 0.0001) {
+            vec2 n01 = q / uCanvas;
+            vec2 cen = uP1.xy;
+            int md = int(uP0.y + 0.5);
+            float ra = radians(uP0.z);
+            float u;
+            if (md == 1) { float t = (atan(n01.y - cen.y, n01.x - cen.x) - ra) / 6.2831853; u = t - floor(t); }   // по кругу, по часовой
+            else if (md == 2) u = clamp(length(n01 - cen) / 0.7072, 0.0, 1.0);                                    // из центра
+            else if (md == 3) u = clamp(fbmFx(q / 36.0, 3) * 1.6 - 0.3, 0.0, 1.0);                                // растворение
+            else if (md == 4) u = clamp(lum(unpre(c)), 0.0, 1.0);                                                 // сначала тёмные линии
+            else { vec2 d = vec2(cos(ra), sin(ra)); u = clamp(0.5 + dot(n01 - 0.5, d) / max(abs(d.x) + abs(d.y), 0.0001), 0.0, 1.0); }
+            if (md != 3 && md != 4) u = clamp(u + (vnoise(q / 14.0) - 0.5) * clamp(uP1.w, 0.0, 1.0) * 0.12, 0.0, 1.0);
+            float s = max(clamp(uP0.w, 0.0, 1.0) * 0.25, 0.002);
+            float e = clamp(uP0.x / 100.0, 0.0, 1.0) * (1.0 + s);
+            float v = 1.0 - smoothstep(e - s, e, u);
+            float tip = (1.0 - smoothstep(0.0, s + 0.02, abs(u - (e - s * 0.5)))) * clamp(uP1.z, 0.0, 1.0) * step(0.0001, v);
+            vec3 col = mix(unpre(c), vec3(1.0, 0.95, 0.8), clamp(tip, 0.0, 1.0));
+            o = vec4(col * c.a * v, c.a * v);
+        }
+    } else if (uMode == 27) {                       // 0.6.4 Contour Gradient: ширина, сдвиг, скорость, повторов, палитра, сила, центр x, y
+        // 0.7.3: uP2.x - сторона (0 внутри, 1 снаружи, 2 оба), uP2.y - течение (0 волной, 1 по очереди),
+        // uP2.z - число своих цветов (палитра 5 «Свои цвета»), uP2.w и uP3 - цвета. Снаружи - полоса шириной «Ширина»
+        // вокруг рисунка ПОД ним (охват эффекта = ширина, LayerBounds: case 27).
+        int side = int(clamp(floor(uP2.x + 0.5), 0.0, 2.0));
+        bool needIn = side != 1 && c.a > 0.0001;
+        bool needOut = side != 0 && c.a < 0.9999;
+        if (needIn || needOut) {
+            float blurA = (needOut || uP0.x < 199.0) ? blurAt(uv, max(min(uP0.x, 200.0) * k, 0.5)).a : 1.0;
+            vec2 cp = uP1.zw * uCanvas;
+            float spin = uP0.y + uP0.z * uView.w;
+            float t = uP2.y > 0.5 ? spin : atan(q.y - cp.y, q.x - cp.x) / 6.2831853 * clamp(floor(uP0.w + 0.5), 1.0, 8.0) + spin;
+            int pm = int(uP1.x + 0.5);
+            int cn = int(clamp(floor(uP2.z + 0.5), 0.0, 5.0));
+            vec3 pal = (pm == 5 && cn >= 2) ? fxCustom(t, cn) : fxPalette(t - floor(t), pm == 5 ? 0 : pm);
+            float str = clamp(uP1.y, 0.0, 1.0);
+            vec4 inner = c;
+            if (needIn) {
+                float edge = uP0.x < 199.0 ? clamp((1.0 - blurA) * 2.0, 0.0, 1.0) : 1.0;
+                inner = vec4(okMix(unpre(c), pal, edge * str) * c.a, c.a);   // 0.7.6: OKLab - без тёмного кольца
+            }
+            if (needOut) {
+                float wo = clamp(blurA * 2.0, 0.0, 1.0) * str;
+                inner = inner + vec4(pal * wo, wo) * (1.0 - inner.a);   // полоса снаружи - под рисунком
+            }
+            o = inner;
+        }
+    } else if (uMode == 28) {                       // 0.6.4 Stroke Taper: толщина, заострение, длина заострения, каллиграфия, угол пера
+        float th = uP0.x * k;
+        vec4 base = c;
+        if (abs(th) >= 0.5) {                                                 // утолщение (max альфы) / утончение (min)
+            float m = c.a; vec4 best = c;
+            for (int ring = 1; ring <= 2; ++ring) {
+                float r = abs(th) * float(ring) * 0.5;
+                for (int i = 0; i < 12; ++i) {
+                    float a = float(i) * 0.5235988;
+                    vec4 sm = tx(uv + vec2(cos(a), sin(a)) * r / uSize);
+                    if (th > 0.0) { if (sm.a > m) { m = sm.a; best = sm; } } else m = min(m, sm.a);
+                }
+            }
+            base = th > 0.0 ? best : (c.a > 0.0001 ? c * (m / c.a) : c);
+        }
+        float pl = uP0.w * k;
+        if (pl >= 0.5) {                                                      // каллиграфия: перо - отрезок под углом
+            float pa = radians(uP1.x);
+            vec2 dir = vec2(cos(pa), sin(pa));
+            for (int i = -4; i <= 4; ++i) {
+                if (i == 0) continue;
+                vec4 sm = tx(uv + dir * (float(i) / 4.0) * pl * 0.5 / uSize);
+                if (sm.a > base.a) base = sm;
+            }
+        }
+        float tp = clamp(uP0.y, 0.0, 1.0);
+        if (tp > 0.001 && base.a > 0.0001) {                                  // заострение концов: «центр масс» штриха смещён внутрь
+            float R = max(uP0.z * k, 2.0);
+            vec2 g = vec2(0.0); float sum = 0.0;
+            for (int ring = 1; ring <= 2; ++ring) {
+                float r = R * float(ring) * 0.5;
+                for (int i = 0; i < 16; ++i) {
+                    float a = float(i) * 0.3926991;
+                    vec2 d = vec2(cos(a), sin(a));
+                    float w = tx(uv + d * r / uSize).a;
+                    g += d * w * float(ring) * 0.5; sum += w;
+                }
+            }
+            float shift = sum > 0.0001 ? length(g) / sum : 0.0;
+            float endness = smoothstep(0.3, 0.65, shift);
+            float core = 0.0;
+            for (int i = 0; i < 8; ++i) {
+                float a = float(i) * 0.7853982;
+                core += tx(uv + vec2(cos(a), sin(a)) * 1.5 * k / uSize).a;
+            }
+            core /= 8.0;
+            float cut = tp * endness;
+            base *= smoothstep(cut * 0.9 - 0.1, cut * 0.9 + 0.05, core) * (1.0 - 0.5 * cut);
+        }
+        o = base;
+    } else if (uMode == 29) {                       // 0.6.4 Edge Glow: цвет rgb, ширина, сила, скорость блика, угол блика, ширина блика
+        float ba = blurAt(uv, max(uP0.w * k, 0.5)).a;
+        float edge = 1.0 - abs(ba * 2.0 - 1.0);                              // 1 на границе формы
+        float amt = clamp(uP1.x, 0.0, 3.0);
+        if (uP1.y > 0.0) {                                                    // блик (Glow Scan): полоса бежит по холсту под углом
+            float sa = radians(uP1.z);
+            vec2 d = vec2(cos(sa), sin(sa));
+            float pr = dot(q / uCanvas - 0.5, d) / max(abs(d.x) + abs(d.y), 0.0001);
+            float bw = max(uP1.w, 0.01);
+            float cen = mix(-0.5 - bw, 0.5 + bw, fract(uView.w * uP1.y));
+            amt *= 0.25 + 1.75 * (1.0 - smoothstep(0.0, bw, abs(pr - cen)));
+        }
+        float a = clamp(edge * amt, 0.0, 1.0);
+        vec3 gc = clamp(uP0.xyz, 0.0, 1.0);
+        o = vec4(min(c.rgb + gc * a * c.a, vec3(c.a)), c.a) + vec4(gc * a, a) * (1.0 - c.a);
+    } else if (uMode == 30) {                       // 0.6.4 Repeat: режим, копий, шаг, угол, фаза, затухание, центр x, y
+        int md = int(uP0.x + 0.5);
+        int n = int(clamp(floor(uP0.y + 0.5), 1.0, 24.0));
+        int side = int(clamp(floor(sqrt(float(n)) + 0.5), 1.0, 5.0));
+        int total = md == 3 ? side * side : n;
+        float ang = radians(uP0.w);
+        bool full = abs(uP0.w) >= 359.9;
+        vec2 cen = uP1.zw * uCanvas;
+        vec4 acc = vec4(0.0);
+        for (int kk = 24; kk >= 0; --kk) {                                    // дальние копии - снизу, исходная (k = 0) - сверху
+            if (kk >= total) continue;
+            float fk = float(kk) + uP1.x;
+            vec2 sp;
+            if (md == 0) {
+                float th = ang * fk / float(full ? max(n, 1) : max(n - 1, 1));
+                vec2 r = q - cen;
+                float cs = cos(th), sn = sin(th);
+                sp = cen + vec2(r.x * cs + r.y * sn, -r.x * sn + r.y * cs);   // поворот на -th: копия повёрнута на th
+            } else {
+                vec2 off;
+                if (md == 3) {
+                    float gx = (float(kk - (kk / side) * side) + uP1.x) * uP0.z;
+                    float gy = float(kk / side) * uP0.z;
+                    off = vec2(gx * cos(ang) - gy * sin(ang), gx * sin(ang) + gy * cos(ang));
+                } else {
+                    float al = fk * uP0.z;
+                    float ac = md == 2 ? sin(fk * 1.0472) * uP0.z * 0.6 : 0.0;
+                    off = vec2(al * cos(ang) - ac * sin(ang), al * sin(ang) + ac * cos(ang));
+                }
+                sp = q - off;
+            }
+            float w = 1.0 - clamp(uP1.y, 0.0, 1.0) * float(kk) / float(max(total - 1, 1));
+            vec4 sm = tx(uvOf(sp)) * w;
+            acc = sm + acc * (1.0 - sm.a);
+        }
+        o = acc;
     }
     outColor = o;
 }
@@ -543,6 +802,8 @@ int Renderer::initGL() {
         uFxMode_ = glGetUniformLocation(progFx_, "uMode");
         uFxP0_ = glGetUniformLocation(progFx_, "uP0");
         uFxP1_ = glGetUniformLocation(progFx_, "uP1");
+        uFxP2_ = glGetUniformLocation(progFx_, "uP2");   // 0.7.3: расширение записи (x0..x3)
+        uFxP3_ = glGetUniformLocation(progFx_, "uP3");   // 0.7.3: x4..x7
     }
     if (!progSolid_ || !progTex_ || !progBlend_) return -1;
     uSolidMvp_ = glGetUniformLocation(progSolid_, "uMvp");
@@ -587,6 +848,7 @@ int Renderer::initGL() {
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), reinterpret_cast<const void*>(2 * sizeof(GLfloat)));
     glGenBuffers(1, &meshIbo_);
+    meshupload::invalidate(meshUploaded_);   // 0.7.9: новый буфер пуст
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, meshIbo_);
     glBindVertexArray(0);
 
@@ -653,12 +915,16 @@ int Renderer::initGL() {
     fboCreated_ = 0;
     backdropTex_ = backdropFbo_ = 0;
     // рисование: id объектов прошлого контекста недействительны
-    progDab_ = dabVao_ = dabVbo_ = strokeTex_ = strokeFbo_ = backupTex_ = backupFbo_ = layerFbo_ = 0;
+    progDab_ = dabVao_ = dabVbo_ = dabLinkVao_ = strokeTex_ = strokeFbo_ = backupTex_ = backupFbo_ = layerFbo_ = 0;
     progCopy_ = 0; paintTexId_ = 0; copyMode_ = 0; copyChecks_ = 0;   // 0.5.1: способ копии проверяется заново
     verifyFbo_ = 0; uploadPbo_[0] = uploadPbo_[1] = 0; uploadPboBroken_ = false;   // 0.5.6
+    mipFbo_[0] = mipFbo_[1] = 0; paintRefusal_ = 0;   // 0.6.0
+    strokeLod0_ = false; strokeLodTex_ = 0;   // 0.6.1: текстуры прошлого контекста недействительны
+    liveLayer_ = -1; liveTex_ = 0;   // 0.8.2: живой показ деформации - тоже
     // 0.5.6 (дополнение): на Mali каждый рисунок кадра - новая текстура (UploadVerifyPolicy::initial)
     uploadVerify_ = uploadverify::initial(reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
     if (uploadVerify_.byGpu) LOGI("Mali GPU: frame drawings always go to a new texture (no rewrite of existing textures)");
+    if (uploadVerify_.safeMips) LOGI("safe mip path: layer shown from level 0 during a stroke, mips rebuilt once at its end");
     paintW_ = paintH_ = 0;
     paintActive_ = false;
     for (GLuint& gt : grainTex_) gt = 0;   // все виды зерна (раньше обнулялись только первые 4 из 8)
@@ -722,6 +988,52 @@ int Renderer::captureToTexture(int id, int w, int h, bool transparent, int flags
     std::vector<uint8_t> none;
     if (!captureFrame(w, h, transparent, none, flags, id)) return kCaptureToTexFailed;
     return textures_.count(id) ? kCaptureToTexOk : kCaptureToTexNotReady;
+}
+
+// 0.6.0: mip-уровни текстуры после записи в её уровень 0 (см. UploadVerifyPolicy::mipsByBlit). На Mali уровни строятся
+// цепочкой glBlitFramebuffer (уровень i -> i+1, GL_LINEAR) через две служебные FBO: запись рисованием на этих
+// драйверах видна всегда, а glGenerateMipmap существующей текстуры терял часть пакетов штампов (штрих «пунктиром» при
+// обычном зуме). Привязки FBO и scissor возвращаются как были. Уровень не прикрепился (у текстуры меньше уровней) -
+// запасной путь glGenerateMipmap.
+void Renderer::refreshMips(GLuint tex, int w, int h) {
+    if (!tex || w <= 0 || h <= 0) return;
+    if (!uploadverify::mipsByBlit(uploadVerify_)) {
+        glBindTexture(GL_TEXTURE_2D, tex);
+        glGenerateMipmap(GL_TEXTURE_2D);
+        return;
+    }
+    GLint readFbo = 0, drawFbo = 0;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFbo);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFbo);
+    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+    if (!mipFbo_[0]) glGenFramebuffers(2, mipFbo_);
+    glDisable(GL_SCISSOR_TEST);
+    const int levels = uploadverify::mipLevels(w, h);
+    bool ok = mipFbo_[0] != 0 && mipFbo_[1] != 0;
+    for (int i = 1; ok && i < levels; ++i) {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, mipFbo_[0]);
+        glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, i - 1);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, mipFbo_[1]);
+        glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, i);
+        if (glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE ||
+            glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) { ok = false; break; }
+        glBlitFramebuffer(0, 0, uploadverify::levelSide(w, i - 1), uploadverify::levelSide(h, i - 1),
+                          0, 0, uploadverify::levelSide(w, i), uploadverify::levelSide(h, i), GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    }
+    if (mipFbo_[0]) {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, mipFbo_[0]);
+        glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, mipFbo_[1]);
+        glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+    }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(readFbo));
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(drawFbo));
+    if (scissor) glEnable(GL_SCISSOR_TEST);
+    if (!ok || glGetError() != GL_NO_ERROR) {
+        LOGW("mip chain by blit failed (tex %u %dx%d) - glGenerateMipmap", tex, w, h);
+        glBindTexture(GL_TEXTURE_2D, tex);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
 }
 
 // Пакет 29: содержимое FBO снимка -> новая текстура [id] (строки перевёрнуты: как у загруженных картинок, строка 0 -
@@ -925,13 +1237,13 @@ void Renderer::setEffects(const int* ids, const int* counts, int n, const float*
     effects_.clear();
     size_t o = 0;
     for (int i = 0; i < n; ++i) {
-        std::vector<std::array<float, 10>> list;
+        std::vector<std::array<float, pack::kFxStride>> list;
         for (int k = 0; k < counts[i]; ++k) {   // отрицательный счётчик - ноль эффектов (данные не потребляются)
-            std::array<float, 10> e;
-            for (int j = 0; j < 10; ++j) e[static_cast<size_t>(j)] = data[o + static_cast<size_t>(j)];
-            o += 10;
+            std::array<float, pack::kFxStride> e;
+            for (int j = 0; j < pack::kFxStride; ++j) e[static_cast<size_t>(j)] = data[o + static_cast<size_t>(j)];
+            o += pack::kFxStride;   // 0.7.3: 18 чисел на запись (было 10)
             // спринт 65: эффект с NaN пропускается сам, порядок остальных в стеке сохраняется
-            if (pack::allFinite(e.data(), 10)) list.push_back(e);
+            if (pack::allFinite(e.data(), pack::kFxStride)) list.push_back(e);
         }
         if (!list.empty()) effects_[ids[i]] = std::move(list);
     }
@@ -940,6 +1252,8 @@ void Renderer::setEffects(const int* ids, const int* counts, int n, const float*
 void Renderer::setMeshes(const int* ids, const int* counts, int n, const float* verts, const int* tris) {
     bumpEpoch();
     meshes_.clear();
+    ++meshGen_;                          // 0.7.9: адреса прежних сеток больше не ключ заливки
+    meshupload::invalidate(meshUploaded_);
     size_t vo = 0, to = 0;
     for (int i = 0; i < n; ++i) {
         const int vc = counts[i * 2], tc = counts[i * 2 + 1];
@@ -1167,6 +1481,7 @@ bool Renderer::readLayerPixels(int layerId, std::vector<uint8_t>& out, int& w, i
 int Renderer::hitTest(float sx, float sy) const {
     float a[6];
     viewAffine(a);
+    const float* va = a;   // 0.6.6: вид холста для допуска касания (в цикле имя a занято матрицей слоя)
     const float det = a[0] * a[3] - a[2] * a[1];
     if (std::fabs(det) < 1e-12f) return -1;
     const float dx = sx - a[4], dy = sy - a[5];
@@ -1226,6 +1541,13 @@ int Renderer::hitTest(float sx, float sy) const {
         if (!texalias::toForm(qu, qv, rr, su, sv)) continue;   // форма символа - в своём под-прямоугольнике
         const int tx = std::min(tex.w - 1, static_cast<int>(su * tex.w));
         const int ty = std::min(tex.h - 1, static_cast<int>(sv * tex.h));
+        if (it.flags & hitpolicy::kHitNear) {
+            // 0.6.6: текст по пути - по буквам с допуском ~14 px экрана (длина стороны u картинки на экране)
+            const float ux = va[0] * it.m[0] + va[2] * it.m[1], uy = va[1] * it.m[0] + va[3] * it.m[1];
+            const int r = hitpolicy::radius(std::sqrt(ux * ux + uy * uy), tex.w);
+            if (hitpolicy::alphaNear(tex.alpha.data(), tex.w, tex.h, tx, ty, r)) return it.layerId;
+            continue;
+        }
         if (tex.alpha[static_cast<size_t>(ty) * tex.w + tx] > 20) return it.layerId;
     }
     return -1;
@@ -1332,7 +1654,8 @@ const Renderer::Tex* Renderer::resolveTex(int layerId, float rect[4]) const {
 }
 
 void Renderer::setTextureAliases(const int* ids, const int* prim, const int* fallback, const float* rects, int n) {
-    std::unordered_map<int, TexAlias> next;
+    std::unordered_map<int, TexAlias>& next = aliasScratch_;   // 0.7.8: без новой таблицы на каждый кадр
+    next.clear();
     for (int i = 0; i < n; ++i) {
         TexAlias a;
         a.primary = prim[i];
@@ -1347,7 +1670,8 @@ void Renderer::setTextureAliases(const int* ids, const int* prim, const int* fal
     }
     // 0.5.0: сбрасываются записи кэша эффектов только у слоёв, чья подмена изменилась (раньше - у всех слоёв с подменой:
     // смена рисунка одного слоя в Play пересчитывала эффекты всех экземпляров символов и слоёв с рисунками Play)
-    std::vector<int> changed;
+    std::vector<int>& changed = aliasChanged_;
+    changed.clear();
     for (const auto& kv : next) {
         const auto o = aliases_.find(kv.first);
         if (o == aliases_.end() || o->second.primary != kv.second.primary || o->second.fallback != kv.second.fallback) changed.push_back(kv.first);
@@ -1404,11 +1728,9 @@ void Renderer::evictTexture(int id) {
     LOGI("texture %d evicted (LRU), %zu/%zu MB in use", id, textureBytes_ / texbudget::kMiB, budget_ / texbudget::kMiB);
 }
 
-bool Renderer::ensureRoom(size_t need, int keepId) {
-    if (texbudget::fits(textureBytes_, need, budget_)) return true;
-    if (need > budget_) return false;
-    // закреплены: слои текущей сцены и формы их экземпляров, слой под кистью и его чтения, изменённые на месте,
-    // не разрешённые Kotlin к вытеснению
+// Кандидаты на вытеснение: закреплены слои текущей сцены и формы их экземпляров, слой под кистью и его чтения,
+// изменённые на месте, не разрешённые Kotlin к вытеснению.
+std::vector<texbudget::Candidate> Renderer::evictionCandidates(int keepId) const {
     std::unordered_set<int> live;
     for (const Item& it : scene_) {
         if (it.op != 0) continue;
@@ -1430,6 +1752,26 @@ bool Renderer::ensureRoom(size_t need, int keepId) {
         c.pinned = id == keepId || live.count(id) || !evictable_.count(id) || modifiedTex_.count(id);
         cands.push_back(c);
     }
+    return cands;
+}
+
+// 0.7.7: Kotlin просит освободить текстуры скрытых слоёв и далёких от кадра плашек. Каждая проверяется так же, как при
+// LRU (закреплённые не трогаются); освобождённые уходят в события «вытеснена» - Kotlin вернёт их, когда слой снова
+// появится в сцене, и сразу повторит загрузки, ждавшие места.
+int Renderer::releaseTextures(const int* ids, int n) {
+    if (n <= 0 || textures_.empty() || exportMode_) return 0;
+    std::vector<int> requested(ids, ids + n);
+    const std::vector<int> victims = texbudget::releasePlan(evictionCandidates(-1), requested);
+    for (int id : victims) evictTexture(id);
+    if (!victims.empty())
+        LOGI("released %zu textures (hidden/far), %zu/%zu MB in use", victims.size(), textureBytes_ / texbudget::kMiB, budget_ / texbudget::kMiB);
+    return static_cast<int>(victims.size());
+}
+
+bool Renderer::ensureRoom(size_t need, int keepId) {
+    if (texbudget::fits(textureBytes_, need, budget_)) return true;
+    if (need > budget_) return false;
+    std::vector<texbudget::Candidate> cands = evictionCandidates(keepId);
     std::vector<int> victims;
     if (!texbudget::plan(std::move(cands), textureBytes_, need, budget_, victims)) return false;
     for (int id : victims) evictTexture(id);
@@ -1961,10 +2303,12 @@ void Renderer::copyBackdrop() {
 void Renderer::drawQuadOrGrid(const float* warp) {
     if (curMesh_) {
         glBindVertexArray(meshVao_);
+        // 0.7.9: та же сетка того же поколения уже в буфере - привязки как раньше, без повторной заливки
+        const bool upload = meshupload::needsUpload(meshUploaded_, curMesh_, meshGen_);
         glBindBuffer(GL_ARRAY_BUFFER, meshVbo_);
-        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(curMesh_->verts.size() * sizeof(GLfloat)), curMesh_->verts.data(), GL_STREAM_DRAW);
+        if (upload) glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(curMesh_->verts.size() * sizeof(GLfloat)), curMesh_->verts.data(), GL_STREAM_DRAW);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, meshIbo_);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(curMesh_->idx.size() * sizeof(GLushort)), curMesh_->idx.data(), GL_STREAM_DRAW);
+        if (upload) glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(curMesh_->idx.size() * sizeof(GLushort)), curMesh_->idx.data(), GL_STREAM_DRAW);
         glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(curMesh_->idx.size()), GL_UNSIGNED_SHORT, nullptr);
         glBindVertexArray(vao_);
     } else if (warp || curPersp_) {
@@ -2065,6 +2409,8 @@ void Renderer::runEffect(GLuint srcTex, const float* e) {
     glUniform1i(uFxMode_, static_cast<int>(e[0]));
     glUniform4f(uFxP0_, e[1], e[2], e[3], e[4]);
     glUniform4f(uFxP1_, e[5], e[6], e[7], e[8]);
+    glUniform4f(uFxP2_, e[10], e[11], e[12], e[13]);   // 0.7.3: сторона, течение, число своих цветов, цвет 1
+    glUniform4f(uFxP3_, e[14], e[15], e[16], e[17]);   // 0.7.3: свои цвета 2..5 (0xRRGGBB целым числом)
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -2179,7 +2525,7 @@ bool Renderer::fxCacheEnabled() const {
 
 // Спринт 55: ключ содержимого слоя для кэша эффектов - трансформация, записи эффектов, текстура (и форма символа),
 // обрезка. Смена кадра или чужого слоя ключ не меняет: неподвижный слой с Blur/Glow/Shadow не пересчитывается в Play.
-uint64_t Renderer::fxContentKey(const Item& it, const std::vector<std::array<float, 10>>& fx) const {
+uint64_t Renderer::fxContentKey(const Item& it, const std::vector<std::array<float, pack::kFxStride>>& fx) const {
     uint64_t tex = texHash(groupcache::kFnvBasis, it.layerId);
     if (!aliases_.empty()) {
         const auto a = aliases_.find(it.layerId);
@@ -2782,6 +3128,7 @@ int Renderer::readPixel(int x, int y) const {
 }
 
 void Renderer::release() {
+    meshupload::invalidate(meshUploaded_);   // 0.7.9
     dropPaintWork();
     dropGroupCache();
     for (auto& kv : textures_) glDeleteTextures(1, &kv.second.id);
@@ -2800,11 +3147,14 @@ void Renderer::release() {
     if (layerFbo_) glDeleteFramebuffers(1, &layerFbo_);
     if (verifyFbo_) glDeleteFramebuffers(1, &verifyFbo_);   // 0.5.6
     verifyFbo_ = 0;
+    if (mipFbo_[0]) glDeleteFramebuffers(2, mipFbo_);   // 0.6.0
+    mipFbo_[0] = mipFbo_[1] = 0;
     if (dabVbo_) glDeleteBuffers(1, &dabVbo_);
     if (dabVao_) glDeleteVertexArrays(1, &dabVao_);
+    if (dabLinkVao_) glDeleteVertexArrays(1, &dabLinkVao_);   // 0.8.20
     if (progDab_) glDeleteProgram(progDab_);
     if (progCopy_) glDeleteProgram(progCopy_);   // 0.5.1
-    layerFbo_ = dabVbo_ = dabVao_ = progDab_ = progCopy_ = 0;
+    layerFbo_ = dabVbo_ = dabVao_ = dabLinkVao_ = progDab_ = progCopy_ = 0;
     paintTexId_ = 0;
     if (vbo_) glDeleteBuffers(1, &vbo_);
     if (vao_) glDeleteVertexArrays(1, &vao_);

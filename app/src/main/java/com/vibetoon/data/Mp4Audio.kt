@@ -40,9 +40,7 @@ object Mp4Audio {
             check(packets.isNotEmpty()) { "Кодек звука не выдал данных" }
             mux(video, tmp, format, packets, cancel)
             check(tmp.length() > 0) { "Пустой файл после сборки" }
-            if (!video.delete() || !tmp.renameTo(video)) {
-                tmp.copyTo(video, overwrite = true); tmp.delete()
-            }
+            com.vibetoon.domain.export.ExportFiles.replace(tmp, video)   // 0.7.9: видео не удаляется до замены
             Result.success(Unit)
         } catch (t: Throwable) {
             Log.w(TAG, "audio track failed; video stays silent", t)

@@ -25,7 +25,7 @@ object PathDeformer {
     const val MIN_ROWS = 6
 
     class Binding(val t: FloatArray, val d: FloatArray, val u: FloatArray, val across: FloatArray, val along: FloatArray,
-                  val restLength: Float, val rootX: Float, val rootY: Float)
+                  val restLength: Float, val rootX: Float, val rootY: Float, val rest: PathMath.Curve? = null)
 
     /** Спад влияния вдоль пути: 0 за корнем, плавный рост на [rootSoft] длины, 1 дальше (кончик хлещет целиком). */
     fun alongWeight(t: Float, rootSoft: Float = ROOT_SOFT): Float {
@@ -53,7 +53,7 @@ object PathDeformer {
         val t = FloatArray(n) { b.s[it] / len }
         // ширина: полное влияние до половины радиуса (прядь движется целиком), дальше - плавный спад к краю радиуса
         val across = FloatArray(n) { acrossWeight(b.w[it]) }
-        return Binding(t, b.d.copyOf(), b.u.copyOf(), across, FloatArray(n) { alongWeight(t[it], rootSoft) }, len, rest.x[0], rest.y[0])
+        return Binding(t, b.d.copyOf(), b.u.copyOf(), across, FloatArray(n) { alongWeight(t[it], rootSoft) }, len, rest.x[0], rest.y[0], rest)
     }
 
     /**
@@ -61,28 +61,34 @@ object PathDeformer {
      * Сдвиг корня пути переносит всю прядь (в пределах ширины влияния), а изгиб нарастает от корня плавно: так
      * корень не «приклеен» и не ломается, а прядь целиком следует за перенесённой первой точкой.
      */
-    fun deform(q: FloatArray, b: Binding, cur: PathMath.Curve): FloatArray {
+    fun deform(q: FloatArray, b: Binding, cur: PathMath.Curve, anchor: Float = 0f, points: Int = 0): FloatArray {
         val out = q.copyOf()
         val tmp = FloatArray(4)
         // t - доля ИСХОДНОЙ длины: прядь не растягивается, когда кончик тянут дальше (длина волоса сохраняется)
         val len = b.restLength
+        // 0.8.9: путь держится за оба конца (губа) - участки между соседними точками растягиваются пропорционально
+        val an = if (anchor.isFinite()) anchor.coerceIn(0f, 1f) else 0f
+        val restKnots = if (an > 0f && points >= 2) b.rest?.let { PathMath.knots(it, points) } else null
+        val curKnots = if (restKnots != null) PathMath.knots(cur, points) else null
+        val stretch = restKnots != null && curKnots != null && restKnots.size == curKnots.size
         val rx = (cur.x[0] - b.rootX).takeIf { it.isFinite() } ?: 0f
         val ry = (cur.y[0] - b.rootY).takeIf { it.isFinite() } ?: 0f
         for (i in 0 until q.size / 2) {
             val a = b.across[i]
             if (a <= 1e-4f) continue
-            val w = b.along[i]
+            // мягкий корень пряди; у пути, закреплённого с обоих концов, корня нет - обе стороны одинаково
+            val al = if (stretch) b.along[i] + an * (1f - b.along[i]) else b.along[i]
             // перенос корнем (жёсткий, по ширине влияния)
             val bx = q[i * 2] + rx * a
             val by = q[i * 2 + 1] + ry * a
-            if (w <= 1e-4f) { out[i * 2] = bx; out[i * 2 + 1] = by; continue }
-            PathMath.at(cur, b.t[i] * len, tmp)
+            if (al <= 1e-4f) { out[i * 2] = bx; out[i * 2 + 1] = by; continue }
+            val sr = b.t[i] * len
+            PathMath.at(cur, if (stretch) sr + an * (PathMath.remap(sr, restKnots!!, curKnots!!) - sr) else sr, tmp)
             // нормаль = (-ty, tx): та же, что при привязке
             val px = tmp[0] + tmp[2] * b.u[i] - tmp[3] * b.d[i]
             val py = tmp[1] + tmp[3] * b.u[i] + tmp[2] * b.d[i]
             if (!px.isFinite() || !py.isFinite()) { out[i * 2] = bx; out[i * 2 + 1] = by; continue }
             // жёсткий перенос -> полный изгиб по длине, затем спад по ширине
-            val al = b.along[i]
             out[i * 2] = q[i * 2] + a * (rx + (px - q[i * 2] - rx) * al)
             out[i * 2 + 1] = q[i * 2 + 1] + a * (ry + (py - q[i * 2 + 1] - ry) * al)
         }

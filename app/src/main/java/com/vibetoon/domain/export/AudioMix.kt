@@ -43,13 +43,17 @@ object AudioMix {
         val out = ShortArray(count * 2)
         if (sources.isEmpty()) return out
         val fade = (rate * EDGE_FADE_MS / 1000).coerceAtLeast(1)
+        val nSrc = sources.size
         for (j in 0 until count) {
             val k = from + j
             val time = startFrame + k.toDouble() * fps / rate
             var left = 0f; var right = 0f
-            for (s in sources) {
+            // 0.7.7: по индексу и без упаковки момента источника - ни одного объекта на сэмпл (раньше итератор и Double)
+            for (si in 0 until nSrc) {
+                val s = sources[si]
                 if (s.channels <= 0 || s.sampleRate <= 0) continue
-                val srcFrame = s.clip.sourceAt(time) ?: continue   // пакет 15: и цикл клипа
+                val srcFrame = s.clip.sourceAtOrNaN(time)   // пакет 15: и цикл клипа
+                if (srcFrame.isNaN()) continue
                 val pos = srcFrame / fps * s.sampleRate
                 val i = kotlin.math.floor(pos).toInt()
                 if (pos < 0 || i + 1 >= s.data.size / s.channels) continue

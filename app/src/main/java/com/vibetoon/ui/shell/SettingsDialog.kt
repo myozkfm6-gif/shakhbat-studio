@@ -67,8 +67,10 @@ private val RU: Map<String, String> = mapOf(
     "Auto-Add Keyframes" to "Автодобавление ключей",
     "Layer Pivot Editing" to "Правка опорной точки слоя",
     "Transform Handles" to "Ручки трансформации слоя",
+    "Transform Frame by Drawing" to "Рамка трансформации по рисунку",
     "Temporary Pivots" to "Временные опорные точки",
     "Show Motion Path" to "Показывать траекторию движения",
+    "Show Effect Paths on Play" to "Траектории эффектов при воспроизведении",
     "Tutorial Arrows" to "Стрелки к скрытым кнопкам в уроках",
     "Quick Selection" to "Быстрый выбор слоя касанием",
     "Auto Pixel Edit Mode" to "Авто-режим правки пикселей",
@@ -107,7 +109,8 @@ private val RU: Map<String, String> = mapOf(
     "Shape Assist" to "Помощь с фигурами",
     "Import Backup" to "Импортировать копию",
     "Manual Backup" to "Резервная копия вручную",
-    "Hide Selection Frame While Drawing" to "Скрывать рамку выделения при рисовании"
+    "Hide Selection Frame While Drawing" to "Скрывать рамку выделения при рисовании",
+    "2D Parameter Controller (Beta)" to "2D-контроллер параметров (Бета)"
 )
 private fun ru(t: String) = RU[t] ?: t
 
@@ -117,10 +120,10 @@ private val TABS: List<Pair<String, List<Item>>> = listOf(
         "Flip Canvas (горизонтально)", "Flip Canvas (вертикально)", "Show Grid", "Play Audio While Scrubbing", "Compatible Video Export", "Performance HUD",
         "Quick Layer Delete: рисунок (иначе анимация)", "Follow Camera", "Reset Frame After Pause",
         "Forward/Backward: кадры (иначе рисунки)", "Vector Workflow", "Auto-Add Keyframes", "Bone Chain Keys",
-        "Background Import/Export"
+        "Background Import/Export", "2D Parameter Controller (Beta)"
     ),
     "Tools" to toggles(
-        "Layer Pivot Editing", "Transform Handles", "Temporary Pivots", "Show Motion Path", "Quick Selection", "Auto Pixel Edit Mode",
+        "Layer Pivot Editing", "Transform Handles", "Transform Frame by Drawing", "Temporary Pivots", "Show Motion Path", "Show Effect Paths on Play", "Quick Selection", "Auto Pixel Edit Mode",
         "Manually Close Selections", "Cursor Enabled", "Cursor Hover Preview", "Only Erase/Smudge Selected Path Layers"
     ),
     "Import" to toggles(
@@ -227,11 +230,12 @@ fun SettingsDialog(vm: MainViewModel?, onDismiss: () -> Unit) {
                         when (item) {
                             is Toggle -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 val st = com.vibetoon.ui.theme.LocalAppSettings.current
-                                val available = (vm != null && item.title.startsWith("Flip Canvas")) || st != null && item.title in setOf("Left Handed", "Show Grid", "Reset Frame After Pause", "Checker Pattern in Thumbnails", "Play Audio While Scrubbing", "2 Finger Tap Undo", "3 Finger Tap Redo", "Forward/Backward: кадры (иначе рисунки)", "Quick Layer Delete: рисунок (иначе анимация)", "Selection Mask Visibility", "Bones Colors", "Auto-Add Keyframes", "Finger Drawing", "Cursor Enabled", "Cursor Hover Preview", "Select Layers on Canvas", "Pipette (Long Press)", "Pinch to Refocus", "Follow Camera", "Show Motion Path", "Tutorial Arrows", "Manually Close Selections", "Double Tap & Drag for Multi-select", "Touch Detection", "Shape Assist", "Quick Selection", "Compatible Video Export", "Performance HUD", "Vector Workflow", "Auto Pixel Edit Mode", "Only Erase/Smudge Selected Path Layers", "Temporary Pivots", "Layer Pivot Editing", "Transform Handles", "Rotate Canvas 2 Fingers", "Import Images as Symbols", "Resolution Limit", "Import Layer Locked States", "Import Text as Pixel Layer", "Insert Images into Existing Drawing", "Show Symbol Context", "Symbol Context Opacity", "Smooth UI Animations", "Auto-Extend Project for Media", "Background Import/Export", "Bone Chain Keys", "Hide Selection Frame While Drawing")
+                                val available = (vm != null && item.title.startsWith("Flip Canvas")) || st != null && item.title in setOf("Left Handed", "Show Grid", "Reset Frame After Pause", "Checker Pattern in Thumbnails", "Play Audio While Scrubbing", "2 Finger Tap Undo", "3 Finger Tap Redo", "Forward/Backward: кадры (иначе рисунки)", "Quick Layer Delete: рисунок (иначе анимация)", "Selection Mask Visibility", "Bones Colors", "Auto-Add Keyframes", "Finger Drawing", "Cursor Enabled", "Cursor Hover Preview", "Select Layers on Canvas", "Pipette (Long Press)", "Pinch to Refocus", "Follow Camera", "Show Motion Path", "Show Effect Paths on Play", "Tutorial Arrows", "Manually Close Selections", "Double Tap & Drag for Multi-select", "Touch Detection", "Shape Assist", "Quick Selection", "Compatible Video Export", "Performance HUD", "Vector Workflow", "Auto Pixel Edit Mode", "Only Erase/Smudge Selected Path Layers", "Temporary Pivots", "Layer Pivot Editing", "Transform Handles", "Transform Frame by Drawing", "Rotate Canvas 2 Fingers", "Import Images as Symbols", "Resolution Limit", "Import Layer Locked States", "Import Text as Pixel Layer", "Insert Images into Existing Drawing", "Show Symbol Context", "Symbol Context Opacity", "Smooth UI Animations", "Auto-Extend Project for Media", "Background Import/Export", "Bone Chain Keys", "Hide Selection Frame While Drawing", "2D Parameter Controller (Beta)")
                                 Column(Modifier.weight(1f)) {
                                     Text(ru(item.title), fontSize = 14.sp)
                                     if (!available) Text("В разработке", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     else when (item.title) {
+                                        "2D Parameter Controller (Beta)" -> Text("Экспериментально: панель с 2D-площадкой (как в Live2D) двигает сетку Mesh по ключам форм. Открывается в режиме Mesh кнопкой «2D-контроллер β». Выключено - всё как раньше, контроллеры проекта сохраняются", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Hide Selection Frame While Drawing" -> Text("Жёлтая рамка выбранного слоя не мешает, пока выбрана кисть или ластик; выделение и история не меняются", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Quick Selection" -> Text("Касание выбирает слой под пальцем сразу, минуя группы; выделение пикселей не меняется", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Auto-Add Keyframes" -> Text("Слои, кости в режиме анимации и эффекты: первая правка на кадре > 0 ставит исходный ключ на кадре 0. Деформации Mesh/Warp/перспективы/пинов ключуются всегда, когда включена анимация (FX); ретайминг не поддерживается", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -244,9 +248,10 @@ fun SettingsDialog(vm: MainViewModel?, onDismiss: () -> Unit) {
                                         "Manually Close Selections" -> Text("Для растрового лассо: замкните у начала или продолжайте от конца; остальные способы выделения не меняются", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Tutorial Arrows" -> Text("Урок показывает стрелку у края панели, если нужная кнопка за краем прокрутки; касания не перекрывает", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Show Motion Path" -> Text("Только корневой слой или кость: без родителя, камеры проекта и ретайминга; не экспортируется", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        "Show Effect Paths on Play" -> Text("Пунктир фигуры или своего пути эффекта «Движение по пути» у выбранного слоя виден и во время Play; не экспортируется", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Pinch to Refocus" -> Text("Двойной тап по кнопке фокуса на верхней панели; жест щипка не меняется", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Follow Camera" -> Text("При воспроизведении центрирует выбранный слой или кость; не меняет экспорт", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        "Pipette (Long Press)" -> Text("Удерживайте неподвижно в режиме Transform; при рисовании и деформации жест отключён", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        "Pipette (Long Press)" -> Text("Удерживайте неподвижно в режиме Transform или с кистью и ластиком (и в полном рисовании): точка под пальцем отменяется, появляется капля. При выделении и деформации жест отключён", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Finger Drawing" -> Text("Кисть и ластик: при выключении рисует только перо; остальные растровые инструменты не меняются", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Cursor Enabled" -> Text("Круг кисти и инструментов деформации во время касания", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Cursor Hover Preview" -> Text("Превью пера над выбранным растровым слоем; зависит от поддержки наведения устройством", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -267,6 +272,7 @@ fun SettingsDialog(vm: MainViewModel?, onDismiss: () -> Unit) {
                                         "Flip Canvas (горизонтально)", "Flip Canvas (вертикально)" -> Text("Отражение только вида холста; экспорт не меняется", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Smooth UI Animations" -> Text("Панели и окна появляются плавно; учитывается «Масштаб длительности анимации» Android (0 - без анимации)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Layer Pivot Editing" -> Text("Опорная точка слоя перетаскивается на холсте; «Пивот в центр» в инспекторе", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        "Transform Frame by Drawing" -> Text("Рамка с ручками строится по нарисованному, а не по краям слоя размером с холст. У группы - по рисункам всех её слоёв. Круглая ручка сверху поворачивает без масштаба", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         "Transform Handles" -> Text("Рамка с ручками у выделенного слоя: углы - масштаб, стороны - растяжение, круглая ручка - поворот (шаг 15°). Масштаб - вокруг опорной точки", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
@@ -276,6 +282,7 @@ fun SettingsDialog(vm: MainViewModel?, onDismiss: () -> Unit) {
                                 else if (item.title == "Left Handed" && st != null) Switch(checked = st.leftHanded, onCheckedChange = { st.leftHanded = it; st.save() })
                                 else if (item.title == "Show Grid" && st != null) Switch(checked = st.showGrid, onCheckedChange = { st.showGrid = it; st.saveGrid() })
                                 else if (item.title == "Play Audio While Scrubbing" && st != null) Switch(checked = st.audioWhileScrubbing, onCheckedChange = { st.audioWhileScrubbing = it; st.savePlaybackAndDisplay(); if (!it) vm?.stopScrubPreview() })
+                                else if (item.title == "2D Parameter Controller (Beta)" && st != null) Switch(checked = st.paramPadBeta, onCheckedChange = { st.paramPadBeta = it; st.saveParamPadBeta(); vm?.setPadBeta(it) })
                                 else if (item.title == "Performance HUD" && st != null) Switch(checked = st.perfHud, onCheckedChange = { st.perfHud = it; st.saveExport(); vm?.setPerfHud(it) })
                                 else if (item.title == "Compatible Video Export" && st != null) Switch(checked = st.compatibleVideoExport, onCheckedChange = { st.compatibleVideoExport = it; st.saveExport() })
                                 else if (item.title == "Reset Frame After Pause" && st != null) Switch(checked = st.resetFrameAfterPause, onCheckedChange = { st.resetFrameAfterPause = it; st.savePlaybackAndDisplay() })
@@ -287,6 +294,7 @@ fun SettingsDialog(vm: MainViewModel?, onDismiss: () -> Unit) {
                                 else if (item.title == "Double Tap & Drag for Multi-select" && st != null) Switch(checked = st.doubleTapMultiSelect, onCheckedChange = { st.doubleTapMultiSelect = it; st.saveSprint68() })
                                 else if (item.title == "Manually Close Selections" && st != null) Switch(checked = st.manualSelectionClose, onCheckedChange = { st.manualSelectionClose = it; st.saveSprint68() })
                                 else if (item.title == "Show Motion Path" && st != null) Switch(checked = st.showMotionPath, onCheckedChange = { st.showMotionPath = it; st.saveSprint68() })
+                                else if (item.title == "Show Effect Paths on Play" && st != null) Switch(checked = st.showFxPathsOnPlay, onCheckedChange = { st.showFxPathsOnPlay = it; st.saveSprint68() })
                                 else if (item.title == "Tutorial Arrows" && st != null) Switch(checked = st.coachArrows, onCheckedChange = { st.coachArrows = it; st.saveSprint68() })
                                 else if (item.title == "Pinch to Refocus" && st != null) Switch(checked = st.refocusButton, onCheckedChange = { st.refocusButton = it; st.saveSprint68() })
                                 else if (item.title == "Follow Camera" && st != null) Switch(checked = st.followCamera, onCheckedChange = { st.followCamera = it; st.saveSprint68() })
@@ -306,6 +314,7 @@ fun SettingsDialog(vm: MainViewModel?, onDismiss: () -> Unit) {
                                 else if (item.title == "Temporary Pivots" && st != null) Switch(checked = st.temporaryPivots, onCheckedChange = { st.temporaryPivots = it; st.savePixelModes() })
                                 else if (item.title == "Rotate Canvas 2 Fingers" && st != null) Switch(checked = st.rotateCanvas, onCheckedChange = { st.rotateCanvas = it; st.savePixelModes() })
                                 else if (item.title == "Layer Pivot Editing" && st != null) Switch(checked = st.pivotEditing, onCheckedChange = { st.pivotEditing = it; st.savePixelModes() })
+                                else if (item.title == "Transform Frame by Drawing" && st != null) Switch(checked = st.transformFrameByDrawing, onCheckedChange = { st.transformFrameByDrawing = it; st.savePixelModes() })
                                 else if (item.title == "Transform Handles" && st != null) Switch(checked = st.transformHandles, onCheckedChange = { st.transformHandles = it; st.savePixelModes() })
                                 else if (item.title == "Auto-Extend Project for Media" && st != null) Switch(checked = st.autoExtendMedia, onCheckedChange = { st.autoExtendMedia = it; st.saveSprint41() })
                                 else if (item.title == "Background Import/Export" && st != null) Switch(checked = st.backgroundWork, onCheckedChange = { st.backgroundWork = it; st.saveSprint41() })

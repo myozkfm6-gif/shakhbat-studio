@@ -168,7 +168,7 @@ class Release034CurvesTest {
     @Test fun presetGroupsAreValidAndOvershootPresetsLeaveZeroToOne() {
         val names = Curve.PRESET_GROUPS.flatMap { g -> g.second.map { it.first } }
         assertEquals("названия пресетов не повторяются", names.size, names.toSet().size)
-        assertEquals(listOf("Базовые", "Плавность", "Перелёт", "Физика"), Curve.PRESET_GROUPS.map { it.first })
+        assertEquals(listOf("Базовые", "Плавность", "Перелёт", "Циклы", "Физика"), Curve.PRESET_GROUPS.map { it.first })
         for ((group, items) in Curve.PRESET_GROUPS) for ((name, make) in items) {
             val c = make()
             assertEquals("$group/$name", 0f, c.eval(0f), 1e-5f)

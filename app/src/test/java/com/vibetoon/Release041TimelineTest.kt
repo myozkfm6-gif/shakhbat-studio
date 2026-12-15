@@ -149,7 +149,7 @@ class Release041TimelineTest {
         assertTrue(tl.contains("vm.previewCellResizeDuration(it[0], it[1], it[4], it[5])"))
         // будущая длина пересчитывается только при смене кадра под пальцем, не на каждое событие касания
         assertTrue(tl.contains("if (value != shown) {"))
-        assertTrue(tl.contains("TimelineSettingsDialog(duration, fps, vm::setTimeline, vm.autoTimelineLength(), vm::setAutoTimelineLength)"))
+        assertTrue(tl.contains("TimelineSettingsDialog(duration, fps, vm::setTimeline, vm.autoTimelineLength(), vm::setAutoTimelineLength"))   // 0.8.3: + guard0/onGuard после прежних аргументов
         // превью и отпускание считают одинаково
         val vm = kt("ui/MainViewModel.kt")
         assertTrue(body(vm, "fun previewCellResizeDuration(").contains("durationAfterCells(m.id, m.cells, edit, allowShrink = true)"))

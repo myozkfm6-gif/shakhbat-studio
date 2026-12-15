@@ -46,6 +46,32 @@ fun KeyCurveSection(vm: MainViewModel, id: Int) {
                 label = { Text("График…", fontSize = 11.sp, maxLines = 1, softWrap = false) }, modifier = Modifier.height(30.dp)
             )
         }
+        // 0.7.5: раздельные ключи свойств (как в Alight Motion): какие свойства задаёт этот ключ, свои кривые свойств
+        val mask = remember(animation, keySel, frame, id) { vm.singleKeyChannels() }
+        if (mask != null) {
+            val split by vm.splitKeys.collectAsStateWithLifecycle()
+            val own = remember(animation, keySel, frame, id) { vm.singleKeyOwnGroups() }
+            Text("Свойства ключа", fontSize = 11.sp, color = muted, maxLines = 1)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                for ((group, title) in com.vibetoon.domain.anim.Channels.GROUPS) FilterChip(
+                    selected = mask and group != 0, enabled = !playing, onClick = { vm.toggleKeyChannel(group) },
+                    label = { androidx.compose.material3.Text(if (group in own) com.vibetoon.ui.i18n.L(title) + " · f(x)" else com.vibetoon.ui.i18n.L(title), fontSize = 11.sp, maxLines = 1, softWrap = false) }, modifier = Modifier.height(30.dp)
+                )
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                    selected = split, enabled = !playing, onClick = { vm.setSplitKeys(!split) },
+                    label = { Text("Раздельные ключи", fontSize = 11.sp, maxLines = 1, softWrap = false) }, modifier = Modifier.height(30.dp)
+                )
+                if (own.isNotEmpty()) FilterChip(
+                    selected = false, enabled = !playing, onClick = vm::clearKeyChannelCurves,
+                    label = { Text("Сбросить кривые свойств", fontSize = 11.sp, maxLines = 1, softWrap = false) }, modifier = Modifier.height(30.dp)
+                )
+            }
+            Text(if (split) "Правка ставит ключ только изменённому свойству; «f(x)» - у свойства своя кривая (выберите его в окне «График…»)"
+                else "Тап по свойству добавляет его в ключ или убирает; «Раздельные ключи» - правка ставит ключ только изменённому свойству",
+                fontSize = 10.sp, color = muted)
+        }
         Text(if (info.mixed) "У дорожек этого ключа разные кривые: выбор задаст одну всем" else "Меняется только этот ключ, до следующего; остальные ключи не трогаются",
             fontSize = 10.sp, color = muted)
     }

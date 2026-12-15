@@ -125,7 +125,7 @@ class Release038GraphTutorialTest {
         val main = kt("ui/MainScreen.kt")
         assertTrue(main.contains("if (need && !vm.curveEditor.value) { vm.openCurveEditor(true); curveByCoach = vm.curveEditor.value }"))
         assertTrue("урок закрывает окно, которое открыл сам", main.contains("if (com.vibetoon.ui.shell.Coach.session != null && vm.curveEditor.value) vm.openCurveEditor(false)"))
-        assertTrue(main.indexOf("curveByCoach") < main.indexOf("if (curveOpen) com.vibetoon.ui.timeline.CurveEditorDialog("))
+        assertTrue(main.indexOf("curveByCoach") < main.indexOf("if (curveOpen) com.vibetoon.ui.timeline.CurveEditorDialog("))   // 0.7.5: окно по свойству
     }
 
     @Test fun hiddenTargetsSayHowToReachThem() {
@@ -144,11 +144,13 @@ class Release038GraphTutorialTest {
     @Test fun everyNamedElementIsShownOrLivesInTheWindow() {
         // каждое «…» шага окна графика - подпись в самом окне (оно подсвечено целиком через свои части) или плашка шага
         val math = kt("domain/anim/CurveMath.kt")
+        // 0.7.6: чипы свойств окна («Положение X», «Поворот» …) - подписи Channels.GROUPS (Keyframe.kt)
+        val channels = kt("domain/anim/Keyframe.kt").let { it.substring(it.indexOf("val GROUPS"), it.indexOf("fun title(group: Int)")) }
         val bad = ArrayList<String>()
         for (s in steps.filter { st -> st.targets.any { CurveCoach.inDialog(it) } }) {
             val labels = s.plates.map { it.label }.toSet()
             for (name in Regex("«([^»]+)»").findAll(s.text).map { it.groupValues[1] }) {
-                val ok = name in labels || editor.contains("\"$name\"") || math.contains("\"$name\"") || name in setOf("Отменить", "Играть")
+                val ok = name in labels || editor.contains("\"$name\"") || math.contains("\"$name\"") || channels.contains("\"$name\"") || name in setOf("Отменить", "Играть")
                 if (!ok) bad += "${s.title}: «$name»"
             }
         }

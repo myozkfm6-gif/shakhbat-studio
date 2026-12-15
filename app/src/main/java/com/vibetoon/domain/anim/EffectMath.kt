@@ -2,7 +2,13 @@ package com.vibetoon.domain.anim
 
 /** Категории библиотеки эффектов. */
 enum class EffectCategory(val title: String) {
-    COLOR("Цвет"), BLUR("Размытие"), DISTORT("Искажение"), STYLE("Стилизация"), NOISE_MOTION("Шум и Движение")
+    COLOR("Цвет"), BLUR("Размытие"), DISTORT("Искажение"), STYLE("Стилизация"), NOISE_MOTION("Шум и Движение"),
+    /** 0.6.4: проявление, перелив по контуру, сужение штриха, свечение краёв. */
+    CONTOUR("Контур и линия"),
+    /** 0.6.4: радиальный / линейный / волновой / сеточный повтор. */
+    REPEAT("Повтор"),
+    /** 0.6.4: движение по пути, отголоски кадров, квантование времени. */
+    PATH_TIME("Путь и время")
 }
 
 /** Числовой параметр эффекта (ползунок в инспекторе). [options] - дискретный выбор (значение = индекс варианта). */
@@ -19,8 +25,21 @@ class FxDef(
     val hint: String = ""
 )
 
-/** Эффект на слое: тип и до 8 значений параметров. */
-data class Effect(val type: Int, val p: List<Float>, val slot: Int = -1)
+/**
+ * Эффект на слое: тип и до 8 значений параметров.
+ * [cells] - 0.5.9 (дополнение): рисунки покадрового слоя (файлы), на которых эффект действует ([com.vibetoon.domain.project.EffectScope]);
+ * null - на всём слое, как раньше.
+ */
+/**
+ * [x] - 0.7.3: расширение эффекта вне ключей ([EffectMath.EXTRA] чисел; у «Контурного градиента» - сторона, течение и
+ * свои цвета, см. [ContourStyle]). Пусто - как до 0.7.3. copy(p = ...) его сохраняет.
+ */
+/**
+ * 0.7.4: [enabled] - «глазик» эффекта: false - эффект не применяется (холст, Play, протяжка, экспорт), но параметры,
+ * ключи, кривые и место в цепочке сохраняются до повторного включения.
+ */
+data class Effect(val type: Int, val p: List<Float>, val slot: Int = -1, val cells: Set<String>? = null, val x: List<Float> = emptyList(),
+                  val enabled: Boolean = true)
 
 object EffectMath {
     const val CHROMA = 0; const val BLUR = 1; const val COLOR = 2; const val PIXELATE = 3; const val GLOW = 4
@@ -34,6 +53,22 @@ object EffectMath {
     const val STRETCH_AXIS = 20; const val SWING = 21
     /** Спринт 35: неразрушающие стилизации (шейдерные эффекты, uMode = тип). */
     const val INNER_GLOW = 22; const val HALFTONE = 23; const val LINE_BOIL = 24
+    /** 0.6.4: шейдерные эффекты (uMode = тип). 25 - Turbulent группы, 20 - тонировка кальки: заняты рендерером. */
+    const val DRAW_PROGRESS = 26; const val CONTOUR_GRADIENT = 27; const val STROKE_TAPER = 28; const val EDGE_GLOW = 29; const val REPEAT = 30
+    /** 0.6.4: не шейдерные эффекты (CPU): движение по пути, отголоски кадров, квантование времени. */
+    const val MOVE_PATH = 31; const val FRAME_ECHO = 32; const val TIME_QUANT = 33
+    /** Способы «Прогресса рисования». */
+    const val REVEAL_DIRECTION = 0; const val REVEAL_CLOCK = 1; const val REVEAL_CENTER = 2; const val REVEAL_DISSOLVE = 3; const val REVEAL_LINES = 4
+    val REVEAL_MODES = listOf("По направлению", "По кругу", "Из центра", "Растворение", "Сначала линии")
+    /** 0.7.3: «Свои цвета» - до 5 цветов пользователя ([ContourStyle]). */
+    val PALETTES = listOf("Радуга", "Огонь", "Лёд", "Неон", "Золото", "Свои цвета")
+    /** Режимы «Повтора». */
+    const val REPEAT_CIRCLE = 0; const val REPEAT_LINE = 1; const val REPEAT_WAVE = 2; const val REPEAT_GRID = 3
+    val REPEAT_MODES = listOf("По кругу", "По прямой", "По волне", "Сеткой")
+    /** Копий «Повтора» не больше (сетка - не больше 5 x 5): столько выборок шейдер делает на пиксель. */
+    const val REPEAT_MAX = 24; const val REPEAT_GRID_SIDE = 5
+    /** Фигуры «Движения по пути» (те же, что у текста по пути 0.6.3). */
+    val MOVE_SHAPES = listOf("Круг", "Овал", "Прямоугольник", "Прямая", "Дуга", "Свой путь")
     /** Режимы наложения внутреннего свечения (значение параметра «Режим»). */
     val GLOW_MODES = listOf("Обычный", "Экран (наложение)", "Добавление", "Умножение")
     /** Режимы полутона: монохром (цвет точек), монохром на белом, цвета рисунка, CMYK на белом, RGB на чёрном. */
@@ -48,7 +83,13 @@ object EffectMath {
     /** Переключатель-параметр: 0 - выкл, 1 - вкл (в ключах - порог 0.5). */
     val ON_OFF = listOf("Выкл", "Вкл")
     const val MAX_PER_LAYER = 8
-    const val RECORD = 10
+    /**
+     * Запись шейдера: [тип, p0..p7, время, x0..x7]. 0.7.3: было 10 (без расширения [Effect.x]); короткие записи сцены
+     * (Turbulent группы, тонировка кальки) дополняются нулями при упаковке (SceneBuilder.concatFx).
+     */
+    const val RECORD = 18
+    /** 0.7.3: чисел расширения эффекта в записи ([Effect.x], uP2 и uP3 шейдера). */
+    const val EXTRA = 8
 
     val DEFS: List<FxDef> = listOf(
         FxDef(CHROMA, "Хромакей", "Chroma Key", EffectCategory.COLOR, listOf(
@@ -107,7 +148,47 @@ object EffectMath {
             FxParam("Амплитуда", 0f, 30f, 3f), FxParam("Масштаб шума", 2f, 200f, 24f), FxParam("Частота дрожания, fps", 1f, 24f, 8f),
             FxParam("Тип шума", 0f, 2f, 0f, BOIL_NOISE), FxParam("Вариантов в цикле (0 - без повтора)", 0f, 12f, 3f, whole = true),
             FxParam("Детализация", 1f, 4f, 2f, whole = true), FxParam("Зерно", 0f, 999f, 0f, whole = true), FxParam("Дрожание текстуры", 0f, 1f, 0.15f)),
-            hint = "Живая линия: рисунок меняется с частотой дрожания, а не с fps проекта")
+            hint = "Живая линия: рисунок меняется с частотой дрожания, а не с fps проекта"),
+        // ---- 0.6.4: контур и линия ----
+        FxDef(DRAW_PROGRESS, "Прогресс рисования", "Drawing Progress", EffectCategory.CONTOUR, listOf(
+            FxParam("Прогресс, %", 0f, 100f, 50f), FxParam("Способ", 0f, 4f, 0f, REVEAL_MODES), FxParam("Угол, °", -180f, 180f, 0f),
+            FxParam("Мягкость края", 0f, 1f, 0.15f), FxParam("Центр X", 0f, 1f, 0.5f), FxParam("Центр Y", 0f, 1f, 0.5f),
+            FxParam("Свечение кончика", 0f, 1f, 0.4f), FxParam("Неровность края", 0f, 1f, 0.3f)),
+            hint = "Рисунок проявляется от 0 до 100 %: поставьте ключи «Прогресса» - появление надписи, магии, контура"),
+        FxDef(CONTOUR_GRADIENT, "Контурный градиент", "Contour Gradient", EffectCategory.CONTOUR, listOf(
+            FxParam("Ширина, px", 1f, 200f, 24f), FxParam("Сдвиг", 0f, 1f, 0f), FxParam("Скорость, об/с", -2f, 2f, 0f),
+            FxParam("Повторов", 1f, 8f, 1f, whole = true), FxParam("Палитра", 0f, 5f, 0f, PALETTES), FxParam("Сила", 0f, 1f, 1f),
+            FxParam("Центр X", 0f, 1f, 0.5f), FxParam("Центр Y", 0f, 1f, 0.5f)),
+            hint = "Перелив цвета вдоль края рисунка: внутри, снаружи или с обеих сторон; «Свои цвета» - до 5 цветов волной или по очереди"),
+        FxDef(STROKE_TAPER, "Сужение обводки", "Stroke Taper", EffectCategory.CONTOUR, listOf(
+            FxParam("Толщина, px", -8f, 8f, 0f), FxParam("Заострение концов", 0f, 1f, 0.7f), FxParam("Длина заострения, px", 4f, 80f, 20f),
+            FxParam("Каллиграфия, px", 0f, 24f, 0f), FxParam("Угол пера, °", -90f, 90f, 45f)),
+            hint = "Для слоя линий: концы штрихов заостряются, «Толщина» утолщает или утончает, «Каллиграфия» - перо под углом"),
+        FxDef(EDGE_GLOW, "Свечение краёв", "Edge Glow", EffectCategory.CONTOUR, listOf(
+            FxParam("R", 0f, 1f, 0.35f), FxParam("G", 0f, 1f, 0.85f), FxParam("B", 0f, 1f, 1f),
+            FxParam("Ширина, px", 1f, 80f, 10f), FxParam("Сила", 0f, 3f, 1.5f), FxParam("Блик: скорость, 1/с", 0f, 4f, 0f),
+            FxParam("Угол блика, °", -180f, 180f, 30f), FxParam("Ширина блика", 0.02f, 0.6f, 0.15f)), colorAt = 0,
+            hint = "Свечение по границе формы; «Блик» - световая полоса пробегает по краю (Glow Scan)"),
+        // ---- 0.6.4: повтор ----
+        FxDef(REPEAT, "Повтор", "Repeat", EffectCategory.REPEAT, listOf(
+            FxParam("Режим", 0f, 3f, 0f, REPEAT_MODES), FxParam("Копий", 1f, REPEAT_MAX.toFloat(), 6f, whole = true), FxParam("Шаг, px", 4f, 1000f, 120f),
+            FxParam("Угол, °", -360f, 360f, 360f), FxParam("Фаза", 0f, 1f, 0f), FxParam("Затухание", 0f, 1f, 0.3f),
+            FxParam("Центр X", 0f, 1f, 0.5f), FxParam("Центр Y", 0f, 1f, 0.5f)),
+            hint = "Размножает рисунок: по кругу (радиальный повтор, «Угол» - дуга), по прямой, по волне или сеткой; ключи «Фазы» - копии бегут"),
+        // ---- 0.6.4: путь и время (CPU) ----
+        FxDef(MOVE_PATH, "Движение по пути", "Move Along Path", EffectCategory.PATH_TIME, listOf(
+            FxParam("Фигура", 0f, 5f, 0f, MOVE_SHAPES), FxParam("Ширина, px", 10f, 4000f, 400f), FxParam("Высота, px", 10f, 4000f, 260f),
+            FxParam("Положение, %", 0f, 100f, 0f), FxParam("Скорость, %/с", -200f, 200f, 25f), FxParam("По касательной", 0f, 1f, 1f, ON_OFF),
+            FxParam("Поворот фигуры, °", -180f, 180f, 0f), FxParam("Скругление углов", 0f, 1f, 0.3f)),
+            hint = "Слой едет по фигуре (пунктир на холсте), начиная со своего места; ключи «Положения» и «Скорости» - с кривыми. «Свой путь» - нарисуйте путь кнопкой в эффекте или выберите слой «Путь»"),
+        FxDef(FRAME_ECHO, "Отголоски кадров", "Frame Echo", EffectCategory.PATH_TIME, listOf(
+            FxParam("Повторов", 1f, FrameEcho.MAX.toFloat(), 4f, whole = true), FxParam("Шаг, кадров", 1f, 12f, 2f, whole = true),
+            FxParam("Непрозрачность", 0f, 1f, 0.5f), FxParam("Затухание", 0f, 1f, 0.5f), FxParam("Тонировка", 0f, 1f, 0f),
+            FxParam("R", 0f, 1f, 0.45f), FxParam("G", 0f, 1f, 0.6f), FxParam("B", 0f, 1f, 1f)), colorAt = 5,
+            hint = "Полупрозрачный след прошлых кадров: твин и покадровая; «Тонировка» окрашивает след"),
+        FxDef(TIME_QUANT, "Квантование времени", "Time Quantization", EffectCategory.PATH_TIME, listOf(
+            FxParam("Кадров в секунду", 1f, 30f, 8f, whole = true), FxParam("Сдвиг фазы", 0f, 1f, 0f), FxParam("Вложенные слои", 0f, 1f, 1f, ON_OFF)),
+            hint = "Плавный твин обновляется шагами (например, 8 или 12 кадров в секунду) - фактура покадровой анимации")
     )
 
     /**
@@ -148,8 +229,13 @@ object EffectMath {
     /** Радиус точки (в долях ячейки) для доли краски: монотонно, 0 - точки нет, 1 - круг закрывает ячейку целиком (до углов). */
     fun halftoneRadius(ink: Float): Float = 0.7072f * kotlin.math.sqrt(ink.coerceIn(0f, 1f))
 
-    /** Эффекты, которые меняют трансформацию слоя на CPU и не попадают в шейдерную цепочку. */
-    fun isTransform(type: Int): Boolean = type == SPIN || type == STRETCH_AXIS || type == SWING
+    /**
+     * Эффекты, которые считаются на CPU и не попадают в шейдерную цепочку: трансформации (Spin, Stretch Axis, Swing,
+     * 0.6.4 - «Движение по пути»), а также 0.6.4 «Отголоски кадров» (узлы-копии в сцене) и «Квантование времени» (кадр
+     * оценки ключей слоя).
+     */
+    fun isTransform(type: Int): Boolean = type == SPIN || type == STRETCH_AXIS || type == SWING ||
+        type == MOVE_PATH || type == FRAME_ECHO || type == TIME_QUANT
 
     /**
      * Форма волны Swing: доля пути от «Угол 1» к «Угол 2» (0..1) в момент [u] (циклы, дробная часть - фаза).
@@ -184,6 +270,23 @@ object EffectMath {
 
     fun def(type: Int): FxDef? = DEFS.firstOrNull { it.type == type }
 
+    /**
+     * 0.7.0: биты параметров-вариантов эффекта [type] (Фигура, Режим, Вкл/Выкл). У «Движения по пути» они не
+     * интерполируются между ключами - значение держится до следующего ключа (раньше «Фигура» между ключами Круг и
+     * Прямоугольник проходила через Овал, а слой ехал по старой фигуре); см. EffectTracks.at.
+     */
+    fun optionMask(type: Int): Int = OPTION_MASKS[type] ?: 0
+
+    private val OPTION_MASKS: Map<Int, Int> by lazy {
+        val m = HashMap<Int, Int>()
+        for (d in DEFS) {
+            var bits = 0
+            for ((i, p) in d.params.withIndex()) if (p.options.isNotEmpty() && i < 31) bits = bits or (1 shl i)
+            if (bits != 0) m[d.type] = bits
+        }
+        m
+    }
+
     fun create(type: Int): Effect? = def(type)?.let { d -> Effect(type, List(8) { i -> d.params.getOrNull(i)?.def ?: 0f }) }
 
     /** Значение параметра в допустимых пределах. */
@@ -194,14 +297,19 @@ object EffectMath {
         return if (p.whole || p.options.isNotEmpty()) kotlin.math.round(c) else c   // Спринт 35: целые и варианты - без дробей
     }
 
-    /** Записи для шейдера: по 10 float [тип, p0..p7, время]; Spin обрабатывается отдельно и сюда не попадает. */
+    /** Записи для шейдера: по [RECORD] float [тип, p0..p7, время, x0..x7]; Spin обрабатывается отдельно и сюда не попадает. */
     fun records(list: List<Effect>, timeSec: Float): List<FloatArray> =
-        list.filter { !isTransform(it.type) && def(it.type) != null }.map { e ->
+        list.filter { it.enabled && !isTransform(it.type) && def(it.type) != null }   // 0.7.4: выключенный «глазиком» - без прохода шейдера
+            .map { e ->
             FloatArray(RECORD).also { r ->
                 r[0] = e.type.toFloat()
                 for (i in 0 until 8) r[1 + i] = e.p.getOrElse(i) { 0f }
+                for (i in 0 until EXTRA) r[10 + i] = e.x.getOrElse(i) { 0f }   // 0.7.3: расширение (сторона, свои цвета)
                 r[9] = when {
                     e.type == LINE_BOIL -> boilTime(timeSec, e.p.getOrElse(2) { 8f }, e.p.getOrElse(4) { 0f })
+                    // 0.6.4: время нужно только бегущему блику / переливу - иначе запись статична и кэш эффекта живёт весь Play
+                    e.type == EDGE_GLOW -> if (e.p.getOrElse(5) { 0f } > 0f) timeSec else 0f
+                    e.type == CONTOUR_GRADIENT -> if (e.p.getOrElse(2) { 0f } != 0f) timeSec else 0f
                     usesTime(e.type) -> timeSec
                     else -> 0f   // спринт 55: статичный эффект не зависит от времени - кэш эффекта/группы живёт весь Play
                 }
@@ -214,7 +322,8 @@ object EffectMath {
      * Play, и кэш результата эффекта и кэш групп пересчитывались на каждом кадре даже у неподвижных слоёв.
      */
     fun usesTime(type: Int): Boolean = type == WAVE || type == NOISE || type == SHAKE || type == RGB_SPLIT ||
-        type == PULSE || type == DISPLACE || type == LINE_BOIL
+        type == PULSE || type == DISPLACE || type == LINE_BOIL ||
+        type == CONTOUR_GRADIENT || type == EDGE_GLOW   // 0.6.4: время в записи - только при скорости/блике (records)
 
     /**
      * Спринт 35: время записи Line Boil, приведённое к началу шага дрожания (и к кругу вариантов). Внутри шага запись
@@ -225,6 +334,80 @@ object EffectMath {
         val c = if (cycle.isFinite()) kotlin.math.round(cycle).toInt() else 0
         val step = boilStep(sec, f, cycle).let { if (c >= 1) it else it % 4096 }
         return step / f
+    }
+
+    // ---- 0.6.4: те же формулы, что в шейдере (kFragFx, uMode 26-30) - для проверок и превью ----
+
+    /**
+     * «Прогресс рисования»: видимость (0..1) пикселя с порядком проявления [u] (0..1) при прогрессе [progress] (0..1) и
+     * мягкости [soft]. 0 % - не видно ничего, 100 % - видно всё, между ними край шириной soft.
+     */
+    fun revealVisible(progress: Float, u: Float, soft: Float): Float {
+        val s = max(soft.coerceIn(0f, 1f) * 0.25f, 0.002f)
+        val e = progress.coerceIn(0f, 1f) * (1f + s)
+        return 1f - smooth(e - s, e, u)
+    }
+
+    /** Порядок проявления «По направлению» под углом [deg] для точки (x, y) в долях холста (0..1). */
+    fun revealDirection(x: Float, y: Float, deg: Float): Float {
+        val a = Math.toRadians(deg.toDouble()); val dx = kotlin.math.cos(a).toFloat(); val dy = kotlin.math.sin(a).toFloat()
+        val ext = kotlin.math.abs(dx) + kotlin.math.abs(dy)
+        return (0.5f + ((x - 0.5f) * dx + (y - 0.5f) * dy) / max(ext, 1e-4f)).coerceIn(0f, 1f)
+    }
+
+    /** Порядок «По кругу»: доля оборота от луча под углом [deg] по часовой (ось y вниз) вокруг центра (cx, cy). */
+    fun revealClock(x: Float, y: Float, cx: Float, cy: Float, deg: Float): Float {
+        val a = kotlin.math.atan2((y - cy).toDouble(), (x - cx).toDouble()) - Math.toRadians(deg.toDouble())
+        val t = a / (2.0 * Math.PI)
+        return (t - kotlin.math.floor(t)).toFloat()
+    }
+
+    /** «Контурный градиент»: место в палитре (0..1) для точки под углом [angle] (радианы) вокруг центра. */
+    fun contourPhase(angle: Float, repeats: Float, shift: Float, speed: Float, sec: Float): Float {
+        val t = angle / (2f * Math.PI.toFloat()) * kotlin.math.round(if (repeats.isFinite()) repeats else 1f).coerceIn(1f, 8f) + shift + speed * sec   // как в шейдере: целое число
+        return t - kotlin.math.floor(t)
+    }
+
+    /**
+     * «Повтор»: смещение копии [k] из [n] (пиксели холста) и её поворот (радианы) в [out] = [dx, dy, angle]. Для режима
+     * «По кругу» поворот - вокруг центра, смещение 0 (копия = поворот исходного рисунка вокруг центра).
+     */
+    fun repeatPlace(mode: Int, k: Int, n: Int, step: Float, deg: Float, phase: Float, out: FloatArray) {
+        val a = Math.toRadians(deg.toDouble()).toFloat()
+        val kk = k + phase
+        out[0] = 0f; out[1] = 0f; out[2] = 0f
+        when (mode) {
+            REPEAT_CIRCLE -> {
+                val full = kotlin.math.abs(deg) >= 359.9f
+                out[2] = a * kk / (if (full) n.coerceAtLeast(1) else (n - 1).coerceAtLeast(1)).toFloat()
+            }
+            REPEAT_GRID -> {
+                val side = repeatGridSide(n)
+                val i = k % side; val j = k / side
+                val gx = (i + phase) * step; val gy = j * step
+                out[0] = gx * kotlin.math.cos(a) - gy * kotlin.math.sin(a); out[1] = gx * kotlin.math.sin(a) + gy * kotlin.math.cos(a)
+            }
+            else -> {
+                val along = kk * step
+                val across = if (mode == REPEAT_WAVE) kotlin.math.sin(kk * 1.0472f) * step * 0.6f else 0f
+                out[0] = along * kotlin.math.cos(a) - across * kotlin.math.sin(a); out[1] = along * kotlin.math.sin(a) + across * kotlin.math.cos(a)
+            }
+        }
+    }
+
+    /** Копий «Повтора» с учётом предела (сетка - сторона x сторона). */
+    fun repeatCount(mode: Int, copies: Float): Int {
+        val n = if (copies.isFinite()) kotlin.math.round(copies).toInt().coerceIn(1, REPEAT_MAX) else 1
+        return if (mode == REPEAT_GRID) repeatGridSide(n).let { it * it } else n
+    }
+    /** Сторона сетки для [n] копий: ближайший квадрат (6 -> 2 x 2, 9 -> 3 x 3, 24 -> 5 x 5). */
+    fun repeatGridSide(n: Int): Int = kotlin.math.round(kotlin.math.sqrt(n.coerceAtLeast(1).toFloat())).toInt().coerceIn(1, REPEAT_GRID_SIDE)
+
+    private fun max(a: Float, b: Float) = if (a > b) a else b
+    private fun smooth(e0: Float, e1: Float, x: Float): Float {
+        if (e1 <= e0) return if (x < e0) 0f else 1f
+        val t = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
     }
 
     /** Угол авто-вращения слоя (радианы) на кадре: сумма всех Spin на слое. */

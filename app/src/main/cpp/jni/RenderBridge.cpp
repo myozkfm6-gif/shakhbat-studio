@@ -321,6 +321,16 @@ Java_com_vibetoon_nativebridge_RenderNative_setEvictable(JNIEnv* env, jobject, j
     R(h)->setEvictable(reinterpret_cast<const int*>(a.data()), static_cast<int>(n));
 }
 
+// 0.7.7: освободить текстуры скрытых слоёв и далёких от кадра плашек (закреплённые пропускаются); число освобождённых.
+JNIEXPORT jint JNICALL
+Java_com_vibetoon_nativebridge_RenderNative_releaseTextures(JNIEnv* env, jobject, jlong h, jintArray ids) {
+    if (!ids) return 0;
+    const jsize n = env->GetArrayLength(ids);
+    std::vector<jint> a(n);
+    if (n > 0) env->GetIntArrayRegion(ids, 0, n, a.data());
+    return R(h)->releaseTextures(reinterpret_cast<const int*>(a.data()), static_cast<int>(n));
+}
+
 // События памяти текстур [вид, id, ...] с прошлого вызова или null (их нет - без выделения памяти).
 JNIEXPORT jintArray JNICALL
 Java_com_vibetoon_nativebridge_RenderNative_takeTextureEvents(JNIEnv* env, jobject, jlong h) {
@@ -432,6 +442,12 @@ Java_com_vibetoon_nativebridge_RenderNative_paintBegin(JNIEnv* env, jobject, jlo
     const bool ok = R(h)->paintBegin(layerId, mode, opacity, alphaLock == JNI_TRUE, r, g, b, p, reinterpret_cast<const uint8_t*>(gb));
     if (gb) env->ReleaseByteArrayElements(grain, gb, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+// 0.6.0: причина последнего отказа paintBegin / paintGradient (render/PaintRefusal.h; 0 - отказа не было)
+JNIEXPORT jint JNICALL
+Java_com_vibetoon_nativebridge_RenderNative_paintRefusal(JNIEnv*, jobject, jlong h) {
+    return h ? R(h)->paintRefusal() : 0;
 }
 
 // Превью кисти w x h (RGBA premultiplied, строка 0 - верх); null - не удалось
@@ -629,6 +645,30 @@ Java_com_vibetoon_nativebridge_RenderNative_paintRestore(JNIEnv* env, jobject, j
     const bool ok = R(h)->paintRestore(layerId, x, y, w, hh, reinterpret_cast<const uint8_t*>(d));
     env->ReleaseByteArrayElements(data, d, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+// 0.8.2: живой показ кисти деформации (LivePatchPolicy): начало, участок (без mip-уровней), конец
+JNIEXPORT jboolean JNICALL
+Java_com_vibetoon_nativebridge_RenderNative_livePatchBegin(JNIEnv*, jobject, jlong h, jint layerId) {
+    return h && R(h)->livePatchBegin(layerId) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_vibetoon_nativebridge_RenderNative_livePatch(JNIEnv* env, jobject, jlong h, jint layerId, jint x, jint y, jint w, jint hh, jbyteArray data) {
+    // буфер участка переиспользуется и может быть длиннее участка: нужна только длина w*h*4
+    const long long need = vt::pack::rgbaBytes(w, hh);
+    if (!h || !data || need < 0 || env->GetArrayLength(data) < need) return JNI_FALSE;
+    // без копии всего буфера (GetByteArrayElements на ART копирует перемещаемый массив); только запись в GL внутри
+    void* d = env->GetPrimitiveArrayCritical(data, nullptr);
+    if (!d) return JNI_FALSE;
+    const bool ok = R(h)->livePatch(layerId, x, y, w, hh, static_cast<const uint8_t*>(d));
+    env->ReleasePrimitiveArrayCritical(data, d, JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_vibetoon_nativebridge_RenderNative_livePatchEnd(JNIEnv*, jobject, jlong h, jint layerId, jboolean rebuild) {
+    if (h) R(h)->livePatchEnd(layerId, rebuild == JNI_TRUE);
 }
 
 JNIEXPORT jint JNICALL

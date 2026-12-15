@@ -7,8 +7,10 @@ import kotlin.math.hypot
 /**
  * Пин «марионетки»: точка в исходном положении слоя (u, v - доли размера слоя), мягкий (Move) или жёсткий (Stiff)
  * и радиус влияния в пикселях слоя. Смещение пина лежит в base и tracks под [PuppetMath.pinId] (как у вершин).
+ * 0.6.0: [chain] - номер цепочки (см. [PinChains]): пины одной цепочки образуют свой путь (прядь, хвост, рука),
+ * разные цепочки на одном рисунке деформируют его независимо. Старые проекты - все пины в цепочке 0.
  */
-data class Pin(val u: Float, val v: Float, val stiff: Boolean = false, val radius: Float = 180f)
+data class Pin(val u: Float, val v: Float, val stiff: Boolean = false, val radius: Float = 180f, val chain: Int = 0)
 
 /**
  * Puppet Mesh: сетка - только основа, рисунком управляют пины. Смещение вершины = взвешенное среднее смещений
@@ -89,10 +91,12 @@ object PuppetMath {
 
     private class Cached(val w: Float, val h: Float, val hash: Int, val sys: ArapSystem, val adj: Array<IntArray>)
     private class GeoCache(val key: Int, val dist: Array<FloatArray>)
-    private class PathCache(val key: Int, val rest: PathMath.Curve, val bind: PathDeformer.Binding)
+    private class PathCache(val key: Int, val rest: PathMath.Curve, val bind: PathDeformer.Binding, val order: IntArray)
     private val cache = java.util.WeakHashMap<Mesh, Cached>()
-    private val geoCache = java.util.WeakHashMap<Mesh, GeoCache>()
-    private val pathCache = java.util.WeakHashMap<Mesh, PathCache>()
+    // 0.6.0: по записи на цепочку пинов (раньше одна запись на сетку - цепочки вытесняли бы друг друга каждый кадр)
+    private val geoCache = java.util.WeakHashMap<Mesh, HashMap<Int, GeoCache>>()
+    private val pathCache = java.util.WeakHashMap<Mesh, HashMap<Int, PathCache>>()
+    private const val CACHE_PER_MESH = 16
 
     private fun systemFor(mesh: Mesh, vo: FloatArray, w: Float, h: Float, q: FloatArray): Cached {
         val hash = vo.contentHashCode()
@@ -109,7 +113,7 @@ object PuppetMath {
     private fun geoFor(mesh: Mesh, q: FloatArray, adj: Array<IntArray>, pins: List<Pin>, w: Float, h: Float): Array<FloatArray> {
         val key = (q.contentHashCode() * 31 + pins.hashCode()) * 31 + w.hashCode() * 7 + h.hashCode()
         synchronized(geoCache) {
-            geoCache[mesh]?.let { if (it.key == key) return it.dist }
+            geoCache[mesh]?.get(key)?.let { return it.dist }
             val edge = MeshGraph.meanEdge(q, adj)
             val res = Array(pins.size) { pi ->
                 val px = pins[pi].u * w; val py = pins[pi].v * h
@@ -119,7 +123,9 @@ object PuppetMath {
                 for (k in e.indices) if (e[k] <= nd + 1.5f * edge) { src.add(k); init.add(e[k]) }
                 MeshGraph.geodesic(q, adj, src.toIntArray(), init.toFloatArray())
             }
-            geoCache[mesh] = GeoCache(key, res)
+            val slot = geoCache.getOrPut(mesh) { HashMap() }
+            if (slot.size >= CACHE_PER_MESH) slot.clear()
+            slot[key] = GeoCache(key, res)
             return res
         }
     }
@@ -137,6 +143,25 @@ object PuppetMath {
               scaleX: Float = 1f, scaleY: Float = 1f): FloatArray {
         if (pins.isEmpty() || mesh.count == 0) return vertexOffsets
         if ((0 until pins.size * 2).all { kotlin.math.abs(pinOffsets[it]) < 1e-6f }) return vertexOffsets
+        // 0.6.0: несколько цепочек - каждая считается от одной и той же формы как отдельный деформер, вклады складываются
+        val groups = PinChains.groups(pins)
+        if (groups.size > 1) {
+            val out = vertexOffsets.copyOf()
+            for (g in groups) {
+                val sub = g.map { pins[it] }
+                val po = FloatArray(g.size * 2) { pinOffsets[g[it / 2] * 2 + it % 2] }
+                if (po.all { kotlin.math.abs(it) < 1e-6f }) continue
+                val r = addChain(mesh, vertexOffsets, sub, po, w, h, scaleX, scaleY)
+                for (i in out.indices) out[i] += r[i] - vertexOffsets[i]
+            }
+            return clampMoves(vertexOffsets, out, maxPinMovePx(pinOffsets, w, h), w, h)
+        }
+        return addChain(mesh, vertexOffsets, pins, pinOffsets, w, h, scaleX, scaleY)
+    }
+
+    /** Одна цепочка пинов (прежний расчёт [addTo]): путь при 2+ пинах, ARAP при одном. */
+    private fun addChain(mesh: Mesh, vertexOffsets: FloatArray, pins: List<Pin>, pinOffsets: FloatArray, w: Float, h: Float,
+                         scaleX: Float, scaleY: Float): FloatArray {
         val n = mesh.count
         if (pins.size >= PATH_MIN_PINS) {
             // спринт 43: путь считается в пикселях С УЧЁТОМ масштаба слоя - нормали и ширина верны и у растянутого слоя
@@ -200,6 +225,8 @@ object PuppetMath {
      */
     fun pathNeedsDenserMesh(mesh: Mesh, vertexOffsets: FloatArray, pins: List<Pin>, w: Float, h: Float): Boolean {
         if (pins.size < PATH_MIN_PINS || mesh.count == 0) return false
+        val groups = PinChains.groups(pins)   // 0.6.0: совет - если хоть одной цепочке не хватает рядов
+        if (groups.size > 1) return groups.any { g -> g.size >= PATH_MIN_PINS && pathNeedsDenserMesh(mesh, vertexOffsets, g.map { pins[it] }, w, h) }
         val q = FloatArray(mesh.count * 2) { if (it % 2 == 0) (mesh.u(it / 2) + vertexOffsets.getOrElse(it) { 0f }) * w else (mesh.v(it / 2) + vertexOffsets.getOrElse(it) { 0f }) * h }
         val rest = PathMath.build(FloatArray(pins.size * 2) { if (it % 2 == 0) pins[it / 2].u * w else pins[it / 2].v * h }) ?: return false
         return PathDeformer.needsDenserMesh(PathDeformer.bind(q, mesh.tris, rest, pins.maxOf { it.radius }))
@@ -215,6 +242,9 @@ object PuppetMath {
     /**
      * Защита от «вылета» вершин: добавка к смещению каждой вершины не больше [CLAMP_K] * смещение пина + [CLAMP_PAD] px
      * (иначе пин или кусок сетки может улететь за пределы слоя); нечисловые значения откатываются к исходным.
+     * 0.8.11: предел - только от настоящего «вылета». Раньше (1.5x + 4 px) он срабатывал на обычном изгибе: вершины губы
+     * в стороне от пути при повороте касательной проходят больше пина, упирались в предел - сетка «вставала» (грустная
+     * форма не опускалась дальше) и уголки ломались. Теперь 6x + 32 px: изгиб и дуга свободны, сбой расчёта - по-прежнему нет.
      */
     fun clampMoves(base: FloatArray, out: FloatArray, maxPinPx: Float, w: Float, h: Float): FloatArray {
         val lim = maxPinPx * CLAMP_K + CLAMP_PAD
@@ -226,8 +256,8 @@ object PuppetMath {
         }
         return out
     }
-    const val CLAMP_K = 1.5f
-    const val CLAMP_PAD = 4f
+    const val CLAMP_K = 6f
+    const val CLAMP_PAD = 32f
 
     /**
      * Deform Path (спринт 43 - как Path Deformer в Live2D, см. [PathDeformer]): сплайн через пины в исходном положении и
@@ -235,19 +265,24 @@ object PuppetMath {
      */
     private fun pathAddTo(mesh: Mesh, vo: FloatArray, pins: List<Pin>, po: FloatArray, w: Float, h: Float, q: FloatArray): FloatArray {
         val m = pins.size
-        val restPts = FloatArray(m * 2) { if (it % 2 == 0) pins[it / 2].u * w else pins[it / 2].v * h }
-        val curPts = FloatArray(m * 2) { if (it % 2 == 0) (pins[it / 2].u + po[it]) * w else (pins[it / 2].v + po[it]) * h }
         val radius = pins.maxOf { it.radius }
-        val key = ((q.contentHashCode() * 31 + restPts.contentHashCode()) * 31 + radius.hashCode()) * 31 + w.hashCode() * 7 + h.hashCode()
+        val rawRest = FloatArray(m * 2) { if (it % 2 == 0) pins[it / 2].u * w else pins[it / 2].v * h }
+        val key = ((q.contentHashCode() * 31 + rawRest.contentHashCode()) * 31 + radius.hashCode()) * 31 + w.hashCode() * 7 + h.hashCode()
         val pc = synchronized(pathCache) {
-            val c = pathCache[mesh]
-            if (c != null && c.key == key) c else {
+            val slot = pathCache.getOrPut(mesh) { HashMap() }
+            slot[key] ?: run {
+                // 0.8.9: точки пути - в порядке пути (губа «левый, правый, центр» -> левый, центр, правый), см. PinChains.pathOrder
+                val order = PinChains.pathOrder(pins, IntArray(m) { it }, w, h)
+                val restPts = FloatArray(m * 2) { pins[order[it / 2]].let { p -> if (it % 2 == 0) p.u * w else p.v * h } }
                 val rest = PathMath.build(restPts) ?: return vo
-                PathCache(key, rest, PathDeformer.bind(q, mesh.tris, rest, radius)).also { pathCache[mesh] = it }
+                if (slot.size >= CACHE_PER_MESH) slot.clear()
+                PathCache(key, rest, PathDeformer.bind(q, mesh.tris, rest, radius), order).also { slot[key] = it }
             }
         }
+        val order = pc.order
+        val curPts = FloatArray(m * 2) { val k = order[it / 2]; if (it % 2 == 0) (pins[k].u + po[k * 2]) * w else (pins[k].v + po[k * 2 + 1]) * h }
         val cur = PathMath.build(curPts) ?: return vo
-        val p = PathDeformer.deform(q, pc.bind, cur)
+        val p = PathDeformer.deform(q, pc.bind, cur, anchorOf(po, order, w, h), m)
         val out = vo.copyOf()
         for (k in 0 until mesh.count) {
             out[k * 2] += (p[k * 2] - q[k * 2]) / w
@@ -255,4 +290,24 @@ object PuppetMath {
         }
         return clampMoves(vo, out, maxPinMovePx(po, w, h), w, h)
     }
+
+    /**
+     * 0.8.9: «закреплённый кончик» (0..1). Кончик пути (последняя точка) стоит, а двигаются другие точки - путь держится
+     * за оба конца, как губа с пинами в уголках: тогда он растягивается между пинами (каждый участок между соседними
+     * пинами - пропорционально, обе стороны симметрично), без мягкого корня. Кончик движется вместе с остальными
+     * (прядь, хвост) - прежнее поведение пряди: длина сохраняется, мягкий корень. Переход плавный (без скачков).
+     */
+    fun anchorOf(po: FloatArray, order: IntArray, w: Float, h: Float): Float {
+        if (order.size < 2) return 0f
+        var mx = 0f
+        for (k in order) mx = maxOf(mx, hypot(po[k * 2] * w, po[k * 2 + 1] * h))
+        if (!(mx > 1e-3f)) return 0f
+        val tip = order[order.size - 1]
+        val r = (hypot(po[tip * 2] * w, po[tip * 2 + 1] * h) / mx).coerceIn(0f, 1f)
+        val x = (r / ANCHOR_TIP_RATIO).coerceIn(0f, 1f)
+        return 1f - x * x * (3f - 2f * x)
+    }
+    /** Кончик сдвинут хотя бы на эту долю от наибольшего сдвига пина - путь ведёт себя как прядь (кончик свободен). */
+    const val ANCHOR_TIP_RATIO = 0.5f
+
 }

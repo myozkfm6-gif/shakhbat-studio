@@ -233,6 +233,671 @@
 - **Финальная проверка:** `closeLiquifyStroke()` в начале `commitCellEdit` и `commitCells` (рисунок под плейхедом меняется через `updateCells` без `setFrame`); `_mergeGuard.value = null` в `resetEditor()`.
 - **Переводы:** +4 строки, всего 3170. **Тесты:** `Release056Test` (37).
 
+#### 0.8.24 (Бета): проверка экспорта, слоёв, сеток и GL без изменений кода
+
+Новых полей `.tsproj`, ключей настроек и полей `BrushExtras` нет (44; `BrushGpu.COUNT` 21, штамп 9 чисел). Изменены только `versionCode` 104 / `versionName` "0.8.24".
+
+- **Экспорт = холст (`buildSceneAt`):** `PadXf.withPads(..., qf)` — тот же ступенчатый кадр, что `padXfNow(id, ..., fr)` в `currentTransforms`; формы — `ParamPadRig.sumOf(..., mf)` с `mf = TimeQuant.deformFrame`; пины — `PadPins.compose` (V = PIN(V0) + ΔV); Бета выкл. — `padsExp` пуст. Текстуры кадра — `ExportTextures` (`plan`/`commit`/`discard`).
+- **Расширение слоя:** `LayerCanvasCover.rejection` — DEFORMED (сетка, пины, деформеры, плотная сетка, `layerDeforms`) и CROPPED; `growCellLayer` — `(cells + file).distinct()`, `renamedCells`, `growPivots`.
+- **GL:** `freeClip(false)` в `initGL` сбрасывает `progClip_`/`progOutline_`, `freeClip(true)` в `release` удаляет; программа градиента удаляется в `paintGradient`.
+- **Известное:** PSD/PNG/видео — в рамке холста (`captureNow(scene, true, w, h)`), `.tsproj` — все файлы проекта (`BackupMath.included`). Копии «Отголосков» (`withEchoMeshes`) — без ΔV контроллеров, как в экспорте.
+- **Переводы:** новых строк нет, всего 3894. **Тесты:** `Release0824Test` (11).
+
+#### 0.8.23 (Бета): ColorWindow.width, PadWin.fit/refit, BrushExtras.flatPressure
+
+Новых полей `.tsproj` и ключей настроек нет. Новое поле `BrushExtras.flatPressure` (bool, false; JSON `ext.flatPressure`, пишется только `true`) — не уходит в GPU (`BrushGpu.COUNT` 21, формат штампа 9 чисел без изменений), полей `BrushExtras` теперь 44.
+
+- **`domain/ui/ColorWindow`:** `MIN_W` 220; `width(areaW) = min(W, max(MIN_W, areaW − 2·MARGIN))` — вместо `W` в `initial`, `clamp`, `release`, `hide`, `show` и в `ColorWindowOverlay` (`.width(ColorWindow.width(areaW).dp)`, стрелка «Задвинуть»). `release`: при `areaW − width < 4·EDGE_SNAP` окно не задвигается само.
+- **`ColorPickerLayout.windowWheelDp(widthDp)`** = `(w − 8 − RIGHT_MIN_DP).coerceIn(88, WINDOW_WHEEL_DP)`; `ColorPickerDialog(asWindow = true)` — `BoxWithConstraints`, круг `windowWheelDp(maxWidth − 16)`.
+- **`domain/anim/PadWin`:** `BASE_W` 252, `MARGIN` 8; `fit(scale, areaW) = min(scale(scale), max(MIN, (areaW − 16)/BASE_W))`; `refit(x, y, w, areaW, areaH)`. `ParamPadOverlay`: `fitScale` вместо `winScale` для ширины и плотности содержимого; `LaunchedEffect(areaW, areaH)` → `refit`. Сохранённый `padWinScale` не меняется.
+- **Маркер:** `PressureOpacity.exempt` — ещё и `ext.flatPressure`; `PressureOpacity.carry(p, id = p.presetId)` ставит флаг при `id == "marker"` — в `BrushQr.payload` (`preset.id`), `BrushExchange.encode` (`it.id`, значит и `.vtbrush`, и строка настроек), `BrushExchange.fromCurrent`, `StudioDraft.initial`. `BrushExtras.FLAT`, `isPlain(e)` (`DEFAULT` или `FLAT`) — в `DabStroker.plain`/`holdFirst` и `BrushPreviewPlan`; `resetOf(e)` — в `BrushStudio.reset`/`resetAll`.
+- **Переводы:** новых строк нет, всего 3894. **Тесты:** `Release0823Test` (12); `Release034BrushDeepTest` (44 поля), `Release0816Test` (литералы `fitScale`).
+
+#### 0.8.22 (Бета): TwoFingerTap, TouchPaintPolicy, PenPanelResponse, порог расширения слоя, PaintAutosave, ColorWindow
+
+Новых полей `.tsproj` нет. Новые ключи `vt_app`: `touch_paint_auto` (bool, true), `palm_contact_filter` (bool, true), `pen_panel_response` (int 0/1/2, 1) — в `AppSettings` (`saveStylus`, `resetStylus`, перечитывание), `StylusQuick.Item` `TOUCH_PAINT_AUTO`/`PALM_CONTACT`/`PEN_PANEL`; попадают в Backup (весь `vt_app`). `vt_colors`: `win_detached` (bool), `win_frame` (`v1;x;y;hidden;side`).
+
+- **`domain/input/TwoFingerTap.decide(maxPointers, durationMs, arrivalSpreadMs, maxMovePx, spreadChangePx, slopPx, transformed, sinceTransformMs, pen, palm)`** — 2/3/0; `MAX_ARRIVAL_MS` 150, `AFTER_TRANSFORM_MS` 400, длительность — `MultiTap.MAX_MS`. Наблюдатель в `MainScreen` (Initial, ничего не потребляет) считает время прихода каждого пальца, наибольший сдвиг, изменение расстояния между первыми двумя пальцами; `transformed = vm.lastCanvasTransformAt() >= t0`; `lastCanvasTransformAt` ставится в `onTransform` и `onTransformLayer`. `MultiTap` не менялся.
+- **`domain/input/TouchPaintPolicy`:** `autoBlocked(isTouch, auto, penSeen)`; `palmContact(touchMajorPx, density, enabled)` — `touchMajor/density > PALM_MAJOR_DP` (34). VM: `penSeen` (ставится в `paintStylus(true)`), `touchPaintBlocked(isTouch)`. `StylusTracker.palmInGesture` — по `getTouchMajor` пальцев в `motionEventSpy`, сброс на `ACTION_DOWN`; `density`, `palmFilter` задаёт холст. Защитные петли кисти/ластика и растровых инструментов: `paintPalmBlocked() || touchPaintBlocked(...) || palmInGesture`; `guardEscape` не срабатывает при `palmInGesture`; штрих пальцем при `palmInGesture` → `paintCancel()` и гашение жеста (перехват пером работает).
+- **`domain/input/PenPanelResponse`:** `settleMs` 0/320/600; `decide(dx, dy, elapsed, up, slop, settleMs, horizontalOnly, parentBusy)` → PENDING/ADJUST/SCROLL/TAP. `ScrubGesture.decide(..., penSettleMs)` и `StudioSliderMath.decide(..., penSettleMs)` — для пера при `penSettleMs > 0`; `ScrubField`, `SafeSlider`, `StudioSlider` берут `LocalAppSettings.current?.penPanelResponse`, перо = Stylus или Eraser. `GRIP_DP` 22 — `ToolRowGrip(scroll)` в `EditorShell` (`detectHorizontalDragGestures` → `dispatchRawDelta`) у `PaintToolRow` и `RasterToolRow`.
+- **Расширение слоя:** в `startLayerGrow` план за текстурой/у края всегда проходит `cover.worthGrowing(pad)` (`MIN_GROW_PX` 16). `layerGrowing` (StateFlow) — true на время `growPlainLayer`/`growCellLayer`. `domain/ui/BusyNotice.dialogDelayMs(layerGrowing)` — 900 мс для расширения, 0 для выделения; до окна — прозрачный слой, потребляющий касания.
+- **`domain/project/PaintAutosave`:** `IDLE_MS` 1500, `POLL_MS` 250, `MAX_WAIT_MS` 20000, `shouldWait(strokeActive, penDown, waited)`; `THUMB_MAX_WAIT_MS` 3000, `thumbShouldWait`. `markDirty` ждёт `stroker != null || vecLayer >= 0` и `stylusDown`; `invalidateThumb` — одна задача на слой (`thumbJobs`), ждёт конца штриха.
+- **`addPaintLayer`:** `paintSizes[id] = (bw, bh)` сразу после загрузки текстуры; без `delay(400)` и `requestPaintSize`.
+- **Цвет:** `domain/ui/ColorWindow` — `W` 300, `BAR` 30, `TAB_W` 22, `TAB_H` 72, `EDGE_SNAP` 12; `initial`, `clamp`, `moveBy`, `release` (у края → `hidden`), `hide`, `show`, `tabX`, `encode`/`decode`, `showOnTopBar(detached)`. `ColorPickerDialog(..., asWindow, onDetach)`: `asWindow` — компактное содержимое без диалога (`ColorPickerLayout.WINDOW_WHEEL_DP` 140, `WINDOW_FIELD_DP` 56), внешний цвет (пипетка) подхватывается через `LaunchedEffect(initial)`; кнопка «В окно». `ui/ColorWindowOverlay` — в области холста `EditorShell` поверх панелей. `openColor()`: открепленное окно выдвигается, иначе диалог. `PaintToolRow(vm, colorOnBar)` — кружок цвета сразу за кнопкой кистей.
+- **Переводы:** +17 строк, всего 3894. **Тесты:** `Release0822Test`.
+
+#### 0.8.21 (Бета): «Нажим → зерно» как вычитание текстуры, сдвиг зерна на штрих, узор штриховок от размера кисти
+
+Новых полей `.tsproj`, ключей настроек и полей `BrushExtras` нет (`BrushGpu.COUNT` 21, формат штампа 9 чисел).
+
+- **Нативно, `BrushExtPolicy.h`:**
+  - `grainPressure(g, pressure, k, shape, shade = 0)` возвращает покрытие: `(shape − (1 − g)·depth)·gain`, `depth = 1 + 0,2k − k·pr·(0,95 − 0,35·shade)`, `gain = 1 + k·pr·(0,6 − 0,45·shade)`; k = 0, shape = 1 → g;
+  - `grainOffset(serial, out[2])` — детерминированный сдвиг зерна холста 0..511,5 px (0 → без сдвига).
+- **`Paint.cpp`, фрагментный шейдер:**
+  - `uGrainOff` прибавляется к UV зерна в режимах 2/3 только при `uPressureGrain > 0`; ветка «Нажим → зерно» — формула выше, `tone = 1` (впадины не светлеют), `uGrainShade` = доля фактуры при сильном нажиме; без «Нажим → зерно» — прежние `grainAlpha`/`grainTone`;
+  - `ribbonPattern`: P = max(2·uBrushR·uRoundness·uGrainScale/5, 2) (без радиуса — от hw); 6 — N = round(6/uGrainScale) линий, полутолщина 0,28·gap·mix(0,45, 1, prs), без vnoise; 7 — шаг 2,1P, полуширина 0,36P·mix(0,75, 1, prs), длина — вся лента, пятна `1 − 0,7·smoothstep(0,5, 0,95, vnoise(m·7,31 + 2, v/(0,45·hw)))`, путь пересчитан по радиусу поворота; 8 — диагонали с периодом P, полутолщина 0,12P·mix(0,5, 1, prs), без vnoise;
+  - отрезка складки: `if (uGrainMode != 9 && vTurn.y·v > vTurn.x) discard`.
+- **`Paint.cpp`, вершинный шейдер:** `flat out vec2 vTurn` — радиус поворота куска (путь / угол между штампами) и сторона центра.
+- **`Renderer`:** `strokeSerial_` (+1 в `paintBegin`), `sandSerial_` (+1 на `kLiveBegin` песочницы), `grainOff_`; превью меню кистей — без сдвига, пробный мазок песочницы `s` — `grainOffset(s + 1)`; `uDabX_.grainOff`.
+- **`HatchMath`:** `period(brushR, roundness, grainScale, hw)`, `acrossStep(brushR, roundness, grainScale)`, `lineCount(grainScale)`, `alongLine`, `pattern(..., grainScale, turnR, turnSide)`, `Piece.turnR/turnSide`, `fragment(..., roundness)` — строка в строку с шейдером.
+- **Пресеты:** «═», «║», перекрёстная — `speedSize` = `HATCH_SPEED_SIZE` 60; «Уголь» — `grainScale` 0,45, контраст 1,3; «Пастель» — `grainShade` 0,7. «Сухой маркер» без изменений.
+- **UI:** «Студия кистей» → «Текстура узора»: подсказка под «Объём текстуры».
+- **Переводы:** +1 строка, 3877 RU/EN/zh-CN/ja.
+- **Версия:** `versionCode` 101, `versionName` "0.8.21".
+- **Тесты:** `Release0821Test`, нативный `BrushExtPolicyTest` (блок 0.8.21); обновлён `Release0820Test` (API `HatchMath`).
+
+#### 0.8.20 (Бета): лента связанных штампов (штриховки, сухой маркер), капсулы «Обводки», «Нажим → прозрачность»
+
+Новых полей `.tsproj` нет. Новый ключ настроек `pressure_opacity` (Int 0..100, по умолчанию 40) — попадает в «Резервную копию вручную». В `BrushExtras` полей не добавлено.
+
+- **`PressureOpacity` (новый, `domain/paint`):** `PREF`, `DEFAULT` 40, `sanitize`, `exempt` (маркер, `BrushType.OUTLINE`, ластик), `strength(p, global, stylus)` = max(своё `pressureOpacity`, global/100) только у пера, `apply` (без изменений — тот же объект), `factor`.
+  - Проводка: `AppSettings.pressureOpacity` (`saveStylus`/`resetStylus`/загрузка, ключ всегда в настройках); `MainViewModel.pressureOpacitySetting()`, начало штриха после `ForcedTaper.apply`, песочница — `sandForced`; `StylusQuick.Item.PRESSURE_OPACITY`; `StylusSettings` — ползунок во вкладке «Стилус» и в `StylusQuickSettings`.
+- **`GrainGl`:** `GL_RIBBON` 9 (STREAKS + SQUARE + MOVING + TRAJECTORY без разброса цвета); `linked(p)` — штриховки 6–8 и лента 9, «Обводка» (не ластик); `usesAux` — и у «Обводки» (разброс цвета у неё не действует, `BrushGpu.HSV` = 0).
+- **`BrushGpu`:** `BRUSH_RADIUS` 20 (size/2 — число линий «═» постоянно при любом нажиме), `COUNT` 21.
+- **`DabStroker`:** `pressureOf` — NaN → 1.
+- **`HatchMath` (переписан):** модель ленты на CPU — `pairs` (= `chainPairs`), `continues`, `piece` (вершинный шейдер), `fragment`, `pattern` (= `ribbonPattern`), `vnoise`, `halfWidth`, `lineCount`, `acrossStep`, `raster`.
+- **Нативно:**
+  - `BrushExtPolicy.h` — `kBrushRadius` 20, `kCount` 21, `kRibbon` 9 (без пути → 4); `linkMode` (`kLinkRibbon`/`kLinkCapsule`), `dabContinues`, `DabChain` (до 8 концов — зеркала симметрии), `chainPairs` (18 float на инстанс: предыдущий штамп + текущий), `pairBounds`.
+  - `Paint.cpp`:
+    - `dabLinkVao_` — тот же буфер, атрибуты 4/5 (`aPrev`, `aPrevExt`) — предыдущий штамп;
+    - вершинный шейдер — `uLink` 1: кусок ленты между сечениями по нормалям штампов (полуширина r·roundness + 1,5; общее сечение — выбор `end1 ? c1 : c0`, а не `mix`), первый штамп — полшага назад; `uLink` 2: капсула отрезка;
+    - фрагментный — `uLink`/`uLinkCap`/`uBrushR`, `vnoise`, `ribbonPattern` (6 — N линий, 7 — прямоугольники с шагом 1,7P, 8 — диагонали), ветка ленты (концы куска, режим 9 — плоский край и мягкие волокна), капсула «Обводки»; блок `uGrainMode >= 6` и `uHatchQuad` удалены; `uniform highp int uLink` в обоих шейдерах;
+    - акварель — `a *= (0.82 + 0.18·rim)·(0.35 + 0.65·a)` вместо каймы `0.45 + 0.55·rim`;
+    - цепочки `strokeChain_`/`sandChain_` сбрасываются в начале штриха; запекание и область Undo расширяются на `linkBox_`.
+- **Пресеты:** `HATCH_SPACING` 0,06 у «═» (minSize 0,55, `pressureOpacity` 0,5), «║» (0,6 / 0,6), перекрёстной (`pressureOpacity` 0,5); «Сухой маркер» — SQUARE, size 52, spacing 0,08, `pressureOpacity` 0,55; «Акварель» — flow 0,24, hardness 0,3, контраст 0,7, `pressureOpacity` 0,5; «Уголь» — CAP_OPACITY, flow 0,9, контраст 1,5, `pressureOpacity` 0,55; «Пастель» — `pressureGrain` 1, `pressureOpacity` 0,4; «Гуашь» — контраст 1,25, `grainShade` 0,85; `OUTLINE_SPACING` 0,3.
+- **Переводы:** +3 строки, 3876 RU/EN/zh-CN/ja.
+- **Версия:** `versionCode` 100, `versionName` "0.8.20".
+- **Тесты:** `Release0820Test`, нативный `BrushExtPolicyTest` (блок 0.8.20); обновлён `Release0819Test` (геометрия штриховок, уголь, шаг «Обводки»).
+
+#### 0.8.19 (Бета): динамика штриха как в Krita, штриховки по пути штриха, нажим → зерно, объём текстуры, «Обводка»
+
+Новых полей `.tsproj` и ключей настроек нет. В `BrushExtras` два поля (в JSON кистей пишутся, только если не 0; старые файлы читаются как раньше).
+
+- **`BrushExtras`:** `pressureGrain` (0..1, «Нажим → зерно»), `grainShade` (0..1, «Объём текстуры»), `sanitize` → 0..1 (NaN → 0). Обмен — `BrushExchange.extToMap`/`extFromMap` (ключи `pressureGrain`, `grainShade`). Через `paramsToMap` они попадают в настройки, `.vtbrush` и QR (`BrushQr.compactParams`).
+- **`GrainGl` (`GrainMath.kt`):**
+  - режимы `GL_STROKE` 5 (зерно в координатах штриха), `GL_HATCH_ALONG` 6, `GL_HATCH_ACROSS` 7, `GL_HATCH_CROSS` 8 и `HATCH_PERIOD` 8 px;
+  - `mode(p)`: при MOVING + TRAJECTORY без разброса цвета HLINES → 6, VLINES → 7, CROSSHATCH → 8, STREAKS → 5; с разбросом цвета — 4/3, как в 0.8.18;
+  - `auxFree`, `isHatch`, `usesAux` (режимы 5–8 или `pressureGrain` > 0); `slab` только у режима 4.
+- **`DabStroker` (`BrushMath.kt`):**
+  - `ARC = HUE`, `PRESSURE = SAT`: при `usesAux` поля 6/7 штампа несут длину пути от начала штриха (px) и нажим;
+  - поворот первого штампа откладывается до первого отрезка (`holdFirst`/`pendingRot`/`fixFirstRotation`), тап отдаёт штамп в `end()`;
+  - `dirAngle` — касательная на каждом подшаге.
+- **QR — `BrushQr`:** `BUILTIN_KEY` = "bt" (уменьшенный id → id встроенного кончика/узора), `builtinOrigins`; `decode` подставляет встроенный id и не считает его пропавшим. `BrushExchange.decodeParsed` не кладёт встроенные текстуры в итог импорта.
+- **`HatchMath` (новый):** эталон шейдерной штриховки на CPU — `step`, `period`, `quadHalf`, `alpha(mode, qx, qy, r, arc, prs, grainScale, base)` и `raster` для тестов. Отрезок штампа — `[-шаг/2, шаг/2)` плюс запас `0,15·|qy| + 1` к краю.
+- **`BrushGpu`:** `AUX` 16, `PRESSURE_GRAIN` 17, `GRAIN_SHADE` 18, `HATCH_SPACING` 19, `COUNT` 20. У ластика нажим → зерно и объём выключены.
+- **Нативно:**
+  - `BrushExtPolicy.h` — `kAux` (0 при `kHsv`), `kPressureGrain`, `kGrainShade`, `kHatchSpacing`, `kCount` 20, `effectiveGrainMode(mode, aux)` (без пути — 5/6 → 4, 7/8 → 3), `grainPressure`, `grainAlpha`, `grainTone`;
+  - `Paint.cpp`:
+    - вершинный шейдер — `uHatchQuad` (квад штриховки по своему отрезку);
+    - фрагментный — `uAux`, `uPressureGrain`, `uGrainShade`, `uHatchSpacing`, `hash11`, блок штриховок `uGrainMode >= 6`, режим 5 по координатам штриха;
+    - объём: `a *= mix(g, 1, shade)`, `tone = 1 - 0.5·shade·(1 - g)`;
+  - `Renderer.h` — новые uniform-ы `uDabX_`.
+- **Пресеты:**
+  - «Перекрёстная штриховка» — MOVING + TRAJECTORY;
+  - «Уголь» — flow 0,45, `pressureGrain` 1, `pressureOpacity` 0,45;
+  - «Пастель» — `pressureGrain` 0,9, `pressureOpacity` 0,3;
+  - «Гуашь» — STREAKS MOVING (масштаб 1,4), `grainShade` 0,75;
+  - «Сухой маркер» — hardness 0,85, контраст 0,85, масштаб 1,25, `grainShade` 0,55;
+  - «Обводка» — шаг `BrushPresets.OUTLINE_SPACING` = 0,1.
+- **Превью меню — `BrushPreviewPlan`:** `previewRgb` «Обводки» — серый `OUTLINE_FILL` 0,9; `previewGpu(p, gpu)` — `OUTLINE_DARK` = 1 (чёрный контур), используется в `MainViewModel.requestBrushPreviews`.
+- **Студия — `BrushStudioDialog`:** «Объём текстуры» (вкладка 4), «Нажим → зерно» (вкладка 5); `BrushParamLinks.Key.GRAIN`, `NEED_GRAIN`.
+- **Таблица переводов — `tools/i18n/gen.py`:** `I18nTable.kt` генерируется кусками (`CHUNK` = 400 пар в функциях `ids0…`, `templates0…`), `I18N_IDS` — `LinkedHashMap` из кусков. Один `mapOf(...)` на 3873 строки превышал предел JVM 64 КБ на метод (`MethodTooLargeException` в `<clinit>`).
+- **Переводы:** `tools/i18n/pairs_zh.py`/`pairs_ja.py` — пробелы у полноширинных знаков, ` - ` → «——»/«――»; +3 строки, 3873 строки RU/EN/zh-CN/ja.
+- **Версия:** `versionCode` 99, `versionName` "0.8.19".
+- **Тесты:** `Release0819Test`, нативный `BrushExtPolicyTest` (блок 0.8.19); обновлён `Release0818Test` (режимы с разбросом цвета, проверка версии «не ниже»).
+
+#### 0.8.18 (Бета): качество кистей, сглаженная «Обводка», «Хайлайтер», своя длина цикла и зона цикла, урок 2D-контроллера
+
+Новых полей `.tsproj` и ключей настроек нет (зоны циклов считаются по рисункам слоя; встроенные кончики — по id в `BrushExtras.tipId`).
+
+- **Зерно — `domain/paint/GrainMath.kt`:** `GrainKind.STREAKS` (8, «Волокна»), `GrainKind.CHALK` (9, «Мел»); кэш текстур — `ConcurrentHashMap`. `GrainGl.mode(p)` — режим для GPU: `GL_FIXED` (3, на холсте без поворота: CANVAS + RANDOM, MOVING + TRAJECTORY у VLINES/CROSSHATCH), `GL_ALONG` (4, вдоль штриха: MOVING + TRAJECTORY у HLINES/STREAKS); поле `grainMode` пресетов не меняется. `GrainGl.slab(p)` = 1,7 × `effectiveSpacing` (доля радиуса, 0,08..2).
+- **Кончики — `domain/paint/BuiltinBrushTextures.kt`:** `HIGHLIGHTER`, `BRISTLE`, `CHARCOAL` (128², id — хэш содержимого), `byId`, `isBuiltin`, `withBuiltins`. `BrushGpu.pack` находит их по id, `GRAIN_SLAB` = ext[15]. `BrushStudio.save` их не выключает, `BrushExchange.encode(..., embedBuiltins)` (настройки — без картинок, файл/QR/.vtbrush — с картинками), `decodeParsed` принимает id встроенного кончика без картинки.
+- **Пресеты — `BrushPresets`:** `added0818` (хайлайтер), `allBrushes()` = `brushes` (13) + `added0817` (11) + `added0818`; переработаны «Акварель», «Сухой маркер», «Пастель» (id `chalk`), «Гуашь», «Уголь», «Перекрёстная штриховка», «Лента».
+- **Нативно:** `BrushExtPolicy.h` — `kGrainSlab`, `outlineDabField`/`outlineCover`/`outlinePixel` (каналы R/G — спады по 4 px, B/A — конус), `kOutlineRampPx`; `Paint.cpp` — `uGrainMode` 3/4, `uGrainSlab`, `uOutlineRing`, `kOutlineFrag` без `fwidth`, квадрат со сглаживанием 1 px; `Renderer.h` — `kGrainKinds` 12.
+- **Превью меню — `BrushPreviewPlan.previewRgb`:** «Обводка» голубая (0.49, 0.78, 1), остальные чёрные.
+- **Цикл — `domain/project/FrameCycle.kt`:** `cycleOf`, `repeatsForLength`, `repeatsToFill`, `totalLength`, `parseLength`, `secondsText`, `Zone`/`zones` (`MAX_ZONE_DRAWINGS` 48). VM: `cycleZones`, `frameCycleInfo`, `makeFrameCycleLength`, `fillFrameCycleToEnd`. UI: `FrameCycleDialog`, `CYCLE_ZONE_COLOR` в `TimelinePanel`.
+- **Урок:** шаг «Что работает с 2D-контроллером»; цель `mesh:deform` у кисти деформации сетки (`RailItem.coach`).
+- **Версия:** `versionCode` 98, `versionName` "0.8.18".
+- **Переводы:** +20 строк, 3870 строк RU/EN/zh-CN/ja.
+- **Тесты:** `Release0818Test` (15), нативный `BrushExtPolicyTest` (8-битное поле, восьмёрка, сглаженный край); обновлён `Release0817Test`.
+
+#### 0.8.17 (Бета): рисование за краем холста, 11 кистей, «Недавние» и группы кистей, иконки ключей, пипетка удержанием, урок про глаз
+
+Новых полей `.tsproj` нет (расширенный слой сохраняется как обычный растровый). Новые ключи настроек приложения: `brush_recent`, `brush_groups` (входят в резервную копию настроек).
+
+- **За краем — `domain/raster/LayerCanvasCover.kt`:** `planRegion(..., maxSide)`, `OVERSCAN` 0.25, `overscanRegion`, `blankPad`, `covers`, `EDGE_ZONE` 0.2, `nearEdge`, `MIN_GROW_PX` 16, `worthGrowing`, лимиты `MAX_SIDE` 2048 / `MAX_PIXELS` 4 Мп. VM `startLayerGrow`: ластик не растит, середина холста не растит, рост через `ExpandedLayerHistory` (Undo/Redo); `addBlankLayer` — с запасом.
+- **Пипетка — `domain/input/LongPressPicker.toolAllows`:** кисть/ластик разрешены (кроме протяжки направляющей), растровые инструменты — нет. `pickBrushOnLongPress` отменяет точку штриха (`paintCancel`), цикл рисования при `isCanvasLongPressClaimed()` ведёт каплю.
+- **Иконки — `ui/VtIcons.kt`:** `Reverse`, `Duplicate`, `Trash`, `SharedCurve`. Таймлайн: «Реверс», «Дублировать», «Удалить ключи», «Общая кривая»; «Растянуть/Сжать» убраны с панели. `domain/anim/KeyTempo.kt` + `KeyTempoControl` во вкладке «Клип» (`props:tempo`).
+- **Кисти:** `BrushType.OUTLINE` (3) — нативно поле расстояний (конусы, GL_MAX) и запекание в `kOutlineFrag`, кольцо 0.32, затемнение 0.5 (`BrushExtPolicy.h`, `Paint.cpp`, `Renderer.h`); `GrainKind.CROSSHATCH` (7); `BrushPresets.added0817` (11), `allBrushes()`; `BrushPresets.brushes` — по-прежнему 13.
+- **Библиотека — `domain/paint/BrushLibrary.kt`:** недавние (`MAX_RECENT` 8), группы (`MAX_GROUPS` 60, имя до 40), меню с заголовками, `uniqueTitles`; UI — `ui/shell/BrushLibraryUi.kt` (чипы групп, заголовки, кнопка группы у кисти, диалог имени). `BrushExchange.suggestName` пропускает занятые имена.
+- **Уроки — `ui/projects/TutorialsScreen.kt`:** урок «2D-контроллер: живой глаз» (8 шагов, `DiagramKind.MESH`); цели `pad:open/menu/area/addkey/keyframe`, `keys:duplicate`, `keys:curve`, `props:clip`, `props:tempo`, `studio:actions`.
+- **Версия:** `versionCode` 97, `versionName` "0.8.17".
+- **Переводы:** +59 строк, 3850 строк RU/EN/zh-CN/ja.
+- **Тесты:** `Release0817Test` (21), нативный `BrushExtPolicyTest` (случай «Обводка»); обновлены `LongPressPickerTest`, `LayerCanvasCoverTest`.
+
+#### 0.8.16 (Бета): переходы через «График…», «Снять выделение», цвета полосы «2D», тап по ползунку, размер окна 2D, защита заливки
+
+Новых полей `.tsproj` и ключей `vt_app` нет.
+
+- **Модель — `domain/anim/PadKeys.kt`:** `PadTlRows.frameColors(row, pads): Array<IntArray>` — цвета меток по кадрам строки (заголовок и папка — контроллеры с ключом на кадре, контроллер/ось — один массив цвета строки); `PadWin` (`MIN` 0.8, `MAX` 1.3, `scale` — зажим и округление до 5 %, NaN → 1); `PadColors.forPreset(SLIDER_CENTER)` = ORANGE.
+- **`ParamPad.kt`:** `PadPreset.SLIDER_CENTER` («Ползунок с центром: −1..0..1», 2 деления, подписи −1/0/1, старт 0.5).
+- **`domain/raster/FillTap.kt`:** `down`/`move` (допуск `slopPx`)/`cancel`/`up(): Boolean`, `armed`, `moved`.
+- **VM:** `rasterDown` для `RasterTool.FILL` только взводит `fillTap` (`rasterMode = 12`); `rasterMove` → `fillTap.move`; `rasterUp` → `fillTapUp()` (GapPolicy: REFUSE / NEW_DRAWING → `fillInNewDrawing` / PROCEED → `fillAt`); `rasterCancel` → `fillTap.cancel()`. Допуск 12 dp. `padWinScale`/`padSetWinScale` — вид, без Undo. `clearKeySelection()` снимает и `_padKeySel`.
+- **Таймлайн — `TimelinePanel.kt`:** `EaseMenu` (▾, «Пресеты перехода»), `PAD_EASES`, `TIME_EASES`, `PAD_SEL_COLOR` 0xFFFFC400, `DrawScope.drawPadKey` (белая подложка, доли цветов, кольцо выделения: тёмное 0.6 + янтарное, радиус r + 2.4·ring). Панель «Ключи 2D»: «✕ Снять выделение» первой, «График… · переход», ▾, «Все ключи контроллера». Ключи времени символа: «Переход: График…» + ▾. Тап по имени «2D» и папки — свёртка.
+- **Окно — `ParamPadOverlay.kt`:** `AxisSlider` на `awaitEachGesture` (касание — сразу значение `PadSlider.valueAt`, протяжка, отпускание — `padDrag(…, true)` с примагничиванием, двойной тап — центр); строка контроллера — `padToggleFold`; масштаб — ширина `252f * winScale` и `LocalDensity` × `winScale`; пункт меню «Размер окна» (−/+ 10 %); пояснение к «Ползунку с центром» в «Новый контроллер».
+- **Версия:** `versionCode` 96, `versionName` "0.8.16".
+- **Переводы:** +6 строк, 3791 строка RU/EN/zh-CN/ja.
+- **Тесты:** `Release0816Test` (12); `Release0815Test` обновлён.
+
+#### 0.8.15 (Бета): ключи 2D-контроллеров как обычные ключи — выделение, удаление, перенос, кривые, строки таймлайна, папки, несколько окон
+
+Новые поля `.tsproj` (необязательные): у контроллера `c` (ARGB) и `fd` (папка), у оси `e` (кадр → переход, кроме Плавно) и `kc` (кадр → своя кривая), корневой `paramFolders` (`{id, n, c?}`). Новых ключей `vt_app` нет.
+
+- **Модель — `domain/anim/ParamPad.kt`:**
+  - `PadKey(frame, value, ease, curve)` — переход к следующему ключу, `parsed` — кривая, разобранная один раз;
+  - `PadEase` (0 SMOOTH … 6 CUSTOM): `fraction`, `title`, `curveOf`, `fromEasing`;
+  - `ParamPadMath.keyValue` — свой переход сегмента без выделений памяти; `weights`, шаг 2б `corner3` — три ключа ячейки, четвёртый угол параллелограммом;
+  - `ParamPad.color`, `ParamPad.folder`.
+- **`domain/anim/PadKeys.kt`:** `PadKeyRef`, `ParamFolder`, `PadColors` (`forPreset`, `of`, `clean`), `PadKeyEdit` (`refsAt`, `allOf`, `prune`, `tap`, `delete`, `move`, `setEase`, `firstKey`, `commonEase`, `bindForFirstKey`, `keyNow`), `PadTlRow`/`PadTlRows` (`rows`, `refs`, `selectedAt`, `toggle`, `GROUP_ID`, `folderKey`), `PadOpen` (2/3), `PadDock`, `PadSlider`.
+- **VM:** `padTapKey`, `padSelectKeys`, `padClearKeySel`, `padDeleteSelectedKeys` (`pad-tkey-del`), `padMoveSelectedKeys` (`pad-tkey-move`), `padSetSelectedEase` (`pad-tkey-ease`), `padOpenCurveEditor` (`selectedPadTargets`), `padKeyNow` (`pad-tkey`), `padUnkeyFrame`; цвета/папки/имена — `pad-color`, `pad-edit`, `pad-folder*`, `pad-axis-name`. Вид без Undo: `padTlFolded`, `padTlAxes`, `boneGroupFolded`, `padOpen`, `padWinCollapsed`, `padDock`, `padKeySelection`. `padKeyFrame` больше не снимает ключ.
+- **Таймлайн — `TimelinePanel.kt`:** заголовок «2D», `PadTimelineRow` (папка/контроллер/ось, цвет метки, тап, перенос `detectDragGesturesAfterLongPress`, «+◆»), панель «Ключи 2D», группа «Кости (n)». Рисуются только кадры в окне прокрутки.
+- **Окно — `ParamPadOverlay.kt`:** несколько открытых контроллеров, `FolderRow`/`FolderDialog`, `PadEditDialog` (цвет, папка), `AxisNameDialog`, `AxisSlider` (центр, −1..1), шапка/край.
+- **Версия:** `versionCode` 95, `versionName` "0.8.15".
+- **Переводы:** +35 строк, 3785 строк RU/EN/zh-CN/ja.
+- **Тесты:** `Release0815Test` (13); `Release0810Test`, `Release0811Test` обновлены.
+
+#### 0.8.14 (Бета): 2D-контроллер как в Live2D — без щели, слой зубов целиком, без упора в рамку, кисть в ключе
+
+Исправление по проверке 0.8.13 на устройстве; новых ключей `vt_app` и `.tsproj` нет.
+
+- **Итоговая сетка — `PadPins.compose`:** V = PIN(V0) + Σ w·ΔV. Подключено везде:
+  - VM `fullMeshOffsets`: ARAP/путь по V0 с кэшем `arapMemo`, затем `withPadDelta`;
+  - экспорт `buildSceneAt`;
+  - `PadStudio.visible`;
+  - `PadEditRef.visibleEdit`: PIN(сейчас) − PIN(начало), форма контроллера сокращается.
+
+  `PadPins.shift` остаётся только для показа и перетаскивания пина (`padShiftAt`).
+- **Трансформация при открытой панели:**
+  - `transformsNow`: id `PadXf.id(l)` из `base` даёт слой `l`, плюс `padXfLayers(pads)`;
+  - экспорт: `PadXf.sceneLayers(baseCopy.keys, pads)`.
+
+  Раньше слой без своих ключей и базы не попадал в кадр, и двигалась только точка опоры.
+- **Предел смещений — `domain/anim/DeformLimit`:**
+  - `SPAN` = 4 длины большей стороны слоя, одинаково по обеим осям в пикселях;
+  - на сцене `RENDER_SPAN` = 8 (через `meshAspect`);
+  - заменяет ±1,5 в `pinMove` и при перетаскивании вершины, ±2 в `setVertexOffsets` (кисть), `SHAPE_LIMIT` в `PadStudio.bake` и ±3 в `SceneBuilder.safe`.
+  
+  NaN/Inf → 0.
+- **Версия:** `versionCode` 94, `versionName` "0.8.14".
+- **Переводы:** новых строк нет, 3750 строк RU/EN/zh-CN/ja.
+- **Тесты:** `Release0814Test` (10); `Release0811Test`, `Release0813Test` обновлены.
+
+#### 0.8.13 (Бета): пины и «Кисть сетки» снова локальные — удалена скрытая «защита от складок»
+
+Критическое исправление по проверке 0.8.12 на устройстве; новых ключей `vt_app` и `.tsproj` нет.
+
+- **Удалён `MeshFold`** (`domain/anim/MeshFold.kt`) и всё его подключение: VM `padUnfold`/`foldMemo`/`padBound`, `fullMeshOffsets` (снова `PuppetMath.addTo` без поправки, локальный сдвиг пинов), экспорт `buildSceneAt`, `PadStudio.visible`. Причина: при складке хоть одного треугольника сглаживание расходилось на всю сетку (сдвиг и сжатие всего меша от пина или кисти).
+- **Без изменений:** `BrushMath.stroke` (ядро с компактным носителем — только вершины под кистью), `PuppetMath`/`PinChains`, `PadXf`, `PadHold`, ADD KEY, `.tsproj` (`tr`).
+- **Версия:** `versionCode` 93, `versionName` "0.8.13".
+- **Переводы:** новых строк нет, 3750 строк RU/EN/zh-CN/ja.
+- **Тесты:** `Release0813Test` (8), `Release0812Test` обновлён.
+
+#### 0.8.12 (Бета): Трансформация слоёв в ключах 2D-контроллера, правка без ключей таймлайна, сетка без складок
+
+По проверке 0.8.11 на устройстве; новых ключей `vt_app` нет, в `.tsproj` у цели контроллера — необязательное поле `tr` (старые файлы читаются как раньше).
+
+- **`PadXf`** (`domain/anim/PadXform.kt`, без Android): трансформация узла (Δx, Δy, ln sx, ln sy, Δθ), смешивание теми же весами, что ΔV; незаписанная правка — в `base` под id 820M + слой (Undo, `.tsproj`); `applyPending`, `withPads`, `store`. **`PadHold.bind`**: при открытом контроллере правка вершины/пина пишется в привязку (цель минус ключ кадра) — без ключа таймлайна.
+- **`PadTarget`**: `xforms`, `withXform`, `keyXforms`, `xfCount`; `withoutNode`/`withRestLayer`/`regrid` сохраняют трансформации. **`ParamPadRig`**: `xform(pads, id, t)` в общем буфере. **`PadStudio.bake(…, xfPending)`**: `PadBake.xfKeyed`/`xfCleared`.
+- **`MeshFold`** (`domain/anim/MeshFold.kt`): `bad`, `unfold`, `relax`, `relaxDelta`; ведущие вершины на месте, кожа — конусом с уклоном `SLOPE`, затем сглаживание Якоби, запасной шаг к покою. VM: `padUnfold` (только слои контроллера при «Бете», память результата по входу), `fullMeshOffsets`, экспорт `buildSceneAt`.
+- **VM:** `padHoldMesh()` (Бета + панель открыта + активный контроллер), `padHoldXf(id)`, `padXfPendingMap`, `padXfNow`, `padBound`; подсказка строки Mesh «2D-контроллер: правка ждёт ADD KEY, ключи таймлайна не пишутся».
+- **Версия:** `versionCode` 92, `versionName` "0.8.12".
+- **Переводы:** +5 строк, RU/EN/zh-CN/ja, всего 3750.
+- **Тесты:** `Release0812Test` (13).
+
+#### 0.8.11 (Бета): пины на видимой форме контроллера, защита от вылета без ложного упора, «Кисть сетки» в ключах, круглые метки ключей, свёртка контроллеров
+
+По проверке 0.8.10 на устройстве; новых ключей `vt_app` и `.tsproj` нет (свёртка — только состояние редактора).
+
+- **`PadPins`** (`domain/anim/PadStudio.kt`, без Android): `nearest(mesh, u, v)`, `anchors(mesh, pins)` (ближайшие вершины пинов, `WeakHashMap` по сетке + список пинов), `shiftAt`, `shift(mesh, pins, delta)` — пины в покое на форме ΔV (`u + ΔV`, `v + ΔV` в ближайшей вершине); нет сдвига — тот же список. Используется в `PadEditRef.visibleEdit` (сдвиг формы `pad`, путь `PadStudio.editOf`), `PadStudio.visible` (сдвиг ΣΔV), `fullMeshOffsets` (`val pins = if (v === v0) pins0 else …PadPins.shift(m, pins0, padRig.delta(…))`, `ArapMemo` сравнивает список по равенству), экспорте (`dExp` — один `sumOf` на слой). `padShiftAt` — через `PadPins.nearest`; `pinAddAt` вычитает сдвиг формы (3 уточнения).
+- **`PuppetMath.clampMoves`:** `CLAMP_K` 1,5 → 6, `CLAMP_PAD` 4 → 32 px — только против вылета; NaN — откат к исходному.
+- **`BrushMath.stroke(…, bias: FloatArray? = null)`:** положение вершин = своё смещение + `bias`; Smooth сглаживает поле `own + bias` и пишет `own`; Grab/Bloat/Pinch — расслабление только своего поля. VM: `brushBias` (`brushBiasOf(t, m)` = `fullMeshOffsets − own`, только если `padTouches`) снимается в начале мазка, сбрасывается вместе с `brushLive`.
+- **`PadTimeline`** (`domain/anim/PadView.kt`): `frames(pads, only)`, `next(frames, frame, forward)`, `hit(frames, x, frameW, grab)`, `ownersAt(pads, frame)`. VM: `padKeyFrames(pads)` (пусто при выключенной «Бете»), `padJumpKey(forward)` → `scrubTo`. `TimelinePanel`: полоса `PAD_KEYS_H` (22 dp) под линейкой — круги (`drawCircle`), заливка у активного контроллера, тап → `PadTimeline.hit`, ◀ ▶.
+- **`PadFold`** (`domain/anim/PadView.kt`): `toggle`, `prune` (тот же объект без изменений), `expanded`, `bodyVisible(folded, active, id)`, `collapseAll`, `chevron`. VM: `_padFolded`/`padFolded`, `padToggleFold(id)` (разворот выбирает контроллер), `padFoldOthers()`, `padUnfoldAll()`; сброс при открытии/закрытии проекта, `prune` при удалении контроллера. Без `checkpoint`, `pushScene`, `markDirty`. Панель: `PadRow` для каждого контроллера, тело — у активного развёрнутого.
+- **Версия:** `versionCode` 91, `versionName` "0.8.11".
+- **Переводы:** +5 строк, RU/EN/zh-CN/ja, всего 3745.
+- **Тесты:** `Release0811Test` (14).
+
+#### 0.8.10 (Бета): путь 2D-контроллера «правка → ключ → кадр» в одном модуле, автопривязка отредактированных слоёв, ключ между узлами
+
+Исправления 2D-контроллера после проверки 0.8.9 на устройстве; новых ключей `vt_app` и `.tsproj` нет (добавленный узел — существующие поля делений и форм `paramPads`).
+
+- **`PadStudio`** (`domain/anim/PadStudio.kt`, без Android): `PadLayerCtx(layer, mesh, pins, w, h, scaleX, scaleY)`; `keySpot(pad, frame, refine)` — узел под точкой, иначе наименьшее кратное число делений до `MAX_DIV` с узлом ближе `REFINE_TOL` (0.04) (через `ParamPadMath.regrid`, ключи на тех же положениях; ось с ключами таймлайна — ключ на кадре в значении узла), иначе ближайший узел; `pendingLayers(set, ctx, …)`; `editOf(ctx, ref, cur, …)` (= прежний `padVisibleEdit`); `bake(pad, set, ctx, base, anim, frame, fx, only, autoBind = true)` → `PadBake(pad, node, keyed, bound, reset, restore, refined, snapped)` — ничего не меняет; `restore(bake, base, anim)`; `visible(pads, ctx, …)` — V0 + ΣΔV + пины (эталон кадра редактора).
+- **Автопривязка:** слой из `pendingLayers` без привязки → `ParamPad.withRestLayer(layer, count)` — в узлах, где у контроллера уже есть ключи, форма слоя ΔV = 0 (общий нулевой массив); так же при `padToggleLayer` и `padBindSelection`.
+- **`PadEditRef`:** `hasEdit` без выделений (сравнение ссылок base/дорожки, затем разность на кадре, ранний выход); `rebind(mesh)` — то же начало правки для сетки с тем же числом вершин. **`PadEditSet`:** `sync(meshes, base, anim)` (тот же объект, если сетки те же; новый слой / другое число вершин — `capture`), `recaptured(layers, …)`.
+- **`ParamPadRig`:** `stamp` — из общего счётчика `clock` (не сбрасывается в `clear()`); `padMeshMemo.clear()` при открытии и закрытии проекта.
+- **VM:** начало правки — у всех слоёв с сеткой на рисунке (`padEditMeshes()`); `pushScene`: `if (padEditRef != null && meshLayers !== padSyncMeshes) padSyncEdit()`; `padRecapture` синхронизирует набор (`sync`) и не сбрасывает его при незаписанной правке; Undo/Redo больше не обнуляет `padEditRef` (раньше — `padEditRef = null` в восстановлении снимка) и вызывает `padRecapture()` без force; без force также `padSelect`, `padCreate`, `padSetAxes`, `padToggleLayer`, `padBindSelection`, `padDeleteShape`. `padAddKey(only)` → `PadStudio.bake` → `checkpoint("pad-key")` → `PadStudio.restore` → `replacePad`; сообщения для автопривязки, нового узла и ближайшего узла (`padNodeText`). `padPendingUnbound()`, `padReady` = привязанные слои с сеткой или правка без привязки. `padShiftAt(t, mesh, u, v)` — сдвиг формы у ближайшей вершины: `refreshPinOverlay` рисует пины со сдвигом, `pinMove` вычитает его.
+- **UI:** ADD KEY и «ADD KEY только для слоя» активны и между узлами; под площадкой — «между узлами · ADD KEY добавит узел».
+- **Версия:** `versionCode` 90, `versionName` "0.8.10".
+- **Переводы:** +5 строк, RU/EN/zh-CN/ja, всего 3740.
+- **Тесты:** `Release0810Test` (15).
+
+#### 0.8.9 (Бета): форма ключа с учётом пинов, путь пинов с двумя закреплёнными концами, наборы параметров
+
+Исправления 2D-контроллера; новых ключей `vt_app` и `.tsproj` нет (наборы и подписи — существующие поля `paramPads`).
+
+- **`PadEditRef`:** кроме вершин запоминает base и дорожки всех `MAX_PINS` пинов слоя (`PuppetMath.pinId`); `pinEdit(count, frame, fx, base, anim)`, `hasEdit(pinCount, …)` (`EDIT_EPS` 1e-5), `restore` возвращает и вершины, и пины. `PadEditRef.visibleEdit(mesh, own, edit, pad, pins, pinOff, pinEdit, w, h, sx, sy)` = `addTo(own + pad, pins, pinOff) − addTo(own − edit + pad, pins, pinOff − pinEdit)`; без пинов — ровно `edit` (поведение 0.8.8).
+- **VM:** `padAddKey(only: Int? = null)` → `padVisibleEdit` (размер и масштаб слоя — как в `fullMeshOffsets`); `only` — только этот слой, начало правки остальных слоёв сохраняется. `padRecapture` (не force): точка ушла на другой узел при незаписанной правке (`padPending`) — начало правки не сбрасывается, подсказка. `padHasPending`, `padStatus` — напоминание. `hitMeshOffsets` у слоя с формами (`padTouches`) — `fullMeshOffsets`. `padCreate(preset)`, `padEditLayer(layer)` (= `selectLayer`), `padEditingLayer()`, `padRenameNode(id, node, x, y)` (через `padSetAxes`, одна запись Undo).
+- **Путь пинов:** `PinChains.pathOrder(pins, g, w, h)` — кратчайший незамкнутый путь (перебор до 7 точек, дальше ближайший сосед + 2-opt), применяется, если путь по порядку добавления длиннее в `REORDER_RATIO` (1.25) раза; корень — конец у первого добавленного пина. Считается один раз при привязке (`PathCache.order`), `links(pins, w, h)` — в том же порядке. `PuppetMath.anchorOf(po, order, w, h)` — 1, если кончик стоит, а двигаются другие точки; 0, если кончик сдвинут ≥ `ANCHOR_TIP_RATIO` (0.5) от наибольшего сдвига (smoothstep). `PathDeformer.deform(q, b, cur, anchor, points)`: `s = s_rest + anchor·(remap(s_rest) − s_rest)` — `PathMath.knots` (длины дуги в точках пути) и `PathMath.remap` (участки между соседними точками пропорционально, за концами 1:1); мягкий корень `along + anchor·(1 − along)`. `Binding.rest` — исходная кривая. По умолчанию (`anchor` 0) — прежний расчёт пряди.
+- **`PadPreset`** (`domain/anim/ParamPad.kt`): `CUSTOM`, `MOUTH`, `VOWELS`, `EYEBALL`, `SLIDER` — имена осей, деления, подписи, старт; `create(id, name, layers)`, `shortName`.
+- **UI (`ParamPadOverlay.kt`):** узлы — залитый круг 7 dp с белой каймой / половина заливки (`drawArc`) / кольцо 4 dp; активный узел — кольцо 12 dp × 3 dp; точка — с перекрестьем. `LayerChips` («Править слой:»), `PresetDialog`, `NodeLabelDialog`, пункт «ADD KEY только для слоя «…»», тап по имени оси — «Оси и деления».
+- **Версия:** `versionCode` 89, `versionName` "0.8.9".
+- **Переводы:** +19 строк, RU/EN/zh-CN/ja, всего 3735.
+- **Тесты:** `Release089Test` (13).
+
+#### 0.8.8 (Бета): 2D-контроллер параметров, несколько слоёв Mesh на одном ключе
+
+Контроллер меняет несколько слоёв сразу; точка нового контроллера стоит внизу посередине.
+
+- **Новый ключ `vt_app`:** `ParamPad.PREF` (`beta_param_pad`, по умолчанию выкл.) — «2D-контроллер параметров (Бета)» на вкладке «Общие»; попадает в Backup (весь `vt_app`). VM слушает его в `onAppPrefChanged` → `setPadBeta`, плюс прямой вызов из настроек. Выкл.: `fullMeshOffsets` и экспорт не трогают формы, панель и кнопка скрыты — поведение 0.8.7.
+- **`.tsproj`:** ключ `paramPads` (`ParamPadJson`): `id`, `n`, `lk` (связь), оси `x`/`y` (`n`, `d` деления, `l` подписи, `v` значение, `k` — плоский список кадр/значение), `t` — привязанные слои по порядку: `ly` (слой), `vc` (вершин его сетки), `s` — формы слоя по номеру узла (2 числа на вершину). Ранняя однослойная запись (`ly`/`vc`/`s` на уровне контроллера) читается как один слой. Чтение: повтор слоя, отрицательный слой и больше `MAX_LAYERS` (24) — пропуск; деления X 1..8, Y 0..8, значения 0..1, NaN → 0, формы не той длины и узлы вне сетки пропускаются, повтор id и больше `MAX_PADS` (32) — пропуск.
+- **`domain/anim/ParamPad.kt` (без Android):** `PadAxis` (имя, деления, подписи, значение, `keys`; `valueAt(frame)`, `withKey`, `withoutKey`), `PadTarget` (слой, `vertexCount`, формы по узлам; `withShape` — первая форма под новую сетку чистит старые формы только этого слоя), `ParamPad` (неизменяемый; `targets`; узел = `iy * x.nodes + ix`; `withShape(layer, n, ΔV, count)`, `withoutNode`, `withLayer`/`withoutLayer`, `keyShapes(n)` — карта «слой → ΔV», `layersKeyedAt`, `withLinked`; `START_U` 0.5 / `START_V` 0 — точка внизу посередине), `ParamPadMath` (`weights` — 3 шага; `keyValue` — PCHIP с нулевыми крайними касательными и зажимом между соседними ключами; `nodeAt`, `snap` (`SNAP` 0.18 деления), `regrid` — null при совпадении ключей), `ParamPadRig` (сумма ΔV контроллеров слоя; веса — по ключам именно этого слоя: буферы на слой, мемо по ссылкам контроллеров и значениям осей, `stamp`, `computeCount`; `deltaOf`/`sumOf` — для ADD KEY и экспорта), `PadEditSet` (начало правки всех привязанных слоёв с сеткой), `PadEditRef` (начало правки слоя: `edit` — сейчас − начало на кадре, `restore` — возврат base и дорожек вершин слоя).
+- **VM:** `_pads`/`_padActive`/`_padPanel`/`_padBeta`, `padRig`, `padEditRef` — объявлены до init. `fullMeshOffsets` → `withPadDelta` (новый массив только при изменении V0 или `stamp`, мемо `padMeshMemo`); `meshMove` вычитает добавку (`padTouches`); экспорт — `ParamPadRig.sumOf`. `Snapshot.pads` (null — старая запись), `snapshot()`/restore, `ProjectData.paramPads` при сохранении и открытии. Действия: `padCreate`, `padDelete`, `padRename`, `padSetAxes`, `padToggleLayer` / `padBindSelection` (`checkpoint("pad-layer")`; отвязка уносит формы слоя), `padMeshes` (привязанные слои, которые сейчас есть и с сеткой на этом рисунке), `padToggleLink` (`checkpoint("pad-link")`), `padDrag(u?, v?, end)` (null — ось не трогается; ось с ключами — автоключ; `checkpoint("pad-move-id")`), `padKeyFrame(axis)`, `padAddKey` (цикл по всем привязанным слоям, одна запись Undo, возврат вершин всех слоёв), `padDeleteShape`, `padStatus`.
+- **UI:** `ui/ParamPadOverlay.kt` (над редактором, как окно референса), фишка «2D-контроллер β» в `MeshToolRow`.
+- **Версия:** `versionCode` 88, `versionName` "0.8.8".
+- **Переводы:** +68 строк, RU/EN/zh-CN/ja, всего 3716.
+- **Тесты:** `Release088ParamPadTest` (22), `Release088MultiMeshTest` (18) — несколько слоёв, старт внизу посередине.
+
+#### 0.8.7: плашка группы по вложенным слоям, протяжка покадрового слоя, «Длительность кадров», раздельные ключи при правке
+
+- **Новых ключей настроек нет. `.tsproj` не менялся:** плашка группы считается при показе; своя запись группы в `clips` (как раньше) — «ворота» (обрезка), длины кадров — прежний `hold` рисунка.
+- **`domain/anim/GroupSpan`:** `fallback(duration, fallbackLen)` (пустая группа — `fps` кадров), `leafRange(clip, cells, duration)` (цикл — до конца, покадровый без скорости/реверса/стоп-кадра — до конца последнего рисунка), `contentRange` (рекурсивно, защита от цикла по `seen`), `gated` (пересечение с воротами; пустое — сами ворота), `bar`, `trimGate(old, content, edge, value, duration)` (край за содержимым — сторона открыта; обе открыты — null).
+- **VM:** `groupBarState()` — кэш `groupBarMemo` по ссылкам (`layers`, `_clips`, `duration`, `_cellSpans`, `media.size`, `fps`); `groupBars()`, `rowClip(id)`; `dragClipEdge` → `dragGroupEdge` (одна `checkpoint("clip$id")`); `moveClipTo` пропускает группы без ворот. `splitSelected`: вторая часть — `regroup` в родителя исходной и `StackOrder.place(... above = true)`.
+- **TimelinePanel:** плашка строки группы — `groupBars[id]` (`remember(rows, clips, cellSpans, duration)`); `clipGestures(movable = !r.isGroup)` — середина плашки группы не переносит.
+- **`domain/project/FrameStretch`:** `DRAG_MAX` = 480, `dragLimit(len0)` = max(480, len0); `visibleSel(sel, clipStart, clipEnd)` (= `TimelineReveal.cellStrip`) — зона касания ручки рисунка; `followClip(clip, oldEnd, newEnd, cells, duration)` — край плашки за рисунком; `setLengths(cells, lengths, duration, maxDuration)` — сдвиг следующих на разницу, `uniform`, `rows`. `cellDragGestures`: `visibleSel` + `dragLimit` вместо `MAX_FRAME_HOLD`; VM `resizeFrameCell`/`planCellResize`/`previewCellResizeDuration` — `dragLimit`; `commitCellEdit(clipAfter)` — плашка в той же записи Undo.
+- **«Длительность кадров»:** `FrameDurationsDialog` (TimelinePanel), VM `frameDurationRows(layerId)`, `setFrameCellLength(layerId, start?, length)` — `undoKey` `celllen{id}:{start}`, запрет при Play и на закреплённом слое; «Всем кадрам» 1/2/3/4/6/8/12.
+- **`LayerKeyFlow.transformEdit`:** `keepSplitKey` в обеих ветках — правка ключа с маской каналов добавляет только изменённые каналы.
+- **Финальный аудит 0.8.7 (без изменения поведения):** `FrameMath.endsSorted(sorted, duration)` — концы экспозиции за один проход с конца; `FrameMath.spans`, `FrameStretch.rows`/`setLengths`, `GroupSpan.leafRange` — через него; `FrameMath.end` — цикл без `filter`. `GroupSpan.contentAll(groups, …)` (memo + защита от цикла) и `GroupSpan.barOf(content, own, duration, fallbackLen)` (`bar` = `barOf(contentRange(...))`); VM `groupLayerIds()` — кэш по ссылке на `layers`, `isGroupLayer` = `id in groupLayerIds()`. `splitSelected`: `StackOrder.place` на локальном `stackLs` + `StackOrder.apply`, одна `rebuildLayers()`. `FrameDurationsDialog` — `LazyColumn`. Тест `Release087AuditTest`.
+- **Версия:** `versionCode` 87, `versionName` "0.8.7".
+- **Переводы:** +9 строк (2 шаблона с `{}`), RU/EN/zh-CN/ja, всего 3648.
+- **Документы:** новый `docs/CYCLE_SUMMARY_RU.md` — итог цикла 0.6.1–0.8.7.
+- **Тесты:** `Release087Test` (26). `Release056Test` и `Release086Test` — заголовки с растущим диапазоном версий.
+
+#### 0.8.6: рамка камеры, Catmull-Rom кисти деформации, умная длина новых слоёв, сверка пера, «Зациклить»
+
+- **Новые ключи `vt_app`:** `CanvasBounds.PREF_DIM` (`camera_outside_dim`, по умолчанию вкл.) — «Затемнение за камерой»; `NewLayerLength.PREF` (`new_layer_length`: `smart` / `full`, по умолчанию `smart`) — значение для новых проектов. Попадают в Backup (весь `vt_app`).
+- **`.tsproj`:** `meta.layerLength` (`NewLayerLength.JSON_KEY`, только `smart`/`full`, иначе не пишется и при чтении — ""; есть в `META_KEYS`); у плашки — `"auto": true` (`Clip.auto`, плашка умной длины). Старые версии игнорируют оба ключа.
+- **`domain/render/CanvasBounds`:** `OUTSIDE_ALPHA` = 0.55, `OUTSIDE_GRAY` = 0x40, `FRAME_DP` = 1.25; `cameraOverlayShown(setting, hasCamera, fittingNow)`, `cameraPresent(cameraId, hiddenByEye, inScene)`, `outsideAlpha(dim)`, `fittingBoundsShown`. `MainScreen.drawCameraFrame(view, alpha)` — сплошная рамка + EvenOdd-затемнение; `drawCanvasBounds` (подгонка) — без пунктира. VM `refreshCameraOverlay()` — в `rebuildLayers` и в `pushScene` (не в Play).
+- **Экспорт камеры (проверка, без изменений):** `beginExport` (Renderer.cpp) сбрасывает зум/сдвиг вида и рисует кадр в полный размер; уменьшенный буфер — только Play (`PlaybackScalePolicy`); FBO групп — полного размера.
+- **`DeformBrush`:** `Session.bicubic` (по умолчанию true), `CR` — веса Catmull-Rom 33×4 (сумма 256), `sampleQ` — 4×4 с зажимом по 4 ближайшим, альфа первой, цвет ≤ альфы; `sampleBilinear` — прежняя выборка.
+- **`domain/anim/NewLayerLength`:** `Mode` SMART/FULL, `MIN_GRAB_DP` = 24, `EDGE_MARGIN_DP` = 16, `FALLBACK_FRAMES` = 48, `MIN_WINDOW_FRAMES` = 2; `Window(firstFrame, visibleFrames, framePx, density)`, `range(mode, playhead, duration, window, limit)`. TimelinePanel публикует окно (`reportTimelineWindow`), VM `smartLayerClip()` (предел — конец сцены `SceneMath.at`) в `addBlankLayer`/`addPaintLayer`; `drawingLayerMode` и кальки слоёв-рисунков не считают `Clip.auto`.
+- **`domain/raster/SelectionExitSync`:** `modeAfterExit` (2, 7 → 0), `sizeMismatch(vm, gl)`, `layerPixel`/`canvasPoint`. VM `syncPaintGeometry(id, exit)` — в `clearSelection` и `setSelection` (снятие, смена размера/слоя); сверка `paintSizes` с `textureAfterUploads`, пропуск при `cellBusy`/`playCellHold`/смене проекта. `SelectionSourcePolicy.moveSafeClip` — перенос (не отделение) допускает плашку без смены времени.
+- **`domain/project/FrameCycle`:** `make(cells, picked, repeats, duration, maxDuration, maxHold)` → `FrameGroup.Result` (повторы — те же файлы), `linked`, `distinctFiles`, `MAX_REPEATS` = 16. VM `makeFrameCycle(n)` → `commitGroup` (одна запись Undo). Кнопка «Зациклить» в строке рисунков.
+- **Версия:** `versionCode` 86, `versionName` "0.8.6".
+- **Переводы:** +20 строк (1 шаблон с `{}`), RU/EN/zh-CN/ja, всего 3639.
+- **Тесты:** `Release086Test` (24). `Release056Test` — заголовок 0.4.8–0.8.6; `Release085MultiQrTest` — заголовок заметок.
+
+#### 0.8.5: несколько QR-кодов кистей на фото — окно обрезки; двойной тап по строке слоя
+
+- **Новых ключей настроек нет.** Формат `.tsproj` не менялся.
+- **`domain/qr/QrScan`** (чистый JVM): `Spot(box, text)` (`cx`, `cy`, `w`, `h`, `isBrush`), `Route` NONE / SINGLE / CROP, `BRUSH_PREFIX` = "VTB1:", `MAX_SPOTS` = 12, `CROP_PAD` = 0.18, `SAME_OVERLAP` = 0.5; `route`, `overlap`, `merge` (повторы, зажим 0..1, порядок), `ordered` (строки, затем слева направо), `initial` (первый код кисти), `cropRegion` (поле до середины зазора с соседями), `hit`, `insideRegion`, `soleText`, `plausibleFinders` (угол 60–120°, стороны ≤ 1,6, ≥ 12 px), `boxFromFinders`, `toFractions`.
+- **`data/QrDecoder`:** `scan(w, h, argb)` / `scanGray(g)` — `QRCodeMultiReader`, `GenericMultipleBarcodeReader` и `MultiDetector` (найден, но не прочитан) по картинке, её инверсии и уменьшенной копии; результат — `QrScan.merge`.
+- **`data/QrImages`:** `UriRead.spots`; `found()` читает пиксели один раз: CROP — картинка остаётся (`keep`) вместе с кодами, SINGLE — строка кода, NONE — прежний `decodePixels`.
+- **`MainViewModel`:** `QrFrame.spots`, `multi`; `importBrushQrFrom` — при ≥ 2 кодах окно рамки с `spots` (до `MAX_SPOTS`), копия не получилась — `recycle()` исходника; `decodeBrushQrRegion` — `QR_FRAME_SEVERAL`, если в рамке ≥ 2 кодов, запасная строка `soleText`, если вырезка не прочиталась.
+- **`BrushTransferChoice`:** `BrushImportStatusDialog` — `picked`, `pick(i)`, кнопки «Код N · …»; `QrFrameEditor(…, spots, picked, onPick)` — касание кода, пунктирные обводки с номерами.
+- **`domain/ui/RowTapGate`:** `DOUBLE_TAP_MS` = 300, `onTap(rowId, nowMs, willToggle)` → `Tap(double, revertToggle)`, `reset()`; подключён в `TimelinePanel`, `CleanLayersPanel`, `EditorShell` (вместо `onDoubleClick`).
+- **Версия:** `versionCode` 85, `versionName` "0.8.5".
+- **Переводы:** +6 строк (4 шаблона с `{}`), RU/EN/zh-CN/ja, всего 3619.
+- **Тесты:** `Release085MultiQrTest` (20). `Release056Test` — заголовок 0.4.8–0.8.5; `Release058Test`, `Release084TimelineFlagsTest` — новые строки вызова.
+
+#### 0.8.4: флажки с подписями, ножницы и края по выделению, имена на таймлайне, границы кадра
+
+- **Новый ключ `vt_app`:** `CanvasBounds.PREF` = `canvas_frame_bounds` (Boolean, по умолчанию вкл.) — «Границы кадра». Переключатель — пункт меню «Действия» (`CoachMenuItem(..., trailing = Icons.Default.Check)`), `MainViewModel.toggleFrameBounds()`.
+- **`domain/anim/TimelineFlags`:** `MAX_NAME` = 40, `cleanName`, `normalize`, `add`, `remove`, `move(frames, names, from, to, duration)` (слияние при совпадении, подпись едет с флажком), `rename`, `hit(frames, x, frameW, slop)`, `dragTarget`, `title` («Флажок N»), `clampTo`.
+- **`domain/project/TimelineSplit`:** `clipsInside(clips, frame)` — только плашки, где `start < frame < end`; `cells(cells, picked, frame, duration, newFile)` → `Cells(cells, copies, target)` или `null`; `cellsToCut`.
+- **`domain/anim/ClipGroupEdge`:** `START` = 1, `END` = 2, `edgeOf(old, start, end)`, `clampDelta(clips, edge, want, duration)` (по самой тесной плашке, `Clip.MIN_LENGTH`), `apply`.
+- **`domain/perf/LiveCellThumbs`:** LRU живых миниатюр рисунков (`DEFAULT_CAP` = 256): `put`, `get`, `diskChanged(file, shownNow)`, `remove`, `clear`, `pick`, `shouldRetry`.
+- **`.tsproj`:** `ProjectData.markerNames` → поле `"markerNames"` (кадр → подпись), не пишется, если пусто; подписи флажков, которых нет в `"markers"`, при чтении отбрасываются.
+- **`MainViewModel`:**
+  - Флажки: `_markerNames`, снимок истории хранит `markers` и `markerNames`; `setFlags` → `checkpoint("flags", force = true)`; `addFlagAt`, `moveFlag`, `renameFlag`, `deleteFlag`, `goToFlag`, `flagTitle`.
+  - `splitSelected` — ветка `splitCells` (выделенные рисунки, копия файла после `flushPaintWithRetry`, `commitCellEdit`, `followFxCells`) и пакетная ветка `clipsInside` с одним `checkpoint("split")`.
+  - `dragClipEdge(id, start, end)` — один слой → `setClip`; несколько выделенных → `checkpoint("clipgroup")`, авто-длина через `contentEndExcept(ids)`, `ClipGroupEdge`.
+  - Миниатюры: `requestThumb` — `shownRel`/`cellPath`, `liveCellThumbs.put`; `thumbRetry` (`THUMB_RETRY_MAX` = 12, `THUMB_RETRY_MS` = 400); `frameThumb` предпочитает живую; `liveThumbDiskChanged` после записи PNG (`writePaintedLayer`, `liqSave`).
+  - `_frameBounds`, `_hasCamera` (обновляется в `rebuildLayers`).
+- **`TimelinePanel`:** `TlIcon` — `TooltipBox`/`PlainTooltip` по долгому нажатию (если нет своего `onLong`); `TlDivider`; жест линейки `awaitEachGesture` + `awaitLongPressOrCancellation` + `drag` для переноса флажка; подписи — `drawText` с многоточием; `FlagDialog`, `FlagListDialog`, `TimelineRenameDialog` (двойной тап по строке).
+- **`MainScreen`:** `FrameBoundsLayer` (`CanvasBounds.persistentShown`, `persistentDim`: 0,5 с камерой, иначе `DIM_ALPHA`); `SelectionTransformLayer` при включённых границах рисует их всегда.
+- **Уроки:** «Камера: Pan и Zoom» (8 шагов), «Флажки, ножницы и плашки»; у поля «Глубина (параллакс)» — `coachTarget`.
+- **Версия:** `versionCode` 84, `versionName` "0.8.4".
+- **Переводы:** +42 строки (RU/EN/zh-CN/ja), всего 3613.
+- **Тесты:** `Release084TimelineFlagsTest` (17). `Release056Test` — заголовок 0.4.8–0.8.4.
+
+#### 0.8.3: слои и рисунки сразу видны на таймлайне, защита плашек от случайного касания
+
+- **Новый ключ `vt_app`:** `ClipEdgeGate.PREF` = `timeline_clip_guard` (Boolean, по умолчанию `ClipEdgeGate.DEFAULT` = выкл.) — «Защита плашек от случайного касания». Переключатель в `TimelineSettingsDialog` (`guard0`/`onGuard`; `clipGuardPref()`/`clipGuardWriter()`, применяется сразу, как подтяжка). Состояние панели — `clipGuard` → `clipGuardNow` в `clipGestures(guard = …)`. Попадает в Backup (кодируется весь `vt_app`). Формат `.tsproj`, кисти и экспорт не менялись.
+- **`domain/anim/TimelineReveal`:**
+  - `coverClip(clip, from, to, duration, onlyIfStartOutside)` — плашка, расширенная до отрезка `[from, to)`, или `null`. `null` возвращается, если отрезок уже внутри, плашка со скоростью ≠ 1, реверсом, стоп-кадром или циклом, или если при `onlyIfStartOutside` начало внутри. Результат — `Clip.clamped` с сохранением полей.
+  - `cellRange(cells, frame, duration, fallbackLen)` — `[start, end)` рисунка на кадре. Конец — `hold`, иначе до следующего рисунка, но не дальше `fallbackLen`.
+  - `newIds(before, after)` — пусто при первом построении.
+  - `expandFor(ids, layers, collapsed)` — без групп-предков. Если раскрывать нечего, возвращает тот же объект; циклы обрабатываются безопасно.
+  - `keyModeIds` и `keyModeRows(rows, keyed, cellIds, selection)` — к слоям с ключами добавляются слои с рисунками и выбранные слои (только `LayerKind.LAYER`), группы-предки добавляет `KeyMode.rows`.
+  - `cellStrip(spanStart, spanEnd, clipStart, clipEnd)` — рисунок внутри плашки обрезается её краем (как раньше); рисунок целиком за плашкой показывается своей длиной с флагом «за плашкой».
+  - `rowScrollTarget(top, bottom, scroll, viewport, max, newSelection)` — при новом выборе прокрутка к верху строки (как раньше), иначе только если строка не видна.
+- **`MainViewModel`:**
+  - `commitCellEdit(..., reveal, revealIfOutside)` — после `followCellKeys` вызывается `coverClip`, затем `storeClip` до `rebuildLayers`, всё в той же записи Undo. Сообщение дополняется «{} · плашка слоя: кадры {}–{}».
+  - Вызовы: `addEmptyFrameAt` и `duplicateFrame` — `cellRange(edit.cells, edit.target, edit.duration, hold)`. `moveFrameCell` — `cellRange(…, _frameHold.value)`, `revealIfOutside = true`. `pasteFrames` — `intArrayOf(at, at + clip.span)`. `deleteFrame`, `cut`, ручки длины и группы — без `reveal`.
+  - `rebuildLayers` — `knownLayerIds`, `newIds`, затем `expandFor` перед `rebuildRows()`. Сброс в `resetEditor()` и перед первым построением PSD (`defaultCollapsed` сохраняется).
+  - `editMarkers` — `if (cellMoves.isNotEmpty()) rebuildLayers()`: пересчёт `cellMap`, `cellSpans` и `cellFileIndex`.
+- **`TimelinePanel`:**
+  - `shownRows` — `TimelineReveal.keyModeRows(rows, keyedIds, cellMap.keys, selection)`.
+  - Полоска рисунка — `cellStrip` (рисунок за плашкой затеняется `hiddenCellShade`).
+  - Прокрутка к выбранной строке — `LaunchedEffect(selected, selIndex)` и `withFrameNanos`, затем `rowScrollTarget`.
+  - `clipGestures` — `awaitClipGate` (`ClipEdgeGate.decide`). Касание края по-прежнему забирается, а движения до решения — нет. При защите действует `withTimeoutOrNull(HOLD_MS)` (таймаут — «тянуть», `onArm` даёт вибрацию). Первый шаг считается от точки решения.
+  - `cellDragGestures` — `ClipEdgeGate.verticalFirst` отменяет жест до решения.
+- **`domain/input/ClipEdgeGate`:**
+  - `decide(dx, dy, elapsedMs, slop, guard, pressed)` → `WAIT`/`DRAG`/`SCROLL`/`RELEASED`. Сдвиг по `hypot` больше `slop` и `|dy| ≥ |dx|` — прокрутка. Без защиты — `DRAG` при горизонтальном сдвиге. С защитой: сдвиг раньше `HOLD_MS` = 280 мс — прокрутка, удержание — `DRAG`.
+  - `verticalFirst(dx, dy, slop)`.
+- **`InspectorPanel.NumberField`:** до начала протяжки `ClipEdgeGate.verticalFirst` прекращает жест, и значение не меняется.
+- **Версия:** `versionCode` 83, `versionName` "0.8.3".
+- **Переводы:** +3 строки (RU/EN/zh-CN/ja), всего 3571.
+- **Тесты:** `Release083TimelineRevealTest` (24). `Release056Test` — заголовок 0.4.8–0.8.3; `Release082DeformRotateTest` — версия «0.8.2 или новее».
+
+#### 0.8.2: ручка поворота рамки выделения, плавные кисти деформации
+
+- **Новых настроек и ключей `vt_app` нет.** Формат `.tsproj`, Backup, кисти и экспорт не менялись.
+- **`domain/raster/SelectionRotateKnob`:** `place(q, stalk, viewW, viewH, margin)` — (основание, кнопка, сторона) в экранных px: середина стороны + нормаль наружу (от центра рамки, и у отражённой) × `STALK_DP` = 40 dp; порядок сторон верх → низ → лево → право, первая, чья кнопка не ближе `margin` к краю экрана, иначе верх. `hit(knob, q, x, y, hitR)` — `HIT_DP` = 30 dp и не дальше, чем до углов и середин сторон. `rotate(start, from, to)` — поворот вокруг опоры от рамки на начало жеста, `snapDelta` — прилипание к кратным `SNAP_DEG` = 15° в пределах `SNAP_TOL_DEG` = 2°; `angleDeg`, `label` («45°», «-12.5°»).
+- **`MainViewModel` (рамка):** `rotateKnob(q)` (та же раскладка для оверлея и попадания: `viewW`/`viewH`, отступ `DRAW_DP` + 6 dp), `rotateKnobHit`; `selDown` — кнопка первой, `releasesOnTouch` не срабатывает на кнопке; `selBoxMove` — `SelectionRotateKnob.rotate` при `selBoxKnob`; `selRotateLabel` — угол во время поворота; `endKnobDrag()` в `rasterUp`/`rasterCancel` (режимы 7 и 8), `cancelSelectionTransform`, `cancelVectorTransform`. `vecBoxDown`/`vecBoxMove` — то же для рамки фигур. Один `selBoxEdited` на протяжку — один шаг Undo рамки.
+- **`MainScreen.SelectionTransformLayer`:** ножка (тёмная 4 dp + акцент 2 dp), кнопка радиусом `DRAW_DP` = 12 dp — белая с круговой стрелкой (при повороте — акцентная), подпись угла над кнопкой (у верхнего края — под ней).
+- **`domain/raster/DeformBrush` (0.8.2):** `falloffSq(t = d²/r²)` = smoothstep(1 − √t), равен `falloff`; `maxShift(mode, r, k, dir)` — запас копии поля; `pushMinStep(r)` = max(1, r/10), `pushMaxStep(r)` = max(1, r/4), `pushFraction(base, p)` = √strength; `cellFor(r)` — шаг узлов поля: 1 до `CELL_RADIUS` = 96, далее ×2 на каждое удвоение, не больше `MAX_CELL` = 4; `Session(src, off, w, h, cell = 1)` — поле в узлах (i·cell, j·cell), `shiftAt` и показ интерполируют билинейно; `renderTo(dst, rc)` — участок плотно (строка = `rc.w`); `blendInPlace(packed, r, orig, origOff, layerW, cov)` — формула `SelectionClip.blend` на месте; `Stroke(mode, r, base)` + `Dab` — точки пера → шаги (равный шаг вдоль мазка; «Толкание» — накопление, нарезка, `finish` доводит остаток). Показ — `sampleQ`: целочисленная билинейная выборка в 1/32 px (отличие от прежней float-выборки — до 9/255 на шумовом рисунке).
+- **`MainViewModel` (деформация):** снимок слоя без `copyOf`; `Session(..., cellFor(r))`, `Stroke(dp.mode, r, dp.strength)`; показ — `livePatchBegin` в начале, затем участок `pending` рисуется в `shownBuf` и уходит `livePatch`, пока `inFlight` (ответ GL-потока будит мазок `DEFORM_TICK`); конец — `livePatchEnd(id, rebuild = !writes)` перед `commitRaster` (его `paintRestore` собирает уровни), отмена — `livePatchEnd(false)` + возврат участка, сбой — `livePatchEnd(true)` в `finally`.
+- **Нативно (`render/LivePatchPolicy.h`, `Paint.cpp`):** `livePatchBegin(layer)` — `GL_TEXTURE_MAX_LEVEL` = 0 (не на слое открытого штриха); `livePatch` — `glTexSubImage2D` в уровень 0 и карта прозрачности, без `refreshMips` (другая текстура/слой — прежний `paintRestore`); `livePatchEnd(layer, rebuild)` — `MAX_LEVEL` = 1000 и при `rebuild` — `refreshMips`. Сброс при потере контекста — `Renderer.cpp`. JNI `RenderNative.livePatch*`, `VtGLSurfaceView.livePatch*` (очередь GL). CI: `LivePatchPolicyTest` в 64- и 32-битном прогоне.
+- **Версия:** `versionCode` 82, `versionName` "0.8.2".
+- **Переводы:** 2 строки изменены (RU/EN/zh-CN/ja), новых нет.
+- **Тесты:** `Release082DeformRotateTest` (19), `LivePatchPolicyTest` (нативный). `Release081DrawingModeTest` — `Session(orig, 8, lp.w, lp.h` (+ шаг сетки); `Release056Test` — заголовок 0.4.8–0.8.2.
+
+#### 0.8.1: режим рисования — выделение и рамка по выделенному, кисти деформации, круг по нажиму, значок ластика
+
+- **Новые ключи `vt_app`:** `pressure_cursor` (Boolean, по умолчанию `true`) — «Стилус» → «Круг курсора по нажиму». Сохраняется в `saveStylus`, сбрасывается в `resetStylus`, перечитывается после восстановления резервной копии; попадает в ручную резервную копию (весь `vt_app`).
+- **`domain/raster/DeformBrush`:**
+  - `Mode` PINCH/EXPAND/PUSH/TWIRL (id 0–3, `ru` — подпись); `falloff` — smoothstep; `strength(base, p)` — ползунок × нажим (палец — 1, перо — не меньше 0,05); `spacing(r)` = r/5; радиус 2–400 px слоя.
+  - `Session(src, off, w, h)` — снимок слоя (RGBA premultiplied, отступ 8) не меняется; `dab` копит поле смещений `D` (выборка `D(p + s) + s`, сначала во временный буфер — порядок не важен); поле — плитки `ShortArray(64·64·2)` с шагом 1/32 px, создаются только под кистью; `render` — одна билинейная выборка исходника (premultiplied: цвет ≤ альфа), за краем — прозрачно.
+- **`MainViewModel` (деформация):** `RasterTool.DEFORM`, `rasterMode = 11`; `deformDown` читает слой один раз (`readLayer`), `cellBusy` — отказ с сообщением; точки — в канал, расчёт на `Dispatchers.Default`; «Толкание» — шаги ≤ r/4, остальные — равный шаг вдоль мазка; показ `paintRestore` только изменённого прямоугольника раз в 33 мс; выделение — `SelectionClip.blend`; отпускание — один `commitRaster` (Undo), `pendingEntryBegin/End` вокруг; `rasterCancel` — восстановление показанного без записи в историю. Нажим — `rasterPressure(p, stylus)` из MainScreen перед `rasterDown/Move` (сигнатуры `rasterDown(sx, sy)` не менялись), кривая — `pressure_curve`.
+- **`domain/raster/SelectionAutoFrame`:** `shouldOpen(byGesture, replace, transformable, empty)`; `releasesOnTouch` — нетронутая авто-рамка, касание дальше `BAND` = 3 × радиус ручки; `applyOnLeave(auto, identity, valid)`; `binaryOrAny(soft, half)`; `keepLast` — точка отпускания лассо при сдвиге ≥ 1 px; `History<T>` — Undo/Redo правок рамки, глубина `HISTORY` = 40.
+- **`MainViewModel` (выделение):** `autoFrameAfterGesture(id)` после `applyCombined`/`applyCombinedSoft` (лассо, прямоугольник, овал, палочка); пустое выделение в режиме «Новое» — сообщение. `requestHistoryStep` сначала спрашивает `selBoxHistoryStep(undo)` (пока открыта рамка; без правок Undo только закрывает рамку, Redo ничего не делает); `selBoxEdited(before)` — после перетаскивания (`rasterUp`, режим 7), опоры и чисел. `selDown`: рамка другого слоя закрывается; дальнее касание отпускает нетронутую авто-рамку. `leaveSelectTool` применяет тронутую авто-рамку.
+- **`SelectionEdge.grid`:** при `step > 1` и выделенных пикселях < `smallLimit(step)` = (12·step)² блоки с выделенными пикселями поднимаются до `SMALL_LEVEL` = 0,6 (порог контура 0,5). Крупные выделения не меняются.
+- **`TransformBox.hit`:** при `smallSide(b) < 3·radius` опора не ловится, а внутри рамки ручка берётся только в пределах `min(radius, smallSide/4)`; иначе — `MOVE`.
+- **`StylusTakeover.shouldTakeOverRaster`** — перехват пером растрового жеста пальцем (как у кисти в 0.8.0): `MainScreen.rasterPenTakeover` / `penRasterAfterTakeover`.
+- **`domain/input/PressureCursor`:** `scale(p, enabled, stylus)` = 0,3 + 0,7·p (выключено, палец, NaN — 1); `radius` не меньше 2 px. `updatePaintCursor` берёт `cursorPressure` (событие пера) и `cursorByPressure` (читается в начале штриха).
+- **Значки:** `ui/VtIcons.Eraser` (наклон −40°, корпус залит, стёртый конец — контур), `VtIcons.Deform`; сетка 24×24, линия 1,6.
+- **UI:** `ToolId.DEFORM` в `TOOLS_WITH_ROW`, строка инструмента — режимы, «Размер», «Сила», «Нажим пера»; пункт в меню инструментов чистого режима; плашка «Рамка выделения» («Отмена» / «Применить», `clean:selframe`).
+- **Версия:** `versionCode` 81, `versionName` "0.8.1".
+- **Переводы:** +11 строк (RU/EN/zh-CN/ja).
+- **Тесты:** `Release081DrawingModeTest` (26). Проверки версии в `Release080StrokeGestureTest`, `Release080FinalAuditTest` — «0.8.x и новее»; `Release056Test` — заголовок 0.4.8–0.8.1. Поиск подписей `ToolId` в `Release030`/`032`/`034`/`043` и `Sprint53WiringTest` принимает и значки `VtIcons` (ластик, деформация).
+
+#### 0.8.0: переход штрих → жест пальцами, финальная проверка рисования (без новых функций)
+
+- **Правило выпуска:** новых настроек, строк интерфейса и ключей `vt_app` нет. Формат `.tsproj`, Backup, кисти, штампы, рендер и экспорт не менялись. Изменено только поведение жеста пальцами в защитном окне после пера.
+- **`domain/input/StrokeGestureHandoff`:**
+  - `guardEscape(penPressedNow, penDownTracked, touchPressed)` — `true`, если перо не касается (ни в событии, ни по наблюдателю контакта) и прижато `MIN_FINGERS` (2) и больше пальцев.
+  - `touchCounts(handoff, penPressedNow, blocked)` — фильтр пальцев в жесте холста: при снятой защите и поднятом пере палец участвует, иначе действует прежнее правило `StylusTouchFilter.blockTouch`.
+- **`MainScreen` (основной `pointerInput` холста):** `var handoff` на жест. Его ставят три защитные петли, каждая проверяет `guardEscape` после перехвата пером и до поглощения касаний:
+  1. «Определение касаний» (`touchFilter.blockTouch` на `down`);
+  2. растровый инструмент (`rasterToolActive && Touch && paintPalmBlocked`);
+  3. кисть и ластик — проверка вынесена из ветки штриха в отдельный шаг перед ней, с теми же условиями: `canStartStroke`, `!down.isPen()`, `paintPalmBlocked`.
+- **Что делает `handoff`:**
+  - `multi = interruptedMulti || handoff`; ветки растра и штриха пропускаются (`!handoff`), захват pivot, ручек и костей не берётся (`multi`).
+  - Дальше работает прежний цикл трансформации: `transformGestureStarted` (touchSlop) → `onTransform`, при отпускании `snapCameraRotation`, без `onTap`.
+  - В цикле `penTakeover` действует и при `handoff`: перо снова рисует через `penStrokesAfterTakeover`. Ранний выход по `blockTouch(down)` пропускается, пока `handoff && !penNow`.
+- **Состояние пера:**
+  - `StylusTouchFilter.penPressed` — флаг прижатия пера из наблюдателя контакта (`observePen`).
+  - `MainViewModel.stylusIsDown()` — флаг `stylusDown` (`paintStylus`).
+  - Оба сбрасываются при подъёме пера, как раньше. `GUARD_MS` = 1200 не менялся.
+- **Не продолжается как жест холста:** пальцы, лежавшие на экране во время штриха пером. Жест кончается со штрихом, как раньше, иначе лежащая ладонь двигала бы холст.
+- **Рисование (горячий путь):**
+  - `StrokeStabilizer.addTo(x, y, p, out)` очищает и заполняет список вызывающего; `add` создаёт список и вызывает `addTo`. `MainViewModel.paintMove` использует `stabilizedPoints` — один `ArrayList` на VM, чистится после раздачи точек.
+  - `DabStroker.NO_DABS` — общий пустой `FloatArray(0)` для дребезга, событий без штампа (в том числе `take()` при k = 0 в удержании конца) и пустого `densifyTail`. Непустые ответы — по-прежнему новые массивы.
+  - `MainViewModel.onTransform` проверяет поворот через `rotateCanvasEnabled()`: тот же ключ `rotate_canvas_2f`, по умолчанию `true`, при ошибке `true`, из кэшированного `appPrefs()`. Раньше вызывал `appSettings()` (8 чтений и объект `PixelModes`) на каждое событие щипка.
+- **Финальная контрольная проверка (та же версия):**
+  - `StylusSample.historical` при `count <= 0` возвращает `StylusSample.NO_HISTORY` (общий `FloatArray(0)`); вызывающие — две петли штриха в `MainScreen` — только читают `hp[i]` для `i < count`.
+  - Проверено без изменений:
+    - `CurveCache` — `synchronized` LRU на 512 записей;
+    - `RefMemo2` — сравнение входов по ссылке, входы неизменяемые;
+    - `ExportPixels.UNPREMUL` — `lazy`, синхронизирован;
+    - `ExportVideoFrames.close` освобождает все retriever;
+    - извлекатели и кодеки в `AudioEngine`, `Mp4Audio`, `VideoStream`, `MediaImporter` — в `finally`;
+    - все потребители `DabStroker` только читают массивы (кисть, песочница, превью кисти, `BrushStudio`).
+  - Сводка — `docs/OPTIMIZATION_SUMMARY_RU.md`.
+- **Версия:** `versionCode` 80, `versionName` "0.8.0".
+- **Переводы:** новых строк нет.
+- **Тесты:** `Release080StrokeGestureTest` (19), эталон `Legacy079Dab`, `Release080FinalAuditTest`.
+  - Обновлены проверки версии в `Release071`/`073`–`077`, `Release077GpuMemoryTest`, `Release077KeyFollowTest`, `Release078OptimizationTest` и `Release079OptimizationTest`: теперь «эта версия или новее, 0.7.x–0.9.x».
+  - Обновлён `Release056Test`: заголовок 0.4.8–0.8.0.
+
+#### 0.7.9: точечный аудит (без новых функций и без изменения результата)
+
+- **Правило выпуска:** новых настроек, строк интерфейса и ключей `vt_app` нет. Формат `.tsproj`, Backup, рендер и экспорт не менялись.
+- **`domain/perf/FirstIndex`:** `FirstIndex.of(list) { id }` — индекс «первый элемент с этим ключом», тот же ответ, что `list.firstOrNull { it.id == k }` (при повторах — первый, не последний, как у `associateBy`). Строится из неизменяемой копии и живёт одну операцию; ничего не кэширует.
+- **`MainViewModel.restore`:** `oldFirst = FirstIndex.of(oldMedia)` строится из `media.toList()` до `media.clear()`; используется для файла рисунка (`RasterVersionPolicy.keepCurrentFile`), выделенных рисунков (`FramePick.followed`), перерисовки текста и векторов.
+- **Инвариант неизменяемости:** `groupDeformationAnchors`, `warpGridSizes`, `denseWarps`, `pivotOverrides` — `private var …: Map<…>`, любая правка — новая карта (`+`, `-`, `emptyMap()`, `toMap()` при загрузке). Поэтому `snapshot()`, `restore()` и `saveNow()` берут их по ссылке. Изменяемые `base` (HashMap) и `media` (MutableList) копируются, как раньше. Нельзя делать эти карты изменяемыми, не вернув копии.
+- **`saveNow`:** `liveIds` — одно множество id слоёв для `SceneCanvas.prune` и `StackOrder.prune` (обе функции множество не меняют).
+- **`importImageSequence`:** `ensureActive()` перед копией каждого кадра; `CancellationException` → `NonCancellable + IO` удаляет `copied`, если слой не вставлен.
+- **`ExportFiles.replace(tmp, target)`:** сначала `tmp.renameTo(target)` (атомарная замена), иначе прежний путь: удалить цель → rename → копия. Используют `Mp4Audio.addTrack` и `MediaImporter.downscaleFile`.
+- **`AudioEngine.decode`:** `ch > 2` проверяется до `ShortArray(count)`.
+- **Нативный рендер (`render/MeshUploadPolicy.h`):** `meshupload::Slot meshUploaded_` — какая сетка лежит в `meshVbo_`/`meshIbo_` (адрес в `meshes_` + `meshGen_`). `drawQuadOrGrid` привязывает буферы как раньше, `glBufferData` — только при `needsUpload`. Сброс: `setMeshes` (`++meshGen_` после `meshes_.clear()`), создание буферов в `initGL`, `release()`. `curMesh_` берётся только из `meshes_`.
+- **Версия:** `versionCode` 79, `versionName` "0.7.9".
+- **Переводы:** новых строк нет. **Тесты:** `Release079OptimizationTest` (15), нативный `MeshUploadPolicyTest` (в CI, в том числе 32-битная сборка). Обновлены `Release056Test` (заголовок 0.4.8–0.7.9) и `Release078OptimizationTest` (версия 0.7.8 или новее).
+
+#### 0.7.8: оптимизация и надёжность (без новых функций и без изменения результата)
+
+- **Правило выпуска:** новых настроек, строк интерфейса и ключей `vt_app` нет. Формат `.tsproj`, Backup, значения ключей и кривых, рендер и экспорт не менялись. Каждое ускорение сравнивается автотестом с прежним кодом.
+- **GIF (`domain/export/GifEncoder.kt`):**
+  - `GifEncoder.lzw` — словарь с открытой адресацией: `LZW_SLOTS` = 8192, массивы `dictKeys`/`dictCodes`, хэш Фибоначчи на 13 бит, линейное пробирование. Сброс словаря при 4096 кодах — `Arrays.fill(dictKeys, -1)`. Коды и порядок выдачи прежние.
+  - `GifQuantizer.quantize(argb, transparency, scratch)` — устойчивая сортировка подсчётом по каналу (0..31) вместо `sortedBy`, палитра в `IntArray`.
+  - `GifQuantizer.Scratch` — `hist`, `lut`, `keys`/`counts`/`tmpKeys`/`tmpCounts` (растут по числу цветов), `indices` (по размеру кадра), `bucket`.
+  - **Инвариант кэша:** Scratch хранит только память, не данные. Каждый кадр сбрасывает `hist` (0) и `lut` (−1). `GifFrameData.indices` из Scratch действителен до следующего кадра того же кодировщика. Scratch живёт столько же, сколько `GifEncoder`, и уходит вместе с ним. `quantize(argb, t)` без буферов выделяет свои массивы, как раньше.
+  - Эталон в тестах — `Legacy077Gif`, копия кодировщика 0.7.7.
+- **Снимок кадра (`domain/export/ExportPixels.kt`):**
+  - `argbFromGl(b, w, h, out)` — переворот строк и прямой цвет; `argbFromRgba(b, offset, count)` — без переворота, для `writeLayerPng` и `liqPsdCache`.
+  - Таблица `UNPREMUL` (`a·256 + c` → `min(255, c·255/a)`, a = 1..254) — 64 КБ, ленивая, не зависит от проекта, не освобождается.
+  - `MainViewModel.captureArgb(b, w, h, reuse)` — обёртка. `exportGif`, `exportPngZip` и экспорт MOV держат `argbBuf` на весь экспорт: кодировщик и `Bitmap.createBitmap` копируют пиксели сразу. Буфер уходит вместе с корутиной экспорта, в том числе при ошибке или отмене. PSD-слои и итог PSD — без общего буфера, как раньше.
+- **MP4, запасной путь (`render/VideoExporter.kt`, `YuvSink`):**
+  - `VideoPixels.fromGlRgba(rgba, w, h, into)` — плоскости прошлого кадра того же размера заполняются заново; другой размер — новые плоскости.
+  - `VideoPixels.writePlane(buffer, start, src, w, h, rowStride, pixelStride)` — при `pixelStride` 1 строка пишется блоком через `duplicate()`, позиция буфера кодека не меняется; иначе — прежний путь по байту.
+  - `yuvBuf` обнуляется в `release(...)`: конец, ошибка или отмена.
+- **Импорт одиночного файла (`ProjectRepository`, не ZIP):** `SafeFiles.readCapped(s, 64 * 1024 * 1024)` вместо `s.readBytes()` с последующей проверкой. Больше 64 МБ — прежний `ImportException(Reason.TOO_LARGE)`, но чтение останавливается сразу за пределом.
+- **Кадр Play и протяжки (`MainViewModel`):**
+  - `hiddenIds()` = `hiddenIdsMemo.get(layerProps, symbolHidden(ctx))`. `RefMemo2` (`domain/perf`) кэширует одно значение по ссылкам на два неизменяемых входа. Ключ и результат лежат в одном объекте в `@Volatile` поле (поток экспорта и UI не перепутают состояния).
+  - **Инвариант:** пересчёт при новой карте `_layerProps` (глаз, замок, имя, загрузка, Undo) или новом множестве `symbolHidden`. Содержимое не сравнивается: равная, но новая карта тоже пересчитывается. `resetEditor()` вызывает `hiddenIdsMemo.clear()`.
+  - `transformsNow`: `for (g in ghosts) add(g.id)` без промежуточного списка.
+  - `appPrefs()` запоминает объект `SharedPreferences` (`appPrefsCache`): Android и так отдаёт один объект на имя. Значения не кэшируются. `autoKeyEnabled()` читает через `appPrefs()`.
+- **Нативный рендер (`Renderer::setTextureAliases`):** `aliasScratch_` и `aliasChanged_` — рабочие контейнеры. После `swap` в `aliasScratch_` лежит прошлая таблица, следующий вызов начинает с `clear()`. Данные кадра в них не переживают вызов. Сброс кэша эффектов (`dropFxEntry`) и новая эпоха — только у изменившихся подмен, как раньше.
+- **Импорт видео (`MediaImporter.decodeVideoFrame`):** кадр RGB_565 после копии в ARGB_8888 сразу освобождается (`recycle`). Если копия не удалась — понятное `IOException` вместо NPE.
+- **Что не выгружается никогда (без изменений с 0.7.7):** несохранённые правки кисти и инструментов (`everEdited` / `modifiedTex_`), текущий кадр, активный слой, видимые слои и формы показанных экземпляров. Правила `TextureRelease` / `TextureBudget` (§130) не менялись.
+- **Версия:** `versionCode` 78, `versionName` "0.7.8".
+- **Переводы:** новых строк нет. **Тесты:** `Release078OptimizationTest` (16) и `Legacy077Gif` (эталон). Обновлены `Release056Test` (заголовок 0.4.8–0.7.8), `Release077KeyFollowTest` и `Release077GpuMemoryTest` (версия 0.7.7 или новее).
+
+#### 0.7.7: доли своих цветов «Контурного градиента», аудит звука, импорта и экспорта
+
+- **Шейдер (`kFragFx`):** `const float FX_HOLD = 0.6;` — `fxCustom`: доля цвета `a <= FX_HOLD` — чистый `fxCustomColor(i)`, дальше `u = (a − FX_HOLD) / (1 − FX_HOLD)`, `w = smoothstep(u)` → `okMixHue`. `okMixHue`: L и C линейно по `w`, оттенок по `wh = smoothstep(w)` (кратчайшая дуга, задержка у концов). Режим 27 (стороны, течение, `okMix` у «Внутри», «Снаружи» под рисунком), упаковка `uP2`/`uP3` и запись эффекта не менялись.
+- **Kotlin-зеркало:** `ContourStyle.HOLD = 0.6f`, `mixCustom` (плато + переход), `pureRange(i, n)`, `Ok.mixHue` с `wh`.
+- **Звук:** `Clip.sourceAtOrNaN(time): Double` (NaN — клип молчит), `sourceAt` = обёртка; `AudioMix.render`, `ScrubAudio.render` — цикл по индексу и `sourceAtOrNaN`; `AudioEngine.Session` — `sourceAtOrNaN` на сэмпл. `AudioEngine.decode`: `setDataSource` и `configure`/`start` кодека внутри `try` (освобождение в `finally`).
+- **Видео:** `VideoFrames`, `VideoThumbs`, `ExportVideoFrames` — `MediaMetadataRetriever.release()` при ошибке `setDataSource`; `ExportVideoFrames`: общий `pxBuf` (рост по размеру кадра, сброс в `close`), `badFiles` — файл, который не открылся, не открывается на каждом кадре.
+- **Ключи за рисунком и плашкой (исправление после выпуска):** `KeyFollow` (`domain/anim`): `cellMoves(old, oldDuration, new, newDuration)` — рисунки по файлу (одинаковые — по порядку), `Move(s0, e0, s1, e1, scale)`; `map` — сдвиг на `s1 − s0`, при смене своей длины (`hold`) или более короткой экспозиции на новом месте — пропорционально внутри `[s1, e1)`; `followKeys` — ключи вне переехавших рисунков на месте, чужие ключи внутри новой экспозиции переехавшего рисунка убираются; `followCells` — все дорожки слоя (`TrackGroups.ids`); `shiftLayers`, `shiftVolume`, `shiftTime` — перенос плашки. `MainViewModel`: `followCellKeys` в `commitCellEdit` / `commitCells` (после `checkpoint`, одна запись Undo) и в правке маркеров символа; `followClipKeys` в `moveClipTo` (запись «clipmove»), `clipTool` (перенос без смены длины) и `setClipExact`; покадровые слои при переносе плашки пропускаются. Тест: `Release077KeyFollowTest` (15).
+- **Память GPU: освобождение и рост предела (исправление после выпуска):** `TextureRelease` (`domain/render`): `hidden` (слой или предок выключен глазом), `distance`/`chainDistance` (кадры до плашки, с плашками групп), `farFrames(fps)` = max(24, 2·fps), `pressure` (занято ≥ `PRESSURE` 0.7 бюджета или есть ждущие места), `plan` (скрытые — всегда, далёкие — при давлении; сцена и `keep` — никогда), `releasableDefs` (символ без экземпляров в сцене: все скрыты или при давлении все далеко), `formsOf`; `DELAY_MS` 700. `TextureResidency`: `waitingForRoom`, `freed()` (отклонённые по бюджету — к повтору сразу, частота предупреждения не сбрасывается), `nextRetryAt(sceneIds)`. `TextureBudget`: `ceiling` (64 бит: min(totalMem/4, `ELASTIC_MAX` 2048 МБ); lowRam 160, GL < 4096 — 256, 32 бит — 384), `reserve` = max(512 МБ, totalMem/10), `grow(current, totalMem, availMem, threshold, lowMemory, lowRam, maxTex, is64Bit)` = min(ceiling, current + (availMem − threshold − reserve)/2); `compute` (старт) без изменений. `SymbolFormCache.texDefs()`. Нативно: `texbudget::kMaxBudget` 2048 МБ, `releasePlan`; `Renderer::evictionCandidates` (общий с `ensureRoom`), `Renderer::releaseTextures` → `evictTexture` (событие «вытеснена»); JNI `RenderNative.releaseTextures`. `VtGLSurfaceView`: `releaseTextures` (GL-поток, сразу забирает события), `growTextureBudget` (`ActivityManager.MemoryInfo`), `TextureMemoryHost.grownBytes` переживает новый контекст. `MainViewModel`: `scheduleTextureRelease` из `pushScene` (не в Play) → `releaseHiddenTextures` (кандидаты — `lastEvictable` без нерезидентных и рисунков Play; участники видимых символов и символов в очереди снимков закреплены); `handleTextureEvents` → `residency.freed()` при вытеснении, `onTextureBudgetRejected` (рост предела раз в 2 с + немедленное освобождение), `dismissGpuWarning`, `scheduleTextureRetry`; `pinnedForms` — только экземпляры в сцене; `prewarmForms`/`buildAliases` не заказывают формы скрытых экземпляров. Тест: `Release077GpuMemoryTest` (16), `TextureBudgetPolicyTest`.
+- **Версия:** `versionCode` 77, `versionName` "0.7.7".
+- **Переводы:** новых строк нет (3556). **Тесты:** `Release077Test` (12); обновлены `Release073Test`, `Release076Test`, `Release056Test`.
+
+#### 0.7.6: переходы цветов «Контурного градиента» в OKLab, окно графика без пересоздания, уроки 0.7.5
+
+- **Шейдер (`kFragFx`, режим 27):** `okLab` / `okLinRgb` / `okRgb` (охват: сдвиг к серому той же яркости `L³` до края куба, без итераций), `okMixHue` (L и C линейно, оттенок по кратчайшей дуге; оба цвета почти серые — прямо в OKLab), `okMix` (прямо в OKLab). `fxCustom` — `okMixHue` при 0 < w < 1 (w = smoothstep доли), «Внутри» — `okMix(unpre(c), pal, edge * str)`. Гамма 2.2 (как раньше в эффектах). Готовые палитры (`fxPalette`), «Снаружи» под рисунком, упаковка `uP2`/`uP3` и запись эффекта (18 чисел) не менялись.
+- **Kotlin-зеркало:** `ContourStyle.mixCustom` → `Ok.mixHue`; `ContourStyle.mixEdge`, `rgbOf`; `ContourStyle.Ok` — `lab`, `rgb`, `lerp`, `mixHue`, `luma`, `saturation` (коэффициенты те же, что в шейдере).
+- **Окно графика:** `MainScreen` — `CurveEditorDialog(...)` без `key(curveChannel)`; `CurveEditorDialog` — `shownChannel` + `LaunchedEffect(channel)` (кривая, цикл, узел, окно значений нового свойства; `CurveEditorLayout.tabAfterChannel(tab, proc)`), содержимое вкладок — `Box(heightIn(min = tabsMinPx))` с `Column` внутри (меряется без нижней границы) + `onSizeChanged` → `CurveEditorLayout.stableMinHeight`; другая ширина колонки (`tabsWidthPx`: поворот, размер окна) — высота меряется заново.
+- **Уроки:** шаги «Связанные усики и форма узла» (`curve:node:link`), «Настройка цикла» (`curve:loop:phase`, `curve:loop:skew`), «Кривая каждого свойства» (`curve:channels`); `CurveCoach.tabFor`: `curve:node:*` → «Безье», `curve:channels` — без смены вкладки.
+- **Версия:** `versionCode` 76, `versionName` "0.7.6".
+- **Переводы:** +10 строк, всего 3556. **Тесты:** `Release076Test` (16); обновлены `Release073Test`, `Release075Test`, `Release038GraphTutorialTest`, `Release056Test`.
+
+#### 0.7.5: графики как в Alight Motion, раздельные ключи и кривые свойств, кэш кривых
+
+- **Безье и усики:** `CurveHit.isLinked(n)` (In и Out противоположны, `LINK_TOLERANCE` = 0.02, нулевая длина — угол), `CurveHit.drag(c, t, x, y, linked)` — у гладкого узла второй усик поворачивается вслед с прежней длиной, по времени не дальше соседа; `smooth` / `corner` / `flat`. `CurveEditorDialog`: `linkHandles` (по умолчанию вкл.), кнопки «Сгладить», «Острый угол», «Ровно».
+- **Цикл:** `CurveLoop(mode, cycles, phase, skew, reverse, invert)`; `isClassic` → прежний префикс `[-2, режим, циклов]`, иначе `[-3, режим, циклов, фаза, баланс, флаги]` (`MARKER_EX`, `PREFIX_EX` = 6, `prefixSize`, флаги: 1 — обратный ход, 2 — отражение; фаза 0..1, баланс 0.05..0.95). `map`: классика — прежний код; `PING_PONG` — проходы «туда» 2·skew, «обратно» 2·(1−skew), фаза в парах; `REPEAT`/`OFFSET` — `warp(u)` (середина цикла на `skew`) и `shape` (обратный ход, отражение `1 − f(1 − u)`). `endValue` / `jumpsAtEnd` / `jumpsAtStart`, `boundaries` со сдвигом. Пресеты — группа «Циклы» (`PRESET_GROUPS`), выбор пресета с циклом — `choose(c, exact = true)`.
+- **Раздельные ключи:** `Keyframe.mask` (по умолчанию `Channels.ALL`), `Keyframe.channelCurves` (`Map<номер свойства, кривая>`), `easeChannel`, `value(ch)`, `split`. `Channels` (X, Y, SCALE_X, SCALE_Y, ROTATION, OPACITY; `GROUPS` для интерфейса, `changed`, `merge`). `AnimationTrack.split` / `channelIndex` (lazy, один раз на дорожку), `channelValue` (бинарный поиск по ключам свойства; без ключей — постоянное значение), `channelFrames`. `Animation.withKey(id, frame, t, channels)` — незаданные свойства нового ключа = текущее значение, существующие сохраняются, кривые не сбрасываются. `domain/anim/PropertyKeys` — `isTransformTrack` (0 ≤ id < `WarpMath.ID_BASE`), `edit` (изменённые свойства: анимированные — ключ, новые — автоключ или `setStatic`), `addChannels`, `removeChannels` (последний ключ дорожки не удаляется), `withChannelCurve`, `curveOf`, `ownCurveGroups`, `clearChannelCurves`. `LayerKeyFlow.transformEdit(..., split)` → `PropertyKeys.edit` (без снимка параметров эффектов).
+- **Проводка VM:** `splitKeys` / `setSplitKeys` — `vt_app` / `PropertyKeys.PREF` (`split_property_keys`, по умолчанию выкл., попадает в ручную копию настроек), `storeEdit` передаёт `_splitKeys.value`. `curveChannel` / `setCurveChannel`; `currentCurve`, `setCurve`, `copySelectedCurve`, `pasteCurveToSelection` — по выбранному свойству для дорожек трансформации; `openCurveEditor(false)` возвращает `Channels.ALL`. `singleKeyChannels`, `singleKeyOwnGroups`, `toggleKeyChannel` (запись `keych`), `clearKeyChannelCurves` (`keychcurve`), `curveHasTransform`, `curveOwnGroups`. `MainScreen` — `key(curveChannel) { CurveEditorDialog(..., channel, onChannel, ownChannels) }`. `KeyCurveSection` — «Свойства ключа», «Раздельные ключи», «Сбросить кривые свойств». Таймлайн — белая точка у ключа с `mask != ALL`.
+- **Файл проекта:** `"m"` — только у ключей не всех свойств, `"cc"` — `{"номер": [кривая]}` только при своих кривых; повреждённые записи пропускаются, маска 0 → все свойства. `KeyMath.reverse` переносит `channelCurves` с сегментом, `MotionPath` берёт точки ключей из дорожки при раздельных ключах.
+- **Кэш:** `Curve.evalFast` / `lutBase` — таблица `LUT_SIZE` = 1024 (+1) точек на цикл, физика — формулой; `CurveCache` (LRU, `MAX` = 512) — общий разбор равных списков; `Keyframe.ease` / `easeChannel` — через них.
+- **Версия:** `versionCode` 75, `versionName` "0.7.5".
+- **Настройки:** `split_property_keys` (переключатель в «Кривой ключа»). **Переводы:** +28 строк, всего 3546. **Тесты:** `Release075Test` (28); обновлены `Release034CurvesTest`, `Release056Test` («Что нового в 0.4.8–0.7.5»).
+
+#### 0.7.4: «глазик» эффекта, правка эффектов только на паузе, кружок цвета у заливки
+
+- **Глазик:** `Effect.enabled` (по умолчанию `true`, `copy(...)` его сохраняет); JSON — `"on": false` только у выключенных, загрузка `enabled = o["on"] != false`. `EffectMath.records` пропускает выключенные; `EffectTracks.applyTransform` (рекурсия без выключенных), `stretch`/`stretchMasks`, `FrameEcho.copies`, `TimeQuant.frames`, `MovePath` (`customIds`, `shiftAt`, места пути) учитывают флаг; `MovePath.ownIds` получает все эффекты (выключенный путь — слой на своём месте). `EffectScope.enabled(list)` / `enabledOnly(map)` — без выключенных, нет выключенных — тот же объект. VM: `fxOn()` — мемо `enabledOnly(fxLayers)` по ссылке (`@Volatile Pair`), `fxAt`/`fxOf` через него; экспорт — `fxlAll` → `fxl = enabledOnly(fxlAll)`, `ownIds` по `fxlAll`. Правки и UI (`_layerFx`) — полный список. `toggleEffectEnabled(index)` — `groupRoute`: общая цепочка группы → `editGroupFx("group-fx-eye")`, иначе `editFx("fx-eye", force = true, target)`; блокировка — `lockedNotice()`; сообщение «Эффект «…» включён / выключен». UI: `IconButton` `Visibility`/`VisibilityOff` (`coachTarget("Видимость эффекта")`), выключенный — `alpha 0.4` значка, `0.45` шапки, строка-пояснение; «Выше»/«Ниже» — столбиком 32×24 dp.
+- **Play:** `domain/ui/EffectPlayGuard` — `MESSAGE`, `BANNER`, `REPEAT_MS` = 1500, `shouldNotify(now, last)`. VM `fxPlayBlocked()` (`SystemClock.uptimeMillis`) — в начале `editGroupFx`, `key/move/deleteGroupEffectKeys`, `applyEffectToPicked/AllFrames`, `addEffect`, `removeEffect`, `moveEffect`, `toggleEffectEnabled`, `editEffectValues`, `editEffectStyle`, `setEffectColor`, `pickEffectColor`, `pickContourColor`, `toggleTurb`, `setTurbParam`, `drawMovePath`, `chooseMovePath`, `detachFromPath`. Вкладка «Эффекты»: плашка `tertiaryContainer` с `TextButton` «Пауза» → `vm.pause()`.
+- **Кружок цвета:** `EditorShell.FillColorDot(color, onClick)` (28 dp в 36 dp, `coachTarget("Цвет заливки")`); `RasterToolRow(vm, tool, color, onColor)` — первым элементом в ветках `FILL` и `LASSO_FILL`; оба вызова (`toolSettings` режима рисования и строка над холстом) передают `color` и `{ showColor = true }` → общий `ColorPickerDialog`, `LaunchedEffect(color) { vm.setBrushColor(...) }`.
+- **Уроки:** «Заливка и лассо-заливка» (+ «Цвет заливки»), новый шаг «Глазик эффекта».
+- **Версия:** `versionCode` 74, `versionName` "0.7.4".
+- **Настройки:** новых нет. **Переводы:** +12 строк, всего 3518. **Тесты:** `Release074Test` (19); обновлены `Release059FramesFxTest`, `Release064Test`, `Release070Test`, `Release073Test`, `Release056Test` («Что нового в 0.4.8–0.7.4»).
+
+#### 0.7.3: «Слой контура» у заливки, «Контурный градиент» — сторона и свои цвета, плашки за длиной проекта
+
+- **Заливка:** `FillParams.refLayer` (-1 — образец по `allLayers`), `source`; `domain/raster/FillReference` — `sameSpace` (рамки на холсте совпадают, допуск 0,5 px), `mapping` (аффинный перевод пикселя активного слоя в пиксель слоя контура через `texQuad` обоих), `resample` (ближайший пиксель, вне слоя — прозрачно), `inside`, `barrier`. `fillAt`: при слое контура барьер только из него (образцы «Все слои» и пиксели активного слоя не участвуют), `fillRefProblem` (удалён, загружается, пустой промежуток кадров, нет на холсте), запись — прежний `commitRaster` активного слоя. VM: `fillRefCandidates`, `setFillRefLayer`, `fillRefName`. UI: `FilterChip` «Слой контура» + `DropdownMenu`, `coachTarget("Слой контура")`.
+- **«Контурный градиент»:** `Effect.x` (расширение, 8 чисел, сохраняется как `"x"`, `ContourStyle.sanitize`); `domain/anim/ContourStyle` — `x[0]` сторона (0 внутри, 1 снаружи, 2 оба), `x[1]` течение (0 волной, 1 по очереди), `x[2]` число цветов (2–5), `x[3..7]` RGB 24 бита; палитра 5 — «Свои цвета». `EffectMath.RECORD` = 18 (`[тип, p0..p7, время, x0..x7]`), `EXTRA` = 8; `SceneBuilder.concatFx` дополняет записи до 18, `ScenePack.FX_STRIDE` = `RECORD`, native `pack::kFxStride` = 18, униформы `uP2`/`uP3`, `fxCustom`, режим 27: снаружи — `clamp(blurA*2)` под рисунком, охват эффекта (`LayerBounds` 27) = ширина. VM: `editEffectStyle` (одна запись Undo, группа и общая цепочка), `setContourSide/Flow/Color`, `add/removeContourColor`, `pickContourColor` (`pickTarget` ≤ -1000).
+- **Таймлайн:** `TimelineAutoLength.resize(c, old, new, grow)`; `MainViewModel.resizeProjectFollowing(d)` — диалог «Длительность» (`setTimeline`), импорт секвенции/GIF/PSD/видео/звука, новая сцена: плашки до конца тянутся (звук — только при укорочении), за концом — обрезаются, `_cellSpans` пересчитываются. `setDurationInPlace` у скорости клипа — без изменений.
+- **Уроки:** «Заливка и лассо-заливка» (+ «Слой контура»), «Контурный градиент: сторона и свои цвета».
+- **Версия:** `versionCode` 73, `versionName` "0.7.3".
+- **Настройки:** новых нет. **Переводы:** +26 строк, всего 3506. **Тесты:** `Release073Test` (18); `PackPolicyTest.cpp` (шаг 18); `Sprint50Test`, `Sprint65Test` (шаг из `FX_STRIDE`); `Release072Test` — версия ≥ 0.7.2; `Release056Test` («Что нового в 0.4.8–0.7.3»).
+
+#### 0.7.2: портрет телефона — окно «Кисти», бейдж угла; кэш записей эффектов
+
+- **Окно «Кисти»:** `BrushPickerSpec.layout(w, h, cornerWDp, cornerHDp)` → `Layout(..., topInsetDp, sideInsetDp)`; без зоны угла или если окно кончается левее неё — прежняя раскладка; иначе из «ниже угла» (`topInsetDp` = `CORNER_H_DP`) и «уже по бокам» (`sideInsetDp` = `CORNER_W_DP`, ширина не меньше `SIDE_MIN_DP`/`MIN_SIDE_AVOID_DP` = 300) берётся большая площадь; `cardRect(w, h, l)` — рамка окна наибольшей высоты. `CleanBrushPicker` передаёт `CleanDrawLayout.CORNER_W_DP`/`CORNER_H_DP`, отступ сверху `topInsetDp - EDGE_DP`.
+- **Бейдж угла:** `ui/shell/CanvasTopBands` (`bands` — рамки в корневых координатах) и `Modifier.canvasTopBand(key)` (снимается при уходе из композиции): строка/колонка верхних кнопок режима рисования (`clean:top`), кнопки угла (`corner:exit`, `corner:draw`), строки инструментов (`toolrow1..7`), баннер символа, подпись инструмента. `domain/ui/AngleBadgePlacement.topPx(...)` — ниже рамок над центром холста (± `HALF_WIDTH_DP` = 40) в верхней половине, `MIN_TOP_DP` 8, `GAP_DP` 6, не ниже холста (`HEIGHT_DP` 32). `CameraAngleBadge` читает рамку холста (`boundsInRoot`).
+- **Эффекты:** `domain/anim/EffectRecordCache` (по слою: та же цепочка по ссылке + та же `ColorAdjust` → прежние записи; `isStatic` — как время в `EffectMath.records`; `retain(ids)`); `fxRecords(..., cache)` — кэш только из `fxNow()` (главный поток), экспорт без кэша.
+- **Уроки:** «Чистый холст», «Окно кистей» — по предложению.
+- **Версия:** `versionCode` 72, `versionName` "0.7.2".
+- **Настройки:** новых нет. **Переводы:** 2 строки обновлены, всего 3480. **Тесты:** `Release072Test` (11); `Release071Test` — версия ≥ 0.7.1; `Release056Test` («Что нового в 0.4.8–0.7.2»).
+
+#### 0.7.1: финальный аудит — разделы сцены по содержимому, квантование сетки, уроки
+
+- **Разделы сцены (GL-поток):** `SceneSectionTracker(slots, byContent = CONTENT_SLOTS)`; `CONTENT_SLOTS` = WARPS, MESHES, PERSP, TURB, FX, ALIASES, CROPS — при несовпадении ссылок массивы сравниваются `contentEquals` (Float — побитно), совпадение запоминает новые массивы и увеличивает `contentHits`. SCENE и CANVAS — как раньше (ссылка / значение). `VtGLSurfaceView.applyScene` без изменений.
+- **«Квантование времени» и деформации:** `TimeQuant.deformFrame(id, frame, quant, editing)`; VM `meshesNow()` — `quantFrames(f)` и кадр сетки/пинов `deformFrame(id, f, tq, meshEditing(id))`; `meshEditing(id)` = `brushLive` на слое или режим «Сетка» вне Play у выбранного слоя; `turbNow()` — Turbulent на ступенчатом кадре. Экспорт: `mf = deformFrame(lid, pf, tqExp)` для `MeshMath.offsets`, `anim.evaluate` (масштаб для ARAP) и `PuppetMath.offsets`; Turbulent — `deformFrame(id, pf, tqExp)`.
+- **Уроки:** `TutorialsScreen` — тур (все группы эффектов, «Клип»), урок эффектов (+3 шага, совет), «Опорная точка», «Расширение клипа» → «Скорость клипа»; цель подсказки `props:clip` на вкладке «Клип» (`InspectorPanel`).
+- **Версия:** `versionCode` 71, `versionName` "0.7.1".
+- **Настройки:** новых нет. **Переводы:** +10 строк, всего 3480. **Тесты:** `Release071Test` (13); `Release056Test` («Что нового в 0.4.8–0.7.1»).
+
+#### 0.7.0: «Движение по пути» — размер и смена фигуры, точный 1x скорости клипа
+
+- **Прицел и пунктир (VM):** `_sceneRev`/`sceneRev` (номер сборки сцены вне Play) — в `pushScene` после `scene = sc`, там же `refreshPathOverlay()` для выделенного слоя с «Движением по пути»; `PivotOverlay` читает `vm.sceneRev` (во время Play не меняется — без лишних перекомпоновок).
+- **Свой путь в трансформированном слое «Путь»:** `liveTransform` переводит сдвиг `MovePath.scaledShift(sh, pathWorld(pm))` (линейная часть мира слоя «Путь», как у пунктира `customPathGuide`; в сцене сдвиг умножается на дельту привязки).
+- **Фигура на всех кадрах:** `MovePath.shapeParam(param, autoKey)` (0, 5 — всегда; 1, 2, 6, 7 — без автоключа), `MovePath.shapeEdit(anim, layer, effects, index, changes, autoKey)` → `ShapeEdit(effects, anim, rest, flattened)`: значение в эффект, дорожки параметров сняты; в `editEffectValues` — до ветвей ключей, снимок ромба не возвращает эти дорожки (`anim.tracks - shapeIds`). Сообщение при снятой анимации.
+- **Варианты держатся:** `EffectMath.optionMask(type)` (биты параметров с вариантами, лениво), `EffectTracks.held(track, frame)`; в `EffectTracks.at` — только для `MOVE_PATH` (у прочих эффектов варианты ключуются как раньше — `Package35FxTest`).
+- **Встроенная фигура и старое прикрепление:** `MovePath.ownIds(attach, fx)` — прикреплённые слои с любым «Движением по пути»; убираются из `pathPlaces` в `fxPathPlaces` (холст) и в экспорте (вместо `customIds`). `refreshPathOverlay`: пунктир встроенной фигуры раньше пунктира прежнего слоя «Путь».
+- **Скорость клипа:** `ClipRetime.Origin(base, frames0)` + `lastDur`; `ClipRetime.projectFrames(origin, current, start, length, keep, max)`; VM `speedKeep(ids)` (ключи, плашки, рисунки остальных слоёв) — длина проекта от исходной, пока её не меняли вручную. `PRODUCED_LIMIT` 64. `ClipSpeed.fromSlider` — «магнит» 1x (`SNAP_ONE` = 0.04).
+- **Настройки:** новых нет. **Переводы:** +2 строки, всего 3470. **Тесты:** `Release070Test` (12); `Release056Test` («Что нового в 0.4.8–0.7.0»).
+
+#### 0.6.9: опорная точка при «Движении по пути», скорость клипа без потерь, кнопки «Клипа»
+
+- **Опорная точка (VM):** `livePivotWorld(id)` = `PivotMath.world(pw, liveTransform(id, pw), px, py)`; `liveTransform` — `effective(id)` + `EffectTracks.applyTransform` + `MovePath.shiftAt` своего пути через `MovePath.withShift(t, pw, sh)` (как `SceneBuilder.local`). По ней — `pivotScreen`, `pivotDown`, `layerHandleFrame`, `pivotMove` (`PivotMath.toLocal(pw, liveTransform(id, pw), …)`). `restPivot` (начало неподвижного пути) — по-прежнему `pivotWorld` (без эффекта). `pivotToContent` и `MovePath.contentPivot` удалены.
+- **Скорость клипа (`domain/anim/ClipRetime.kt`):** `Timing` (своя плашка, дорожки слоя/потомков/костей, плашки потомков, рисунки, ключи времени, громкость, эффекты), `Origin(base)` — время на 1x и до 24 полученных состояний (`matches`/`remember`, база не вытесняется); `retime(base, anchor, keyFactor, rateFactor, last, dur, native, ownClip, fps)` — кадры через `ClipSpeed.retimeAll`, параметры-скорости (`rateParams`: Spin p0, Swing p0, MOVE_PATH p4) и их ключи ×`rateFactor`, поправка «Положения» (p3) на разницу интегралов на кадре `anchor`; `lengthAt(base, target)`. VM: `speedOrigins` (сброс при открытии/закрытии), `speedTiming(id, subtree, boneIds)`; база — текущее время на 1x или пересчёт к 1x (`ClipSpeed.factors(…, 1f)`, `1f / clip.rateSpeed`) один раз. Видео/звук — то же для длины плашки.
+- **`Clip.rateSpeed`** (JSON `rspeed`, по умолчанию 1).
+- **UI:** `ClipTab` — `FlowRow`, `IconText(Icons.Default.FastRewind, "Реверс")`, `AcUnit`, `Repeat`; − / + — `Icons.Default.Remove`/`Add` с подписью через `L()`.
+- **Настройки:** новых нет. **Переводы:** +2 строки («Скорость клипа: медленнее/быстрее» — подписи значков), всего 3468. **Тесты:** `Release069Test` (10); пины `Release068Test` (без `pivotToContent`), `Release064Test` (5 вызовов `applyTransform`), `Sprint54WiringTest`/`Sprint55WiringTest` (пересчёт через `ClipRetime`), `Release056Test` («Что нового в 0.4.8–0.6.9»).
+
+#### 0.6.8: «Движение по пути» — неподвижный путь, «По касательной» только для поворота
+
+- **Причина дрейфа 0.6.7:** `movePathGuide` брал центр из `selectionQuads` (поза уже со сдвигом и поворотом эффекта) и `movePercent`, а `customPathGuide` — `shiftAt` текущего кадра: база пунктира ехала с объектом. `Attach.orient` у своего пути принудительно включал поворот.
+- **`MovePath` (`domain/anim/LayerFx.kt`):** `restGuide(p)` — фигура относительно C(0) (неподвижная, без положения); `customGuide(path)` — точки пути относительно `pts[0]`; `shiftAt(id, list, path, anim, frame, fps, base, out)` — без параметра `orient`, поворот только от p5; вырожденный путь — нулевой сдвиг; `customPlaces` — поворот только от p5; `contentPivot(x, y, w, h, box)` — центр рисунка (`alphaBox`) в координатах слоя или null (пусто, w/h ≤ 0, уже в центре ±1 px).
+- **VM:** `restPivot(id)` = `pivotWorld(id)` (мир родителя · ключи слоя без эффекта · опорная точка); `movePathGuide` — `MovePath.restGuide(cur[i].p)` в `parentAxes` от `restPivot`; `customPathGuide` — `MovePath.customGuide(p)` в линейных осях `pathWorld` от `restPivot`; `anchorStroke(pts, restPivot(id))`. `val shifts = fxPathShifts(options)` — один раз на сборку (`fxPathPlaces(it, options, shifts)` и `pathShifts = shifts`). `data class PathOverlay`; `refreshPathOverlay` — `PathLayerMath.pathOfCached`. `pivotToContent(id, history)` — из `addEffect` (MOVE_PATH), `drawMovePath` (с историей), `chooseMovePath`; пропуск при своей опорной точке, обрезке, Play, пустом слое, ещё не посчитанном `contentBox` (планируется). `attachToPath` — отказ, если слой «Путь» внутри группы (`treeAncestors(pathId).contains(id)`).
+- **`EffectTracks.integral`:** границы отрезков в `FloatArray` (без списков, `distinct`, упаковки).
+- **Настройки:** новых нет. **Переводы:** +1 строка, всего 3466. **Тесты:** `Release068Test` (9); пины `Release067Test` (`shiftAt`, `customGuide`, `shifts`, `restPivot`), `Release065Test` (`fxPathPlaces(it, options, shifts)`), `Release056Test` («Что нового в 0.4.8–0.6.8»).
+
+#### 0.6.7: «Отголоски кадров» видны всегда, свой путь «Движения по пути» относительно объекта
+
+- **Псевдонимы копий (VM):** `withEchoAliases(base)` = `FrameEcho.aliases(base, echoAliasPairs())` — в `pushScene` и в `refreshFormAliases()` (таблица форм больше не стирает копии: загрузка рисунка, старт Play, пауза, формы). `prebuildPlayScene` в `finally` вызывает `updateEchoes()` (копии текущего кадра после сборки чужого).
+- **Пины копий:** `echoMeshOffsets(src, m, frame, base, anim, fx, memo)` — `MeshMath.offsets` + `PuppetMath.addTo` на кадре копии; память `echoArap` по ключу (слой << 32 | кадр), предел `ECHO_ARAP_LIMIT` = 96 (очистка целиком). Экспорт — то же через `pinl`/`lsz` без памяти.
+- **Свой путь (`domain/anim/LayerFx.kt`, `MovePath`):** `customIds(attach, fx, anim, frame)`, `shiftAt(id, list, path, anim, frame, fps, base, orient, out)` → [C(s).x − C(0).x, C(s).y − C(0).y, угол(s) − угол(0) при «По касательной»]; открытый путь — `fraction` туда и обратно, замкнутый — по кругу; `customShifts(...)`, `anchorStroke(pts, anchor)`, `customGuide(path, shift)`.
+- **`SceneBuilder.buildTree(…, pathShifts)`:** для id без `pathPlaces` — `translate(px + dx + ox, py + dy + oy) · rotate(r + oa) · scale · translate(−px, −py)`, где (ox, oy) = (линейная часть мира родителя)⁻¹ · сдвиг; мир родителя `pw0` пишется в предпроходе до `local()` (предпроход идёт и при непустом `pathShifts`). `pathPlaces` (спринт 38) главнее.
+- **VM:** `fxPathPlaces` убирает слои со своим путём из точек пути; `fxPathShifts(options)` — сдвиги слоёв и копий «Отголосков» (на кадре копии); экспорт — `customIds` + `customShifts` + копии. `attachToPath(id, pathId, keepOffset)` — из эффекта (`fxPathUp`, `chooseMovePath`) с `keepOffset = true` (сдвиг слоя не сбрасывается). `fxPathUp` — `anchorStroke(pts, restAnchor(id))`; `customPathGuide` — пунктир от `anchorNow(id)` в осях слоя «Путь».
+- **Настройки:** новых нет (`show_fx_paths_play` 0.6.6 — по умолчанию включена). **Переводы:** без новых строк, всего 3465. **Тесты:** `Release067Test` (10); пины `Release064Test` (псевдонимы копий), `Release065Test` (экспорт своего пути), `Release056Test` («Что нового в 0.4.8–0.6.7»).
+
+#### 0.6.6: касание текста по пути, «Нарисовать путь», траектория на Play, отголоски групп на костях и сетке, уроки
+
+- **Касание (`render/HitPolicy.h`, `Renderer::hitTest`):** флаг слоя `kHitNear` = 64 (`SceneBuilder.FLAG_HIT_NEAR`, важнее `FLAG_HIT_BBOX`) — непрозрачный тексель (> 20) в квадрате допуска `radius(screenLen, texW)` = 14 px экрана в текселях (1..`kMaxRadius` 48), выборка ≤ `kMaxSamples`² (13² = 169) + центр. `buildTree(…, nearHitIds)`; **VM** `pathTextIds()` — тексты с `fx.onPath`. Нативный `app/src/test/cpp/HitPolicyTest.cpp` — в CI.
+- **Рисование пути (VM):** `pathDrawing()` = `_pathDraw || _textPathDraw || _fxPathDraw`; `boneDown` → `pathDown` и для `_fxPathDraw`; `pivotToolActive`/`handlesActive` — `!pathDrawing()`; `onTap` во время рисования не выбирает; `pathDown` для эффекта — при `fxPathTarget != null`; `fxPathUp` не выключает рисование на коротком тапе; `drawMovePath` выключает кисть, Mesh, Warp, перспективу, Liquify; `applySelection` выключает рисование при смене слоя. **`MainScreen`:** перетаскивание и два пальца — `!vm.pathDrawing()`.
+- **Траектория на Play:** `domain/ui/FxTrajectory` — `PREF` `show_fx_paths_play`, `DEFAULT` = true, `visible(playing, setting, boneMode)`. **VM** `refreshPathOverlay` (каждый `pushScene`) — пунктир `movePathGuide` и свой путь эффекта по правилу; `fxPathsOnPlay()` читает `vt_app`. **`AppTheme.showFxPathsOnPlay`** (сохранение в `saveSprint68`, перечитывание из резервной копии), **`SettingsDialog`:** «Show Effect Paths on Play» → «Траектории эффектов при воспроизведении», вкладка «Инструменты».
+- **`domain/anim/EchoRig`:** `build(copies, links, skins, heads, tails, independent, moves, maxDrivers = 768)` → `Rig(drivers, links, skins, heads, tails, independent, virtualNodes)`. Копия = (владелец, кадр); водители — `OnionTween.closure(узлы + кости скининга)` + кости скининга, без узлов копии; виртуальный — если `moves(d)` или движется что-то выше по цепочке. id — следующие свободные в пулах `FrameEcho` (медиа/PSD по `SceneDomain.isMedia`), записи `Copy(src = водитель, leaf = false, top = false)` вне дерева; привязки и скининг копий → копии водителей или настоящие. `merge(base, add)`. **VM:** `updateEchoes` → `echoRig` + водители в `echoCopies` (трансформа — `echoTransform` на кадре копии), сцена — `EchoRig.merge` для links/bones/tails/independent/skins/virtualNodes, `withEchoMeshes` — и слои на костях с `echoRig.skins`; `echoMoves` = ключи/путь/эффекты. **Экспорт:** `echoBase` → `rigExp` (moves по `anim.tracks` и `fxf`) → `echoExp = echoBase + rigExp.drivers`, те же merge и `virtualNodes = rigExp.virtualNodes`, сетки копий на костях.
+- **`TutorialsScreen`:** уроки «Текст по пути, шрифты и эффекты текста» (8 шагов) и «Эффекты: путь, отголоски и группы» (6 шагов); совет в уроке текста.
+- **Переводы:** +44, всего 3465. **Тесты:** `Release066Test` (10), `HitPolicyTest` (C++); в `Release056Test` заголовок «Что нового в 0.4.8–0.6.6».
+
+#### 0.6.5: исправления — текст по пути на Play, сетка в группе, отголоски групп, свой путь у «Движения по пути»
+
+- **`data/TextRenderer`:** `withBudget(maxSide, pool) { … }` (ThreadLocal-бюджет: предел стороны `PLAY_SIDE` 1024 / `MIN_PLAY_SIDE` 256, картинка из пула `acquire` с `eraseColor(0)`), `release(r)` — в пул (≤ `POOL_MAX` 4) или `recycle()`; `RenderedText.pooled`. `prefixWidths` — LRU-кэш (128) точных `measureText` до каждой буквы по (шрифт, размер, интервал, строка) вместо O(n²) на кадр. **VM:** `renderAndUpload` оборачивает анимированный текст в `withBudget(if (reduced) PLAY_SIDE else MAX_SIDE, pool = animated)`, ключ состояния `+ PLAY_TEXT_MARK` на Play, `pause()` перерисовывает в полном качестве.
+- **`domain/project/MeshScope.meshedInside(group, parentOf, meshed, order)`** — первый слой с сеткой внутри группы. **VM:** `meshInGroup` (имя слоя), `meshedChildOfSelection`, `selectMeshChild`; `groupSelected` в режиме Mesh оставляет выбор на слое с сеткой (`meshKeep`). **`EditorShell` MeshToolRow:** подсказка и кнопка «К слою с сеткой».
+- **`FrameEcho` (LayerFx):** `Copy(…, src, leaf, top)`; пулы `GROUP_MEDIA_BASE` 800 000 (+99 000) и `GROUP_PSD_BASE` 90 000 (+9 000), `MAX_POOL_NODES` 2048, `MAX_GROUP_NODES` = `OnionTween.MAX_NODES`; `isPoolId`, `isAnyId`; `copies(…, roots)` — группа/PSD получают копии поддерева (раздача по id владельца — стабильна от кадра к кадру); `insertCopies(roots, copies, source)` — листья 0.6.4 через `insert`, поддеревья через `OnionTween.insert`, верхушка `blend = "norm"`, без обтравки; `aliases` берёт псевдоним источника. **VM:** тап мимо `isAnyId`, `updateEchoes(roots)`, `echoAliasPairs` по `src`, поза покоя не трогает `isPoolId`, сетки копий (`withEchoMeshes`), экспорт — `copies(fxf, anim, pf, roots = r)` + `insertCopies(r, echoExp)`.
+- **`MovePath` (LayerFx):** `SHAPE_CUSTOM` = 5 («Свой путь», `MOVE_SHAPES`, «Фигура» до 5) — `path()` = null, смещение даёт прикрепление к слою «Путь»; `guide(p, percent)` — точки фигуры относительно текущего места слоя; `customPlaces(places, attach, paths, fx, anim, frame, fps, base)` — положение прикрепления + ключ «Положения» + интеграл «Скорости», открытый путь туда-обратно, p5 — по касательной. **VM:** `fxPathPlaces` в `pathPlaces` холста, `customPlaces` в экспорте; `drawMovePath`, `fxPathUp` (`PathLayerMath.fromStroke` → новый/перерисованный слой «Путь» + `attachToPath`), `chooseMovePath`, `movePathLayer`, `movePathGuide` (центр слоя из `selectionQuads` + оси родителя `parentWorlds` → `toScreen`) в `refreshPathOverlay`. **`InspectorPanel`:** `MovePathTools` в карточке эффекта.
+- **`InspectorPanel.TextFxCard`:** фон карточки `surfaceVariant`, миниатюра — `surface` с рамкой `outlineVariant`, включённая — оранжевая рамка `TEXT_FX_ACCENT`.
+- **Переводы:** +17, всего 3421. **Тесты:** `Release065Test` (11); в `Release064Test` обновлены закрепления `insertCopies` и `copies(…, roots = r)`.
+
+#### 0.6.4: новые эффекты (путь, отголоски, проявление, контур, повтор, квантование), карточки с превью, значки выделения
+
+- **`domain/anim/EffectMath`:** категории `CONTOUR` («Контур и линия»), `REPEAT` («Повтор»), `PATH_TIME` («Путь и время»). Шейдерные `DRAW_PROGRESS` = 26 (прогресс %, способ `REVEAL_MODES` ×5, угол, мягкость, центр x/y, кончик, неровность), `CONTOUR_GRADIENT` = 27 (ширина px, сдвиг, скорость об/с, повторов, палитра `PALETTES` ×5, сила, центр), `STROKE_TAPER` = 28 (толщина −8..8, заострение, длина, каллиграфия, угол пера), `EDGE_GLOW` = 29 (rgb, ширина, сила, скорость/угол/ширина блика), `REPEAT` = 30 (режим `REPEAT_MODES`, копий ≤ `REPEAT_MAX` 24, шаг, угол, фаза, затухание, центр; сетка ≤ `REPEAT_GRID_SIDE`²). CPU (`isTransform`): `MOVE_PATH` = 31, `FRAME_ECHO` = 32, `TIME_QUANT` = 33. Время в записи `r[9]` — только у блика (p5 > 0) и скорости градиента (p2 ≠ 0). Зеркала шейдера: `revealVisible`, `revealDirection`, `revealClock`, `contourPhase` (целое число повторов), `repeatPlace`, `repeatCount`, `repeatGridSide`.
+- **`domain/anim/LayerFx`:** `MovePath.path(p)` (фигуры `TextPathMath`, кэш 0.6.3), `fraction(percent, closed)` (замкнутый — по модулю, открытый — туда-обратно), `place(p, percent, out[dx, dy, rot])` (смещение от точки 0 %, касательная — разность углов). `FrameEcho`: `MAX` 8, `ID_BASE` 950 000 (над призраками кальки 900 000 + 8·слот, `MAX_OWNER` — до id 1 000 000), `plan`, `copies(fx, anim, frame)` → `Copy(id, owner, frame, alpha, tint, r, g, b)` (дальние первыми), `tintRecord` (uMode 20), `byOwner`, `insert` (лист под исходным через `OnionTween.insert`), `aliases`, `withCopies`, `withTints`. `TimeQuant.frame(frame, fps, target, phase)` (не позже кадра), `frames(fx, anim, frame, fps, childrenOf)` — слой и потомки при «Вложенных слоях».
+- **`EffectTracks`:** `movePercent` = ключ «Положения» + интеграл «Скорости»/fps; `applyTransform(layer, effects, anim, frame, fps, t0)` — Spin + Swing + путь; без CPU-эффектов возвращает `t0`.
+- **Шейдер (`Renderer.cpp`, `kFragFx`):** ветки `uMode` 26–30, `hsv2rgb`, `fxPalette`; без новых программ и текстур. **`LayerBounds.h` `effectReach`:** 26 → 0, 27 → ширина, 28 → толщина + длина + перо, 29 → ширина; 30 — весь кадр (−1). Проверка `glslangValidator` и `LayerBoundsTest`.
+- **Проводка `MainViewModel`:** `transformsNow` — копии (`echoById` → `echoTransform`), ступени `quantFrames` (память по кадру/анимации/эффектам; при `override` — живая правка), `applyTransform`; `transformAt` (призраки твиннинга) — `applyTransform`; `buildEditorSceneRaw` → `updateEchoes()`; `sceneRoots` → `FrameEcho.insert`; `withTweenGhosts` дополняет таблицы копиями; `fxNow` — тонировка копий, `fxRecords(…, quant)`; `pushScene` — `FrameEcho.aliases(sc.aliases, echoAliasPairs())` (рисунок кадра копии из текстур Play). Экспорт: `echoExp`, `tqExp`, `kidsExp`, текстуры копий покадрового слоя `cell:` своего кадра, `withTints`, `withCopies`.
+- **UI:** `ui/shell/SelectionIcons.kt` — `SEL_MODE_TITLES`, `SelModeIcon`, `drawSelMode` (пунктир `dashPathEffect`, искры); `EditorShell` / `CleanDrawOverlay`: Копировать → Вставить → Вырезать. `EffectLibrary`: `EffectThumb`, превью 26–33. `InspectorPanel`: карточка эффекта с миниатюрой и сворачиванием; `TextFxSection` → `TextFxGroup` + `TextFxCard`.
+- **Переводы:** +68, всего 3404. **Тесты:** `Release064Test` (16), `LayerBoundsTest`.
+
+#### 0.6.3: текст по пути, ключи параметров текста, библиотека шрифтов
+
+- **`domain/project/TextFx`:** `layout` (`LAYOUT_LINE`/`LAYOUT_PATH`), `pathKind`, `pathW`, `pathH`, `pathCorner`, `pathRot`, `pathPts`, `pathClosed`, `pathOffset` (%), `pathSpeed` (%/с), `pathAnchor` (`ANCHOR_START/CENTER/END`), `pathTangent`, `pathPerChar`, `pathReverse`; `onPath`; `active`/`animated` учитывают путь, `pathBend` действует только у прямой строки.
+- **`domain/project/TextPathMath`:** `KIND_CIRCLE/OVAL/RECT/LINE/ARC/CUSTOM`; `dims(fx, lineW, size)` (авто-диаметр круга — `lineW/(0,8π)`), `build` → `PathLayerMath.Path` (ломаная + таблица длин; круг с верхней точки по часовой, `roundRect` — скругление 1 = половина короткой стороны), `cached` (memo 16 по ключу параметров, счётчик `builds`), `pointAt`, `angleAt(path, s, window, tmp)`, `positionPercent`, `lineStart` (привязка, замкнутый путь по модулю), `placeGlyph(...)` без аллокаций (буфер вызывающего), `extent`, `smoothStroke(pts, minLength, maxPoints = 400)` → `(точки, замкнут)` или `null` для тапа.
+- **`domain/anim/TextFxTracks`:** id `700_000_000 + layerId·8 + k`, `SHAKE`, `SHAKE_HZ`, `BEND`, `PATH`, `COUNT` = 4; `get/set/clamp`, `value(...)` — значение дорожки в `dx` ключа через обычную интерполяцию (`EasingCurve`, Безье, физика), `at(...)` — `TextFx` на кадре (без ключей — тот же объект), `box`, `stateKey`, `has`, `overridden`. `TrackGroups`: `ownerOf`, `idsFull`, `frames`, `remap` знают диапазон; `LayerClone` не копирует его как деформер.
+- **`ProjectJson`:** `"lay"`, `"pk"`, `"pw"`/`"ph"`, `"pcr"`, `"prot"`, `"ppts"`, `"pcl"`, `"poff"`, `"pspd"`, `"panc"`, `"ptan"`, `"pchr"`, `"prev"` — только для раскладки по пути; старые проекты — прямая строка.
+- **`TextRenderer.renderFx(…, box)`:** путь — буквы по `placeGlyph`, блок — строка в точке пути; растр по `extent` фигуры; изгиб дуги — только `!fx.onPath`.
+- **Проводка `MainViewModel`:** `textFxNow(m, frame)` / `textFxBox(m)` в рендере, растеризации и экспорте; `setTextLayout`, `setTextPathKind`, `setTextPathValue`, `setTextParam`, `addTextKey`, `deleteTextKey`, `setTextShake`, `setTextBend`, `setTextPathDraw` (жест `pathDown/pathUp` → `smoothStroke`, `checkpoint`); `_textPathDraw` исключает инструменты кистей/костей/ручек; ключи параметров в `curveTargets`, удалении и дублировании слоя, `restore` (`textKeySignature`), перерисовке после Play. UI: `TextFxSection`, `TextPathSection`, `TextPathControls`, `TextKeyRow`, `FontLibrarySection`.
+- **Переводы:** +28, всего 3336. **Тесты:** `Release063Test` (22).
+
+#### 0.6.2: буфер фрагмента, заливка по границе, границы кадра при подгонке, подсказки сетки
+
+- **`domain/raster/FragmentClipboard`:** `Fragment(px, x, y, w, h, layerId, layerW, layerH, quad, canvasX, canvasY)` — премультиплицированный RGBA прямоугольника выделения, пиксели вне маски обнулены, мягкий край умножается на покрытие. `copy(px, off, w, h, cov, layerId, quad)`, `origin(f, w, h, sameSpace, cx, cy)` (та же система — прежнее место, иначе центр по точке холста), `paste(target, off, w, h, f, ox, oy)` → `Paste(change, mask, clipped)` или `null` (весь за краем / пиксели не изменились), `sameQuad(a, b, eps)`. Лимиты `MAX_SIDE` = 8192, `MAX_BYTES` = 64 МБ.
+- **Проводка `MainViewModel`:** `fragmentClip`, `hasFragment`, `copyFragment()`, `cutFragment()` (`fragmentCopy(cut)` → `commitRaster` одной записью), `pasteFragment()` (пустой промежуток → `addEmptyFrameAt` + `awaitDrawingShown`; `paintUnit` для другого слоя; `commitRaster` + `setSelection(Sel(id, w, h, mask))`). Отказы: Play, трансформ выделения (`selTransformActive`), блокировка, неподходящий слой, смена кадра. `onHotkey`: `COPY` / `CUT` / `PASTE`.
+- **`domain/Hotkeys`:** `HotkeyAction.COPY/CUT/PASTE`, `KEY_C` = 31, `KEY_X` = 52, `CTRL_ACTIONS` (Ctrl+V — вставка, V без Ctrl — «Выделение»), `mapCustom` учитывает Ctrl. `HotkeyEditor`: 12 действий.
+- **Заливка (`RasterMath`):** `addBarrier(lines, px, off, w, h, sx, sy, threshold)`, `floodPlan(lines, w, h, sx, sy, gap)`, `floodFrom`, `touchesAllEdges`, растущий стек; `fillResult(..., expand, gap, lines)` — расширение за ореол зазора только по пикселям линий. `floodRegion`/`wandMask` — прежний алгоритм. `RasterToolState.FillParams.allLayers` (по умолчанию `true`), `fillReferenceIds(target)` — до `FILL_REFS` = 5 видимых растровых слоёв той же системы пикселей (не фон, не скрытые, не в промежутке).
+- **`domain/raster/GapPolicy`:** `action(op, inGap)` → `PROCEED` / `NEW_DRAWING` / `REFUSE` (заливка, лассо-заливка, вставка — новый рисунок; смаз — отказ); `drawingReady(visible, shown, busy, sized)`. `rasterDown` спрашивает `GapPolicy` до записи; `inFrameGap`, `fillInNewDrawing`.
+- **`domain/render/CanvasBounds`:** `screenQuad(camera, vw, vh, cw, ch)`, `exceeds(frame, quad)`, `inside`, `shown(layerFrame, selectionFrame, placing, playing)`, `DIM_ALPHA` = 0.35. `MainScreen.drawCanvasBounds(view, frame)` — затемнение вне кадра (`PathFillType.EvenOdd`) в `LayerHandlesLayer` и `SelectionTransformLayer`.
+- **Уроки:** шаг «Четыре способа создать сетку», обновлён обзор «Сетка (Mesh)», шаг «Фрагмент на другой кадр», текст заливки. Подсказка `MeshToolRow` и сообщение `setMeshMode` без сетки.
+- **Переводы:** +39 строк, всего 3308. **Тесты:** `FragmentClipboardTest` (16), `FillLeakTest` (9), `Release062Test` (8).
+
+#### 0.6.1: ручная сетка «Точки и линии», автозаполнение, живой шарик кривой, безопасный путь mip на Mali
+
+- **`domain/anim/MeshBuild`:** черновик `MeshDraft(pts, edges, src, srcUv, last, cell, changed)` в UV рисунка; `empty(cell)`, `fromMesh(mesh, cell)` (вершины → точки, рёбра треугольников → линии, `src`/`srcUv` — исходные индексы и места вершин; заполнение возвращает ту же сетку). Жесты: `nearest`/`nearestEdge` (радиус в пикселях экрана), `tap(d, u, v, w, h, hitPoint, hitEdge)` → `Step(draft, code)`, коды `ADDED`, `CONNECTED`, `SELECTED`, `DESELECTED`, `SPLIT`, `REMOVED_POINT`, `REMOVED_EDGE`, `MOVED`, `LINE_ENDED` и отказы `CROSSES`, `TOO_CLOSE`, `LIMIT` (`Step.edited` — нужна запись Undo); `move` (точка не переходит туда, где её линии пересекли бы другие), `removeAt`, `endLine`. `problems(d, w, h)` — пересечения и точки на чужих линиях; `closed(d)` — есть цикл линий (union-find, O(рёбер)). `fill(d, w, h, interior)` → `FillResult(filled, error)`, ошибки `TOO_FEW`/`NOT_CLOSED`/`BAD_SHAPE`; `Filled(mesh, fromDraft, dropped, added)`. `insideTriangles`: триангуляция `MeshMath.triangulate`, восстановление линий черновика переворотами рёбер, затем Делоне-перевороты вне линий; снаружи — всё, что достижимо от края оболочки без пересечения линий; нулевые треугольники отбрасываются, все — против часовой. `interiorPoints`: шестиугольная решётка с шагом — медианой длины линий (не мельче 8 px), не ближе `INTERIOR_GAP` (0,55 шага) к линиям и точкам, в пределах `MAX_POINTS` (= `MeshMath.MAX_VERTS`). `carryMap` — старый индекс вершины → новый, если вершина стоит там же (`srcUv`); `interpolate` — смещение новой вершины по треугольнику прежней сетки. `toJson`/`fromJson` — компактные списки.
+- **Проводка `MainViewModel`:** `MeshTool.BUILD`, `MeshBuildInfo` (`meshBuild`), `meshDrafts: Map<layerId, MeshDraft>` в `Snapshot.drafts` (Undo/Redo), `ProjectData.meshDrafts` (`project.json` → `meshDrafts`, только изменённые). Жест `MESH_BUILD` (`meshBuildDown/Move/Up`, `meshBuildCancel` при смене кадра); `applyBuildStep` — `checkpoint("mesh-build")`; `meshBuildNewLine`, `meshBuildClear` (`mesh-build-clear`), `meshBuildFill` (`mesh-build-fill`, заменяет сетку слоя, переносит смещения/ключи и снимает черновик). Черновик идёт за рисунком через `MeshScope.afterCells`; `dropMeshData`/`resetMesh`/`followMeshOwner` чистят его. UI: пункт «Точки и линии» (Polyline) после «Кисти сетки», фишки «Точки»/«Удаление», «Новая линия», «Внутренние точки», «Автозаполнение», «Очистить точки», подсказка `buildHint`; `MeshOverlayLayer` рисует точки (`MeshOverlay.build`).
+- **Шарик кривой:** `CurvePreviewBall.shown(base, loop)`, `at(curve, ms, lo, hi)`, `sameNumber(text, value)` (запятая → точка, допуск 5e-4). `CurveEditor`: `ballCurve = CurvePreviewBall.shown(curve, loop)` без `remember`; `CurveBallTrack` читает `rememberUpdatedState(curve/lo/hi)` внутри Canvas; поля X/Y вызывают `slide("x$s"/"y$s", …)`; `NumField` — `remember { mutableStateOf(…) }` + `LaunchedEffect(value)` с `sameNumber`.
+- **Mali (`render/StrokeMipPolicy.h`):** `lod0DuringStroke(safeMips)`, `maxLevelDuringStroke` (0), `maxLevelAtRest` (1000), `mipsAfterBatch`, `mipsAfterPatch`, `mipsAtEnd`, `canRestore(tex, current)`. `UploadVerifyPolicy::State.safeMips = byGpu || unknownGpu(renderer)`, `mipsByBlit = byGpu || safeMips`. `Renderer::strokeLodBegin(tex)` в `paintBegin` (BASE 0 / MAX 0), `strokeLodEnd()` в `paintEnd` (запись — после чтения «до/после», отмена, пустой штрих), `paintEndAsync`, `dropPaintWork`, `paintAbort`: открепление от `layerFbo_`, MAX 1000, `refreshMips` один раз; подменённая текстура не трогается. `paintBake`: `if (!strokemip::mipsAfterBatch(strokeLod0_)) return;` до прежних веток (не-Mali — `glGenerateMipmap` последним). `paintRestore`: `mipsAfterPatch`. Новый контекст сбрасывает `strokeLod0_`/`strokeLodTex_`.
+- **Переводы:** +22 строки, всего 3269. **Тесты:** `MeshBuildTest` (22), `Release061Test` (11), C++ `StrokeMipPolicyTest` (CI, 64-бит).
+
+#### 0.6.0: шарик кривой, причина отказа штриха, mip на Mali, догрузка после открытия, рамка по рисунку, цепочки пинов, кисть сетки
+
+- **`domain/ui/CurvePreviewBall`:** `PERIOD_MS` = 1200, `HOLD_MS` = 250, `TRACK_DP` = 30, `TRACK_GAP_DP` = 6. `axis(mode)` (SIDE → горизонтальная дорожка под графиком, STACK → вертикальная справа), `split(plan)` — график не меньше `CurveEditorLayout.MIN_GRAPH_DP`, иначе дорожка 0; `timeAt(ms)` (удержание на 1), `value(curve, t)` (NaN → t), `position(v, lo, hi)`. `CurveEditor`: `rememberInfiniteTransition` (0..1450 мс, Restart), `curve.looped(loop)`, приватный `CurveBallTrack` (Canvas: зоны перелёта, отметки 0/100 %, шарик; вертикальная дорожка — с полями графика `PAD_DP`/`PAD_BOTTOM_DP`).
+- **Причина отказа (`render/PaintRefusal.h` ↔ `domain/paint/PaintRefusal`):** коды `kNone..kReplaced` (0–7), `Renderer::paintRefusal_` ставится в `paintBegin`/`paintGradient`, JNI `RenderNative.paintRefusal(renderer)`, `VtGLSurfaceView.lastPaintRefusal`. Kotlin: `message(code, frameLayer)`, `gradientMessage`, `fix` (RELOAD_LAYER — `NO_TEXTURE` или `NOT_RENDERABLE` у покадрового слоя, иначе RETRY), `staleHold(...)`. `MainViewModel.recoverPaintLayer(id, why, gradient)`: сообщение; RELOAD_LAYER → `residency.forget`, покадровый — `cellShown.remove` + `updateCells`, иначе `uploadTextureFor` на `decodeDispatcher`; затем `requestPaintSize`/`requestRender`. Перед штрихом: `staleHold` снимает `playCellHold` (+ `refreshFormAliases`), невыгруженный слой (`residency.nonResident`) — сразу `recoverPaintLayer(NO_TEXTURE)`. `paintbackup::retryAfterBroken(copyMode_)` — сломанный способ копии проверяется заново.
+- **Mip на Mali (`UploadVerifyPolicy`):** `mipsByBlit(state)` = `byGpu`; `mipLevels(w, h)`, `levelSide(side, level)`. `Renderer::refreshMips(tex, w, h)` — цепочка `glBlitFramebuffer` уровень i−1 → i через `mipFbo_[2]` (сохранение/восстановление FBO и scissor), иначе `glGenerateMipmap`. Вызовы: `paintBake` (только при `mipsByBlit`, иначе прежний `glGenerateMipmap`), отмена в `paintEnd`, `paintRestore`, градиент.
+- **`domain/render/OpenRenderKick`:** `STEP_MS` = 60, `EXTRA_FRAMES` = 4, `MAX_MS` = 8000; `keepKicking`, `nextExtra`, `needsResync(visibleCell, size)`. `MainViewModel.kickRenderAfterOpen(pid)` из `publish` открытия: `requestRender` каждые 60 мс, пока `RenderNative.pendingUploadBytes() > 0` или `cellBusy` не пуст (+4 кадра); затем для видимых рисунков покадровых слоёв `textureAfterUploads` → нет текстуры — `cellShown.remove` + `updateCells` (лог `VT/Open`).
+- **`domain/ui/HandleFrame`:** `PREF` = `transform_frame_by_drawing` (`vt_app`), `DEFAULT` = true; `local(q, x, y)` (доли u, v), `boundsIn(q, parts)`, `fit(q, parts)` (`RasterMath.subQuad` по крайним долям — рамка в осях слоя), `choose(byDrawing, layerQuad, content)`. `MainViewModel.layerHandleFrame()` — `HandleFrame.choose(appSettings()?.frameByDrawing != false, layerQ, handleContentQuad(id, layerQ))`; `handleContentQuad` — слой: `contentQuad` (пока границы считаются — null); группа: `contentQuad` всех слоёв `symbolMembers(id)` → `fit`. `handleFrameGen: StateFlow<Int>` растёт, когда посчитаны границы (`LayerHandlesLayer` подписан). `AppTheme.transformFrameByDrawing` (+ `savePixelModes`, перечитывание), `PixelModes.frameByDrawing`, `SettingsDialog` «Transform Frame by Drawing» (Инструменты).
+- **`domain/anim/PinChains`:** `Pin.chain` (0 по умолчанию; `project.json` `"c"` только при ≠ 0, `clampChain` при чтении). `groups(pins)` (порядок первого появления, индексы пинов не меняются), `count`, `next`, `target(pins, current, selected)`, `ordinal`, `links`. `PuppetMath.addTo`: больше одной цепочки — каждая через прежний расчёт (`addChain`: путь при 2+ пинах, ARAP при одном) от тех же смещений, вклады складываются, затем `clampMoves`; кэши `geoCache`/`pathCache` — до 16 записей на сетку. `pathNeedsDenserMesh` — по цепочкам. VM: `pinChainCur`, `pinNewChain()`, `PinInfo.chain/chains`, `PinOverlay.chain/links`; `PinOverlayLayer` — путь и цвет на цепочку (`PIN_CHAIN_COLORS`).
+- **`domain/anim/MeshPaint`:** `paint(mesh, stroke, radiusPx, w, h)` — `candidates` (треугольная решётка, шаг `step(r)` = max(6, r/2) px, не ближе ½ шага к вершинам, не внутри сетки, не больше свободных из `MAX_VERTS`), `MeshMath.triangulate` по старым + новым, остаются треугольники с центром в старой сетке или в закрашенной области без рёбер длиннее 2,6 шага; старые вершины — те же индексы, неиспользованные новые убираются. `eraseHits(mesh, off, a, b, r, w, h)` — по деформированным позициям. VM: `MeshTool.PAINT/ERASE`, `MESH_PAINT`/`MESH_ERASE` (в диапазоне `MESH_GRAB..MESH_SMUDGE` — закрываются `closeMeshGesture`), `meshPaintDown/Move`, `finishMeshPaint` (без сетки — `prepareFreshMesh` + `bindMeshTo`), `meshEraseAt` + `finishCut` (`compact` + `remapMeshIds`). `meshRadiusPreview(on)` / `meshRadiusPreviewStep()` — `brushCircle` с 4-м элементом 1 в центре холста (виден и без курсора). Колонка сетки: «Кисть сетки», «Ластик сетки»; поле «R» с `onHold`/`onStep`.
+
+#### 0.5.9: Mesh покадрового слоя по рисункам, протяжка
+
+- **`domain/project/MeshScope`:** `applies(bound, cells, frame)` — `bound == null` (сетка до 0.5.9) или слой без кадров → всегда; иначе `FrameMath.active(cells, frame)?.file == bound`. `active(meshes, bound, frame, cellsOf)` — без привязок тот же объект (Play не копирует карту). `ownerFrame`, `orphan`, `afterCells(bound, old, new, file, renamed)` (переименование файла; первый «+ Кадр» → исходный файл, и для `bound == null`), `cloned(...)`.
+- **`MainViewModel`:** `meshCells: Map<Int, String>` (слой → файл рисунка) — в `Snapshot` (Undo/Redo), `ProjectData.meshCells` (`"cell"` в `meshes`), при загрузке фильтруется по `meshes`. `meshesNow()` = `MeshScope.active(meshLayers, meshCells, f, ::cellsOf)` + `withOnionMeshes` (призраку рисунка-хозяина — сетка в позе его кадра: `MeshMath.offsets` + `PuppetMath.addTo`); экспорт `buildSceneAt` — `MeshScope.active(ml, mcExp, pf)`. Привязка: `generateMesh` → `bindMeshHere`, `generateMeshContour/FromAlpha` → `bindMeshTo(owner)` (рисунок, альфа которого читалась: `cellShown`, иначе активный). Правка с чужого кадра: `meshElsewhereNotice` в `meshDown`, `pinAddAt`, `toggleSkin`; `pinsHere(t)` во всех операциях пинов; `adoptLegacyMesh` при первой правке старой сетки. `meshElsewhere: StateFlow<Int>` (−1 здесь/нет, 0 — рисунок удалён, n — кадр с 1), `goToMeshDrawing()`. `closeMeshGesture()` в `setFrame`, `commitCells`, `updateCells`; `followMeshOwner` после правки рисунков. Градиент блокируется сеткой/скинингом только при `meshApplies`.
+- **Протяжка:** `domain/perf/ScrubSettle` (`SETTLE_MS` = 250, `POLL_MS` = 80). `scrubTo` пишет `scrubMoveAt`; `invalidateThumb` при `ScrubSettle.active` — `staleAfterPlay += id` + `scheduleScrubSettle()` (одна корутина, после остановки — отложенные миниатюры). Пул загрузки призраков пропускает `OnionPlayback.stale(ghosts…)`; `ghosts` — `@Volatile`.
+
+#### 0.5.9 (дополнение): «Выбрать все кадры», эффект на выделенных кадрах
+
+- **`domain/anim/Effect`:** поле `cells: Set<String>? = null` — файлы рисунков покадрового слоя, на которых действует эффект; `null` — весь слой (старые проекты, обычные слои, группы). `project.json`: `"cells"` (список строк) в записи эффекта пишется только при наборе.
+- **`domain/project/EffectScope`:** `at(effects, cells, frame)` — без наборов или если на кадре действуют все эффекты возвращает **тот же** список; иначе фильтр по `FrameMath.active(cells, frame)?.file`. `any(fx)`, `active(fx, frame, cellsOf)` — та же карта, если наборов нет или ничего не отфильтровано (копия карты только при отличии). `forPicked(cells, picked)` — файлы выделенных начал; все рисунки или пусто → `null`. `scoped`, `count` (−1 — весь слой), `follow(effects, map, keepOld)` (переименование/копия рисунка), `cloned(effects, fromCells, toCells, fromFrame)` (копия слоя по порядковым номерам; копия без кадров — эффект целиком, если показанный рисунок в наборе).
+- **`domain/project/FramePick`:** `offerSelectAll(picked, total)` = `picked > 2 && picked < total`; `all(cells)`; `pruned(pick, cellsOf)`; `followed(picked, old, new, renamed)` — сопоставление по (файл, номер вхождения), без изменений — тот же набор.
+- **`MainViewModel`:** `fxAt(frame)` / `fxOf(id, frame)` — сцена (`transformsNow`, `stretches`/`stretchMasks`, `fxNow`), `transformAt` (калька), экспорт (`fxf = EffectScope.active(fxl, pf) { cellsExp[it] }`). `followFxCells(id, map, keepOld)` — после `checkpoint` в `commitCells` (переименование), `duplicateFrame`, `duplicateFrameGroup`, `pasteFrames`, вставке картинки в рисунок; копия слоя — `EffectScope.cloned`. `followPick` — в `commitCells`/`commitCellEdit`; `restore` — `FramePick.followed` по `oldMedia` + `pruned`. Выделение не входит в `Snapshot`; инструменты (`setPaintTool`, `setRasterTool`, `setLiquifyTool`, `setWarpTool`, `setPerspTool`, `setMeshTool`) его не трогают.
+- **Действия:** `pickAllCells()` (без `checkpoint`), `applyEffectToPickedFrames(index)` / `applyEffectToAllFrames(index)` — `editFx("fx-cells", force = true)`, одна запись Undo; `addEffect` при выделении — `EffectScope.forPicked` для нового эффекта. Группы — отказ «Эффект на кадрах - у покадрового слоя, не у группы».
+- **UI:** `TimelinePanel` — «Выбрать все кадры» после «Выделено: N ✕» (`PICKED_CELL_COLOR` стал `internal`); `InspectorPanel.EffectsTab` — подсказка о выделении, «На кадрах: N» / «На всех кадрах», «На выделенные кадры (N)», «На все кадры».
+- **Производительность:** `EffectTracks.at` без дорожек параметров (`animated()`) возвращает тот же список — без копий эффектов на каждом кадре Play/экспорта.
+
 #### 0.5.8: ручная рамка QR, сглаживание деформации Mesh
 
 - **QR — три шага.** `importBrushQrFrom(uri)`: `QrImages.readUri(ctx, uri, keep = true)` (автопоиск `QrPrep.candidates`); не найден, но картинка открылась — `UriRead.image` (≤ 2400 px) остаётся в `qrFrameSource`, а окно получает `BrushImportStatus(qr, reading = false, frame = QrFrame(preview))` (`QrImages.preview` ≤ 1280 px). `decodeBrushQrRegion(l, t, r, b)` (доли картинки): `QrPrep.regionBox` (концы по порядку, обрезка краем, < `MIN_REGION` = 24 px → «Рамка слишком мала…»), затем `QrImages.decodeRegion` → `QrDecoder.decodeRegion` по `QrPrep.regionCandidates`: вырезка рамки + поля 12 % цвета кольца снаружи; `upscaled` (билинейно, ≤ ×4) до `REGION_MIN_SIDE` = 720 px по короткой стороне; `codeBounds` внутри рамки → тесная вырезка (+ увеличенная); чёрно-белая по Оцу; уменьшенная до 1024 (+ ч/б). Не прочитано — `error = "QR-код не распознан…"`, рамка остаётся; результат устаревшего чтения отбрасывается (`frame.preview !==`). `dismissBrushImportStatus()` обнуляет `qrFrameSource`.

@@ -1,7 +1,9 @@
 package com.vibetoon.domain.paint
 
-/** 0.3.0: тип кисти (как в ibisPaint): обычная, акварель (мокрый край, без накопления), двойная (вторая форма из текстуры). */
-enum class BrushType(val gl: Int) { MONO(0), WATERCOLOR(1), DUAL(2) }
+/** 0.3.0: тип кисти (как в ibisPaint): обычная, акварель (мокрый край, без накопления), двойная (вторая форма из текстуры), обводка (0.8.17). */
+enum class BrushType(val gl: Int) { MONO(0), WATERCOLOR(1), DUAL(2),
+    /** 0.8.17: «Обводка» - внутри цвет кисти, снаружи кайма темнее; мазок, перекрывший сам себя, - один контур. */
+    OUTLINE(3) }
 
 /**
  * 0.3.0: режим смешивания штриха со слоем (запекание Stroke FBO). Все режимы точны для premultiplied-альфы:
@@ -28,6 +30,10 @@ enum class PatternMode(val gl: Int) { CANVAS(1), DAB(2) }
  * [patternAngleDeg], [patternOffsetX]/[patternOffsetY] (px), [patternSmoothing].
  * Динамика: [speedSize] (-100..1000, 100 - нейтрально, см. [SpeedThickness]), [speedOpacity], [speedBlur],
  * [pressureOpacity], [pressureBlur], [pressureGamma] (подстройка нажима).
+ * 0.8.19: [pressureGrain] - нажим меняет зерно (как в Krita): слабый нажим - рассыпчатая, зернистая текстура (краска
+ * ложится только на «вершины» зерна, к краю штампа - ещё реже), сильный - насыщенная, плотная. [grainShade] - объём
+ * текстуры: зерно становится рельефом - густая краска закрывает впадины (покрытие тянется к 1), а впадины темнее
+ * цвета кисти (фактура гуаши, мягкие волокна сухого маркера) вместо прозрачных дыр.
  * Настройки: [minSizePx]/[maxSizePx] - пределы толщины, [blend] - режим смешивания.
  */
 data class BrushExtras(
@@ -69,9 +75,17 @@ data class BrushExtras(
     val pressureOpacity: Float = 0f,
     val pressureBlur: Float = 0f,
     val pressureGamma: Float = 1f,
+    val pressureGrain: Float = 0f,
+    val grainShade: Float = 0f,
     val minSizePx: Float = BrushMath.MIN_SIZE,
     val maxSizePx: Float = BrushMath.MAX_SIZE,
-    val blend: BrushBlend = BrushBlend.NORMAL
+    val blend: BrushBlend = BrushBlend.NORMAL,
+    /**
+     * 0.8.23: копия маркера (своя кисть, QR, файл) - общая настройка «Нажим → прозрачность» на неё не действует, как на
+     * сам маркер ([PressureOpacity.exempt]). Раньше копия получала новый id и на пере рисовала прозрачнее оригинала.
+     * Отдельного ползунка нет: это свойство переходит от маркера к его копиям.
+     */
+    val flatPressure: Boolean = false
 ) {
     /** Нужна ли скорость штриха (время точек): экономит работу, когда динамика скорости выключена. */
     val usesSpeed: Boolean get() = speedSize != SpeedThickness.NEUTRAL || speedOpacity != SpeedThickness.NEUTRAL || speedBlur > 0f
@@ -84,6 +98,14 @@ data class BrushExtras(
         const val MAX_TAPER_PX = 2000f
         const val MAX_END_TAPER_PX = 400f   // конец штриха ждёт столько пикселей: больше - заметная задержка
         val DEFAULT = BrushExtras()
+        /** 0.8.23: копия маркера без других расширенных параметров - штрих тот же, что у [DEFAULT] (путь версии 0.2). */
+        val FLAT = BrushExtras(flatPressure = true)
+
+        /** Без расширенных параметров (флаг маркера [flatPressure] на штрих не влияет). */
+        fun isPlain(e: BrushExtras): Boolean = e == DEFAULT || e == FLAT
+
+        /** Сброс расширенных параметров с сохранением флага маркера. */
+        fun resetOf(e: BrushExtras): BrushExtras = if (e.flatPressure) FLAT else DEFAULT
 
         private fun f(v: Float, lo: Float, hi: Float, def: Float): Float = if (v.isNaN()) def else v.coerceIn(lo, hi)
 
@@ -112,6 +134,7 @@ data class BrushExtras(
                 speedOpacity = e.speedOpacity.coerceIn(SpeedThickness.MIN, SpeedThickness.SLIDER_MAX),
                 speedBlur = f(e.speedBlur, 0f, 1f, 0f), pressureOpacity = f(e.pressureOpacity, 0f, 1f, 0f),
                 pressureBlur = f(e.pressureBlur, 0f, 1f, 0f), pressureGamma = f(e.pressureGamma, 0.2f, 5f, 1f),
+                pressureGrain = f(e.pressureGrain, 0f, 1f, 0f), grainShade = f(e.grainShade, 0f, 1f, 0f),
                 minSizePx = minOf(lo, hi), maxSizePx = maxOf(lo, hi)
             )
         }

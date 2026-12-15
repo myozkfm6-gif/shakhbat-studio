@@ -27,10 +27,10 @@ object BrushPackage {
         val bos = ByteArrayOutputStream()
         ZipOutputStream(bos).use { z ->
             z.putNextEntry(ZipEntry(JSON_NAME))
-            z.write(BrushExchange.encode(list).toByteArray())
+            z.write(BrushExchange.encode(list, embedBuiltins = false).toByteArray())   // текстуры - PNG рядом
             z.closeEntry()
             for (id in BrushExchange.referencedTextures(list).sorted()) {
-                val t = textures[id] ?: continue
+                val t = textures[id] ?: BuiltinBrushTextures.byId(id) ?: continue   // 0.8.18: встроенный кончик - тоже PNG
                 z.putNextEntry(ZipEntry("$TEX_DIR$id.png"))
                 z.write(BrushTextures.encodePng(t))
                 z.closeEntry()

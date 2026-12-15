@@ -32,4 +32,27 @@ object CurveEditorLayout {
         gh = minOf(gh, h - MIN_PANEL_DP - GAP_DP).coerceAtLeast(MIN_GRAPH_DP)
         return Plan(Mode.STACK, w, gh, w, (h - gh - GAP_DP).coerceAtLeast(0f))
     }
+
+    /**
+     * 0.7.6: смена свойства (Все / X / Y / Поворот / Масштаб / Прозрачность) не пересоздаёт окно графика (раньше
+     * key(curveChannel) закрывал и заново открывал окно-диалог: на планшете оно на кадр вставало без отступов системных
+     * панелей, потом сжималось - экран прыгал вверх-вниз, прокрутка и вкладка сбрасывались). Теперь окно то же, меняется
+     * только кривая; вкладка остаётся, кроме физической кривой (у неё нет узлов) - тогда «Физика». [tab] и результат -
+     * индекс CurveTab (0 Безье, 1 Пресеты, 2 Физика, 3 Цикл - порядок как у CurveCoach.tabFor).
+     */
+    fun tabAfterChannel(tab: Int, procCurve: Boolean): Int = when {
+        procCurve -> TAB_PHYSICS
+        tab in 0..TAB_LOOP -> tab
+        else -> 0
+    }
+
+    const val TAB_PHYSICS = 2
+    const val TAB_LOOP = 3
+
+    /**
+     * 0.7.6: нижняя граница высоты содержимого вкладок - самая высокая из уже показанных (на эту ширину колонки).
+     * Короткая вкладка («Цикл» без цикла, «Физика» без вида) больше не укорачивает прокручиваемую колонку: прокрутка не
+     * обрезается и вкладки с чипами свойств не прыгают вверх при переключении.
+     */
+    fun stableMinHeight(prevMaxPx: Int, measuredPx: Int): Int = maxOf(prevMaxPx, measuredPx, 0)
 }

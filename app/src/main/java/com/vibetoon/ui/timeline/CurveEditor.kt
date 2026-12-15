@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.input.KeyboardType
@@ -64,6 +65,15 @@ import com.vibetoon.domain.anim.CurveProc
 import com.vibetoon.domain.anim.CurveView
 import com.vibetoon.domain.anim.UserCurves
 import com.vibetoon.domain.ui.CurveEditorLayout
+import com.vibetoon.domain.ui.CurvePreviewBall
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -120,6 +130,8 @@ fun CurveEditorDialog(
     // спринт 49: буфер обмена кривой и свои кривые (общие для всех проектов)
     clipboard: List<Float>? = null, onCopy: ((Curve) -> Unit)? = null,
     userCurves: List<UserCurves.Saved> = emptyList(), onSaveUser: ((String, Curve) -> Unit)? = null, onDeleteUser: ((String) -> Unit)? = null,
+    // 0.7.5: кривая отдельного свойства трансформации (null - выбора нет: у ключей окна нет трансформации)
+    channel: Int = com.vibetoon.domain.anim.Channels.ALL, onChannel: ((Int) -> Unit)? = null, ownChannels: Set<Int> = emptySet(),
     onDismiss: () -> Unit
 ) {
     // 0.3.7: форма одного цикла (её правят узлы, пресеты и физика) и цикл отдельно; в ключи уходит форма с циклом
@@ -142,7 +154,24 @@ fun CurveEditorDialog(
     var readout by remember { mutableStateOf<Pair<Float, Float>?>(null) }
     // ползунки физики: одна точка отмены на одно движение ползунка
     var slideKey by remember { mutableStateOf("") }
+    // 0.7.5: связанные усики - у гладкого узла второй усик поворачивается вслед (как в Alight Motion); у угла - раздельно
+    var linkHandles by remember { mutableStateOf(true) }
     var slideAt by remember { mutableLongStateOf(0L) }
+    // 0.7.6: смена свойства - то же окно (без key(curveChannel) и пересоздания диалога): кривая, узел и окно значений -
+    // нового свойства, вкладка и прокрутка остаются (CurveEditorLayout.tabAfterChannel) - экран не прыгает
+    var shownChannel by remember { mutableIntStateOf(channel) }
+    androidx.compose.runtime.LaunchedEffect(channel) {
+        if (shownChannel != channel) {
+            shownChannel = channel
+            val b = initial.base()
+            curve = b; loop = initial.loop; sel = 0; readout = null; dragging = false
+            view = CurveView.snapped(b)
+            tab = CurveTab.values()[CurveEditorLayout.tabAfterChannel(tab.ordinal, initial.proc != null)]
+        }
+    }
+    // 0.7.6: высота содержимого вкладок не уменьшается при переключении (CurveEditorLayout.stableMinHeight)
+    var tabsMinPx by remember { mutableIntStateOf(0) }
+    var tabsWidthPx by remember { mutableIntStateOf(-1) }
     val pasted = remember(clipboard) { com.vibetoon.domain.anim.CurveClipboard.valid(clipboard) }
     val line = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
@@ -303,7 +332,7 @@ fun CurveEditorDialog(
                                     if (curve !== mine) break
                                     ch.consume()
                                     val p = ch.position - grab
-                                    val updated = CurveHit.drag(mine, hit, gx(p.x), gy(p.y))
+                                    val updated = CurveHit.drag(mine, hit, gx(p.x), gy(p.y), linkHandles)
                                     if (updated !== mine) {
                                         mine = updated; curve = updated; emit(updated, false)
                                         readout = CurveHit.positionOf(updated, hit)
@@ -409,6 +438,13 @@ fun CurveEditorDialog(
         val panel = @Composable {
             // спринт 44: «Кривая ключа» - какой ключ правится (остальные не меняются)
             if (note != null) Text(note, fontSize = 12.sp, color = dim)
+            // 0.7.5: свойство, чью кривую правит окно: все (общая кривая ключа) или одно - X, Y, поворот, масштаб, прозрачность
+            if (onChannel != null) Row(Modifier.fillMaxWidth().coachTarget("curve:channels").horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = channel == com.vibetoon.domain.anim.Channels.ALL, onClick = { onChannel(com.vibetoon.domain.anim.Channels.ALL) },
+                    label = { Text("Все свойства", maxLines = 1, softWrap = false) })
+                for ((g, title) in com.vibetoon.domain.anim.Channels.GROUPS) FilterChip(selected = channel == g, onClick = { onChannel(g) },
+                    label = { androidx.compose.material3.Text(if (g in ownChannels) L(title) + " · f(x)" else L(title), maxLines = 1, softWrap = false) })
+            }
             // перелёт / замах текущей формы
             // 0.3.7: строка всегда на месте и одной высоты (раньше появлялась и исчезала - окно прыгало); меняется только текст
             val up = CurveView.overshoot(curve); val down = CurveView.undershoot(curve)
@@ -445,6 +481,15 @@ fun CurveEditorDialog(
                     Text(if (t == CurveTab.LOOP && loop != null) "Цикл ×${loop!!.cycles}" else t.title, maxLines = 1, softWrap = false)
                 })
             }
+            // 0.7.6: Box отдаёт содержимому свободную высоту (своя высота меряется без нижней границы), граница - на Box;
+            // другая ширина колонки (поворот, размер окна) - высота меряется заново
+            Box(Modifier.fillMaxWidth().heightIn(min = with(androidx.compose.ui.platform.LocalDensity.current) { tabsMinPx.toDp() })) {
+            Column(
+                Modifier.fillMaxWidth().onSizeChanged { sz ->
+                    tabsMinPx = if (sz.width != tabsWidthPx) { tabsWidthPx = sz.width; sz.height } else CurveEditorLayout.stableMinHeight(tabsMinPx, sz.height)
+                },
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
             when (tab) {
                 CurveTab.BEZIER -> {
                     if (curve.proc != null) {
@@ -457,11 +502,19 @@ fun CurveEditorDialog(
                         Text("Узел ${s + 1}", fontSize = 12.sp)
                         FlowRow(Modifier.coachTarget("curve:nodexy"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             val inner = s > 0 && s < curve.nodes.size - 1
+                            // 0.6.1: ввод числа - одна точка отмены на серию нажатий (как ползунки), шарик и график - сразу
                             NumField("X", n.x, inner) { v ->
                                 val lo = curve.nodes[s - 1].x + 0.01f; val hi = curve.nodes[s + 1].x - 0.01f
-                                push(curve.withNode(s, n.copy(x = v.coerceIn(lo, hi))), true)
+                                slide("x$s", curve.withNode(s, n.copy(x = v.coerceIn(lo, hi))))
                             }
-                            NumField("Y", n.y, inner) { v -> push(curve.withNode(s, n.copy(y = v.coerceIn(CurveView.EDIT_MIN, CurveView.EDIT_MAX))), true) }
+                            NumField("Y", n.y, inner) { v -> slide("y$s", curve.withNode(s, n.copy(y = v.coerceIn(CurveView.EDIT_MIN, CurveView.EDIT_MAX)))) }
+                        }
+                        // 0.7.5: форма узла и связь усиков
+                        FlowRow(Modifier.coachTarget("curve:node:link"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FilterChip(selected = linkHandles, onClick = { linkHandles = !linkHandles }, label = { Text("Связанные усики", maxLines = 1, softWrap = false) })
+                            if (s > 0 && s < curve.nodes.size - 1) OutlinedButton(onClick = { push(CurveHit.smooth(curve, s), true) }) { Text("Сгладить", maxLines = 1, softWrap = false) }
+                            OutlinedButton(onClick = { push(CurveHit.corner(curve, s), true) }) { Text("Острый угол", maxLines = 1, softWrap = false) }
+                            OutlinedButton(onClick = { push(CurveHit.flat(curve, s), true) }) { Text("Ровно", maxLines = 1, softWrap = false) }
                         }
                         Text("Узлов: ${curve.nodes.size}", fontSize = 12.sp, color = dim)
                         Text(
@@ -474,7 +527,7 @@ fun CurveEditorDialog(
                     for ((group, items) in Curve.PRESET_GROUPS) {
                         Text(group, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for ((name, make) in items) PresetCard(name, remember(name) { make() }, line) { val c = make(); choose(c); if (c.proc != null) tab = CurveTab.PHYSICS }
+                            for ((name, make) in items) PresetCard(name, remember(name) { make() }, line) { val c = make(); choose(c, exact = c.loop != null); if (c.proc != null) tab = CurveTab.PHYSICS }
                         }
                     }
                     // спринт 49: свои кривые - выбрать заново или удалить
@@ -546,17 +599,55 @@ fun CurveEditorDialog(
                             CurveLoop.Mode.PING_PONG -> "Туда-обратно: чётные циклы идут обратно по той же кривой - без скачков на стыках."
                             CurveLoop.Mode.OFFSET -> "Со смещением: каждый цикл продолжает с места, где закончился предыдущий, - значение идёт к следующему ключу ступенями."
                         }, fontSize = 12.sp, color = dim)
-                        if (lp.jumpsAtEnd()) Text("Чётное число циклов «Туда-обратно» возвращает движение к началу: на следующем ключе значение перескочит. Выберите нечётное число, чтобы прийти к следующему ключу плавно.", fontSize = 12.sp, color = over)
+                        // 0.7.5: сдвиг фазы (начало цикла), баланс (асимметрия подъёма и спада), обратный ход, отражение формы
+                        fun slideLoop(key: String, l: CurveLoop) {
+                            val now = System.currentTimeMillis()
+                            val first = slideKey != key || now - slideAt > 700L
+                            slideKey = key; slideAt = now
+                            setLoop(l.clamped(), first)
+                        }
+                        Box(Modifier.fillMaxWidth().coachTarget("curve:loop:phase")) { com.vibetoon.ui.shell.StudioSlider("Сдвиг фазы", lp.phase, 0f..0.99f, CurveView.percent(lp.phase), 0.01f) { v -> slideLoop("phase", lp.copy(phase = v)) } }
+                        Box(Modifier.fillMaxWidth().coachTarget("curve:loop:skew")) { com.vibetoon.ui.shell.StudioSlider("Баланс", lp.skew, CurveLoop.MIN_SKEW..CurveLoop.MAX_SKEW, CurveView.percent(lp.skew), 0.01f) { v -> slideLoop("skew", lp.copy(skew = v)) } }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FilterChip(selected = lp.skew == 0.5f, onClick = { setLoop(lp.copy(skew = 0.5f), true) }, label = { Text("Симметрично", maxLines = 1, softWrap = false) })
+                            FilterChip(selected = lp.reverse, onClick = { setLoop(lp.copy(reverse = !lp.reverse), true) }, label = { Text("Обратный ход", maxLines = 1, softWrap = false) })
+                            FilterChip(selected = lp.invert, onClick = { setLoop(lp.copy(invert = !lp.invert), true) }, label = { Text("Отразить форму", maxLines = 1, softWrap = false) })
+                            if (!lp.isClassic) TextButton(onClick = { setLoop(CurveLoop(lp.mode, lp.cycles), true) }) { Text("Сбросить настройки цикла") }
+                        }
+                        Text("Баланс 50 % - симметричная волна; меньше - быстрый подъём и медленный спад, больше - наоборот. Сдвиг фазы - с какого места цикла начинается движение.", fontSize = 11.sp, color = dim)
+                        if (lp.jumpsAtStart()) Text("Со сдвигом фазы или обратным ходом движение начинается не со значения ключа: на ключе будет скачок.", fontSize = 12.sp, color = over)
+                        if (lp.jumpsAtEnd()) Text(if (lp.isClassic) "Чётное число циклов «Туда-обратно» возвращает движение к началу: на следующем ключе значение перескочит. Выберите нечётное число, чтобы прийти к следующему ключу плавно."
+                            else "Цикл заканчивается не на значении следующего ключа: на нём значение перескочит.", fontSize = 12.sp, color = over)
                         Text("Голубая линия на графике - весь отрезок с циклами, пунктир - стыки циклов.", fontSize = 11.sp, color = dim)
                     }
                 }
             }
+            }
+            }
+        }
+
+        // 0.6.0: живой предпросмотр - шарик бежит по дорожке рядом с графиком (CurvePreviewBall). Время анимации читается
+        // только при рисовании дорожки: перерисовывается одна дорожка, график и панель не пересобираются.
+        val ballClock = rememberInfiniteTransition(label = "curveBall").animateFloat(
+            0f, (CurvePreviewBall.PERIOD_MS + CurvePreviewBall.HOLD_MS).toFloat(),
+            infiniteRepeatable(tween(CurvePreviewBall.PERIOD_MS + CurvePreviewBall.HOLD_MS, easing = LinearEasing), RepeatMode.Restart), label = "curveBallT"
+        )
+        // 0.6.1: форма для шарика - та же, что уходит в ключи (с циклом), без кэша по ключам remember: каждая правка узла,
+        // усика, X / Y, добавление и удаление узла сразу дают новую кривую дорожке (CurvePreviewBall.shown)
+        val ballCurve = CurvePreviewBall.shown(curve, loop)
+        val ball = @Composable { m: Modifier, axis: CurvePreviewBall.Axis ->
+            CurveBallTrack(m, axis, ballCurve, view.first, view.second, ballClock, line, ink, over)
         }
 
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val plan = CurveEditorLayout.plan(maxWidth.value, maxHeight.value)
+            val split = CurvePreviewBall.split(plan)
             if (plan.mode == CurveEditorLayout.Mode.SIDE) Row(horizontalArrangement = Arrangement.spacedBy(CurveEditorLayout.GAP_DP.dp)) {
-                graph(Modifier.size(plan.graphWidthDp.dp, plan.graphHeightDp.dp))
+                // широкое окно: дорожка под графиком, шарик едет слева направо
+                Column(verticalArrangement = Arrangement.spacedBy(CurvePreviewBall.TRACK_GAP_DP.dp)) {
+                    graph(Modifier.size(split.graphWidthDp.dp, split.graphHeightDp.dp))
+                    if (split.trackHeightDp > 0f) ball(Modifier.size(split.trackWidthDp.dp, split.trackHeightDp.dp), split.axis)
+                }
                 // 0.3.7: высота колонки параметров постоянная (= высота графика) - смена вкладки, строка «Перелёт» и
                 // подсказки цикла не меняют размер окна (окно по центру экрана больше не прыгает)
                 Column(
@@ -564,7 +655,11 @@ fun CurveEditorDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) { panel() }
             } else Column(verticalArrangement = Arrangement.spacedBy(CurveEditorLayout.GAP_DP.dp)) {
-                graph(Modifier.fillMaxWidth().height(plan.graphHeightDp.dp))
+                // портрет: график чуть левее, вертикальная дорожка справа - шарик едет снизу вверх на высоте точки кривой
+                Row(horizontalArrangement = Arrangement.spacedBy(CurvePreviewBall.TRACK_GAP_DP.dp)) {
+                    graph(Modifier.width(split.graphWidthDp.dp).height(plan.graphHeightDp.dp))
+                    if (split.trackWidthDp > 0f) ball(Modifier.size(split.trackWidthDp.dp, split.trackHeightDp.dp), split.axis)
+                }
                 Column(
                     Modifier.fillMaxWidth().height(plan.panelHeightDp.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -581,6 +676,53 @@ fun CurveEditorDialog(
             title = { Text("Удалить кривую «$name»?") },
             text = { Text("Кривая пропадёт из «Моих кривых». Ключи, которым она уже назначена, не изменятся.") }
         )
+    }
+}
+
+/**
+ * 0.6.0: дорожка предпросмотра кривой: шарик в положении «значение кривой в текущей доле времени» (CurvePreviewBall).
+ * Окно значений [lo]..[hi] - то же, что у графика (у вертикальной дорожки и отступы те же: шарик на высоте точки кривой).
+ * Отметки - значения ключей 0 % и 100 %, зона перелёта / замаха подкрашена. [clock] читается только при рисовании.
+ */
+@Composable
+private fun CurveBallTrack(
+    m: Modifier, axis: CurvePreviewBall.Axis, curve: Curve, lo: Float, hi: Float, clock: androidx.compose.runtime.State<Float>,
+    color: Color, ink: Color, over: Color
+) {
+    val describe = L("Предпросмотр кривой: шарик движется по ней")
+    // 0.6.1: кривая и окно значений читаются при рисовании через состояния: правка кривой перерисовывает дорожку сразу,
+    // даже если Compose оставил прежнюю лямбду рисования (график и шарик не расходятся ни на кадр)
+    val curveNow = androidx.compose.runtime.rememberUpdatedState(curve)
+    val loNow = androidx.compose.runtime.rememberUpdatedState(lo)
+    val hiNow = androidx.compose.runtime.rememberUpdatedState(hi)
+    Canvas(m.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+        .semantics { contentDescription = describe }) {
+        val lo = loNow.value; val hi = hiNow.value
+        val pos = CurvePreviewBall.at(curveNow.value, clock.value.toLong(), lo, hi)
+        val p0 = CurvePreviewBall.position(0f, lo, hi); val p1 = CurvePreviewBall.position(1f, lo, hi)
+        val r = 8.dp.toPx()
+        val rail = ink.copy(alpha = 0.35f)
+        if (axis == CurvePreviewBall.Axis.HORIZONTAL) {
+            val a = PAD_LEFT_DP.dp.toPx(); val b = (size.width - PAD_DP.dp.toPx()).coerceAtLeast(a + 1f)
+            val cy = size.height / 2f
+            fun x(p: Float) = a + p * (b - a)
+            if (p0 > 0f) drawLine(over.copy(alpha = 0.5f), Offset(a, cy), Offset(x(p0), cy), 3.dp.toPx())
+            if (p1 < 1f) drawLine(over.copy(alpha = 0.5f), Offset(x(p1), cy), Offset(b, cy), 3.dp.toPx())
+            drawLine(rail, Offset(x(p0), cy), Offset(x(p1), cy), 3.dp.toPx())
+            for (p in floatArrayOf(p0, p1)) drawLine(ink.copy(alpha = 0.6f), Offset(x(p), cy - 7.dp.toPx()), Offset(x(p), cy + 7.dp.toPx()), 1.5.dp.toPx())
+            val c = Offset(x(pos), cy)
+            drawCircle(Color.White, r + 2.dp.toPx(), c); drawCircle(color, r, c)
+        } else {
+            val top = PAD_DP.dp.toPx(); val bottom = (size.height - PAD_BOTTOM_DP.dp.toPx()).coerceAtLeast(top + 1f)
+            val cx = size.width / 2f
+            fun y(p: Float) = bottom - p * (bottom - top)
+            if (p0 > 0f) drawLine(over.copy(alpha = 0.5f), Offset(cx, bottom), Offset(cx, y(p0)), 3.dp.toPx())
+            if (p1 < 1f) drawLine(over.copy(alpha = 0.5f), Offset(cx, y(p1)), Offset(cx, top), 3.dp.toPx())
+            drawLine(rail, Offset(cx, y(p0)), Offset(cx, y(p1)), 3.dp.toPx())
+            for (p in floatArrayOf(p0, p1)) drawLine(ink.copy(alpha = 0.6f), Offset(cx - 7.dp.toPx(), y(p)), Offset(cx + 7.dp.toPx(), y(p)), 1.5.dp.toPx())
+            val c = Offset(cx, y(pos))
+            drawCircle(Color.White, r + 2.dp.toPx(), c); drawCircle(color, r, c)
+        }
     }
 }
 
@@ -658,7 +800,12 @@ private fun CurvePreview(c: Curve, color: Color, modifier: Modifier = Modifier.s
 
 @Composable
 private fun NumField(label: String, value: Float, enabled: Boolean, onValue: (Float) -> Unit) {
-    var text by remember(value) { mutableStateOf("%.3f".format(value)) }
+    // 0.6.1: набираемый текст не сбрасывается на каждом нажатии (раньше «0.» превращалось в «0.000» и курсор прыгал);
+    // значение, изменённое снаружи (перетаскивание узла, пресет), подставляется, если оно не то, что набрано
+    var text by remember { mutableStateOf("%.3f".format(value)) }
+    androidx.compose.runtime.LaunchedEffect(value) {
+        if (!com.vibetoon.domain.ui.CurvePreviewBall.sameNumber(text, value)) text = "%.3f".format(value)
+    }
     OutlinedTextField(
         value = text, onValueChange = { t -> text = t; t.replace(',', '.').toFloatOrNull()?.let(onValue) },
         label = { Text(label, fontSize = 11.sp) }, enabled = enabled, singleLine = true,

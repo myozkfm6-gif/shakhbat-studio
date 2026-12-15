@@ -27,11 +27,18 @@ class GifEncoder(private val out: OutputStream, private val width: Int, private 
         started = true
     }
 
+    /**
+     * 0.7.8: рабочие буферы квантования (гистограмма, таблица индексов, ключи, индексы пикселей) живут столько же,
+     * сколько кодировщик, и переиспользуются каждым кадром: раньше на кадр выделялось ~260 КБ + w*h байт. Кэш
+     * не влияет на результат - перед каждым кадром буферы сбрасываются; освобождается вместе с кодировщиком.
+     */
+    private val scratch = GifQuantizer.Scratch()
+
     /** Добавляет кадр: [argb] - width*height пикселей (прямой, не premultiplied ARGB). */
     fun addFrame(argb: IntArray) {
         require(argb.size == width * height)
         if (!started) header()
-        val q = GifQuantizer.quantize(argb, transparency)
+        val q = GifQuantizer.quantize(argb, transparency, scratch)
         // Graphic Control Extension
         out.write(0x21); out.write(0xF9); out.write(4)
         val hasT = q.transparentIndex >= 0
@@ -66,7 +73,14 @@ class GifEncoder(private val out: OutputStream, private val width: Int, private 
     }
 
     companion object {
-        /** GIF-LZW: коды растут до 12 бит, при заполнении словаря посылается Clear. */
+        /** Слотов таблицы словаря LZW: степень двойки, вдвое больше 4096 кодов (заполнение не выше половины). */
+        internal const val LZW_SLOTS = 8192
+
+        /**
+         * GIF-LZW: коды растут до 12 бит, при заполнении словаря посылается Clear.
+         * 0.7.8: словарь - открытая адресация на примитивных массивах вместо HashMap<Int, Int> (без упаковки Int на
+         * каждый пиксель). Коды и порядок выдачи прежние - поток байт совпадает бит в бит.
+         */
         fun lzw(indices: ByteArray, minCode: Int): ByteArray {
             val clear = 1 shl minCode
             val eoi = clear + 1
@@ -78,21 +92,30 @@ class GifEncoder(private val out: OutputStream, private val width: Int, private 
             }
             var width = minCode + 1
             var next = eoi + 1
-            val dict = HashMap<Int, Int>()
+            val dictKeys = IntArray(LZW_SLOTS); java.util.Arrays.fill(dictKeys, -1)
+            val dictCodes = IntArray(LZW_SLOTS)
+            val mask = LZW_SLOTS - 1
             emit(clear, width)
             if (indices.isEmpty()) { emit(eoi, width); if (nbits > 0) bos.write(cur and 0xFF); return bos.toByteArray() }
             var prefix = indices[0].toInt() and 0xFF
             for (i in 1 until indices.size) {
                 val k = indices[i].toInt() and 0xFF
                 val key = (prefix shl 8) or k
-                val hit = dict[key]
-                if (hit != null) { prefix = hit; continue }
+                var slot = (key * -0x61c88647) ushr 19   // 13 бит хэша (Фибоначчи)
+                var hit = -1
+                while (true) {
+                    val sk = dictKeys[slot]
+                    if (sk == -1) break
+                    if (sk == key) { hit = dictCodes[slot]; break }
+                    slot = (slot + 1) and mask
+                }
+                if (hit >= 0) { prefix = hit; continue }
                 emit(prefix, width)
                 if (next < 4096) {
-                    dict[key] = next++
+                    dictKeys[slot] = key; dictCodes[slot] = next++   // slot - первая пустая ячейка цепочки
                     if (next - 1 == (1 shl width) && width < 12) width++   // код next-1 уже требует больше бит
                 } else {
-                    emit(clear, width); dict.clear(); width = minCode + 1; next = eoi + 1
+                    emit(clear, width); java.util.Arrays.fill(dictKeys, -1); width = minCode + 1; next = eoi + 1
                 }
                 prefix = k
             }
@@ -122,8 +145,31 @@ object GifQuantizer {
         val span get() = maxOf(rmax - rmin, gmax - gmin, bmax - bmin)
     }
 
-    fun quantize(argb: IntArray, transparency: Boolean): GifFrameData {
-        val hist = IntArray(32768)
+    /**
+     * 0.7.8: рабочие буферы одного кодировщика. Переиспользуются кадр за кадром одним потоком (кодировщик GIF
+     * однопоточный). Что кэшируется: только память под массивы, не данные - каждый кадр сбрасывает гистограмму
+     * и таблицу индексов. [GifFrameData.indices] из буфера действителен до следующего кадра этого же Scratch.
+     */
+    class Scratch {
+        internal val hist = IntArray(32768)
+        internal val lut = IntArray(32768)
+        internal var keys = IntArray(0)
+        internal var counts = IntArray(0)
+        internal var tmpKeys = IntArray(0)
+        internal var tmpCounts = IntArray(0)
+        internal var indices = ByteArray(0)
+        internal val bucket = IntArray(33)
+    }
+
+    /** Квантование с новыми буферами (результат можно хранить сколько угодно). */
+    fun quantize(argb: IntArray, transparency: Boolean): GifFrameData = quantize(argb, transparency, null)
+
+    /**
+     * Медианное сечение по 15-битной гистограмме. С [scratch] массивы берутся из него (без выделения на кадр);
+     * результат совпадает с вызовом без буферов байт в байт.
+     */
+    fun quantize(argb: IntArray, transparency: Boolean, scratch: Scratch?): GifFrameData {
+        val hist = scratch?.hist?.also { java.util.Arrays.fill(it, 0) } ?: IntArray(32768)
         var hasT = false
         for (p in argb) {
             if (transparency && (p ushr 24) < 128) { hasT = true; continue }
@@ -131,7 +177,12 @@ object GifQuantizer {
         }
         var n = 0
         for (c in hist) if (c > 0) n++
-        val keys = IntArray(n); val counts = IntArray(n)
+        val keys: IntArray; val counts: IntArray; val tmpK: IntArray; val tmpC: IntArray
+        if (scratch != null) {
+            if (scratch.keys.size < n) { scratch.keys = IntArray(n); scratch.counts = IntArray(n); scratch.tmpKeys = IntArray(n); scratch.tmpCounts = IntArray(n) }
+            keys = scratch.keys; counts = scratch.counts; tmpK = scratch.tmpKeys; tmpC = scratch.tmpCounts
+        } else { keys = IntArray(n); counts = IntArray(n); tmpK = IntArray(n); tmpC = IntArray(n) }
+        val bucket = scratch?.bucket ?: IntArray(33)
         var j = 0
         for (k in hist.indices) if (hist[k] > 0) { keys[j] = k; counts[j] = hist[k]; j++ }
         val maxColors = if (hasT) 255 else 256
@@ -144,11 +195,13 @@ object GifQuantizer {
             val b = best ?: break
             val dr = b.rmax - b.rmin; val dg = b.gmax - b.gmin; val db = b.bmax - b.bmin
             val ch = if (dr >= dg && dr >= db) 0 else if (dg >= db) 1 else 2
-            fun comp(k: Int) = when (ch) { 0 -> k shr 10; 1 -> (k shr 5) and 31; else -> k and 31 }
-            // сортировка диапазона по каналу (вставками по индексам: n небольшое, ключи уникальны)
-            val idx = (b.lo until b.hi).sortedBy { comp(keys[it]) }
-            val ks = idx.map { keys[it] }; val cs = idx.map { counts[it] }
-            for ((o, i) in (b.lo until b.hi).withIndex()) { keys[i] = ks[o]; counts[i] = cs[o] }
+            // 0.7.8: устойчивая сортировка подсчётом по каналу (0..31) вместо sortedBy со списками Integer -
+            // тот же порядок (равные значения канала сохраняют прежний порядок), без упаковки и временных списков
+            java.util.Arrays.fill(bucket, 0)
+            for (i in b.lo until b.hi) bucket[comp(keys[i], ch) + 1]++
+            for (v in 1..32) bucket[v] += bucket[v - 1]
+            for (i in b.lo until b.hi) { val o = b.lo + bucket[comp(keys[i], ch)]++; tmpK[o] = keys[i]; tmpC[o] = counts[i] }
+            System.arraycopy(tmpK, b.lo, keys, b.lo, b.hi - b.lo); System.arraycopy(tmpC, b.lo, counts, b.lo, b.hi - b.lo)
             var acc = 0L; var mid = b.lo
             val half = b.total / 2
             for (i in b.lo until b.hi) { acc += counts[i]; mid = i + 1; if (acc >= half) break }
@@ -159,8 +212,11 @@ object GifQuantizer {
             b.fit(); nb.fit()
             boxes += nb
         }
-        val palette = ArrayList<Int>()
-        val lut = IntArray(32768) { -1 }
+        val hasSlotT = if (hasT) 1 else 0
+        val palSize = maxOf(1, boxes.size + hasSlotT)
+        val palette = IntArray(palSize)
+        val lut = scratch?.lut ?: IntArray(32768)
+        java.util.Arrays.fill(lut, -1)
         for ((bi, b) in boxes.withIndex()) {
             var r = 0L; var g = 0L; var bl = 0L; var t = 0L
             for (i in b.lo until b.hi) {
@@ -170,22 +226,24 @@ object GifQuantizer {
             }
             val tt = t.coerceAtLeast(1)
             fun e(v: Long) = ((v / tt) * 255 / 31).toInt().coerceIn(0, 255)
-            palette += (e(r) shl 16) or (e(g) shl 8) or e(bl)
+            palette[bi] = (e(r) shl 16) or (e(g) shl 8) or e(bl)
         }
         var tIndex = -1
-        if (hasT) { tIndex = palette.size; palette += 0 }
-        if (palette.isEmpty()) palette += 0
+        if (hasT) tIndex = boxes.size   // ячейка прозрачности (цвет 0) - последняя
         var bits = 1
         while ((1 shl bits) < palette.size) bits++
         bits = bits.coerceIn(1, 8)
-        val out = ByteArray(argb.size)
+        val out = if (scratch != null) { if (scratch.indices.size != argb.size) scratch.indices = ByteArray(argb.size); scratch.indices } else ByteArray(argb.size)
+        val tByte = tIndex.toByte()
         for (i in argb.indices) {
             val p = argb[i]
-            out[i] = if (transparency && (p ushr 24) < 128) tIndex.toByte() else {
+            out[i] = if (transparency && (p ushr 24) < 128) tByte else {
                 val k = ((p shr 19) and 31 shl 10) or ((p shr 11) and 31 shl 5) or ((p shr 3) and 31)
                 (if (lut[k] >= 0) lut[k] else 0).toByte()
             }
         }
-        return GifFrameData(out, palette.toIntArray(), tIndex, bits)
+        return GifFrameData(out, palette, tIndex, bits)
     }
+
+    private fun comp(k: Int, ch: Int): Int = when (ch) { 0 -> k shr 10; 1 -> (k shr 5) and 31; else -> k and 31 }
 }

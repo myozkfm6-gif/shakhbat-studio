@@ -59,6 +59,8 @@ fun StudioSlider(label: String, value: Float, range: ClosedFloatingPointRange<Fl
     val cur by rememberUpdatedState(value.coerceIn(min, max))
     val out by rememberUpdatedState(onChange)
     val busy by rememberUpdatedState(com.vibetoon.ui.inspector.LocalSliderScrollBusy.current)
+    // 0.8.22: «Отклик пера на панелях» (Стилус) - перо листает список, ползунок берёт после удержания
+    val penSettle = com.vibetoon.domain.input.PenPanelResponse.settleMs(com.vibetoon.ui.theme.LocalAppSettings.current?.penPanelResponse ?: com.vibetoon.domain.input.PenPanelResponse.DEFAULT)
     val fine = if (step > 0f) step else StudioSliderMath.autoStep(min, max)
     val desc = L(label)
     val less = L("Меньше")
@@ -90,31 +92,32 @@ fun StudioSlider(label: String, value: Float, range: ClosedFloatingPointRange<Fl
                         progressBarRangeInfo = ProgressBarRangeInfo(cur, minOf(min, max)..maxOf(min, max))
                         setProgress { v -> out(v.coerceIn(minOf(min, max), maxOf(min, max))); true }
                     }
-                    .pointerInput(min, max) {
+                    .pointerInput(min, max, penSettle) {
                         val slop = viewConfiguration.touchSlop
                         val pad = 10.dp.toPx()
                         val fineDist = StudioSliderMath.FINE_DP.dp.toPx()
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = true)
-                            val stylus = down.type == PointerType.Stylus
+                            val stylus = down.type == PointerType.Stylus || down.type == PointerType.Eraser
                             val parentBusy = busy()
                             val t0 = down.uptimeMillis
                             var decision = StudioSliderMath.Decision.PENDING
                             var last = down.position
                             var lastT = t0
                             while (decision == StudioSliderMath.Decision.PENDING) {
-                                val wait = (StudioSliderMath.HOLD_MS - (lastT - t0)).coerceAtLeast(1L)
+                                val holdMs = if (stylus) maxOf(StudioSliderMath.HOLD_MS, penSettle) else StudioSliderMath.HOLD_MS
+                                val wait = (holdMs - (lastT - t0)).coerceAtLeast(1L)
                                 val ev = withTimeoutOrNull(wait) { awaitPointerEvent() }
                                 if (ev == null) {
-                                    lastT = t0 + StudioSliderMath.HOLD_MS
-                                    decision = StudioSliderMath.decide(last.x - down.position.x, last.y - down.position.y, lastT - t0, false, slop, stylus, parentBusy)
+                                    lastT = t0 + holdMs
+                                    decision = StudioSliderMath.decide(last.x - down.position.x, last.y - down.position.y, lastT - t0, false, slop, stylus, parentBusy, penSettle)
                                     continue
                                 }
                                 val c = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
                                 // список или второй палец уже забрали жест - ползунок в стороне
                                 if (c.isConsumed || ev.changes.count { it.pressed } > 1) return@awaitEachGesture
                                 last = c.position; lastT = c.uptimeMillis
-                                decision = StudioSliderMath.decide(last.x - down.position.x, last.y - down.position.y, lastT - t0, !c.pressed, slop, stylus, parentBusy)
+                                decision = StudioSliderMath.decide(last.x - down.position.x, last.y - down.position.y, lastT - t0, !c.pressed, slop, stylus, parentBusy, penSettle)
                                 if (decision == StudioSliderMath.Decision.DRAG || decision == StudioSliderMath.Decision.TAP) c.consume()
                             }
                             val w = size.width - 2f * pad

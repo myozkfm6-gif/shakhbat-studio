@@ -63,7 +63,7 @@ class Sprint55Test {
             Regex("uMode == (\\d+)").find(line)?.let { mode = it.groupValues[1].toInt() }
             if ("uView.w" in line && mode >= 0) modes += mode
         }
-        assertEquals(setOf(9, 12, 13, 17, 18, 19, 24), modes)
+        assertEquals(setOf(9, 12, 13, 17, 18, 19, 24, 27, 29), modes)   // 0.6.4: контурный градиент и блик краёв
         for (m in modes) assertTrue("$m", EffectMath.usesTime(m))
     }
 

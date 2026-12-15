@@ -1671,7 +1671,7 @@ The device has no HEVC encoder: only H.264 is available|デバイスに HEVC エ
 HEVC: the file is about half the size at the same quality, but old phones and Windows without the extension may not open it|HEVC：同じ画質でファイルサイズは約半分ですが、古いスマートフォンや拡張機能のない Windows では開けない場合があります
 Custom frame rate (1-120 fps)|カスタムフレームレート（1〜120 fps）
 The screen shows up to {} frames per second: some frames are skipped during playback, export keeps all of them|画面は毎秒最大 {} フレームを表示します：再生中は一部のフレームが飛ばされますが、書き出しではすべて保持されます
-Transform: corners and sides change size, skew or distortion; drag inside the box to move, outside to rotate; Apply moves the pixels|変形：角と辺でサイズ、傾斜、ゆがみを変更します。枠の内側をドラッグで移動、外側で回転。「適用」でピクセルを移動します
+Transform: corners and sides change size, skew or distortion; drag inside the box to move, the circle above the box (or outside) to rotate; Apply moves the pixels|変形：角と辺でサイズ、傾斜、ゆがみを変更します。枠の内側をドラッグで移動、枠の上の丸（または外側）で回転。「適用」でピクセルを移動します
 Invalid transform values|変形の値が無効です
 The box is degenerate, twisted or too small/large: fix it or cancel|枠がつぶれている、ねじれている、または小さすぎる/大きすぎます：修正するかキャンセルしてください
 Free|自由
@@ -2607,7 +2607,7 @@ The "Pattern texture" tab: "Pattern" → "Choose image…". "Canvas" keeps the p
 The "Dynamics" tab: "Speed → thickness", "Speed → opacity", "Speed → blur" depend on how fast you draw. "Pressure → thickness", "Pressure → opacity" and "Pressure adjustment" work only with a pen: a finger has no pressure.|「ダイナミクス」タブ：「速度 → 太さ」、「速度 → 不透明度」、「速度 → ぼかし」は描く速さで変わります。「筆圧 → 太さ」、「筆圧 → 不透明度」、「筆圧の調整」はペンでのみ働きます：指には筆圧がありません。
 The "Settings" tab: "Min thickness" and "Max thickness" limit the stamp at any pressure and speed; "Blend mode" is how the stroke lies on the drawing: "Normal", "Add", "Screen", "Behind".|「設定」タブ：「最小の太さ」と「最大の太さ」はどの筆圧・速度でもスタンプを制限します。「描画モード」はストロークが絵にどう重なるかです：「通常」、「加算」、「スクリーン」、「背面」。
 Sandbox|試し描き
-Draw on the white area - this is the sandbox: the stroke uses the draft brush and the project does not change. After any slider the test strokes redraw by themselves. "Clear" wipes the area, "Reset brush" restores all parameters to defaults. In portrait, "Collapse sandbox" hides the area - more room for the sliders.|白い領域に描いてみましょう。ここが試し描き用キャンバスです：ストロークには下書きのブラシが使われ、プロジェクトは変わりません。スライダーを動かすとテスト用のストロークが自動で描き直されます。「クリア」で領域を消し、「ブラシをリセット」ですべてのパラメーターを初期値に戻します。 縦向きでは「試し描きを折りたたむ」で領域を隠し、スライダーの場所を広げます。
+Draw on the white area - this is the sandbox: the stroke uses the draft brush and the project does not change. After any slider the test strokes redraw by themselves. "Clear" wipes the area, "Reset brush" restores all parameters to defaults. In portrait, "Collapse sandbox" hides the area - more room for the sliders.|白い領域に描いてみましょう。ここが試し描き用キャンバスです：ストロークには下書きのブラシが使われ、プロジェクトは変わりません。スライダーを動かすとテスト用のストロークが自動で描き直されます。「クリア」で領域を消し、「ブラシをリセット」ですべてのパラメーターを初期値に戻します。縦向きでは「試し描きを折りたたむ」で領域を隠し、スライダーの場所を広げます。
 brush studio, the white area|ブラシスタジオ、白い領域
 below the sandbox|試し描きの下
 Save and draw|保存して描く
@@ -2934,14 +2934,14 @@ Drag the edge of the last clip or drawing past the end of the timeline and the p
 “Duration and FPS” window|「長さと FPS」ウィンドウ
 “Layers” panel on the clean canvas|クリーンキャンバスの「レイヤー」パネル
 under the layer list|レイヤー一覧の下
-“Full screen” on the top bar hides all editor panels: only the canvas stays, and you can freely rotate and zoom it with two fingers. Handy for viewing the whole drawing - and for drawing right in this view. On a phone the button hides in the ⋮ menu - the lesson points at it with a pulsing arrow.|上部バーの「全画面」でエディターのすべてのパネルを隠します：キャンバスだけが残り、2 本指で自由に回転・ズームできます。絵全体を見るのにも、そのまま描くのにも便利です。スマートフォンではボタンは ⋮ メニューの中にあり、レッスンが点滅する矢印で示します。
+“Full screen” on the top bar hides all editor panels: only the canvas stays, and you can freely rotate and zoom it with two fingers. Handy for viewing the whole drawing - and for drawing right in this view. On a phone the button hides in the ⋮ menu - the lesson points at it with a pulsing arrow. The rotation angle shows below the top buttons: tap it to reset to 0°.|上部バーの「全画面」でエディターのすべてのパネルを隠します：キャンバスだけが残り、2 本指で自由に回転・ズームできます。絵全体を見るのにも、そのまま描くのにも便利です。スマートフォンではボタンは ⋮ メニューの中にあり、レッスンが点滅する矢印で示します。回転角度は上部ボタンの下に表示され、タップで0°に戻ります。
 “Layers” opens a large panel: every layer has a thumbnail, an eye, a lock and its opacity in percent; at the bottom there is a slider with − and + and the actions. “Drawing layer” adds an empty layer, the ⋮ menu next to it adds a vector layer and a group (folder). On a phone in landscape the size and opacity sliders sit in one row with the bottom bar. The lesson opens the panel itself.|「レイヤー」で大きなパネルが開きます：各レイヤーにサムネイル、目、鍵、不透明度（%）があり、下に − と + 付きのスライダーと操作があります。「描画レイヤー」で空のレイヤーを追加し、隣の ⋮ メニューでベクターレイヤーとグループ（フォルダー）を追加します。スマートフォンの横向きでは、サイズと不透明度のスライダーが下部バーと同じ行に並びます。レッスンがパネルを開きます。
 The “Simplify bar” arrow leaves only the brush, the eraser swap, color and exit at the bottom - more room for the canvas; the up arrow brings the full bar back. “Finish drawing” hides the bar and returns to plain viewing of the clean canvas.|「単純化バー」の矢印で、下部にはブラシ、消しゴムの切り替え、色、終了だけが残り、キャンバスが広くなります。上向きの矢印でフルバーに戻ります。「描画を終了」でバーを隠し、クリーンキャンバスの通常の表示に戻ります。
 Blending, Alpha Lock and Clip|描画モード、透明ピクセルをロック、クリップ
 Under the layer list: “Blend mode” (Normal, Multiply, Overlay, Darken, Lighten and more), “Alpha lock” - the brush paints only over what is already drawn, “Clipping mask” - the layer shows only inside the layer below it. Select a layer first. The lesson opens the layers panel itself.|レイヤー一覧の下：「描画モード」（通常、乗算、オーバーレイ、比較（暗）、比較（明）など）、「透明ピクセルをロック」：すでに描いた部分の上だけにブラシが塗ります。「クリッピング」：下のレイヤーの内側にだけレイヤーを表示します。先にレイヤーを選択してください。レッスンがレイヤーパネルを開きます。
 “Layers” panel on the clean canvas, under the list|クリーンキャンバスの「レイヤー」パネル、一覧の下
 Brush window|ブラシウィンドウ
-For the brush and the eraser “Tool settings” opens the “Brushes” window: a brush list with stroke previews and sliders for size, opacity, hardness, smoothing and speed → thickness. The − and + buttons fine-tune, “Reset” restores the settings of the chosen brush. The lesson opens the window itself.|ブラシと消しゴムでは「ツール設定」で「ブラシ」ウィンドウが開きます：ストロークのプレビュー付きのブラシ一覧と、サイズ、不透明度、硬さ、補正、速度 → 太さのスライダー。− と + で微調整し、「リセット」で選んだブラシの設定に戻します。レッスンがウィンドウを開きます。
+For the brush and the eraser “Tool settings” opens the “Brushes” window: a brush list with stroke previews and sliders for size, opacity, hardness, smoothing and speed → thickness. The − and + buttons fine-tune, “Reset” restores the settings of the chosen brush. The lesson opens the window itself. The window sits below the round corner buttons, so they stay reachable.|ブラシと消しゴムでは「ツール設定」で「ブラシ」ウィンドウが開きます：ストロークのプレビュー付きのブラシ一覧と、サイズ、不透明度、硬さ、補正、速度 → 太さのスライダー。− と + で微調整し、「リセット」で選んだブラシの設定に戻します。レッスンがウィンドウを開きます。ウィンドウは角の丸いボタンの下に表示されるので、ボタンはそのまま押せます。
 window over the clean canvas|クリーンキャンバスの上のウィンドウ
 “Brushes” window|「ブラシ」ウィンドウ
 “Brushes” window, under the sliders|「ブラシ」ウィンドウ、スライダーの下
@@ -3135,7 +3135,7 @@ When a drawing of a frame-by-frame layer gets shorter (“−”, the frame hand
 Drawing length: {} · following drawings pulled up ({})|絵の長さ：{} · 後ろの絵を詰めました（{}）
 Could not create the project|プロジェクトを作成できませんでした
 The studio opens on the brush you are drawing with (a built-in one becomes a copy). The top row: “New” (+) creates a brush from the current settings, “Duplicate” (two pages) copies the selected one, “Delete” (trash can) removes it. Edits are a draft: “Save” writes them, and “Done” also saves anything unsaved and closes the window.|スタジオは今描いているブラシで開きます（内蔵ブラシはコピーになります）。上の列：「新規」（＋）は現在の設定からブラシを作成し、「複製」（2枚のページ）は選択中のブラシをコピーし、「削除」（ゴミ箱）は削除します。編集は下書きです：「保存」で書き込み、「完了」も未保存の内容を保存してウィンドウを閉じます。
-The “Export…” arrow offers: “To file (.vtbrush)” - the selected brush with its tip and pattern images, “All custom brushes to file (.vtbrush)” or “To QR code”. The “Import…” arrow: “From file (.vtbrush)” or “From QR code (picture)”. This is how you share brushes and move them to another device.|矢印「書き出し…」の選択肢：「ファイルへ（.vtbrush）」- 選択中のブラシを先端とパターンの画像ごと、「すべてのカスタムブラシをファイルへ（.vtbrush）」、「QR コードへ」。矢印「読み込む…」：「ファイルから（.vtbrush）」または「QR コードから（画像）」。こうしてブラシを共有したり、別のデバイスに移したりします。
+The “Export…” arrow offers: “To file (.vtbrush)” - the selected brush with its tip and pattern images, “All custom brushes to file (.vtbrush)” or “To QR code”. The “Import…” arrow: “From file (.vtbrush)” or “From QR code (picture)”. This is how you share brushes and move them to another device.|矢印「書き出し…」の選択肢：「ファイルへ（.vtbrush）」――選択中のブラシを先端とパターンの画像ごと、「すべてのカスタムブラシをファイルへ（.vtbrush）」、「QR コードへ」。矢印「読み込む…」：「ファイルから（.vtbrush）」または「QR コードから（画像）」。こうしてブラシを共有したり、別のデバイスに移したりします。
 “To QR code” shows the QR code of the selected brush: another device scans it right off the screen, and the picture can be shared or saved. “From QR code (picture)” reads a QR code from a camera shot or a picture and selects the brush right away. A large texture does not fit in a QR code - a .vtbrush file carries the brush with it.|「QR コードへ」で選択中のブラシの QR コードを表示します：別のデバイスで画面から直接読み取れ、画像として共有・保存もできます。「QR コードから（画像）」でカメラの写真や画像から QR コードを読み取り、そのブラシをすぐに選択します。大きなテクスチャは QR コードに入りません。.vtbrush ファイルならテクスチャごとブラシを運べます。
 Import brushes|ブラシの読み込み
 Export brushes|ブラシの書き出し
@@ -3166,6 +3166,687 @@ Recognize|認識
 Whole image|画像全体
 QR code not recognized. Try a sharper photo or screenshot, or the original PNG|QR コードを認識できませんでした。より鮮明な写真やスクリーンショット、または元の PNG をお試しください
 The frame is too small: enclose the whole QR code|枠が小さすぎます。QR コード全体を囲んでください
+The mesh is now bound to the drawing on this frame: it no longer deforms the layer's other drawings|メッシュをこのフレームの絵に紐付けました：レイヤーの他の絵は変形されません
+The drawing with the mesh was deleted: create the mesh again (“Auto mesh”)|メッシュのある絵は削除されました：メッシュを作り直してください（「自動メッシュ」）
+This layer's mesh is on the drawing at frame {}. Go to it, or tap “Auto mesh” to move the mesh to this drawing|このレイヤーのメッシュはフレーム {} の絵にあります。その絵に移動するか、「自動メッシュ」をタップしてメッシュをこの絵に移してください
+Mesh: {} vertices · mesh moved to this drawing|メッシュ：頂点 {} · メッシュをこの絵に移しました
+Outline mesh: {} vertices · mesh moved to this drawing|輪郭メッシュ：頂点 {} · メッシュをこの絵に移しました
+Mesh is on the drawing at frame {}|メッシュはフレーム {} の絵にあります
+The drawing with the mesh was deleted|メッシュのある絵は削除されました
+Go to mesh drawing|メッシュの絵へ
+Select all frames|すべてのフレームを選択
+Frames selected: {} - a new effect will apply only to them|選択中のフレーム：{} - 新しいエフェクトはそれらだけに適用されます
+All frames of the layer selected: {}|レイヤーの全フレームを選択：{}
+Select frames by long-pressing drawings on a frame-by-frame layer|コマ撮りレイヤーの絵を長押ししてフレームを選択してください
+To all frames|全フレームに
+On all frames|全フレーム
+To selected frames ({})|選択したフレームに（{}）
+On frames: {}|フレーム数：{}
+Effect “{}” - on all frames of the layer|エフェクト「{}」――レイヤーの全フレームに適用
+Effect “{}” - on selected frames: {}|エフェクト「{}」――選択したフレームに適用：{}
+Per-frame effects are for frame-by-frame layers, not groups|フレームごとのエフェクトはコマ撮りレイヤー用で、グループには使えません
+Layer not ready for drawing: the layer's drawing is not loaded into video memory. Reloading it - try again in a second|レイヤーに描けません：レイヤーの絵がビデオメモリに読み込まれていません。再読み込み中です――1秒後にもう一度お試しください
+Layer not ready for drawing: the canvas is still starting. Try again in a second|レイヤーに描けません：キャンバスがまだ起動中です。1秒後にもう一度お試しください
+Layer not ready for drawing: not enough video memory for the stroke buffer. Close other apps or make the layer smaller|レイヤーに描けません：ストロークバッファ用のビデオメモリが足りません。他のアプリを閉じるか、レイヤーを小さくしてください
+Layer not ready for drawing: the layer texture does not accept writing. Reloading the drawing - try again|レイヤーに描けません：レイヤーのテクスチャに書き込めません。絵を再読み込み中です――もう一度お試しください
+Layer not ready for drawing: the layer texture does not accept writing. Save the project and open it again|レイヤーに描けません：レイヤーのテクスチャに書き込めません。プロジェクトを保存して開き直してください
+Layer not ready for drawing: the layer copy for Undo failed. Try again - the copy will be rechecked|レイヤーに描けません：取り消し用のレイヤーのコピーに失敗しました。もう一度お試しください――コピーを再確認します
+Layer not ready for drawing: GPU error at the start of the stroke. Try again|レイヤーに描けません：ストローク開始時に GPU エラーが発生しました。もう一度お試しください
+Layer not ready for drawing: the layer's drawing changed during the stroke. Try again|レイヤーに描けません：ストローク中にレイヤーの絵が切り替わりました。もう一度お試しください
+Place the pins of the first chain first|まず最初のチェーンのピンを置いてください
+New chain {}: tap to place its pins|新しいチェーン {}：タップしてピンを置いてください
+Pin {}, chain {}/{}: drag it, the drawing follows the point|ピン {}、チェーン {}/{}：ドラッグすると絵が点に追従します
+No mesh: nothing to erase|メッシュがありません：消すものはありません
+No more than {} vertices|頂点は {} 個までです
+There is already a mesh here|ここにはすでにメッシュがあります
+Mesh brush: +{} vertices ({} total)|メッシュブラシ：頂点 +{}（合計 {}）
+You can't erase the whole mesh: use “Delete”|メッシュ全体は消せません：「削除」を使ってください
+Mesh brush: paint an area - vertices will appear in it|メッシュブラシ：範囲を塗ると、そこに頂点ができます
+Mesh eraser: swipe - triangles are erased|メッシュ消しゴム：なぞると三角形が消えます
+Chain {}/{}|チェーン {}/{}
+New chain|新しいチェーン
+Mesh brush|メッシュブラシ
+Mesh eraser|メッシュ消しゴム
+Transform frame by drawing|絵に合わせた変形枠
+The handle frame is built around what is drawn, not the edges of a canvas-sized layer. For a group - around the drawings of all its layers. The round handle on top rotates without scaling|ハンドル付きの枠は、キャンバスサイズのレイヤーの端ではなく、描かれた内容に合わせて作られます。グループではすべてのレイヤーの絵に合わせます。上の丸いハンドルは拡大縮小せずに回転します
+Curve preview: a ball moves along it|カーブのプレビュー：ボールがカーブに沿って動きます
+The effect is already on these frames|エフェクトはすでにこれらのフレームにあります
+Points and lines|点と線
+Points|点
+Removal|削除
+Start new line|新しい線
+Inner points|内部の点
+Auto-fill|自動塗りつぶし
+Clear points|点を消去
+Removal: tap a point to remove it with its lines, tap a line to remove only the line|削除：点をタップすると線ごと削除、線をタップすると線だけを削除
+Place points along the outline: each one connects to the previous one|輪郭に沿って点を置きます：各点は前の点とつながります
+Outline closed: “Auto-fill” will build the triangles|輪郭が閉じました：「自動塗りつぶし」で三角形を作成します
+Mesh points: drag a point, tap a line to add a point on it|メッシュの点：点をドラッグ、線をタップするとその上に点を追加
+Points: {} · close the outline by tapping the first point|点：{} · 最初の点をタップして輪郭を閉じます
+The point stopped here: the lines would cross|点はここで止まりました：線が交差してしまいます
+The line would cross another line - not drawn|線が別の線と交差するため引けません
+Too close to another point|別の点に近すぎます
+Outline closed: press “Auto-fill”|輪郭が閉じました：「自動塗りつぶし」を押してください
+Auto-fill: at least 3 points are needed|自動塗りつぶし：3 つ以上の点が必要です
+Auto-fill: the outline is not closed - connect the last point to the first|自動塗りつぶし：輪郭が閉じていません――最後の点を最初の点につないでください
+Auto-fill: lines cross - fix the outline|自動塗りつぶし：線が交差しています――輪郭を直してください
+Auto-fill: {} vertices, {} triangles|自動塗りつぶし：頂点 {} 個、三角形 {} 個
+Auto-fill: {} vertices, {} triangles · points outside the outline: {}|自動塗りつぶし：頂点 {} 個、三角形 {} 個 · 輪郭外の点：{}
+Mesh points removed|メッシュの点を削除しました
+Fill: tap a closed area; “All layers” also takes the outline from the line layer, “Gap” closes gaps|塗りつぶし：閉じた領域をタップ。「すべてのレイヤー」は線画レイヤーの輪郭も使い、「隙間」はすき間を閉じます
+Empty frame: a new drawing was created - outline the area again|空のフレーム：新しい絵を作成しました――もう一度範囲を囲んでください
+Empty frame: a new drawing was created for the fill|空のフレーム：塗りつぶし用に新しい絵を作成しました
+The new drawing is still being prepared: tap with Fill again|新しい絵はまだ準備中です：もう一度塗りつぶしでタップしてください
+The tap is outside the layer drawing: tap inside the frame|タップがレイヤーの絵の外です：フレームの内側をタップしてください
+The fill reached the frame edges: the outline is not closed - increase “Gap”; “Undo” restores it|塗りつぶしがフレームの端まで広がりました：輪郭が閉じていません――「隙間」を大きくしてください。「元に戻す」で戻せます
+The fill reached the frame edges: the outline is not closed or is on another layer - turn on “All layers” or increase “Gap”|塗りつぶしがフレームの端まで広がりました：輪郭が閉じていないか、別のレイヤーにあります――「すべてのレイヤー」をオンにするか「隙間」を大きくしてください
+Stop playback, then try again|再生を止めてから、もう一度お試しください
+First apply or cancel the selection transform|先に選択範囲の変形を適用するかキャンセルしてください
+Fragment cut: go to another frame or layer and press “Paste fragment”|断片を切り取りました：別のフレームまたはレイヤーに移動して「断片を貼り付け」を押してください
+Fragment copied: go to another frame or layer and press “Paste fragment”|断片をコピーしました：別のフレームまたはレイヤーに移動して「断片を貼り付け」を押してください
+The clipboard is empty: copy or cut a fragment first|クリップボードは空です：先に断片をコピーまたは切り取ってください
+Paste goes into an image layer: select one or create a “New layer”|貼り付け先は画像レイヤーです：レイヤーを選ぶか「新規レイヤー」を作成してください
+Empty frame: a new drawing was created for the paste|空のフレーム：貼り付け用に新しい絵を作成しました
+The new drawing is still being prepared: paste again|新しい絵はまだ準備中です：もう一度貼り付けてください
+The fragment is entirely outside the frame: nothing was pasted|断片が完全にフレームの外にあります：貼り付けませんでした
+The fragment is already here: pixels did not change|断片はすでにここにあります：ピクセルは変わりません
+Fragment pasted, the part outside the frame was clipped; “Undo” removes the paste|断片を貼り付けました。フレーム外の部分は切り取られました。「元に戻す」で貼り付けを取り消せます
+Fragment pasted and selected: drag it with the “Selection” tool; “Undo” removes the paste|断片を貼り付けて選択しました：「選択範囲」ツールでドラッグできます。「元に戻す」で貼り付けを取り消せます
+No mesh: “Auto mesh”, “Mesh brush” (the eraser removes extra) or manually “Points and lines” → “Auto-fill”|メッシュがありません：「自動メッシュ」、「メッシュブラシ」（消しゴムで余分を消去）、または手動で「点と線」→「自動塗りつぶし」
+In “Mesh” mode, select a layer. A mesh can be created automatically (“Auto mesh” or the first “+Pin” tap), with a brush (“Mesh brush” - over the painted area, “Mesh eraser” removes extra) or manually: “Points and lines” - points along the outline, close it and press “Auto-fill”. Pins bend the image smoothly, like rubber: “+Pin” places a pin, “Pin” drags it.|「メッシュ」モードでレイヤーを選びます。メッシュは自動（「自動メッシュ」または最初の「+ピン」タップ）、ブラシ（「メッシュブラシ」で塗った範囲、「メッシュ消しゴム」で余分を消去）、または手動で作成できます：「点と線」で輪郭に沿って点を置き、閉じて「自動塗りつぶし」を押します。ピンはゴムのように画像を滑らかに曲げます：「+ピン」でピンを置き、「ピン」で引っ張ります。
+“Fill” paints a closed area with the brush color in one tap. “All layers” also takes the outline from visible layers in the same place (lines on a separate layer), and the gap closes gaps in the outline. On an empty frame of a frame-by-frame layer, the fill creates a new drawing. “Lasso fill” fills the shape you outline with your finger: the outline closes itself on release.|「塗りつぶし」はタップ一回で閉じた領域をブラシの色で塗ります。「すべてのレイヤー」は同じ位置の表示中レイヤーの輪郭も使い（線画が別レイヤーの場合）、隙間は輪郭のすき間を閉じます。コマ撮りレイヤーの空のフレームでは新しい絵を作成します。「投げなわ塗り」は指で囲んだ形を塗ります：離すと輪郭は自動で閉じます。
+A fragment to another frame|断片を別のフレームへ
+Outline an area with the “Selection” tool and press “Copy fragment” or “Cut fragment”. Go to another frame or layer and press “Paste fragment”: it lands in the same place, with transparency, and is selected right away - drag it. On an empty frame of a frame-by-frame layer a new drawing is created first. One “Undo” reverts each operation.|「選択範囲」ツールで範囲を囲み、「断片をコピー」または「断片を切り取り」を押します。別のフレームやレイヤーに移動して「断片を貼り付け」を押すと、透明度を保ったまま同じ位置に置かれ、すぐに選択されるのでドラッグできます。コマ撮りレイヤーの空のフレームでは、まず新しい絵が作成されます。各操作は「元に戻す」一回で取り消せます。
+Copy fragment|断片をコピー
+above the canvas, when “Selection” is on|キャンバスの上、「選択範囲」がオンのとき
+Paste fragment|断片を貼り付け
+Four ways to create a mesh|メッシュを作る4つの方法
+1) Automatically: “Auto mesh” or the first “+Pin” tap. 2) “Mesh brush”: paint an area and vertices appear in it. 3) “Mesh eraser” removes extra triangles. 4) Manually: “Points and lines” - points along the outline (each connects to the previous one), a tap on the first point closes the outline, then “Auto-fill”; “Inner points” add vertices inside.|1）自動：「自動メッシュ」または最初の「+ピン」タップ。2）「メッシュブラシ」：範囲を塗ると、そこに頂点ができます。3）「メッシュ消しゴム」は余分な三角形を消します。4）手動：「点と線」で輪郭に沿って点を置き（各点は前の点とつながります）、最初の点をタップして輪郭を閉じ、「自動塗りつぶし」を押します。「内部の点」は内側に頂点を追加します。
+The ways combine: start with “Points and lines”, then add an area with the “Mesh brush” tool or remove extra with the “Mesh eraser” tool.|これらの方法は組み合わせられます：「点と線」から始め、「メッシュブラシ」ツールで範囲を追加したり、「メッシュ消しゴム」ツールで余分を消したりできます。
+Cut fragment|断片を切り取り
+This layer|このレイヤー
+No mesh: “Auto mesh”, “Mesh brush” or “Points and lines” → “Auto-fill”|メッシュがありません：「自動メッシュ」、「メッシュブラシ」または「点と線」→「自動塗りつぶし」
+Copy fragment (with Ctrl)|断片をコピー（Ctrl と）
+Cut fragment (with Ctrl)|断片を切り取り（Ctrl と）
+Paste fragment (with Ctrl)|断片を貼り付け（Ctrl と）
+A physical keyboard is needed. Undo, redo, copying, cutting and pasting a fragment work together with Ctrl.|物理キーボードが必要です。元に戻す、やり直し、断片のコピー・切り取り・貼り付けは Ctrl と組み合わせて使います。
+With a keyboard: Ctrl+C, Ctrl+X, Ctrl+V.|キーボード：Ctrl+C、Ctrl+X、Ctrl+V。
+above the canvas, when “Fill” is on|キャンバスの上、「塗りつぶし」がオンのとき
+{} %/s|{} %/秒
+Font library|フォントライブラリ
+As a block|ブロックで
+Turn on “Path brush” and swipe a finger or stylus across the canvas|「パスブラシ」をオンにして、指またはスタイラスでキャンバスをなぞります
+Diameter|直径
+Closed|閉じる
+Path brush|パスブラシ
+Path brush is off|パスブラシはオフです
+Draw again to replace the path. Ending near the start closes the path.|もう一度描くとパスが置き換わります。始点の近くで終えるとパスが閉じます。
+Reverse direction|逆方向
+Per letter|文字ごと
+Along a path|パスに沿う
+Path rotation|パスの回転
+Position on path|パス上の位置
+An edit will set a key on this frame|編集するとこのフレームにキーが打たれます
+Anchor|アンカー
+Swipe a finger or stylus across the canvas: the text will follow the drawn path|指またはスタイラスでキャンバスをなぞると、テキストが描いたパスに沿います
+Sag|たわみ
+Straight line|直線
+Straight line of text|直線のテキスト
+Text path drawn|テキストのパスを描きました
+Text layout|テキストの配置
+Your fonts are stored in the app: they are available in all texts and projects without picking the file again.|独自のフォントはアプリに保存され、ファイルを選び直さなくてもすべてのテキストとプロジェクトで使えます。
+No custom fonts yet|独自のフォントはまだありません
+Custom path|カスタムパス
+Speed along path|パス上の速度
+Corner rounding|角の丸み
+Select a text layer first|先にテキストレイヤーを選択してください
+Sweep: speed, 1/s|スイープ：速度、1/秒
+Letters appear one by one|文字が1文字ずつ現れます
+Nested layers|ネストされたレイヤー
+Height, px|高さ、px
+Motion|モーション
+Move Along Path|パスに沿って移動
+Taper length, px|テーパーの長さ、px
+For a line layer: stroke ends taper, “Thickness” thickens or thins, “Calligraphy” is an angled nib|線画レイヤー向け：線の端が細くなり、「太さ」で太く・細く、「カリグラフィー」は斜めのペン先
+Letters jitter; strength and frequency with keys|文字が震えます。強さと頻度はキーで設定
+End taper|端のテーパー
+Gold|ゴールド
+From the center|中心から
+Frames per second|1秒あたりのフレーム数
+Calligraphy, px|カリグラフィー、px
+Time Quantization|時間の量子化
+Contour and line|輪郭と線
+Contour Gradient|輪郭グラデーション
+Copies|コピー数
+Ice|氷
+Edge softness|エッジの柔らかさ
+The weight changes from and to|太さが開始値から終了値へ変わります
+Neon|ネオン
+Edge roughness|エッジの粗さ
+Fire|炎
+Frame Echo|フレームエコー
+Color flows along the drawing's edge; key “Offset” or set “Speed” to make the color run around the contour|絵の縁に沿って色が流れます。「オフセット」にキーを打つか「速度」を設定すると色が輪郭を巡ります
+A smooth tween updates in steps (for example 8 or 12 frames per second) for a frame-by-frame look|滑らかなトゥイーンを段階的に更新（例：毎秒8または12フレーム）し、コマ撮り風の質感にします
+Along a wave|波に沿って
+In a circle|円状に
+By direction|方向に沿って
+In a line|直線状に
+Shape rotation, °|図形の回転、°
+Position, %|位置、%
+A semi-transparent trail of previous frames, for tweens and frame-by-frame; “Tint” colors the trail|過去のフレームの半透明の残像（トゥイーンとコマ撮り）。「色付け」で残像に色を付けます
+Appear|出現
+Drawing Progress|描画プログレス
+Progress, %|進行度、%
+Path and time|パスと時間
+Rainbow|虹
+Duplicates the drawing: in a circle (radial repeat, “Angle” is the arc), in a line, along a wave or in a grid; keys on “Phase” make the copies run|絵を複製します：円状（放射状リピート、「角度」が弧）、直線状、波状、グリッド状。「位相」にキーを打つとコピーが流れます
+Tip glow|先端のグロー
+Edge Glow|エッジグロー
+A glow on the shape's border; “Sweep” runs a light band across the edge (Glow Scan)|図形の境界が光ります。「スイープ」で光の帯が縁を走ります（Glow Scan）
+Phase shift|位相のずれ
+In a grid|グリッド状に
+Speed, rev/s|速度、回転/秒
+The layer travels along the shape starting from its own place; keys on “Position” and “Speed” use curves. For your own drawn path use the “Path” layer → “Attach to path…”|レイヤーは自分の位置から図形に沿って移動します。「位置」と「速度」のキーはカーブ付き。自分で描いたパスは「パス」レイヤー →「パスに取り付け…」
+Random characters settle into the text|ランダムな文字がテキストに変わります
+Lines first|線から先に
+Method|方式
+Line, arc or shape; position with keys|行、弧、図形。位置はキーで設定
+Stroke Taper|線のテーパー
+Text on a path and contour|パスと輪郭に沿うテキスト
+Thickness, px|太さ、px
+Tint|色付け
+Sweep angle, °|スイープの角度、°
+Nib angle, °|ペン先の角度、°
+Phase|位相
+Shape and path|形とパス
+Numbers and time|数字と時間
+A number or time runs from and to|数字や時間が開始値から終了値まで進みます
+Step, px|間隔、px
+Step, frames|間隔、フレーム
+Sweep width|スイープの幅
+Width, px|幅、px
+Speed, %/s|速度、%/秒
+Group selected: the mesh belongs to layer “{}”|グループを選択中：メッシュはレイヤー「{}」にあります
+Go to meshed layer|メッシュのレイヤーへ
+Choose a Path layer|「パス」レイヤーを選択
+Cancel drawing|描画をキャンセル
+Detach from path|パスから外す
+Redraw path|パスを描き直す
+Swipe across the canvas: the layer will follow the drawn path|キャンバスをなぞってください：レイヤーが描いたパスに沿って動きます
+Swipe across the canvas: this will be the layer's path|キャンバスをなぞってください：これがレイヤーのパスになります
+The dashed line on the canvas shows the path shape and size|キャンバス上の点線がパスの形と大きさです
+Path “{}” redrawn|パス「{}」を描き直しました
+Path drawn: the layer follows it (the effect's Position and Speed)|パスを描きました：レイヤーがそれに沿って動きます（エフェクトの「位置」と「速度」）
+No custom path yet: draw one or choose a Path layer|カスタムパスが未設定です：描くか「パス」レイヤーを選んでください
+Custom path: layer “{}”, the layer follows it|カスタムパス：レイヤー「{}」に沿って動きます
+The layer moves along the shape (dashed on the canvas) starting from where it is; Position and Speed keys use curves. Custom path: draw a path with the button in the effect or choose a Path layer|レイヤーは現在の位置から図形（キャンバス上の点線）に沿って動きます。「位置」と「速度」のキーはカーブ付きです。カスタムパス：エフェクトのボタンでパスを描くか、「パス」レイヤーを選択
+The layer is also attached to path “{}”: the offsets add up|レイヤーはパス「{}」にも取り付けられています：オフセットは加算されます
+No Path layers: draw a path|「パス」レイヤーがありません：パスを描いてください
+Add the Move Along Path effect first|先に「パスに沿って移動」エフェクトを追加してください
+Effect paths during playback|再生中にエフェクトの軌跡を表示
+The dashed shape or custom path of the selected layer's Move Along Path effect stays visible during Play; not exported|選択レイヤーの「パスに沿って移動」の形状またはカスタムパスの破線を再生中も表示します。書き出しには含まれません
+Text on a path, your own fonts and text effects are covered in the lesson “Text on a path, fonts and text effects”.|パス上のテキスト、自分のフォント、テキストエフェクトはレッスン「パス上のテキスト、フォント、テキストエフェクト」で説明しています。
+Text on a path, fonts and text effects|パス上のテキスト、フォント、テキストエフェクト
+Layout, path shapes, keys and your own fonts|配置、パスの形、キー、自分のフォント
+Where the text settings are|テキスト設定の場所
+Select a text layer: the Text tab opens in the Properties panel. Path layout, text effects and fonts exist only for text layers. To move an image, drawing, group, PSD layer or symbol along a path, use the Move Along Path effect (lesson “Effects: path, echo and groups”).|テキストレイヤーを選ぶと「プロパティ」パネルに「テキスト」タブが開きます。パス配置、テキストエフェクト、フォントはテキストレイヤー専用です。画像、描画、グループ、PSD レイヤー、シンボルをパスに沿って動かすには「パスに沿って移動」エフェクトを使います（レッスン「エフェクト：パス、エコー、グループ」）。
+On the Text tab open Text effects → Shape and path → Text on a path and contour. In the Text layout block choose Straight line of text or Along a path. For a straight line, Text on path bends it into an arc: Arc bend from -100 to 100.|「テキスト」タブで「テキストエフェクト」→「形とパス」→「パスと輪郭に沿うテキスト」を開きます。「テキストの配置」で「直線のテキスト」か「パスに沿う」を選びます。直線では「パスに沿ったテキスト」で円弧に曲げられます：「円弧の曲げ」は -100〜100。
+Path shapes|パスの形
+Along a path places the letters on a shape: Circle (Diameter), Oval and Rectangle (Width and Height, plus Corner rounding for the rectangle), Straight line (Length), Arc (Width and Sag). Path rotation turns the shape. The dashed line on the canvas is the path of the selected text.|「パスに沿う」は文字を形に並べます：「円」（直径）、「楕円」と「長方形」（幅と高さ、長方形は「角の丸み」も）、「直線」（長さ）、「円弧」（幅とたわみ）。「パスの回転」で形を回します。キャンバスの破線が選択テキストのパスです。
+Custom path and the Path brush|カスタムパスと「パスブラシ」
+Choose Custom path and turn on Path brush, then draw on the canvas with a finger or stylus: the text follows the drawn line. While the brush is on, canvas touches only draw the path: the layer does not move and no other layer gets selected. Ending near the start closes the path; Closed toggles it manually.|「カスタムパス」を選び「パスブラシ」をオンにして、指かスタイラスでキャンバスに描きます。テキストが描いた線に沿います。ブラシがオンの間、キャンバスのタッチはパスを描くだけで、レイヤーは動かず他のレイヤーも選択されません。終点を始点の近くにするとパスが閉じ、「閉じる」で手動切り替えできます。
+Text on a path is selected by tapping its letters (or near them): empty space inside a large path passes the tap to the layers below.|パス上のテキストは文字（またはその近く）をタップして選択します。大きなパスの内側の空白は、タップを下のレイヤーに通します。
+Position, speed and anchor|位置、速度、アンカー
+Position on path shifts the text along the path in percent; Speed along path moves it by itself during playback (%/s). Anchor is the Start, Center or End of the line. Per letter places each letter on the path, As a block places the whole line; Along tangent turns the letters along the line, Reverse direction runs the text the other way.|「パス上の位置」はテキストをパスに沿ってパーセントで動かし、「パス上の速度」は再生中に自動で動かします（%/秒）。「アンカー」は行の「開始」「中央」「終了」。「文字ごと」は各文字を、「ブロックで」は行全体をパスに置きます。「接線に沿う」は文字を線に沿って回転し、「逆方向」はテキストを反対向きに流します。
+Text parameter keys|テキストパラメーターのキー
+Under Arc bend, Position on path and the Shake effect parameters there is ◆ Add key: a key on the current frame with the parameter value; ◇ Delete key removes it. The hint “An edit will set a key on this frame” means the parameter already has keys and any edit becomes a key at once. Between keys the value changes smoothly, like a transform.|「円弧の曲げ」「パス上の位置」「シェイク」エフェクトのパラメーターの下に「◆ キーを追加」があります：現在のフレームにパラメーター値でキーを打ちます。「◇ キーを削除」で消せます。「編集するとこのフレームにキーが打たれます」は、そのパラメーターに既にキーがあり、編集がすぐキーになるという意味です。キーの間の値はトランスフォームと同じく滑らかに変わります。
+Text effects are grouped: Appear (Typewriter (by letter), Character randomizer), Numbers and time (Counter / timecode), Motion (Shake), Shape and path (Text on a path and contour), Font weight (Font weight). Tapping a card turns the effect on; its parameters are under the card. Effects combine: for example, a typewriter on a path.|「テキストエフェクト」はグループに分かれています：「出現」（「タイプライター（1 文字ずつ）」「文字ランダマイザー」）、「数字と時間」（「カウンター / タイムコード」）、「モーション」（「シェイク」）、「形とパス」（「パスと輪郭に沿うテキスト」）、「フォントの太さ」（「フォントの太さ」）。カードをタップするとオンになり、パラメーターはカードの下にあります。エフェクトは重ねられます：例えばパス上のタイプライター。
+On the Text tab expand Font library and tap Import font (TTF, OTF). The font is stored in the app: it is available at once to all texts and other projects. A .tsproj file carries the text fonts with the project; on another device they appear after the file is opened.|「テキスト」タブで「フォントライブラリ」を開き「フォントを読み込む（TTF、OTF）」をタップします。フォントはアプリに保存され、すべてのテキストと他のプロジェクトですぐ使えます。.tsproj ファイルにはテキストのフォントがプロジェクトと一緒に入り、別の端末ではファイルを開くと使えるようになります。
+Long text on a large path makes a heavy image: on a weak device reduce the font size or the path shape.|大きなパス上の長いテキストは重い画像になります。非力な端末ではフォントサイズかパスの形を小さくしてください。
+Warp, Mesh and layer effects (Properties → Effects) also work on text: they bend the finished image of the text.|ワープ（Warp）、Mesh、レイヤーエフェクト（「プロパティ」→「エフェクト」）もテキストに使えます。完成した文字の画像を曲げます。
+Effects: path, echo and groups|エフェクト：パス、エコー、グループ
+Move Along Path, Frame Echo and effect keys|「パスに沿って移動」「フレームエコー」とエフェクトのキー
+Where the effects are|エフェクトの場所
+Select a layer, open Properties → Effects and add an effect from the Path and time group: Move Along Path, Frame Echo, Time Quantization. The effects work on images, drawings and frame-by-frame layers, text, PSD layers, groups and symbol instances.|レイヤーを選び「プロパティ」→「エフェクト」を開き、「パスと時間」グループからエフェクトを追加します：「パスに沿って移動」「フレームエコー」「時間の量子化」。画像、描画、コマ撮りレイヤー、テキスト、PSD レイヤー、グループ、シンボルのインスタンスで使えます。
+Shape is Circle, Oval, Rectangle, Straight line, Arc or Custom path. The layer moves along the shape from where it is; Position, % and Speed, %/s are animated with keys. The dashed line on the canvas shows the path; during Play it stays visible while the setting “Effect paths during playback” is on.|「形状」は「円」「楕円」「長方形」「直線」「円弧」「カスタムパス」から選びます。レイヤーは今の位置から形に沿って動き、「位置、%」と「速度、%/秒」はキーでアニメーションできます。キャンバスの破線が軌跡で、「再生中にエフェクトの軌跡を表示」設定がオンなら再生中も見えます。
+The effect's custom path|エフェクトのカスタムパス
+Tap Draw path and draw on the canvas with a finger: a new path layer appears and the layer moves along it. While drawing, the canvas does not move or stretch the layer and does not select other layers; an accidental tap does not cancel drawing. Cancel drawing turns it off, Detach from path removes the attachment.|「パスを描く」をタップして指でキャンバスに描くと新しいパスレイヤーができ、レイヤーがそれに沿って動きます。描画中はキャンバスがレイヤーを動かしたり伸ばしたりせず、他のレイヤーも選択しません。うっかりタップしても描画は取り消されません。「描画をキャンセル」でオフ、「パスから外す」で取り付けを解除します。
+A semi-transparent trail of past frames: Repeats, Step, frames, Opacity, Damping and Tint. For a frame-by-frame layer each copy shows the drawing of its frame. For a group or PSD layer the whole content is copied (up to 96 layers in a group): bones, meshes and links inside also repeat the pose of the past frame.|過去のフレームの半透明の残像：「繰り返し数」「間隔、フレーム」「不透明度」「減衰」「色付け」。コマ撮りレイヤーのコピーはそのフレームの絵を表示します。グループと PSD レイヤーは中身全体をコピーし（グループ内 96 レイヤーまで）、中のボーン、メッシュ、リンクも過去のフレームのポーズを再現します。
+Effect keys|エフェクトのキー
+Put the playhead on a frame, tap ◆ Add Key on the timeline and change the effect parameters: the values are written into that key. With the Auto-Add Keys setting a key is set automatically when you edit. Effect keys appear on the timeline as a star above the layer key.|再生ヘッドをフレームに置き、タイムラインの「◆ Add Key」をタップしてエフェクトのパラメーターを変えると、値がそのキーに書き込まれます。「キーを自動追加」設定がオンなら編集時に自動でキーが打たれます。エフェクトのキーはタイムラインでレイヤーのキーの上の星で表示されます。
+Layer type specifics|レイヤーの種類ごとの特徴
+Group: the effect moves the whole group, echoes copy its subtree. PSD layer: offsets are in the coordinates of the PSD fitted to the canvas. Symbol: the effect is on the instance, the form inside changes with its own animation. Text: Move Along Path carries the whole block; Text on a path and contour lays out the letters on the path. Hidden layers and mask layers produce no echoes.|グループ：エフェクトはグループ全体を動かし、エコーはその中身をコピーします。PSD レイヤー：オフセットはキャンバスに合わせた PSD の座標です。シンボル：エフェクトはインスタンスに掛かり、中のフォームは自身のアニメーションで変わります。テキスト：「パスに沿って移動」はブロック全体を運び、「パスと輪郭に沿うテキスト」は文字をパスに並べます。非表示レイヤーとマスクレイヤーにはエコーが出ません。
+Several effects combine in card order: for example, Move Along Path and then Frame Echo makes the trail follow the path.|複数のエフェクトはカードの順に重なります。例えば「パスに沿って移動」の後に「フレームエコー」を置くと、残像が軌跡に沿います。
+On a weak device keep Repeats at 3-4 for large groups: each copy is one more drawing pass.|非力な端末では大きなグループの「繰り返し数」を 3〜4 にしてください。コピーごとに描画パスが 1 回増えます。
+Text layout block|「テキストの配置」ブロック
+Text tab, right panel|「テキスト」タブ、右パネル
+in the Font library block|「フォントライブラリ」ブロック内
+Move Along Path card|「パスに沿って移動」カード
+under the parameter on the Text tab|「テキスト」タブのパラメーターの下
+under the path shapes|パスの形の下
+path shapes, Text layout block|パスの形、「テキストの配置」ブロック
+path shapes|パスの形状
+Text tab|「テキスト」タブ
+Not possible: the Path layer is inside this group|できません：パスレイヤーがこのグループ内にあります
+Clip speed: slower|クリップ速度：遅く
+Clip speed: faster|クリップ速度：速く
+Speed {}: the layer's keys and drawings were retimed, clip {} → {} frames, the project length is back to {} frames|速度 {}：レイヤーのキーと絵のタイミングを変更、クリップ {} → {} フレーム、プロジェクトの長さは {} フレームに戻りました
+The path shape is now the same on all frames: keys of this parameter were removed (Undo restores them)|パスの形はすべてのフレームで共通になりました：このパラメーターのキーを削除しました（元に戻すで復元）
+The "Properties" tab: position, scale, rotation, color, "Crop", "Clip" (speed) and "Effects": color, blur, glow, contour and line, repeat, path and time, Turbulent. Opacity "Opac." and the blend mode (Multiply, Screen…) are under the layer list for the selected layer.|「プロパティ」タブ：位置、拡大縮小、回転、色、「切り抜き」、「クリップ」（速度）、「エフェクト」：色、ぼかし、グロー、輪郭と線、リピート、パスと時間、Turbulent。不透明度「不透明」と描画モード（Multiply、Screen…）は、選択したレイヤーのレイヤー一覧の下にあります。
+Shape size and pivot point|図形のサイズとピボット
+"Width, px" and "Height, px" change the shape size, "Shape rotation, °" rotates it, "Corner rounding" rounds the corners. The layer's pivot point does not move: the path changes around it. "Shape" and "Along tangent" are the same on all frames: a new shape instantly replaces the old one on the canvas, in Play and in export. Size and rotation are shared too while "Auto-Add Keys" is off.|「幅、px」と「高さ、px」で図形のサイズ、「図形の回転、°」で回転、「角の丸み」で角を丸めます。レイヤーのピボットは動きません：パスはその周りで変わります。「形状」と「接線に沿う」は全フレーム共通です：新しい図形はキャンバス、再生、書き出しで即座に古い図形と置き換わります。「キーを自動追加」がオフの間は、サイズと回転も共通です。
+"Along tangent" only rotates the layer along the line and does not move it off the path.|「接線に沿う」はレイヤーを線に沿って回転させるだけで、パスからずらしません。
+"Frames per second" sets how many times per second the layer motion updates, "Phase shift" shifts the steps, "Nested layers" steps the group contents too. Transform, effect keys, mesh vertices and pins, and Turbulent all move in steps. While the mesh is being edited in "Mesh" mode, it is shown on the current frame, where the key will go.|「1秒あたりのフレーム数」はレイヤーの動きが1秒に何回更新されるか、「位相のずれ」はステップをずらし、「ネストされたレイヤー」はグループの中身もステップ化します。変形、エフェクトのキー、メッシュの頂点とピン、Turbulent がステップで動きます。「メッシュ」モードでメッシュを編集している間は、キーが入る現在のフレームで表示されます。
+Contour, repeat and several effects|輪郭、リピート、複数のエフェクト
+The "Contour and line" group ("Drawing Progress", "Contour Gradient", "Stroke Taper", "Edge Glow") and "Repeat" are drawn after bones and mesh: the effect takes the already bent layer image. Effects stack in card order; a still layer with static effects is computed once and is not recalculated in Play.|「輪郭と線」グループ（「描画プログレス」「輪郭グラデーション」「線のテーパー」「エッジグロー」）と「リピート」はボーンとメッシュの後に描かれます：エフェクトは既に曲げられたレイヤー画像を使います。エフェクトはカードの順に重なり、静的なエフェクトを持つ静止レイヤーは一度だけ計算され、再生中に再計算されません。
+Drag the yellow marker on the canvas; "Pivot to center" in the "Properties" tab puts the point in the center of the frame. The pivot is saved in the project and used in export. Effects, changing the path shape or size, and clip speed do not move the pivot point: it stays bound to the object.|キャンバス上の黄色いマーカーをドラッグします。「プロパティ」タブの「ピボットを中央へ」で枠の中央に置きます。ピボットはプロジェクトに保存され、書き出しにも反映されます。エフェクト、パスの図形やサイズの変更、クリップ速度ではピボットは動きません：オブジェクトに結び付いたままです。
+Clip speed|クリップ速度
+The "Clip" tab in "Properties": the "Speed" slider from 0.10x to 3.0x, the − / + buttons and quick values. For an animated layer the timing of all keys is recalculated, effect keys included: "Move Along Path" stays at its place on the path. The 1x value returns the keys exactly to their original frames, and so does "Undo".|「プロパティ」の「クリップ」タブ：「速度」スライダー（0.10x〜3.0x）、− / + ボタン、クイック値。アニメーションするレイヤーでは、エフェクトのキーも含めすべてのキーのタイミングが再計算されます：「パスに沿って移動」はパス上の位置を保ちます。1x でキーは元のフレームに正確に戻り、「元に戻す」でも同様です。
+Custom colors|カスタムカラー
+Inside|内側
+Outside|外側
+Both|両側
+As a wave|ウェーブ
+One by one|順番に
+Side|位置
+Custom colors: {} of {} - tap a circle to change the color|カスタムカラー：{} / {} - 円をタップして色を変更
++ Color|+ 色
+Remove color|色を削除
+Color flows along the drawing's edge: inside, outside or on both sides; “Custom colors” - up to 5 colors as a wave or one by one|絵の縁に沿って色が流れます：内側、外側、または両側。「カスタムカラー」――最大5色をウェーブまたは順番に
+Contour layer|輪郭レイヤー
+Contour: {}|輪郭：{}
+No other layers: add a line layer|他のレイヤーがありません：線画レイヤーを追加してください
+No contour layer|輪郭レイヤーなし
+Contour layer: “{}” - the fill goes onto the active layer, the contour stays unchanged|輪郭レイヤー：「{}」――塗りはアクティブレイヤーに入り、輪郭は変わりません
+The contour layer is gone: choose it again|輪郭レイヤーがなくなりました：もう一度選んでください
+The contour layer is still loading: tap again|輪郭レイヤーを読み込み中です：もう一度タップしてください
+The contour layer has no drawing on this frame|このフレームでは輪郭レイヤーに絵がありません
+The contour layer is not on the canvas: fill is unavailable|輪郭レイヤーがキャンバス上にありません：塗りつぶしできません
+Tap outside the contour layer: tap inside its drawing|輪郭レイヤーの外をタップしました：絵の内側をタップしてください
+The fill reached the frame edges: the outline on the contour layer is not closed - increase “Gap”; “Undo” restores it|塗りがフレームの端まで届きました：輪郭レイヤーの輪郭が閉じていません――「隙間」を大きくしてください。「元に戻す」で元に戻ります
+“Fill” paints a closed area with the brush color in one tap. “All layers” also takes the outline from visible layers in the same place, “Contour layer” takes it only from the chosen line layer: the color goes onto the active layer and the lines stay unchanged. The gap closes gaps. “Lasso fill” fills the shape you trace with your finger.|「塗りつぶし」はワンタップで閉じた領域をブラシの色で塗ります。「すべてのレイヤー」は同じ位置の表示中のレイヤーからも輪郭を取り、「輪郭レイヤー」は選んだ線画レイヤーだけから取ります：色はアクティブレイヤーに入り、線は変わりません。隙間はすき間を閉じます。「投げなわ塗り」は指でなぞった形を塗ります。
+Contour Gradient: side and custom colors|輪郭グラデーション：位置とカスタムカラー
+“Side” chooses where the color flows: “Inside”, “Outside” (a band around the drawing) or “Both”. “Palette” - “Custom colors”: up to 5 colors, a circle changes its color, “+ Color” adds one. “As a wave” - all colors run along the contour, “One by one” - the whole contour changes colors in turn. “Speed, rev/s” moves them in Play and export.|「位置」は色が流れる場所を選びます：「内側」「外側」（絵の周りの帯）または「両側」。「パレット」-「カスタムカラー」：最大5色、円で色を変更、「+ 色」で追加。「ウェーブ」――すべての色が輪郭に沿って流れ、「順番に」――輪郭全体が順に色を変えます。「速度、回転/秒」で再生と書き出しで動きます。
+Color flow|色の流れ
+Fill color|塗りつぶしの色
+Effect visibility|エフェクトの表示
+The effect is off: its settings and keys are kept - the eye icon turns it back on|エフェクトはオフです：パラメーターとキーは保持されます――目のアイコンでもう一度オンにできます
+Pause to change the effect: effects can't be changed during playback|エフェクトを変更するには一時停止してください：再生中はエフェクトを変更できません
+Playing: pause to change effects|再生中：エフェクトを変更するには一時停止してください
+Effect “{}” is on|エフェクト「{}」をオンにしました
+Effect “{}” is off: its settings and keys are kept|エフェクト「{}」をオフにしました：パラメーターとキーは保持されます
+Effect eye|エフェクトの目のアイコン
+“Effect visibility” is the eye in the card header: a disabled effect is not applied to the layer, group or symbol on the canvas, in Play or in export, while its settings and keys stay; tap again to turn it back on, and Undo restores the previous state. Effects can't be changed during Play: pause first.|「エフェクトの表示」はカード見出しの目のアイコンです：オフにしたエフェクトはキャンバス、再生、書き出しでレイヤー・グループ・シンボルに適用されませんが、パラメーターとキーは残ります。もう一度タップするとオンに戻り、取り消しで元に戻せます。再生中はエフェクトを変更できません：一時停止してください。
+“Fill” paints a closed area with the brush color in one tap. “All layers” also takes the outline from visible layers in the same place, “Contour layer” takes it only from the chosen line layer: the color goes onto the active layer and the lines stay unchanged. The gap closes gaps. “Lasso fill” fills the shape you trace with your finger. “Fill color” - the circle at the start of the row - changes the color right away.|「塗りつぶし」はタップ1回で閉じた領域をブラシの色で塗ります。「すべてのレイヤー」は同じ位置の表示中のレイヤーからも輪郭を取り、「輪郭レイヤー」は選んだ線画レイヤーだけから取ります：色はアクティブレイヤーに塗られ、線は変わりません。すき間は隙間を閉じます。「投げなわ塗り」は指でなぞった形を塗ります。「塗りつぶしの色」（行の先頭の丸）ですぐに色を変えられます。
+effect card header|エフェクトカードの見出し
+effect card header, “Effects” tab|エフェクトカードの見出し、「エフェクト」タブ
+Asymmetric wave|非対称の波
+Steps|ステップ
+Position X|位置 X
+Position Y|位置 Y
+All properties|すべてのプロパティ
+Separate keys: an edit keys only the changed property|個別キー：編集すると変更したプロパティだけにキーが付きます
+Shared keys: a key sets all layer properties|共通キー：キーがレイヤーのすべてのプロパティを設定します
+A key must keep at least one property: to remove the whole key, delete it|キーには少なくとも1つのプロパティが必要です。キー全体を消すには削除してください
+Linked handles|連動ハンドル
+Flat|フラット
+Balance|バランス
+Symmetric|対称
+Mirror shape|形を反転
+Reset cycle settings|サイクル設定をリセット
+Balance 50 % is a symmetric wave; lower means a fast rise and a slow fall, higher means the opposite. Phase shift sets where in the cycle the motion starts.|バランス 50 % は対称の波です。小さいと速く上がってゆっくり下がり、大きいとその逆です。位相のずれはサイクルのどこから動きが始まるかを決めます。
+With a phase shift or reverse the motion does not start at the key value: there will be a jump at the key.|位相のずれや逆再生があると、動きはキーの値から始まりません。キーで値が飛びます。
+The cycle does not end at the next key's value: the value will jump there.|サイクルは次のキーの値で終わりません。そこで値が飛びます。
+Key properties|キーのプロパティ
+Separate keys|個別キー
+Reset property curves|プロパティのカーブをリセット
+An edit keys only the changed property; “f(x)” means the property has its own curve (choose it in the “Graph…” window)|編集すると変更したプロパティだけにキーが付きます。「f(x)」はそのプロパティ専用のカーブがあることを示します（「グラフ…」ウィンドウで選択）
+Tap a property to add it to the key or remove it; “Separate keys” makes an edit key only the changed property|プロパティをタップするとキーに追加・削除できます。「個別キー」では編集したプロパティだけにキーが付きます
+Linked handles and node shape|連動ハンドルと節点の形
+“Bezier” tab, under the X and Y fields. With “Linked handles” on, the second handle of a smooth node turns along with the first, as in Alight Motion: an S-curve without a kink. “Smooth” puts the node's handles on one straight line, “Corner” removes them - a sharp kink at the node, “Flat” lays them horizontally - the value pauses for a moment (a wave peak).|「ベジェ」タブの X・Y 欄の下。「連動ハンドル」がオンのとき、なめらかな節点のもう一方のハンドルが Alight Motion と同じく一緒に回ります：折れのない S 字カーブになります。「なめらか」は節点のハンドルを一直線に、「コーナー」はハンドルを消して節点で鋭く折れ、「フラット」はハンドルを水平にして値が一瞬止まります（波の頂点）。
+“Smooth” is available for inner nodes; the end nodes only move their handles.|「なめらか」は内側の節点にあります。両端の節点はハンドルだけ動かせます。
+Cycle settings|サイクルの設定
+Under the loop mode are fine settings. “Phase shift” starts the cycle from another point of the wave - identical motions on different layers stop matching. “Balance” 50 % is a symmetric wave; less - a fast rise and slow fall, more - the opposite. “Reverse” plays the cycle backwards, “Mirror shape” flips the wave. “Reset cycle settings” restores the default.|ループモードの下に細かな設定があります。「位相のずれ」は波の別の位置からサイクルを始めます――別レイヤーの同じ動きがそろわなくなります。「バランス」50 % は対称な波、小さいと速く上がってゆっくり下がり、大きいとその逆です。「反転」はサイクルを逆再生し、「形を反転」は波を裏返します。「サイクル設定をリセット」で元に戻ります。
+If the motion starts or ends off the key value, the window warns about the jump.|動きがキーの値から始まらない・終わらない場合、ウィンドウがジャンプを警告します。
+A curve for each property|プロパティごとのカーブ
+For a transform key, chips at the top of the window: “All properties”, “Position X”, “Position Y”, “Rotation”, “Scale”, “Opacity”. Pick a property: only its curve changes - X smooth, Y with a bounce, like separate graphs in Alight Motion. The f(x) mark means the property has its own curve. “All properties” edits the key's shared curve.|変形キーではウィンドウ上部にチップがあります：「すべてのプロパティ」「位置 X」「位置 Y」「回転」「スケール」「不透明度」。プロパティを選ぶとそのカーブだけが変わります――X はなめらかに、Y はバウンドで、Alight Motion の個別グラフと同じです。f(x) の印はそのプロパティに専用カーブがあることを示します。「すべてのプロパティ」はキーの共通カーブを編集します。
+graph window, above the overshoot line|グラフウィンドウ、オーバーシュート行の上
+In “Key properties” (“Properties” tab), “Separate keys” keys only the changed property; “Reset property curves” brings back the shared curve.|「キーのプロパティ」（「プロパティ」タブ）の「個別キー」は変更したプロパティだけにキーを打ちます。「プロパティのカーブをリセット」で共通カーブに戻ります。
+Deform|デフォーム
+Push|押し出し
+Twirl|渦巻き
+Pen pressure|筆圧
+Deform: stroke over the drawing - Pinch, Expand, Push or Twirl; lifting the pen is one Undo step|変形：絵の上をなぞる――収縮・拡張・押し出し・渦巻き。離すと取り消し 1 回分
+Selection frame|選択範囲の枠
+Frame around the selection: inside moves, corners and sides resize, the circle above the frame rotates; “Apply” or “Cancel”. Touching far away starts a new selection|選択範囲の枠：内側で移動、角と辺でサイズ変更、枠の上の丸で回転。「適用」または「キャンセル」。離れた場所に触れると新しい選択
+The selection is empty: outline a slightly larger area or zoom in on the canvas|選択範囲が空です：少し大きめに囲むか、キャンバスを拡大してください
+Cursor circle follows pressure|カーソルの円を筆圧に合わせる
+Lighter pressure - smaller circle, harder - bigger (from 30 % to the full brush size). Turn off to keep the circle the same size|筆圧が弱いほど円は小さく、強いほど大きくなります（ブラシサイズの 30 %～100 %）。オフにすると円の大きさは一定です
+{} · layer clip: frames {}–{}|{} · レイヤーのクリップ：{}–{} フレーム
+Protect clips from accidental touches|クリップを誤タッチから保護
+Clip edges and clip moving respond only after a short hold of the finger in place (with a vibration); a quick swipe scrolls the timeline and does not change the length. Off - an edge follows a horizontal drag right away. Vertical scrolling never changes the length|レイヤーのクリップの端と移動は、指をその場で短く押し続けた後にだけ反応します（振動で通知）。素早いスワイプはタイムラインをスクロールし、長さは変わりません。オフ――横にドラッグするとすぐに端が動きます。縦スクロールではどちらの場合も長さは変わりません
+Open “Actions” (or ⊕ above the layer list) and choose “Camera (Pan & Zoom)”. A project has one camera: it is a separate layer that draws nothing - the frame shows what the camera sees.|「アクション」（またはレイヤー一覧の上の ⊕）を開き、「カメラ（パンとズーム）」を選びます。カメラはプロジェクトに1台だけです。何も描画しない独立したレイヤーで、フレームにはカメラが映すものが入ります。
+The frame and its bounds|フレームとその境界
+Frame bounds|フレーム境界
+Camera position|カメラの位置
+Select the camera layer in the list and change X and Y on the “Properties” tab. When the camera moves right, the scene in the frame moves left; when it moves up, the scene moves down. That is expected: the scene stays still, the view moves.|一覧でカメラレイヤーを選び、「プロパティ」タブで X と Y を変更します。カメラが右へ動くとフレーム内のシーンは左へ、上へ動くとシーンは下へ動きます。これで正しい動作です。シーンは止まっていて、視点が動いています。
+Zoom and rotation|ズームと回転
+Scale X is the camera zoom: 100% is the whole frame, 200% is twice as close, 50% is twice as far. Rotation tilts the camera: the scene in the frame turns the opposite way around the frame center.|Scale X はカメラのズームです。100% でフレーム全体、200% で2倍近く、50% で2倍遠くなります。Rotation はカメラを傾けます。フレーム内のシーンはフレーム中心を軸に逆方向へ回転します。
+Motion keys|動きのキー
+Put the playhead at the start and tap “◆ Add Key”. Go to another frame and change X, Y, Scale X or Rotation - a second key appears and the camera glides between them. Camera key diamonds can be moved on its timeline row.|再生ヘッドを先頭に置いて「◆ Add Key」をタップします。別のフレームへ移動して X、Y、Scale X、Rotation のいずれかを変えると2つ目のキーができ、カメラがその間をなめらかに動きます。カメラのキーのひし形はタイムラインの行で動かせます。
+Smooth motion|動きのなめらかさ
+Select a key diamond and tap “Curves (Easing)”: “Ease in”, “Ease out” or a custom curve. The camera speeds up and slows down softly, without jerks.|キーのひし形を選び「カーブ（イージング）」をタップします。「イーズイン」「イーズアウト」または独自のカーブを選べます。カメラはガクつかず、やわらかく加速・減速します。
+Parallax|パララックス
+Other layers have “Depth (parallax)” on the “Properties” tab: at 0 the layer follows the camera fully; the higher the value, the farther the layer and the less it shifts and zooms. This way the background lags behind the character.|他のレイヤーには「プロパティ」タブに「奥行き（パララックス）」があります。0 ではレイヤーがカメラに完全に追従し、値が大きいほどレイヤーは遠くなり、動きもズームも小さくなります。こうして背景がキャラクターより遅れて動きます。
+To the music and checking|音楽に合わせて確認
+Place “Frame marker” flags on the music beats and put camera keys on the flags. Tap “Play”: the outlined frame is exactly what the export will contain.|音楽の拍に「フレームマーカー」のフラグを置き、フラグの位置にカメラのキーを置きます。「再生」をタップすると、枠内のフレームがそのまま書き出される内容です。
+The camera does not change the frame size: the export size is set by the project size.|カメラはフレームのサイズを変えません。書き出しサイズはプロジェクトのサイズで決まります。
+Flags, scissors and clips|フラグ、はさみ、クリップ
+Marking up to music and editing several layers at once|音楽に合わせた目印と複数レイヤーの一括編集
+Place flags|フラグを置く
+Tap “Frame marker” - an orange flag appears at the playhead; tap again to remove it. “Previous marker” and “Next marker” move the playhead to the neighboring flag.|「フレームマーカー」をタップすると再生ヘッドの位置にオレンジのフラグが立ち、もう一度タップすると消えます。「前のマーカー」「次のマーカー」で再生ヘッドが隣のフラグへ移動します。
+Label and move a flag|フラグに名前を付けて移動
+Tapping a flag on the ruler moves the playhead to it; a second tap opens a menu: a label (for example, chorus or pose 2), “Go to”, “To playhead”, “Delete flag”. Hold a flag and slide along the ruler to move it. All flag edits can be undone with Undo and are saved in the project.|ルーラー上のフラグをタップすると再生ヘッドがそこへ移動し、もう一度タップするとメニューが開きます。名前（例：サビ、ポーズ2）、「移動」「再生ヘッドへ」「フラグを削除」。フラグを長押ししてルーラー上を動かすと移動できます。フラグの編集はすべて Undo で取り消せ、プロジェクトに保存されます。
+A long press on the flag button opens the list of all flags in the project.|フラグボタンを長押しすると、プロジェクトのすべてのフラグの一覧が開きます。
+Scissors on the selection|選択範囲をはさみで分割
+Select several layers (long press a timeline row) and tap “Split clip”: every clip the playhead is inside is split, as one Undo step. Layers where the playhead is outside the clip stay unchanged. If drawings of a frame-by-frame layer are selected, their exposures are split.|複数のレイヤーを選択し（タイムラインの行を長押し）、「クリップを分割」をタップします。再生ヘッドが内側にあるクリップがすべて、1回の Undo ステップで分割されます。再生ヘッドがクリップの外にあるレイヤーは変わりません。コマ撮りレイヤーの絵を選択している場合は、その露出が分割されます。
+Edges of all selected clips|選択したすべてのクリップの端
+With several layers selected, drag the edge of any of their clips: the same edge moves on all selected clips at once. No clip gets shorter than one frame or goes past the project - when one hits a limit, all stop.|複数のレイヤーを選択した状態で、どれかのクリップの端をドラッグすると、選択したすべてのクリップの同じ端が一緒に動きます。どのクリップも1フレームより短くならず、プロジェクトの外にも出ません。1つが限界に達すると、すべて止まります。
+Collapsing groups and names|グループの折りたたみと名前
+Tapping a group row collapses it both in the layer list and on the timeline - animation and visibility are not affected. A double tap on a layer or group name on the timeline opens “Layer name”.|グループの行をタップすると、レイヤー一覧とタイムラインの両方で折りたたまれます。アニメーションや表示には影響しません。タイムラインでレイヤーやグループの名前をダブルタップすると「レイヤー名」が開きます。
+Flags are handy on music beats: clip edges and keys snap to them while “Magnet” is on.|フラグは音楽の拍に置くと便利です。「マグネット」がオンのとき、クリップの端やキーがフラグに吸着します。
+Flag {}|フラグ {}
+Flag removed|フラグを削除しました
+The playhead is outside the clips of the selected layers: place it inside a clip|再生ヘッドが選択レイヤーのクリップの外にあります。クリップの内側に置いてください
+The playhead is outside the selected drawings: place it inside a drawing's exposure|再生ヘッドが選択した絵の外にあります。絵の露出の内側に置いてください
+Drawings split: {} (frame {})|分割した絵：{}（フレーム {}）
+Flag|フラグ
+Flag label|フラグの名前
+To playhead|再生ヘッドへ
+Delete flag|フラグを削除
+Flags|フラグ一覧
+No flags yet: place one at the playhead with the flag button|フラグはまだありません。フラグボタンで再生ヘッドの位置に置いてください
+The photo has several QR codes: {}. Tap the code you need or draw a frame around it and press “Recognize”|写真に複数の QR コードがあります：{}。必要なコードをタップするか、枠で囲んで「認識」を押してください
+Code {} · brush|コード {} · ブラシ
+Code {} · other QR|コード {} · 別の QR
+Code {} · not read|コード {} · 未読
+The frame contains several QR codes: leave only one brush code in it|枠内に複数の QR コードがあります。ブラシのコードを 1 つだけ残してください
+None of the codes found looks like a VibeToon brush code|見つかったコードはどれも VibeToon のブラシコードではありません
+Smart length (visible window)|スマート長さ（表示範囲）
+Only drawings of a frame-by-frame layer can be cycled|サイクルにできるのはコマ撮りレイヤーの絵だけです
+No room for repeats: the maximum project length has been reached|繰り返しを置く場所がありません：プロジェクトの最大長に達しました
+Cycle: {} repeats, drawings are linked to the originals|サイクル：繰り返し {} 回、絵は元の絵とリンクしています
+New layers: smart length - both clip edges are visible on the timeline|新しいレイヤー：スマート長さ――クリップの両端がタイムラインに見えます
+New layers: whole timeline|新しいレイヤー：タイムライン全体
+Dim outside camera|カメラ外を暗く
+Make cycle|サイクル
+New layer: smart length (window)|新規レイヤー：スマート長さ（表示範囲）
+New layer: whole timeline|新規レイヤー：タイムライン全体
+Repeat once|1 回繰り返す
+Repeat 2 times|2 回繰り返す
+Repeat 3 times|3 回繰り返す
+The frame and dimming appear when the scene has a “Camera” layer|シーンに「カメラ」レイヤーがあるときに枠と暗転が表示されます
+The frame is what goes into the export. With a camera it has a crisp outline and everything outside is evenly dimmed with gray - the artwork stays visible but muted. Without a camera the canvas is clean. “Frame bounds” and “Dim outside camera” in “Actions” turn the outline and the dimming on and off; the camera layer's eye hides both. Zooming and rotating the canvas only change your view in the editor; “Reset canvas view” restores the original.|フレームはエクスポートされる範囲です。カメラがあると、フレームはくっきりした枠で囲まれ、外側はすべて均一なグレーで暗くなります——絵は見えますが控えめになります。カメラがなければキャンバスはすっきりしたままです。「アクション」の「フレーム境界」と「カメラ外を暗く」で枠と暗転をオン・オフでき、カメラレイヤーの目をオフにすると両方が隠れます。ズームと回転はエディターでの見え方だけを変えます。「キャンバス表示をリセット」で元に戻ります。
+Camera zoom stays sharp: the frame is rendered at the full project size, without an intermediate downscaled image.|カメラのズームはシャープなままです：フレームはプロジェクトのフルサイズで描画され、途中で縮小した画像は使いません。
+Cycle drawings|絵をサイクルにする
+Select the drawings of a cycle (a walk step, a flicker) or put the playhead on one drawing and tap “Make cycle” → “Repeat 2 times”. The repeats go right after the originals and the following drawings shift. The repeats are linked to the originals: draw on any of them and all of them change, and the repeats take no disk space.|サイクルにする絵（歩きの一歩、点滅など）を選択するか、再生ヘッドを1枚の絵に置いて「サイクル」→「2 回繰り返す」をタップします。繰り返しは元の絵のすぐ後ろに入り、後続の絵はずれます。繰り返しは元の絵とリンクしています：どれかに描き足すとすべてが変わり、ディスク容量も使いません。
+drawings row, after “Paste drawings”|絵の行、「絵を貼り付け」の後
+To turn a repeat into a separate drawing, use “Duplicate frame” on it and delete the repeat.|繰り返しを独立した絵にするには、その上で「フレームを複製」を使い、繰り返しを削除します。
+Frame durations|フレームの長さ
+Following frames shift; drawings and other lengths are kept|後続のフレームはずれ、絵とほかの長さはそのままです
+All frames:|全フレーム：
+The layer has no drawings of its own|このレイヤーには自分の絵がありません
+Frame {} · from {}|フレーム {} · {} から
+All frames length: {}|全フレームの長さ：{}
+Length of each frame|各フレームの長さ
+Tap “Frame durations” in the drawings row: a list of the layer's drawings opens, each with its own “−” and “+”. The following drawings shift, their lengths and content stay the same; the “All frames” buttons set one length for all of them. You can drag the red handle on the edge of the drawing under the playhead with your finger - the layer clip edge follows.|絵の行の「フレームの長さ」をタップすると、レイヤーの絵の一覧が開き、それぞれに「−」と「+」があります。後続の絵はずれ、長さと内容は変わりません。「全フレーム」ボタンですべてを同じ長さにできます。再生ヘッド下の絵の端にある赤いハンドルは指でドラッグでき、レイヤークリップの端も一緒に動きます。
+Each change is undone with a single “Undo”; the lengths are saved in .tsproj.|変更は「元に戻す」1回で取り消せ、長さは .tsproj に保存されます。
+Maximum number of controllers reached|コントローラーの数が上限に達しました
+Controller deleted|コントローラーを削除しました
+Two shape keys would land on the same node: delete the extra key or choose a different number of divisions|2つのシェイプキーが同じノードに重なります：余分なキーを削除するか、別の分割数を選んでください
+The layer has no mesh: create one in Mesh mode (“Auto mesh”)|レイヤーにメッシュがありません：Mesh モードで作成してください（「自動メッシュ」）
+Layer changed: shapes of the previous mesh were reset (Undo restores them)|レイヤーを変更しました：以前のメッシュのシェイプはリセットされました（元に戻すで復元）
+The layer mesh is on another drawing: go to it|レイヤーのメッシュは別の絵にあります：その絵に移動してください
+Place the point on a controller node|ポイントをコントローラーのノードに置いてください
+The mesh changed: old shapes were reset, shape key added|メッシュが変更されました：古いシェイプをリセットし、シェイプキーを追加しました
+Node shape updated|ノードのシェイプを更新しました
+Shape key added|シェイプキーを追加しました
+This node has no shape key|このノードにはシェイプキーがありません
+Shape key deleted|シェイプキーを削除しました
+No controllers: ≡ → “New controller”|コントローラーがありません：≡ →「新しいコントローラー」
+Choose a controller|コントローラーを選んでください
+Choose a mesh layer: ≡ → “Mesh layer”|メッシュのレイヤーを選んでください：≡ →「メッシュのレイヤー」
+The controller layer was deleted: the controller is inactive. ≡ → “Mesh layer”|コントローラーのレイヤーは削除されました：コントローラーは無効です。≡ →「メッシュのレイヤー」
+The layer mesh changed: the shapes don't fit and are inactive. ADD KEY records new ones|レイヤーのメッシュが変更されました：シェイプが合わず無効です。ADD KEY で新しく記録します
+Put the point on a node, edit the mesh with the Mesh tools, then ADD KEY|ポイントをノードに置き、Mesh ツールでメッシュを編集してから ADD KEY
+2D Parameter Controller (Beta)|2D パラメーターコントローラー（ベータ）
+Experimental: a panel with a 2D pad (like in Live2D) moves the Mesh by shape keys. Open it in Mesh mode with the “2D controller β” button. When off, everything works as before and the project's controllers are kept|実験的機能：2D パッド付きのパネル（Live2D のように）がシェイプキーで Mesh を動かします。Mesh モードの「2D コントローラー β」ボタンで開きます。オフにすると従来どおりで、プロジェクトのコントローラーは保持されます
+2D controller β|2D コントローラー β
+Close the 2D controller|2D コントローラーを閉じる
+2D controller|2D コントローラー
+New controller|新しいコントローラー
+Axes linked: 2D pad|軸はリンク中：2D パッド
+Axes unlinked: two sliders|軸のリンク解除：2 つのスライダー
+Controller menu|コントローラーメニュー
+Rename…|名前を変更…
+Axes and divisions…|軸と分割…
+Mesh layer…|メッシュのレイヤー…
+Delete controller|コントローラーを削除
+between nodes|ノードの間
+◆ Frame|◆ フレーム
+◇ Frame|◇ フレーム
+Delete the controller?|コントローラーを削除しますか？
+The controller's shape keys and timeline keys will be deleted. You can revert this with Undo.|コントローラーのシェイプキーとタイムラインのキーが削除されます。元に戻すで取り消せます。
+Controller 2D pad|コントローラーの 2D パッド
+Controller name|コントローラー名
+Axes and divisions|軸と分割
+X axis (horizontal)|X 軸（横）
+Y axis (vertical)|Y 軸（縦）
+Shape keys stay at nodes with the same position. Node labels are, for example, “closed”, “half open”, “open”.|シェイプキーは同じ位置のノードに残ります。ノードのラベルは例えば「閉」「半開」「開」など。
+Axis name|軸の名前
+Divisions|分割
+single axis|1 軸
+Node|ノード
+Mesh layer|メッシュのレイヤー
+The project has no mesh layers: select a layer, turn on Mesh mode and tap “Auto mesh” (or “Mesh brush”, “Points and lines”).|プロジェクトにメッシュのレイヤーがありません：レイヤーを選び、Mesh モードをオンにして「自動メッシュ」（または「メッシュブラシ」「点と線」）をタップしてください。
+Changing the layer resets the shapes: they were recorded for the vertices of the previous mesh (Undo restores them).|レイヤーを変更するとシェイプはリセットされます：以前のメッシュの頂点用に記録されたためです（元に戻すで復元）。
+Mesh layers…|メッシュレイヤー…
+Mesh layers|メッシュレイヤー
+Check the layers this controller changes: one node key records the shapes of all checked layers.|このコントローラーが変形するレイヤーにチェックを入れてください。1つのノードキーにチェックしたすべてのレイヤーの形状が記録されます。
+Layer deleted|レイヤーは削除されました
+inactive|無効
+Unchecking removes this layer’s shapes (Undo restores them). A new layer gets shapes on the next ADD KEY.|チェックを外すとこのレイヤーの形状が削除されます（元に戻すで復元できます）。新しいレイヤーは次の ADD KEY で形状を得ます。
+Bind selected|選択中のレイヤーをバインド
+The controller already has the maximum number of layers|このコントローラーのレイヤー数は上限に達しています
+Layer unbound: its shapes were removed (Undo restores them)|レイヤーのバインドを解除しました。形状は削除されました（元に戻すで復元できます）
+No new mesh layers among the selected ones|選択中のレイヤーに新しいメッシュレイヤーはありません
+Mesh layers bound: {}|バインドしたメッシュレイヤー: {}
+Mesh changed on layers: {} - their old shapes were reset, key recorded|メッシュが変わったレイヤー: {} - 古い形状はリセットされ、キーを記録しました
+Node key updated: {} layers|ノードキーを更新しました: {} レイヤー
+Shape key added: {} layers|形状キーを追加しました: {} レイヤー
+Bind mesh layers: ≡ → “Mesh layers”|メッシュレイヤーをバインドしてください: ≡ →「メッシュレイヤー」
+The controller’s layers were deleted: the controller is inactive. ≡ → “Mesh layers”|コントローラーのレイヤーは削除されました。コントローラーは無効です。≡ →「メッシュレイヤー」
+The bound layers have no mesh: create one in Mesh mode (“Auto mesh”)|バインドしたレイヤーにメッシュがありません。Mesh モードで作成してください（「自動メッシュ」）
+Mesh changed on layers: {} - their old shapes are inactive. ADD KEY records new ones|メッシュが変わったレイヤー: {} - 古い形状は無効です。ADD KEY で新しい形状を記録します
+Mesh layers: {} of {}. Put the point on a node, edit the meshes with Mesh tools, then ADD KEY|メッシュレイヤー: {} / {}。点をノードに置き、Mesh ツールでメッシュを編集してから ADD KEY
+Mesh edit not recorded: ADD KEY will record it into this node (or Undo)|メッシュの編集はまだ記録されていません: ADD KEY でこのノードに記録します（または元に戻す）
+There is an unrecorded mesh or pin edit: ADD KEY records it into the point’s node|未記録のメッシュまたはピンの編集があります: ADD KEY で点のノードに記録します
+Node key recorded only for layer “{}”|ノードのキーはレイヤー「{}」だけに記録されました
+New controller…|新しいコントローラー…
+Node label…|ノードのラベル…
+Node label|ノードのラベル
+ADD KEY only for layer|レイヤーだけに ADD KEY
+Edit layer:|編集するレイヤー:
+Selected mesh layers will be bound to the controller. Axis and node names can be changed later.|選択したメッシュレイヤーがコントローラーにバインドされます。軸とノードの名前は後で変更できます。
+Custom 2D (X × Y)|カスタム 2D（X × Y）
+Mouth: Mouth Form × Mouth Open|口: Mouth Form × Mouth Open
+Vowels: MOUTH A I U E O|母音: MOUTH A I U E O
+Eye: Eyeball X × Eyeball Y|目: Eyeball X × Eyeball Y
+Slider: one axis 0..1|スライダー: 1 軸 0..1
+Mouth|口
+Vowels|母音
+Eye|目
+Slider|スライダー
+Custom 2D|カスタム 2D
+Key recorded into a new node between nodes: {}|ノード間の新しいノードにキーを記録しました：{}
+Key recorded into the nearest node: {}|最も近いノードにキーを記録しました：{}
+Edited layers bound to the controller: {}|編集したレイヤーをコントローラーにバインドしました：{}
+Edits on unbound layers: {}. ADD KEY binds them and records the shape|未バインドのレイヤーに編集があります：{}。ADD KEY でバインドして形状を記録します
+ADD KEY adds a node|ADD KEY でノードを追加
+Previous 2D controller key|前の 2D コントローラーキー
+Next 2D controller key|次の 2D コントローラーキー
+Collapse controller|コントローラーを折りたたむ
+Expand controller|コントローラーを展開
+Collapse others|他を折りたたむ
+2D controller: edits wait for ADD KEY, no timeline keys are written|2D コントローラー：編集は ADD KEY 待ち、タイムラインのキーは書き込まれません
+transform only|トランスフォームのみ
+Moving, scaling and rotating a layer with the Transform tool while the controller is open is also recorded into the key (the layer binds itself, no mesh needed).|コントローラーを開いている間に「トランスフォーム」ツールで行ったレイヤーの移動・拡大縮小・回転もキーに記録されます（レイヤーは自動でバインドされ、メッシュは不要です）。
+Transform recorded into the node key: layers {}|トランスフォームをノードキーに記録しました：レイヤー {}
+Unrecorded layer transform: {}. ADD KEY records it into the point's node|未記録のレイヤートランスフォーム：{}。ADD KEY で点のノードに記録します
+Ease in and out|イーズインアウト
+2D keys deleted: {}|削除した 2D キー：{}
+2D key transition|2D キーの補間
+Select 2D keys on the timeline|タイムラインで 2D キーを選択してください
+2D key curve|2D キーのカーブ
+How the axis value moves to the next key. The value stays within the axis range 0..1.|次のキーへの軸の値の変化。値は軸の範囲 0..1 を超えません。
+There is already a key on this frame|このフレームにはすでにキーがあります
+Maximum number of folders reached|フォルダーの数が上限に達しました
+Folder {}|フォルダー {}
+2D keys|2D キー
+All controller keys|コントローラーのすべてのキー
+Show axis rows|軸の行を表示
+Hide axis rows|軸の行を隠す
+Controller key on the current frame|現在のフレームにコントローラーのキー
+Axis key on the current frame|現在のフレームに軸のキー
+Show the 2D controller window|2D コントローラーのウィンドウを表示
+Expand the 2D controller window|2D コントローラーのウィンドウを展開
+Collapse the 2D controller window to its title bar|2D コントローラーのウィンドウをタイトルバーに折りたたむ
+New folder…|新しいフォルダー…
+Hide at the edge|端に隠す
+Color and folder…|色とフォルダー…
+Remove the frame key|フレームのキーを削除
+Expand folder|フォルダーを展開
+Collapse folder|フォルダーを折りたたむ
+Label color|ラベルの色
+Controller|コントローラー
+Label color: the controller's keys on the timeline|ラベルの色：タイムライン上のコントローラーのキーの色
+Folder name|フォルダー名
+Color label|カラーラベル
+Delete folder (controllers are kept)|フォルダーを削除（コントローラーは残ります）
+Axis slider|軸スライダー
+Axis key on this frame: tap to update, long press to remove|このフレームの軸キー：タップで更新、長押しで削除
+Set an axis key on this frame|このフレームに軸のキーを設定
+2D key transition: {}|2D キーの補間：{}
+2D key curve: {}|2D キーのカーブ：{}
+Window size|ウィンドウサイズ
+Transition presets|遷移プリセット
+Transition: Graph…|遷移：グラフ…
+Centred slider: −1..0..1|中央付きスライダー：−1..0..1
+Centred slider|中央付きスライダー
+Neutral in the centre, shapes to the left (−1) and right (+1) - like HEART_EYES or brows in Live2D|中央がニュートラル、形は左（−1）と右（+1）へ――Live2D の HEART_EYES や眉のように
+Splatter|スプラッター
+Select 2 or more keys on the timeline|タイムラインでキーを2つ以上選択してください
+There are already 60 brush groups: delete the ones you don't need|ブラシグループはすでに60個です。不要なものを削除してください
+Gouache|ガッシュ
+Ribbon|リボン
+Chalk|チョーク
+Soft Glow|ソフトグロー
+Outline: brush colour inside, a darker rim of the same hue along the edge; a stroke that overlaps itself keeps a single contour|アウトライン：内側はブラシの色、縁は同じ色相の濃いフチ。自分と重なったストロークも輪郭は1本のままです
+Cross-Hatching|クロスハッチング
+Dry Marker|ドライマーカー
+Tempo of selected keys|選択したキーのテンポ
+Charcoal|木炭
+Hold still in Transform mode or with the brush and eraser (also in full-screen drawing): the dot under your finger is undone and the Color Picker appears. Disabled while selecting or deforming|変形モード、またはブラシ・消しゴム使用中（全画面描画でも）に静止して長押し：指の下の点は取り消され、スポイトが表示されます。選択中や変形中は無効です
+No brushes in this group yet: tap the folder icon on a brush → choose a group|このグループにはまだブラシがありません：ブラシのフォルダアイコン → グループを選択
+All brushes|すべてのブラシ
+Brush group|ブラシのグループ
+Group name|グループ名
+For example: Lineart, Textures, Backgrounds|例：線画、テクスチャ、背景
+Recently used|最近使ったもの
+New brush group|新しいブラシグループ
+New group…|新しいグループ…
+Rename group|グループ名を変更
+Remove from group|グループから外す
+Delete group (brushes are kept)|グループを削除（ブラシは残ります）
+2D controller: a living eye|2D コントローラー：生きた目
+2D pad|2D パッド
+“Box-select keys”: draw around the key diamonds and an action row appears. “Copy” remembers the keys, “Cut” remembers and removes them, “Paste” places them starting at the playhead frame, “Duplicate” (two sheets) right after the selected ones. “Curves (Easing)” opens the smoothness graph: drag a node and its handles. Details are in the lesson on keys and graphs.|「範囲選択でキーを選択」：キーのひし形を囲むと操作行が表示されます。「コピー」はキーを記憶、「切り取り」は記憶して削除、「貼り付け」は再生ヘッドのフレームから配置、「複製」（2枚の紙のアイコン）は選択したキーの直後に置きます。「カーブ（イージング）」でイージンググラフが開き、ノードとハンドルをドラッグできます。詳しくはキーとグラフのレッスンへ。
+“Duplicate” (the two-sheets icon) places a copy of the selected keys right after the last selected frame, handy for repeating a motion. Whatever you copied before stays: “Paste” still inserts the earlier keys. “Reverse” (circular arrow) flips the order of the selected keys, “Delete keys” (trash can) removes them.|「複製」（2枚の紙のアイコン）は選択したキーのコピーを最後に選んだフレームの直後に置きます。動きを繰り返すのに便利です。前にコピーした内容は残ります：「貼り付け」は以前のキーを挿入します。「反転」（円形の矢印）は選択したキーの順序を逆にし、「キーを削除」（ゴミ箱）は削除します。
+“Properties” → “Clip” → “Tempo of selected keys”|「プロパティ」→「クリップ」→「選択したキーのテンポ」
+Animate on the timeline|タイムラインでアニメーション
+Gaze and blink from four mesh layers|メッシュ付き4レイヤーで視線とまばたき
+Turn on the 2D controller|2D コントローラーをオンにする
+Select 2 or more keys on the timeline and open “Properties” → “Clip”: in “Tempo of selected keys”, “Stretch ×2” slows the motion down (keys spread twice as far apart) and “Compress ÷2” speeds it up. The speed of the whole clip is right next to it.|タイムラインでキーを2つ以上選択し、「プロパティ」→「クリップ」を開きます。「選択したキーのテンポ」で「×2 に伸ばす」は動きを遅く（キーの間隔が2倍）、「÷2 に縮める」は速くします。すぐ隣にクリップ全体の速度があります。
+Select the eyelid and eye-white layers, then “New controller…” → “Slider: one axis 0..1” and rename it “Blink”. Set the slider to 1, move the upper-eyelid vertices down to the lower lid (squeeze the eye white under the lids) and tap “ADD KEY”. Position 0 is the open eye.|まぶたと白目のレイヤーを選び、「新しいコントローラー…」→「スライダー: 1 軸 0..1」で「まばたき」に名前を変えます。スライダーを 1 にし、上まぶたの頂点を下まぶたまで下げ（白目はまぶたの下に縮め）、「ADD KEY」を押します。0 の位置は開いた目です。
+Select the iris layer and both eyelid layers and tap “2D controller β”. In the controller window open the menu and choose “New controller…” → “Eye: Eyeball X × Eyeball Y”. The selected mesh layers are bound right away; you can change them later via “Mesh layers…”.|虹彩レイヤーと両まぶたのレイヤーを選び、「2D コントローラー β」を押します。コントローラーのウィンドウでメニューを開き「新しいコントローラー…」→「目: Eyeball X × Eyeball Y」を選びます。選択したメッシュレイヤーはすぐに結び付けられ、後から「メッシュレイヤー…」で変更できます。
+Each part of the eye goes on its own layer, otherwise it can't move separately. Tap “Add layer” four times and draw from bottom to top: the eye white, the iris with the pupil, the lower lid with lashes, the upper lid with lashes. Naming the layers keeps things clear.|目の各パーツはそれぞれ別のレイヤーに描きます。そうしないと個別に動かせません。「レイヤーを追加」を4回押し、下から順に白目、瞳孔付きの虹彩、まつ毛付きの下まぶた、まつ毛付きの上まぶたを描きます。レイヤーに名前を付けると迷いません。
+A shape key is set for all bound layers at once; “ADD KEY only for layer” in the menu sets it for one.|形状キーは結び付いたすべてのレイヤーに一度に設定されます。メニューの「レイヤーだけに ADD KEY」は1枚だけです。
+Gaze keys: ADD KEY|視線のキー：ADD KEY
+The “Gaze” controller|「視線」コントローラー
+The “Blink” controller|「まばたき」コントローラー
+Tap “Box-select keys” next to “◆ Add Key”, draw a box around keys and drag - they move together. An action row appears: “Copy”, “Paste” and the icons “Shared curve” (graph), “Reverse” (circular arrow), “Duplicate” (two sheets) and “Delete keys” (trash can). Tempo (“Stretch ×2”, “Compress ÷2”) is in “Properties” → “Clip”.|「◆ Add Key」の隣の「範囲選択でキーを選択」を押し、キーを囲んでドラッグすると一緒に動きます。操作行が表示されます：「コピー」「貼り付け」とアイコン「共通のカーブ」（グラフ）、「反転」（円形の矢印）、「複製」（2枚の紙）、「キーを削除」（ゴミ箱）。テンポ（「×2 に伸ばす」「÷2 に縮める」）は「プロパティ」→「クリップ」にあります。
+Switch to “Mesh” mode, select a layer and tap “Auto mesh”. Repeat for all four layers: “Standard” is enough for the iris, the lashed eyelids are better with “High” - the lid bends more smoothly.|「メッシュ」モードに切り替え、レイヤーを選んで「自動メッシュ」を押します。4枚すべてで繰り返します。虹彩は「標準」で十分、まつ毛付きのまぶたは「高」がおすすめです（まぶたが滑らかに曲がります）。
+Drag the point on the 2D pad to the right edge, move the iris mesh vertices to the right (you can nudge the lids along) and tap “ADD KEY”. Do the same for left, up and down. Between nodes the shapes blend on their own: a point in between gives a diagonal glance.|2D パッドの点を右端までドラッグし、虹彩メッシュの頂点を右へ動かして（まぶたも少し合わせて）「ADD KEY」を押します。左・上・下も同様に。ノード間では形が自動で混ざり、途中の点では斜めの視線になります。
+While the window is open, mesh edits wait for ADD KEY and don't write timeline keys.|ウィンドウが開いている間、メッシュの編集は ADD KEY を待ち、タイムラインのキーは書き込みません。
+Try it right here in the app: draw an eye on four layers (upper lashes, iris with pupil, eye white, lower lashes), put a Mesh on each layer and experiment with the 2D controller keys: glancing sideways, blinking, squinting.|このアプリで今すぐ試してみましょう：4枚のレイヤーに目を描き（上まつ毛、瞳孔付きの虹彩、白目、下まつ毛）、各レイヤーにメッシュを付けて、2D コントローラーのキーで横目、まばたき、細目を試してください。
+Try it yourself|やってみよう
+Workflow: layers → a mesh on each layer → controller and keys. That way the key shapes sit on a finished mesh.|作業の順序：レイヤー → 各レイヤーのメッシュ → コントローラーとキー。こうするとキーの形が完成したメッシュに乗ります。
+Put the playhead on a frame, move the controller point and tap “◆ Frame” - a key in the controller's colour appears in the “2D” group on the timeline. “Blink” keyed 0 → 1 → 0 over 3-4 frames makes a lively blink; the gaze follows a curve between keys.|再生ヘッドをフレームに置き、コントローラーの点を動かして「◆ フレーム」を押すと、タイムラインの「2D」グループにコントローラーの色のキーが表示されます。「まばたき」を 3〜4 フレームで 0 → 1 → 0 にすると生き生きしたまばたきに。視線はキーの間をカーブに沿って動きます。
+A mesh on every layer|各レイヤーにメッシュ
+Key tempo|キーのテンポ
+Four eye layers|目の4つのレイヤー
+This is a beta feature: “Settings” → “2D Parameter Controller (Beta)”. After that the “2D controller β” button appears in “Mesh” mode.|ベータ機能です：「設定」→「2D パラメーターコントローラー（ベータ）」。その後「メッシュ」モードに「2D コントローラー β」ボタンが表示されます。
+“Properties” tabs|「プロパティ」のタブ
+2D controller window|2D コントローラーのウィンドウ
+2D controller window, at the bottom|2D コントローラーのウィンドウ、下部
+key action row (graph icon)|キーの操作行（グラフのアイコン）
+key action row (icon)|キーの操作行（アイコン）
+2D controller window header|2D コントローラーのウィンドウのヘッダー
+G-Pen|Gペン
+Fibers|繊維
+Pastel|パステル
+Highlighter|蛍光ペン
+Not a single cycle repeat fits before the end of the project|プロジェクトの終わりまでにサイクルの繰り返しが1回も入りません
+What works with the 2D controller|2D コントローラーで使えるツール
+2D controller keys record only the deformation of layers with a mesh. These work: in “Mesh” mode the deforming “Brush” (pushes mesh vertices), dragging vertices and “Pin”, a mesh built with “Points and lines”, plus “Warp”, “Perspective” and “Transform”. “Deform” in drawing mode is a different tool: it changes the pixels of the drawing and cannot create 2D controller keys.|2D コントローラーのキーが記録するのはメッシュ付きレイヤーの変形だけです。使えるのは「メッシュ」モードの変形「ブラシ」（メッシュの頂点を押す）、頂点のドラッグと「ピン」、「点と線」で作ったメッシュ、そして「ワープ」「パース」「変形」です。描画モードの「デフォーム」は別のツールで、絵のピクセルを変えるため 2D コントローラーのキーは作れません。
+left panel in “Mesh” mode (mesh deform brush)|「メッシュ」モードの左パネル（メッシュ変形ブラシ）
+left tool panel (not for the 2D controller)|左のツールパネル（2D コントローラー用ではありません）
+The “Deform” brush edits the drawing itself - for the 2D controller use the “Brush” in “Mesh” mode.|「デフォーム」ブラシは絵そのものを編集します。2D コントローラーには「メッシュ」モードの「ブラシ」を使ってください。
+Custom cycle length…|サイクルの長さを指定…
+To the end of the project|プロジェクトの終わりまで
+Cycle: {} frames ×{}|サイクル: {} フレーム ×{}
+Custom cycle length|サイクルの長さ
+Select the cycle drawings on a frame-by-frame layer or put the playhead on a drawing|コマ撮りレイヤーでサイクルの絵を選択するか、再生ヘッドを絵に合わせてください
+One cycle: {} frames ({} s)|1 サイクル: {} フレーム（{} 秒）
+Cycle length, seconds|サイクルの長さ（秒）
+Cycle length, frames|サイクルの長さ（フレーム）
+Repeats: {} · total {} frames ({} s)|繰り返し: {} · 合計 {} フレーム（{} 秒）
+The length is rounded to whole cycles: the end meets the start seamlessly|長さはサイクル単位に丸められます: 終わりと始まりが継ぎ目なくつながります
+Enter a length greater than zero (at most {} cycles)|0 より大きい長さを入力してください（最大 {} サイクル）
+Texture volume|テクスチャの厚み
+Pressure → grain|筆圧 → 粒子
+Works with grainy brushes: pencil, charcoal, pastel, dry marker, gouache|粒子のあるブラシで有効：鉛筆、木炭、パステル、ドライマーカー、ガッシュ
+Pressure → transparency: {}%|筆圧 → 透明度：{}%
+Pressure → transparency|筆圧 → 透明度
+With «Pressure → grain»: how much texture stays at firm pressure («Pastel»). Without it: texture valleys are darker than the brush color («Gouache»)|「筆圧 → 粒子」ありの場合：強い筆圧でどれだけテクスチャが残るか（「パステル」）。なしの場合：テクスチャのくぼみがブラシの色より濃くなります（「ガッシュ」）
+Pen only: the lighter the pressure, the more transparent the stroke. 0 is off (the brushes keep their own values from the Brush Studio), 100 makes the lightest touch almost invisible. The brush sets thickness by pressure; this setting controls only transparency. The marker, Outline and eraser are not affected|ペンのみ：筆圧が弱いほどストロークが透明になります。0 はオフ（「ブラシスタジオ」の各ブラシの値はそのまま）、100 では最も軽いタッチがほとんど見えません。太さは筆圧に応じてブラシが決め、この設定は透明度だけを変えます。マーカー、「フチ」、消しゴムは変わりません
+To window|ウィンドウへ
+Long hold|長押し
+Slide to edge|端に寄せる
+Close color window|カラーウィンドウを閉じる
+Palm rejection|手のひら除外
+Like Krita's «Touch painting: auto»: after the first pen touch, fingers and the palm no longer draw - fingers only pan, zoom and rotate the canvas, a two-finger tap is «Undo». Turn off if you draw with both a finger and a pen|Krita の「タッチ描画：自動」と同様：ペンで一度触れた後は指と手のひらで描画されません。指はキャンバスの移動・拡大縮小・回転のみ、2本指タップは「元に戻す」です。指とペンの両方で描く場合はオフにしてください
+How the pen behaves on the «Size» and «Opac.» fields and panel sliders. «After hold» (default): a pen swipe scrolls the row; the value changes only if you hold the pen on the field and then drag. «Long hold» is even safer. «Immediately» works as before. The brush row can also be scrolled by the grip strip on the left|「サイズ」「不透明」フィールドとパネルのスライダーでのペンの動作。「長押し後」（既定）：ペンのスワイプは行をスクロールし、フィールド上でペンを押さえてからドラッグしたときだけ値が変わります。「長押し」はさらに確実です。「すぐに」は従来どおり。ブラシの行は左側のつまみでもスクロールできます
+A large touch area counts as a palm: the stroke it started is canceled and the touch does not trigger «Undo». Works on screens that report touch size|大きな接触面は手のひらとみなされます：それで始まったストロークは取り消され、タッチで「元に戻す」は実行されません。接触サイズを報告する画面で機能します
+Palm by touch size|接触サイズで手のひらを判定
+Stroke at the canvas edge: the layer is getting a margin beyond the edge, please wait|キャンバス端のストローク：レイヤーに端の外側の余白を追加しています。お待ちください
+Pen response on panels|パネルでのペンの反応
+No finger drawing after pen|ペン使用後は指で描かない
+Show color window|カラーウィンドウを表示
+After hold|長押し後
+Drag to scroll the panel|ドラッグでパネルをスクロール
+Expanding layer|レイヤーを拡張中
+Immediately|すぐに
 """
 
 JA_BY_RU = r"""

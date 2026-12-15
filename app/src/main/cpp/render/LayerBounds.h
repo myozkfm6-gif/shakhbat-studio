@@ -63,6 +63,11 @@ inline float effectReach(const float* e) {
         case 22: return f(4);                      // Inner Glow: читает альфу в радиусе (пишет только внутри контура)
         case 23: return f(1);                      // Halftone: центр ячейки до ~0.71 ячейки от пикселя
         case 24: return f(1);                      // Line Boil: амплитуда смещения
+        case 26: return 0.f;                       // 0.6.4 Drawing Progress: только свой пиксель (альфа на месте)
+        case 27: return f(1);                      // 0.6.4 Contour Gradient: читает альфу в радиусе ширины, пишет внутри контура
+        case 28: return f(1) + f(3) + f(4);        // 0.6.4 Stroke Taper: толщина + длина заострения + перо
+        case 29: return f(4);                      // 0.6.4 Edge Glow: ореол в радиусе ширины
+        // 30 Repeat (копии по кругу/прямой/сетке) - зависит от всего кадра: default -1
         default: return -1.f;
     }
 }

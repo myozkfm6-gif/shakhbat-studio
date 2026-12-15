@@ -121,18 +121,37 @@ def kq(t):
 exact = [(ru, k) for ru, k in keys.items() if '{}' not in ru]
 tmpl = [(ru, k) for ru, k in keys.items() if '{}' in ru]
 tmpl.sort(key=lambda t: -len(t[0].replace('{}', '')))
-kt = ['package com.vibetoon.ui.i18n', '', 'import com.vibetoon.R', '',
-      '/** Таблица «русский текст интерфейса -> ресурс строки». Текст в коде остаётся русским (он же ключ), перевод берётся из strings.xml. Генерируется tools/i18n/gen.py. */',
-      'val I18N_IDS: Map<String, Int> = mapOf(']
-for ru, k in exact:
-    kt.append('    ' + kq(ru) + ' to R.string.' + k + ',')
-kt.append(')')
-kt += ['', '/** Шаблоны с подстановкой: регулярное выражение русской строки (группы = значения) -> ресурс; от самых конкретных к общим. */',
-       'val I18N_TEMPLATES: List<Pair<String, Int>> = listOf(']
+# 0.8.19: таблица - кусками по CHUNK пар в отдельных функциях. Один mapOf(...) на все строки упёрся в предел JVM
+# 64 КБ на метод (MethodTooLargeException в <clinit> I18nTableKt на 3873 строках); кусок - около 7 КБ байткода.
+CHUNK = 400
+kt = ['package com.vibetoon.ui.i18n', '', 'import com.vibetoon.R', '']
+
+
+def chunks(rows, name):
+    out = []
+    for i in range(0, len(rows), CHUNK):
+        out.append('%s%d' % (name, i // CHUNK))
+        kt.append('private fun %s%d(): Array<Pair<String, Int>> = arrayOf(' % (name, i // CHUNK))
+        kt.extend(rows[i:i + CHUNK])
+        kt.append(')')
+        kt.append('')
+    return out
+
+
+id_rows = ['    ' + kq(ru) + ' to R.string.' + k + ',' for ru, k in exact]
+tpl_rows = []
 for ru, k in tmpl:
     rx = '^' + '(.+?)'.join(re.escape(p) for p in ru.split('{}')) + '$'
-    kt.append('    ' + kq(rx) + ' to R.string.' + k + ',')
-kt.append(')')
+    tpl_rows.append('    ' + kq(rx) + ' to R.string.' + k + ',')
+id_fns = chunks(id_rows, 'ids')
+tpl_fns = chunks(tpl_rows, 'templates')
+kt += ['/** Таблица «русский текст интерфейса -> ресурс строки». Текст в коде остаётся русским (он же ключ), перевод берётся из strings.xml. Генерируется tools/i18n/gen.py. */',
+       'val I18N_IDS: Map<String, Int> = LinkedHashMap<String, Int>(%d).apply {' % (len(exact) * 2),
+       '    for (chunk in arrayOf(' + ', '.join(f + '()' for f in id_fns) + ')) for ((ru, id) in chunk) put(ru, id)',
+       '}',
+       '',
+       '/** Шаблоны с подстановкой: регулярное выражение русской строки (группы = значения) -> ресурс; от самых конкретных к общим. */',
+       'val I18N_TEMPLATES: List<Pair<String, Int>> = listOf(' + ', '.join('*' + f + '()' for f in tpl_fns) + ')']
 p = os.path.join(R, 'java', 'com', 'vibetoon', 'ui', 'i18n')
 os.makedirs(p, exist_ok=True)
 open(os.path.join(p, 'I18nTable.kt'), 'w', encoding='utf-8', newline='\n').write('\n'.join(kt) + '\n')

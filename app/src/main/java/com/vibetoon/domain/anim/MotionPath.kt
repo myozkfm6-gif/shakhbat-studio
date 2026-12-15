@@ -19,7 +19,8 @@ object MotionPathMath {
             val y = pivotY + dy
             return PathPoint(parent.applyX(x, y), parent.applyY(x, y))
         }
-        val marks = keys.map { point(it.dx, it.dy) }
+        // 0.7.5: у ключа только поворота / масштаба положение берётся из дорожки (ключи X / Y - свои)
+        val marks = if (track.split) keys.map { k -> track.evaluate(k.frame)!!.let { point(it.dx, it.dy) } } else keys.map { point(it.dx, it.dy) }
         val segments = keys.zipWithNext().mapNotNull { (a, b) ->
             if (a.curve == null && a.easing == EasingType.STEP) return@mapNotNull null
             (0..SAMPLES_PER_SEGMENT).map { i ->

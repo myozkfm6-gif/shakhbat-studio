@@ -49,6 +49,32 @@ class Curve(nodes: List<CurveNode>?, val proc: CurveProc?, val loop: CurveLoop? 
     }
 
     /** Значение формы одного цикла на доле [t] (без цикла). */
+    /**
+     * 0.7.5: то же, что [eval], по таблице значений одного цикла ([LUT_SIZE] + 1 точек, линейная интерполяция между ними).
+     * Таблица строится один раз на кривую (кривые ключей общие через [CurveCache]), дальше вычисление кадра - O(1) без
+     * поиска узла и 40 шагов деления Безье: воспроизведение, скраббинг и экспорт MP4/GIF не пересчитывают кривую.
+     * Погрешность - тысячные доли процента пути (меньше пикселя на любом холсте).
+     */
+    fun evalFast(t: Float): Float {
+        val l = loop ?: return lutBase(t)
+        return l.map(t, ::lutBase)
+    }
+
+    @Volatile private var lut: FloatArray? = null
+
+    /** Таблица построена (для тестов кэша). */
+    val hasTable: Boolean get() = lut != null
+
+    fun lutBase(t: Float): Float {
+        // физика считается формулой за O(1) - таблица нужна только узлам Безье (поиск узла + деление отрезка)
+        if (t <= 0f || t >= 1f || !t.isFinite() || proc != null) return evalBase(t)
+        val tab = lut ?: FloatArray(LUT_SIZE + 1) { evalBase(it / LUT_SIZE.toFloat()) }.also { lut = it }
+        val x = t * LUT_SIZE
+        val i = x.toInt().coerceAtMost(LUT_SIZE - 1)
+        val f = x - i
+        return tab[i] + (tab[i + 1] - tab[i]) * f
+    }
+
     fun evalBase(t: Float): Float {
         proc?.let { return if (t <= 0f) 0f else if (t >= 1f) 1f else it.eval(t) }
         if (t <= 0f) return nodes.first().y
@@ -109,6 +135,8 @@ class Curve(nodes: List<CurveNode>?, val proc: CurveProc?, val loop: CurveLoop? 
     companion object {
         /** Узлов в приближении процедурной кривой. */
         const val BAKE_SAMPLES = 48
+        /** 0.7.5: точек таблицы [evalFast] на цикл (4 КБ на уникальную кривую). */
+        const val LUT_SIZE = 1024
         /** 0.4.9: предел узлов ручной кривой - один для редактора (insertAt) и чтения (parse). */
         const val MAX_NODES = 64
         val LINEAR = Curve(listOf(CurveNode(0f, 0f, 0f, 0f, 1f / 3f, 1f / 3f), CurveNode(1f, 1f, -1f / 3f, -1f / 3f, 0f, 0f)))
@@ -117,10 +145,12 @@ class Curve(nodes: List<CurveNode>?, val proc: CurveProc?, val loop: CurveLoop? 
         fun parse(list: List<Float>?): Curve? {
             if (list == null || list.any { !it.isFinite() }) return null
             // 0.3.7: зацикленная кривая - `[-2, режим, циклов, ...форма]` (форма - любой формат ниже, кроме цикла)
-            if (list.isNotEmpty() && list[0] == CurveLoop.MARKER) {
+            // 0.7.5: `[-3, режим, циклов, фаза, баланс, флаги, ...форма]` - цикл со сдвигом фазы, балансом, обратным ходом
+            val pre = CurveLoop.prefixSize(list)
+            if (pre > 0) {
                 val l = CurveLoop.parsePrefix(list) ?: return null
-                val body = list.subList(CurveLoop.PREFIX, list.size)
-                if (body.firstOrNull() == CurveLoop.MARKER) return null
+                val body = list.subList(pre, list.size)
+                if (CurveLoop.prefixSize(body) > 0) return null
                 return parse(body)?.looped(l)
             }
             if (list.size == CurveProc.SIZE) return CurveProc.parse(list)?.let { Curve(it) }
@@ -196,6 +226,14 @@ class Curve(nodes: List<CurveNode>?, val proc: CurveProc?, val loop: CurveLoop? 
                 "Перелёт в конце" to { bezier(0.34f, 1.56f, 0.64f, 1f) },
                 "Замах и перелёт" to { bezier(0.68f, -0.6f, 0.32f, 1.6f) },
                 "Back (перелёт)" to { fromFunction(12) { backOut(it) } }
+            ),
+            // 0.7.5: циклы как CYCLIC в Alight Motion - симметричная волна, асимметричная (быстрый спад), пила, пульс, шаги
+            "Циклы" to listOf(
+                "Волна" to { of(EasingType.EASE_IN_OUT).looped(CurveLoop(CurveLoop.Mode.PING_PONG, 5)) },
+                "Асимметричная волна" to { of(EasingType.EASE_IN_OUT).looped(CurveLoop(CurveLoop.Mode.PING_PONG, 5, skew = 0.85f)) },
+                "Пила" to { LINEAR.looped(CurveLoop(CurveLoop.Mode.REPEAT, 4)) },
+                "Пульс" to { of(EasingType.EASE_OUT).looped(CurveLoop(CurveLoop.Mode.PING_PONG, 7, skew = 0.25f)) },
+                "Шаги" to { of(EasingType.EASE_IN_OUT).looped(CurveLoop(CurveLoop.Mode.OFFSET, 4)) }
             ),
             "Физика" to CurveProc.Kind.values().map { k -> CurveProc.TITLES.getValue(k) to { Curve(CurveProc.defaults(k)) } }
         )
@@ -343,40 +381,93 @@ data class CurveProc(val kind: Kind, val amplitude: Float, val frequency: Float,
  *  - [Mode.OFFSET] «Со смещением»: каждый цикл продолжает с места, где закончился предыдущий, - значение идёт к
  *    следующему ключу ступенями без скачков (шаги, лестница, ходьба).
  */
-data class CurveLoop(val mode: Mode, val cycles: Int) {
+data class CurveLoop(
+    val mode: Mode, val cycles: Int,
+    /** 0.7.5: сдвиг фазы - с какой доли цикла начинается отрезок (0..1; как «Cycle start» в Alight Motion). */
+    val phase: Float = 0f,
+    /** 0.7.5: баланс - на какой доле цикла приходится его середина (0.5 - симметрично; меньше - быстрый подъём, больше - быстрый спад). */
+    val skew: Float = 0.5f,
+    /** 0.7.5: «Обратный ход» - каждый цикл идёт от конца формы к началу. */
+    val reverse: Boolean = false,
+    /** 0.7.5: «Отразить форму» - форма цикла отражена (разгон становится торможением, замах - перелётом). */
+    val invert: Boolean = false
+) {
     enum class Mode(val code: Int) { REPEAT(1), PING_PONG(2), OFFSET(3) }
 
-    fun clamped(): CurveLoop = copy(cycles = cycles.coerceIn(MIN_CYCLES, MAX_CYCLES))
+    fun clamped(): CurveLoop = copy(
+        cycles = cycles.coerceIn(MIN_CYCLES, MAX_CYCLES),
+        phase = if (phase.isFinite()) (phase - kotlin.math.floor(phase)).let { if (it >= 1f) 0f else it } else 0f,
+        skew = if (skew.isFinite()) skew.coerceIn(MIN_SKEW, MAX_SKEW) else 0.5f
+    )
 
-    fun prefix(): List<Float> = listOf(MARKER, mode.code.toFloat(), cycles.toFloat())
+    /** Цикл без 0.7.5-настроек: хранится старым префиксом `[-2, режим, циклов]` (файл читают и прежние версии). */
+    val isClassic: Boolean get() = phase == 0f && skew == 0.5f && !reverse && !invert
+
+    fun prefix(): List<Float> = if (isClassic) listOf(MARKER, mode.code.toFloat(), cycles.toFloat())
+        else listOf(MARKER_EX, mode.code.toFloat(), cycles.toFloat(), phase, skew, ((if (reverse) 1 else 0) or (if (invert) 2 else 0)).toFloat())
 
     /** Номер цикла и доля внутри него для доли отрезка [t] (последний цикл включает t = 1). */
     fun cycleAt(t: Float): Pair<Int, Float> {
         val n = cycles.coerceIn(1, MAX_CYCLES)
-        val x = t.coerceIn(0f, 1f) * n
-        val k = kotlin.math.floor(x).toInt().coerceIn(0, n - 1)
+        val x = t.coerceIn(0f, 1f) * n + phase
+        val kMax = if (phase > 0f) n else n - 1
+        val k = kotlin.math.floor(x).toInt().coerceIn(0, kMax)
         return k to (x - k).coerceIn(0f, 1f)
+    }
+
+    /** Время внутри цикла с учётом баланса: середина цикла [u] = [skew] становится серединой формы (без аллокаций). */
+    fun warp(u: Float): Float = when {
+        skew == 0.5f -> u
+        u <= skew -> 0.5f * u / skew
+        else -> 0.5f + 0.5f * (u - skew) / (1f - skew)
+    }
+
+    /** Форма цикла с «Отразить» и «Обратный ход». */
+    inline fun shape(u: Float, f: (Float) -> Float): Float {
+        val r = if (reverse) 1f - u else u
+        return if (invert) 1f - f(1f - r) else f(r)
     }
 
     /** Значение зацикленной формы [f] на доле отрезка [t]. */
     inline fun map(t: Float, f: (Float) -> Float): Float {
         val n = cycles.coerceIn(1, MAX_CYCLES)
-        val (k, u) = cycleAt(t)
-        return when (mode) {
-            Mode.REPEAT -> f(u)
-            Mode.PING_PONG -> if (k % 2 == 0) f(u) else f(1f - u)
-            Mode.OFFSET -> (k + f(u)) / n
+        if (isClassic) {
+            val (k, u) = cycleAt(t)
+            return when (mode) {
+                Mode.REPEAT -> f(u)
+                Mode.PING_PONG -> if (k % 2 == 0) f(u) else f(1f - u)
+                Mode.OFFSET -> (k + f(u)) / n
+            }
         }
+        if (mode == Mode.PING_PONG) {
+            // проходы «туда» длиннее или короче проходов «обратно» по балансу: туда - 2·skew, обратно - 2·(1 - skew)
+            // (пара = 2, как два цикла); число проходов прежнее, нечётное число приходит ровно к концу «туда»
+            val a = 2f * skew; val b = 2f * (1f - skew)
+            val fwd = (n + 1) / 2; val back = n / 2
+            val s = t.coerceIn(0f, 1f) * (fwd * a + back * b) + phase * 2f
+            val w = s - 2f * kotlin.math.floor(s / 2f)
+            return if (w < a) shape(w / a, f) else shape(1f - (w - a) / b, f)
+        }
+        val (k, u) = cycleAt(t)
+        val v = shape(warp(u), f)
+        return if (mode == Mode.OFFSET) (k + v) / n else v
     }
 
-    /** Значение в конце отрезка (у «Туда-обратно» с чётным числом циклов - начало, 0). */
-    fun endValue(): Float = if (mode == Mode.PING_PONG && cycles % 2 == 0) 0f else 1f
+    /** Значение в конце отрезка (у «Туда-обратно» с чётным числом циклов - начало, 0; со сдвигом фазы - где кончился цикл). */
+    fun endValue(): Float = if (isClassic) (if (mode == Mode.PING_PONG && cycles % 2 == 0) 0f else 1f) else map(1f) { it }
 
-    /** На следующем ключе значение перескочит (чётное «Туда-обратно»). */
-    fun jumpsAtEnd(): Boolean = endValue() != 1f
+    /** На следующем ключе значение перескочит (чётное «Туда-обратно», сдвиг фазы, обратный ход). */
+    fun jumpsAtEnd(): Boolean = kotlin.math.abs(endValue() - 1f) > 1e-4f
+
+    /** В начале отрезка значение не равно значению ключа (сдвиг фазы, обратный ход) - на ключе будет скачок. */
+    fun jumpsAtStart(): Boolean = !isClassic && kotlin.math.abs(map(0f) { it }) > 1e-4f
 
     /** Границы циклов (доли отрезка) без 0 и 1 - для сетки графика. */
-    fun boundaries(): List<Float> = (1 until cycles.coerceIn(1, MAX_CYCLES)).map { it / cycles.toFloat() }
+    fun boundaries(): List<Float> {
+        val n = cycles.coerceIn(1, MAX_CYCLES)
+        if (phase == 0f) return (1 until n).map { it / n.toFloat() }
+        return (1..n).map { (it - phase) / n }.filter { it > 0f && it < 1f }
+    }
 
     /**
      * 0.4.8: точек на линии графика всего отрезка - не меньше [SAMPLES_PER_CYCLE] на цикл (физика и пружина видны и при
@@ -390,23 +481,42 @@ data class CurveLoop(val mode: Mode, val cycles: Int) {
     companion object {
         const val MARKER = -2f
         const val PREFIX = 3
+        /** 0.7.5: цикл со сдвигом фазы / балансом / обратным ходом / отражением: `[-3, режим, циклов, фаза, баланс, флаги]`. */
+        const val MARKER_EX = -3f
+        const val PREFIX_EX = 6
         const val MIN_CYCLES = 2
         /** 0.4.8: было 32 (ползунок - до 16); 99 - двузначное число в подписи «×99», вычисление O(1) на кадр. */
         const val MAX_CYCLES = 99
+        const val MIN_SKEW = 0.05f
+        const val MAX_SKEW = 0.95f
         const val SAMPLES_PER_CYCLE = 24
         const val MAX_GRAPH_SAMPLES = 2400
         val TITLES: Map<Mode, String> = mapOf(Mode.REPEAT to "Повтор", Mode.PING_PONG to "Туда-обратно", Mode.OFFSET to "Со смещением")
 
-        /** Читает `[-2, режим, циклов]` в начале списка; null - не цикл или повреждён. */
+        /** Длина префикса цикла в начале списка (0 - не цикл). */
+        fun prefixSize(list: List<Float>): Int = when {
+            list.isEmpty() -> 0
+            list[0] == MARKER -> PREFIX
+            list[0] == MARKER_EX -> PREFIX_EX
+            else -> 0
+        }
+
+        /** Читает `[-2, режим, циклов]` или `[-3, режим, циклов, фаза, баланс, флаги]` в начале списка; null - не цикл или повреждён. */
         fun parsePrefix(list: List<Float>): CurveLoop? {
-            if (list.size <= PREFIX || list[0] != MARKER) return null
+            val size = prefixSize(list)
+            if (size == 0 || list.size <= size) return null
             val mode = Mode.values().firstOrNull { it.code.toFloat() == list[1] } ?: return null
             val n = list[2]
             if (!n.isFinite() || n != kotlin.math.floor(n) || n < MIN_CYCLES || n > MAX_CYCLES) return null
-            return CurveLoop(mode, n.toInt())
+            if (size == PREFIX) return CurveLoop(mode, n.toInt())
+            val ph = list[3]; val sk = list[4]; val fl = list[5]
+            if (!ph.isFinite() || ph < 0f || ph >= 1f || !sk.isFinite() || sk < MIN_SKEW || sk > MAX_SKEW) return null
+            if (!fl.isFinite() || fl != kotlin.math.floor(fl) || fl < 0f || fl > 3f) return null
+            val bits = fl.toInt()
+            return CurveLoop(mode, n.toInt(), ph, sk, bits and 1 != 0, bits and 2 != 0)
         }
 
         /** Есть ли у сохранённой кривой ключа цикл (без полного разбора - для значка на таймлайне). */
-        fun isLooped(curve: List<Float>?): Boolean = curve != null && curve.size > PREFIX && curve[0] == MARKER
+        fun isLooped(curve: List<Float>?): Boolean = curve != null && prefixSize(curve).let { it > 0 && curve.size > it }
     }
 }

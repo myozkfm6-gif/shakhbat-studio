@@ -135,11 +135,11 @@ internal fun CleanDrawOverlay(
         }
         if (spec.topVertical) Column(
             Modifier.align(Alignment.TopEnd).padding(top = (CleanDrawLayout.CORNER_H_DP + CleanDrawLayout.GAP_DP).dp, end = CleanDrawLayout.EDGE_DP.dp)
-                .coachTarget("clean:top"),
+                .coachTarget("clean:top").canvasTopBand("clean:top"),
             verticalArrangement = Arrangement.spacedBy(CleanDrawLayout.GAP_DP.dp)
         ) { topContent() }
         else Row(
-            Modifier.align(Alignment.TopStart).padding(CleanDrawLayout.EDGE_DP.dp).coachTarget("clean:top"),
+            Modifier.align(Alignment.TopStart).padding(CleanDrawLayout.EDGE_DP.dp).coachTarget("clean:top").canvasTopBand("clean:top"),
             horizontalArrangement = Arrangement.spacedBy(CleanDrawLayout.GAP_DP.dp)
         ) { topContent() }
 
@@ -236,6 +236,21 @@ internal fun CleanDrawOverlay(
         ) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { GradientOptions(vm) }
+        }
+        // 0.8.1: рамка выделения открыта (сразу после выделения) - «Применить» и «Отмена» всегда под рукой, без панели
+        val selFrame by vm.selTransform.collectAsStateWithLifecycle()
+        val frameBusy by vm.selectionExtractBusy.collectAsStateWithLifecycle()
+        if (selFrame != null && panel == null) Surface(
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f), shape = RoundedCornerShape(50), shadowElevation = 4.dp,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (spec.bottomReserveDp + CleanDrawLayout.GAP_DP).dp)
+                .widthIn(max = (spec.widthDp - 2 * CleanDrawLayout.EDGE_DP).coerceAtLeast(120f).dp).opaque().coachTarget("clean:selframe")
+        ) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Рамка выделения", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                OutlinedButton(onClick = vm::cancelSelectionTransform, enabled = !frameBusy, modifier = Modifier.heightIn(min = 40.dp)) { Text("Отмена", fontSize = 13.sp, maxLines = 1, softWrap = false) }
+                androidx.compose.material3.Button(onClick = vm::applySelectionTransform, enabled = !frameBusy, modifier = Modifier.heightIn(min = 40.dp)) { Text("Применить", fontSize = 13.sp, maxLines = 1, softWrap = false) }
+            }
         }
         if (picker) CleanBrushPicker(vm, tool, onTool = { t -> onTool(t) }, onClose = { panel = null })
     }
@@ -382,6 +397,7 @@ private fun ToolsPanel(vm: MainViewModel, tool: String, columns: Int, onTool: (T
         Triple(ToolId.BRUSH.icon, ToolId.BRUSH.title) { if (gradient) vm.toggleGradient(); onTool(ToolId.BRUSH) },
         Triple(ToolId.ERASER.icon, ToolId.ERASER.title) { onTool(ToolId.ERASER) },
         Triple(ToolId.SMUDGE.icon, "Палец (смазка)") { onTool(ToolId.SMUDGE) },
+        Triple(ToolId.DEFORM.icon, ToolId.DEFORM.title) { onTool(ToolId.DEFORM) },   // 0.8.1: кисти деформации
         Triple(ToolId.FILL.icon, ToolId.FILL.title) { onTool(ToolId.FILL) },
         Triple(ToolId.LASSO_FILL.icon, ToolId.LASSO_FILL.title) { onTool(ToolId.LASSO_FILL) },
         // 0.4.2: градиент - кисть в режиме «Градиент» (от точки касания к точке отпускания); сначала кисть, потом режим:
@@ -425,18 +441,24 @@ private fun ToolsPanel(vm: MainViewModel, tool: String, columns: Int, onTool: (T
 @Composable
 private fun SelectionPanel(vm: MainViewModel, onTool: (ToolId) -> Unit, close: () -> Unit) {
     val has by vm.hasSel.collectAsStateWithLifecycle()
+    val hasFragment by vm.hasFragment.collectAsStateWithLifecycle()   // 0.6.2
     val mode by vm.selMode.collectAsStateWithLifecycle()
     val partName = L("часть")
     PanelTitle("Выделение")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((m, t) in listOf(SelMode.RECT to "Прямоугольник", SelMode.OVAL to "Овал", SelMode.LASSO to "Лассо", SelMode.WAND to "Палочка"))
-            FilterChip(selected = mode == m, onClick = { vm.setSelMode(m); onTool(ToolId.SELECTION) }, label = { Text(t, fontSize = 12.sp, maxLines = 1, softWrap = false) })
+        // 0.6.4: режимы - значками (пунктирные прямоугольник, овал, петля и палочка с искрами)
+        for ((m, t) in SEL_MODE_TITLES) SelModeIcon(m, t, mode == m) { vm.setSelMode(m); onTool(ToolId.SELECTION) }
     }
     Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PanelAction("Выделить всё") { vm.selectAllPixels(); close() }
         PanelAction("Снять", enabled = has) { vm.clearSelection(); close() }
         PanelAction("Инверсия", enabled = has) { vm.invertSelection(); close() }
         PanelAction("Очистить", enabled = has) { vm.clearSelectionContent(); close() }
+        // 0.6.2: буфер фрагмента между кадрами и слоями
+        // 0.6.4: «Копировать» и «Вставить» - рядом (два касания)
+        PanelAction("Копировать фрагмент", enabled = has) { vm.copyFragment(); close() }
+        PanelAction("Вставить фрагмент", enabled = hasFragment) { vm.pasteFragment(); close() }
+        PanelAction("Вырезать фрагмент", enabled = has) { vm.cutFragment(); close() }
         PanelAction("Копировать в новый слой", enabled = has) { vm.copySelectionToNewLayer(partName); close() }
         PanelAction("Вырезать в новый слой", enabled = has) { vm.selectionToNewLayer(partName); close() }
         PanelAction("Трансформ", enabled = has) { onTool(ToolId.SELECTION); vm.beginSelectionTransform(); close() }

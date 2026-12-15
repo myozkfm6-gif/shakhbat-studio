@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
@@ -72,6 +73,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.motionEventSpy
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -196,6 +199,7 @@ fun MainScreen(vm: MainViewModel, projectId: String, pendingPsd: android.net.Uri
     SaveRecoveryDialog(vm)
     // спринт 56: плавающее окно референса - над редактором, под окнами и подсказками
     ReferenceWindowOverlay(vm, onReplace = addActions.reference)
+    ParamPadOverlay(vm)   // 0.8.8 (Бета): 2D-контроллер параметров - только при включённой «Бета» и открытой панели
     com.vibetoon.ui.shell.CoachOverlay()
     // спринт 36: итог вставки SVG - что не перенесено
     val svgNotes by vm.svgNotes.collectAsStateWithLifecycle()
@@ -210,10 +214,24 @@ fun MainScreen(vm: MainViewModel, projectId: String, pendingPsd: android.net.Uri
         confirmButton = { TextButton(vm::dismissSvgNotes) { Text("Понятно") } }
     )
     val extracting by vm.selectionExtractBusy.collectAsStateWithLifecycle()
-    if (extracting) AlertDialog(
+    // 0.8.22: расширение слоя за край холста (мазок у края) - окно только если оно затянулось (BusyNotice); пока окна
+    // нет, новые касания не проходят на панели и холст (идущий штрих продолжается и проигрывается в расширенный слой)
+    val growing by vm.layerGrowing.collectAsStateWithLifecycle()
+    var busyDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(extracting, growing) {
+        busyDialog = false
+        if (!extracting) return@LaunchedEffect
+        val wait = com.vibetoon.domain.ui.BusyNotice.dialogDelayMs(growing)
+        if (wait > 0L) kotlinx.coroutines.delay(wait)
+        busyDialog = true
+    }
+    if (extracting && !busyDialog) Box(Modifier.fillMaxSize().pointerInput(Unit) {
+        awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+    })
+    if (extracting && busyDialog) AlertDialog(
         onDismissRequest = {},
-        title = { Text("Подготовка выделения") },
-        text = { Text("Создаём слой, пожалуйста, подождите") },
+        title = { Text(if (growing) "Расширяем слой" else "Подготовка выделения") },
+        text = { Text(if (growing) "Мазок у края холста: слой получает поле за краем, пожалуйста, подождите" else "Создаём слой, пожалуйста, подождите") },
         confirmButton = {}
     )
     val curveOpen by vm.curveEditor.collectAsStateWithLifecycle()
@@ -233,8 +251,12 @@ fun MainScreen(vm: MainViewModel, projectId: String, pendingPsd: android.net.Uri
             curveByCoach = false
         }
     }
+    // 0.7.6: смена свойства (Все / X / Y / Поворот / Масштаб / Прозрачность) - то же окно с кривой этого свойства (без
+    // ключа по свойству: пересоздание окна-диалога на планшете дёргало экран вверх-вниз и сбрасывало вкладку и прокрутку)
+    val curveChannel by vm.curveChannel.collectAsStateWithLifecycle()
     if (curveOpen) com.vibetoon.ui.timeline.CurveEditorDialog(
         vm.currentCurve(), onChange = { c, first -> vm.setCurve(c, first) }, title = curveTitle, note = curveNote,
+        channel = curveChannel, onChannel = if (vm.curveHasTransform()) vm::setCurveChannel else null, ownChannels = vm.curveOwnGroups(),
         clipboard = curveClip, onCopy = vm::copyCurve,
         userCurves = curveSettings?.userCurves.orEmpty(),
         onSaveUser = curveSettings?.let { st -> { name: String, c: com.vibetoon.domain.anim.Curve ->
@@ -492,9 +514,55 @@ private fun RasterOverlayLayer(vm: MainViewModel) {
 /** Касание пера (TOOL_TYPE_STYLUS / TOOL_TYPE_ERASER). */
 private fun PointerInputChange.isPen(): Boolean = type == PointerType.Stylus || type == PointerType.Eraser
 
+/** 0.8.0: прижатых касаний пальцами в событии - для перехода от штриха к жесту холста ([com.vibetoon.domain.input.StrokeGestureHandoff]). */
+private fun PointerEvent.touchPressedCount(): Int { var n = 0; for (c in changes) if (c.type == PointerType.Touch && c.pressed) n++; return n }
+
+/** 0.8.0: перо касается экрана в этом событии. */
+private fun PointerEvent.penPressedNow(): Boolean = changes.any { it.isPen() && it.pressed }
+
 /** Спринт 58: новое касание пера в событии, которое должно забрать жест, начатый ладонью ([StylusTakeover]). */
 private fun penTakeover(vm: MainViewModel, ev: PointerEvent, gestureByTouch: Boolean): PointerInputChange? =
     ev.changes.firstOrNull { it.isPen() && com.vibetoon.domain.input.StylusTakeover.shouldTakeOver(gestureByTouch, it.pressed, it.previousPressed, vm.paintToolActive()) }
+
+/** 0.8.1: новое касание пера внутри жеста ладони при растровом инструменте ([com.vibetoon.domain.input.StylusTakeover.shouldTakeOverRaster]). */
+private fun rasterPenTakeover(vm: MainViewModel, ev: PointerEvent): PointerInputChange? =
+    ev.changes.firstOrNull { it.isPen() && com.vibetoon.domain.input.StylusTakeover.shouldTakeOverRaster(true, it.pressed, it.previousPressed, vm.rasterToolActive()) }
+
+/**
+ * 0.8.1: остаток жеста после перехвата пером при растровом инструменте: перо ведёт инструмент (контур лассо, рамка,
+ * кисть деформации с нажимом), касания ладони поглощаются. Возвращается, когда отпущены все указатели.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.penRasterAfterTakeover(vm: MainViewModel, first: PointerInputChange) {
+    vm.paintStylus(true)
+    var lastP = com.vibetoon.domain.input.StylusSample.pressure(first.pressure, true)
+    var anyPressed = true
+    vm.rasterPressure(lastP, true)
+    if (vm.rasterDown(first.position.x, first.position.y)) {
+        var cancelled = false
+        while (true) {
+            val ev = try { awaitPointerEvent() } catch (e: kotlinx.coroutines.CancellationException) { vm.rasterCancel(); vm.paintStylus(false); throw e }
+            val c = ev.changes.firstOrNull { it.id == first.id }
+            ev.changes.forEach { it.consume() }   // ладонь не участвует
+            anyPressed = ev.changes.any { it.pressed }
+            if (c == null) { vm.rasterCancel(); cancelled = true; break }
+            if (!c.pressed) break
+            val p = com.vibetoon.domain.input.StylusSample.pressure(c.pressure, true, lastP)
+            vm.rasterPressure(p, true)
+            for (h in c.historical) vm.rasterMove(h.position.x, h.position.y)
+            vm.rasterMove(c.position.x, c.position.y)
+            lastP = p
+        }
+        if (!cancelled) vm.rasterUp()
+    }
+    vm.paintStylus(false)
+    // ладонь ещё может лежать - ждём отпускания всех указателей (если уже отпущены - выходим сразу, не ждём чужой жест)
+    while (anyPressed) {
+        val ev = awaitPointerEvent()
+        ev.changes.forEach { it.consume() }
+        anyPressed = ev.changes.any { it.pressed }
+    }
+}
 
 /**
  * Спринт 58: остаток жеста после перехвата пером. Перо рисует штрих (те же правила, что у обычного штриха пером:
@@ -582,6 +650,7 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
     val longPressMillis = config.longPressTimeoutMillis
     Box(modifier) {
         if (com.vibetoon.ui.theme.LocalAppSettings.current?.showGrid == true) CanvasGridLayer(vm)
+        FrameBoundsLayer(vm)   // 0.8.4: постоянные границы кадра (как рамка камеры в ToonSquid)
         MotionPathLayer(vm)
         BoneOverlayLayer(vm)
         PathOverlayLayer(vm)   // спринт 38: путь слоя-пути
@@ -610,6 +679,9 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
         val longPressEnabled = gs?.longPressPicker == true
         val touchFilter = remember { com.vibetoon.domain.input.StylusTouchFilter() }
         val stylusTracker = remember { StylusTracker() }
+        // 0.8.22: ладонь по размеру касания (TouchPaintPolicy.palmContact) - плотность экрана и настройка «Стилус»
+        stylusTracker.density = androidx.compose.ui.platform.LocalDensity.current.density
+        stylusTracker.palmFilter = gs?.palmContactFilter != false
         LaunchedEffect(hoverEnabled) { if (!hoverEnabled) vm.clearPaintHover() }
         Box(
             modifier = Modifier.matchParentSize().onSizeChanged { vm.onViewSize(it.width.toFloat(), it.height.toFloat()) }
@@ -660,30 +732,56 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                 }
             }
             // касание 2 пальцами (Undo) и 3 пальцами (Redo): только наблюдение за событиями (Initial, ничего не потребляется), решение при отпускании
+            // 0.8.22: решение - TwoFingerTap: пальцы легли почти одновременно, не сдвинулись, расстояние между ними не
+            // менялось, камера/слой в жесте и только что перед ним не двигались, без пера и ладони. Щипок и сдвиг
+            // холста двумя пальцами больше не отменяют штрих.
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val first = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                     val t0 = first.uptimeMillis
+                    val sinceTransform = vm.lastCanvasTransformAt().let { at -> if (at <= 0L) Long.MAX_VALUE else t0 - at }
                     var maxN = 1
                     var validTouch = !touchFilter.blockTouch(gs?.touchDetection == true, first.type == PointerType.Touch, first.uptimeMillis) &&
                         (gs?.touchDetection != true || first.type == PointerType.Touch)
                     val start = HashMap<androidx.compose.ui.input.pointer.PointerId, Offset>()
-                    start[first.id] = first.position
+                    val order = ArrayList<androidx.compose.ui.input.pointer.PointerId>(3)
+                    start[first.id] = first.position; order += first.id
+                    var firstArrival = t0
+                    var lastArrival = t0
                     var maxMove = 0f
+                    var spread0 = Float.NaN
+                    var maxSpreadChange = 0f
+                    var pen = false
                     var lastUp = t0
                     while (true) {
                         val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                         // спринт 58: жест с пером - не «касание 2/3 пальцами» (ладонь + точка пером не делают Undo), при любой настройке
                         if (ev.changes.any { it.isPen() && (it.pressed || it.previousPressed) }) validTouch = false
+                        if (ev.changes.any { it.isPen() }) pen = true
                         for (c in ev.changes) {
-                            if (c.pressed && c.id !in start) start[c.id] = c.position
-                            start[c.id]?.let { s -> maxMove = maxOf(maxMove, (c.position - s).getDistance()) }
+                            if (c.pressed && c.id !in start) {
+                                start[c.id] = c.position; order += c.id
+                                firstArrival = minOf(firstArrival, c.uptimeMillis); lastArrival = maxOf(lastArrival, c.uptimeMillis)
+                            }
+                            start[c.id]?.let { s0 -> maxMove = maxOf(maxMove, (c.position - s0).getDistance()) }
+                        }
+                        // расстояние между первыми двумя пальцами: его изменение - начало щипка, а не касание
+                        if (order.size >= 2) {
+                            val a = ev.changes.firstOrNull { it.id == order[0] }
+                            val b = ev.changes.firstOrNull { it.id == order[1] }
+                            if (a != null && b != null) {
+                                val d = (a.position - b.position).getDistance()
+                                if (spread0.isNaN()) spread0 = ((start[order[0]] ?: a.position) - (start[order[1]] ?: b.position)).getDistance()
+                                maxSpreadChange = maxOf(maxSpreadChange, kotlin.math.abs(d - spread0))
+                            }
                         }
                         maxN = maxOf(maxN, ev.changes.count { it.pressed })
                         lastUp = ev.changes.maxOf { it.uptimeMillis }
                         if (ev.changes.none { it.pressed }) break
                     }
-                    val n = com.vibetoon.domain.MultiTap.decide(maxN, lastUp - t0, maxMove, slop)
+                    val transformedHere = vm.lastCanvasTransformAt() >= t0
+                    val n = com.vibetoon.domain.input.TwoFingerTap.decide(maxN, lastUp - t0, lastArrival - firstArrival, maxMove, maxSpreadChange, slop,
+                        transformedHere, sinceTransform, pen, stylusTracker.palmInGesture)
                     if (validTouch && n == 2 && gs?.tap2Undo == true) vm.undo() else if (validTouch && n == 3 && gs?.tap3Redo == true) vm.redo()
                 }
             }
@@ -694,6 +792,8 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     vm.beginCanvasGesture()
+                    // 0.8.0: защита от ладони снята для этого жеста - два пальца после штриха двигают холст (StrokeGestureHandoff)
+                    var handoff = false
                     if (touchFilter.blockTouch(gs?.touchDetection == true, down.type == PointerType.Touch, down.uptimeMillis)) {
                         tapUp = -1L
                         down.consume()
@@ -702,10 +802,17 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                             // спринт 58: перо коснулось при лежащей ладони - рисует (а не ждёт, пока ладонь поднимут)
                             val pen = penTakeover(vm, ev, gestureByTouch = true)
                             if (pen != null) { penStrokesAfterTakeover(vm, pen, stylusTracker, density); break }
+                            // 0.8.1: ладонь лежит, перо коснулось при растровом инструменте (лассо, выделение, деформация) - жест пера
+                            val rasterPen = rasterPenTakeover(vm, ev)
+                            if (rasterPen != null) { ev.changes.forEach { it.consume() }; penRasterAfterTakeover(vm, rasterPen); break }
+                            // 0.8.0: перо поднято, пальцев два и больше - это щипок/сдвиг холста, а не ладонь
+                            if (!stylusTracker.palmInGesture && com.vibetoon.domain.input.StrokeGestureHandoff.guardEscape(ev.penPressedNow(), touchFilter.penPressed || vm.stylusIsDown(), ev.touchPressedCount())) { handoff = true; break }
                             ev.changes.filter { it.type == PointerType.Touch }.forEach { it.consume() }
                         } while (ev.changes.any { it.pressed })
-                        vm.finishCanvasGesture()
-                        return@awaitEachGesture
+                        if (!handoff) {
+                            vm.finishCanvasGesture()
+                            return@awaitEachGesture
+                        }
                     }
                     val maySelect = gs?.doubleTapMultiSelect == true && down.type == PointerType.Touch && vm.canMarquee(gs.selectLayersOnCanvas)
                     val second = maySelect && com.vibetoon.domain.input.MarqueePolicy.secondTap(tapUp, down.uptimeMillis,
@@ -736,20 +843,39 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                         if (!interruptedMulti) return@awaitEachGesture
                         // Второй палец переходит в обычный обработчик камеры и мультитапов.
                     }
-                    var multi = interruptedMulti
+                    var multi = interruptedMulti || handoff
                     var multiTransformStarted = false
                     val multiStart = HashMap<androidx.compose.ui.input.pointer.PointerId, Offset>()
                     // Рисование (Кисть / Ластик): штрих идёт сразу, без порога сдвига. Перо: давление и исторические точки;
                     // касания пальцем рядом с пером игнорируются (ладонь). Второй палец при рисовании пальцем отменяет штрих
                     // и превращается в жест камеры (щипок/сдвиг).
-                    if (vm.rasterToolActive() && down.type == PointerType.Touch && vm.paintPalmBlocked()) {
+                    // 0.8.22: и после пера в этом сеансе («Пальцем не рисовать после пера», как в Krita), и касание ладонью
+                    if (vm.rasterToolActive() && down.type == PointerType.Touch && (vm.paintPalmBlocked() || vm.touchPaintBlocked(true) || stylusTracker.palmInGesture)) {
                         // спринт 44: ладонь рядом с пером не запускает растровый инструмент (как у кисти)
-                        down.consume()
-                        do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed })
-                        vm.finishCanvasGesture()
-                        return@awaitEachGesture
+                        if (!handoff) {
+                            down.consume()
+                            var penDone = false
+                            do {
+                                val e = awaitPointerEvent()
+                                // 0.8.1: перо коснулось, пока лежит ладонь - лассо/деформация пером
+                                val rasterPen = rasterPenTakeover(vm, e)
+                                if (rasterPen != null) { e.changes.forEach { it.consume() }; penRasterAfterTakeover(vm, rasterPen); penDone = true; break }
+                                // 0.8.0: два пальца при поднятом пере - жест холста сразу, без ожидания конца защиты
+                                if (!stylusTracker.palmInGesture && com.vibetoon.domain.input.StrokeGestureHandoff.guardEscape(e.penPressedNow(), touchFilter.penPressed || vm.stylusIsDown(), e.touchPressedCount())) { handoff = true; break }
+                                e.changes.forEach { it.consume() }
+                            } while (e.changes.any { it.pressed })
+                            if (!handoff || penDone) {
+                                vm.finishCanvasGesture()
+                                return@awaitEachGesture
+                            }
+                        }
+                        multi = true
                     }
-                    if (vm.rasterToolActive()) {
+                    if (!handoff && vm.rasterToolActive()) {
+                        // 0.8.1: нажим и тип указателя - для кистей деформации (остальные растровые инструменты их не читают)
+                        val rStylus = down.isPen()
+                        var rLastP = com.vibetoon.domain.input.StylusSample.pressure(down.pressure, rStylus)
+                        vm.rasterPressure(rLastP, rStylus)
                         if (vm.rasterDown(down.position.x, down.position.y)) {
                             down.consume()
                             var cancelled = false
@@ -761,6 +887,15 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                                     vm.rasterCancel(); cancelled = true; break
                                 }
                                 val secondFinger = ev.changes.firstOrNull { it.id != down.id && it.pressed && !(gs?.touchDetection == true && (down.type == PointerType.Stylus || down.type == PointerType.Eraser) && it.type == PointerType.Touch) }
+                                // 0.8.1: жест начат ладонью, коснулось перо - оно забирает растровый инструмент (лассо, деформация)
+                                val rasterPen = if (!rStylus) rasterPenTakeover(vm, ev) else null
+                                if (rasterPen != null) {
+                                    vm.rasterCancel()
+                                    ev.changes.forEach { it.consume() }
+                                    penRasterAfterTakeover(vm, rasterPen)
+                                    vm.finishCanvasGesture()
+                                    return@awaitEachGesture
+                                }
                                 if (secondFinger != null) {
                                     if (c.pressed && vm.beginSelectionGesture(c.position.x, c.position.y, secondFinger.position.x, secondFinger.position.y)) {
                                         val otherId = secondFinger.id
@@ -784,28 +919,40 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                                     vm.rasterCancel(); cancelled = true; break
                                 }
                                 if (!c.pressed) break
+                                val rp = com.vibetoon.domain.input.StylusSample.pressure(c.pressure, rStylus, rLastP)
+                                vm.rasterPressure(rp, rStylus)
                                 for (h in c.historical) vm.rasterMove(h.position.x, h.position.y)
                                 vm.rasterMove(c.position.x, c.position.y)
+                                rLastP = rp
                                 ev.changes.forEach { it.consume() }
                             }
                             if (!cancelled) { vm.rasterUp(); return@awaitEachGesture }
                             multi = true
                         }
                     }
-                    if (vm.paintToolActive() && com.vibetoon.domain.input.EditorInputPolicy.canStartStroke(down.type == PointerType.Touch, gs?.fingerDrawing != false)) {
-                        val stylus = down.type == PointerType.Stylus || down.type == PointerType.Eraser
-                        if (!stylus && vm.paintPalmBlocked()) {
-                            down.consume()
-                            do {
-                                val e = awaitPointerEvent()
-                                // спринт 58: ладонь легла сразу после штриха, перо снова коснулось - новый штрих
-                                val pen = penTakeover(vm, e, gestureByTouch = true)
-                                if (pen != null) { penStrokesAfterTakeover(vm, pen, stylusTracker, density); break }
-                                e.changes.forEach { it.consume() }
-                            } while (e.changes.any { it.pressed })
+                    // спринт 44: ладонь рядом с пером не рисует. 0.8.0: проверка - отдельным шагом до штриха: два пальца при
+                    // поднятом пере снимают защиту, и жест сразу становится щипком/сдвигом холста (раньше - гасился до подъёма пальцев)
+                    // 0.8.22: палец после пера в этом сеансе («Пальцем не рисовать после пера», как в Krita) и касание ладонью
+                    // (крупное пятно) тоже не рисуют: один палец гасится, два пальца - жест холста
+                    if (!handoff && vm.paintToolActive() && com.vibetoon.domain.input.EditorInputPolicy.canStartStroke(down.type == PointerType.Touch, gs?.fingerDrawing != false) &&
+                        !down.isPen() && (vm.paintPalmBlocked() || vm.touchPaintBlocked(down.type == PointerType.Touch) || stylusTracker.palmInGesture)) {
+                        down.consume()
+                        do {
+                            val e = awaitPointerEvent()
+                            // спринт 58: ладонь легла сразу после штриха, перо снова коснулось - новый штрих
+                            val pen = penTakeover(vm, e, gestureByTouch = true)
+                            if (pen != null) { penStrokesAfterTakeover(vm, pen, stylusTracker, density); break }
+                            if (!stylusTracker.palmInGesture && com.vibetoon.domain.input.StrokeGestureHandoff.guardEscape(e.penPressedNow(), touchFilter.penPressed || vm.stylusIsDown(), e.touchPressedCount())) { handoff = true; break }
+                            e.changes.forEach { it.consume() }
+                        } while (e.changes.any { it.pressed })
+                        if (!handoff) {
                             vm.finishCanvasGesture()
                             return@awaitEachGesture
                         }
+                        multi = true
+                    }
+                    if (!handoff && vm.paintToolActive() && com.vibetoon.domain.input.EditorInputPolicy.canStartStroke(down.type == PointerType.Touch, gs?.fingerDrawing != false)) {
+                        val stylus = down.type == PointerType.Stylus || down.type == PointerType.Eraser
                         if (stylus) vm.paintStylus(true)
                         // Stylus sprint: обратный конец пера - ластик; нажим 1.0 для пальца и пера без датчика;
                         // исторические точки получают свой нажим (MotionEvent или интерполяция), фантом на отпускании отбрасывается.
@@ -832,6 +979,18 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                                     vm.paintCancel(); vm.paintStylus(false); vm.stylusTipEnd(); throw e
                                 }
                                 val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                // 0.8.17: удержание кистью взяло пипетку (точка штриха уже отменена) - капля идёт за пальцем,
+                                // второй палец отменяет выбор цвета, отпускание берёт цвет
+                                if (vm.isCanvasLongPressClaimed()) {
+                                    if (ev.changes.count { it.pressed } >= 2) vm.canvasPickEnd(commit = false)
+                                    else if (c.pressed) vm.canvasPickMove(c.position.x, c.position.y)
+                                    ev.changes.forEach { it.consume() }
+                                    if (ev.changes.none { it.pressed }) {
+                                        if (stylus) vm.paintStylus(false)
+                                        vm.stylusTipEnd(); vm.finishCanvasGesture(); return@awaitEachGesture
+                                    }
+                                    continue
+                                }
                                 // спринт 58: перо коснулось во время штриха пальцем (это была ладонь) - след ладони отменяется, рисует перо
                                 val takeover = if (stylus) null else penTakeover(vm, ev, gestureByTouch = true)
                                 if (takeover != null) {
@@ -839,6 +998,19 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                                     penStrokesAfterTakeover(vm, takeover, stylusTracker, screenDensity)
                                     vm.finishCanvasGesture()
                                     return@awaitEachGesture
+                                }
+                                // 0.8.22: штрих пальцем оказался ладонью (пятно касания выросло) - след отменяется, жест гасится до отпускания
+                                if (!stylus && stylusTracker.palmInGesture) {
+                                    vm.paintCancel()
+                                    ev.changes.forEach { it.consume() }
+                                    while (true) {
+                                        val rest = awaitPointerEvent()
+                                        val p2 = penTakeover(vm, rest, gestureByTouch = true)
+                                        if (p2 != null) { penStrokesAfterTakeover(vm, p2, stylusTracker, screenDensity); break }
+                                        rest.changes.forEach { it.consume() }
+                                        if (rest.changes.none { it.pressed }) break
+                                    }
+                                    vm.stylusTipEnd(); vm.finishCanvasGesture(); return@awaitEachGesture
                                 }
                                 if (!stylus && ev.changes.any { it.id != down.id && it.pressed }) { vm.paintCancel(); cancelled = true; break }
                                 // спринт 44: ACTION_CANCEL / FLAG_CANCELED (жест «Назад», системная защита от ладони) - штрих отменяется, а не запекается
@@ -879,7 +1051,8 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                         lastUptime = event.changes.maxOfOrNull { it.uptimeMillis } ?: lastUptime
                         val now = event.changes.maxOfOrNull { it.uptimeMillis } ?: android.os.SystemClock.uptimeMillis()
                         // спринт 58: ладонь начала жест (камера, слой, кость), перо коснулось при активной кисти - жест забирает перо
-                        val takeover = if (down.type == PointerType.Touch) penTakeover(vm, event, gestureByTouch = true) else null
+                        // 0.8.0: и в жесте холста после штриха - новое касание пера снова рисует
+                        val takeover = if (down.type == PointerType.Touch || handoff) penTakeover(vm, event, gestureByTouch = true) else null
                         if (takeover != null) {
                             if (pivotCapture) { vm.pivotUp(); pivotCapture = false }
                             if (handleCapture) { vm.handleUp(); handleCapture = false }
@@ -890,9 +1063,12 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                             tapUp = -1L
                             return@awaitEachGesture
                         }
-                        val pressed = event.changes.filter { it.pressed && !touchFilter.blockTouch(gs?.touchDetection == true, it.type == PointerType.Touch, now) }
+                        // 0.8.0: защита снята для жеста (StrokeGestureHandoff) - пальцы участвуют, пока перо не коснулось снова
+                        val penNow = handoff && event.penPressedNow()
+                        val pressed = event.changes.filter { it.pressed && com.vibetoon.domain.input.StrokeGestureHandoff.touchCounts(handoff, penNow,
+                            touchFilter.blockTouch(gs?.touchDetection == true, it.type == PointerType.Touch, now)) }
                         // Если перо появилось после пальца, не передаём его координаты захваченному пальцем инструменту.
-                        if (touchFilter.blockTouch(gs?.touchDetection == true, down.type == PointerType.Touch, now)) {
+                        if (!(handoff && !penNow) && touchFilter.blockTouch(gs?.touchDetection == true, down.type == PointerType.Touch, now)) {
                             if (capture) { vm.boneCancel(); capture = false }
                             multi = true
                             event.changes.filter { it.type == PointerType.Touch }.forEach { it.consume() }
@@ -914,7 +1090,7 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                             if (!multiTransformStarted) multiTransformStarted = com.vibetoon.domain.input.EditorInputPolicy.transformGestureStarted(maxMove, slop)
                             if (!multiTransformStarted) { event.changes.forEach { it.consume() }; continue }
                             val pan = event.calculatePan()
-                            if (vm.hasSelection() && !vm.boneMode.value && !vm.warpTool.value && !vm.meshMode.value && !vm.perspTool.value && !vm.liquifyTool.value && vm.paintTool.value == null && vm.rasterTool.value == null) {
+                            if (vm.hasSelection() && !vm.pathDrawing() && !vm.boneMode.value && !vm.warpTool.value && !vm.meshMode.value && !vm.perspTool.value && !vm.liquifyTool.value && vm.paintTool.value == null && vm.rasterTool.value == null) {
                                 // Выделен слой или группа: два пальца вращают, масштабируют и двигают ЕГО.
                                 // Цепочка включена: пропорционально; выключена: ScaleX по горизонтали,
                                 // ScaleY по вертикали.
@@ -945,7 +1121,7 @@ fun EditorCanvas(vm: MainViewModel, modifier: Modifier) {
                                 pressed[0].consume()
                             } else if (moved) {
                                 // Выделено -> тащим слой или группу, иначе двигаем камеру
-                                if (vm.hasSelection() && !vm.boneMode.value && !vm.warpTool.value && !vm.meshMode.value && !vm.perspTool.value && !vm.liquifyTool.value && vm.paintTool.value == null && vm.rasterTool.value == null) vm.onDragLayer(d.x, d.y) else vm.onPan(d.x, d.y)
+                                if (vm.hasSelection() && !vm.pathDrawing() && !vm.boneMode.value && !vm.warpTool.value && !vm.meshMode.value && !vm.perspTool.value && !vm.liquifyTool.value && vm.paintTool.value == null && vm.rasterTool.value == null) vm.onDragLayer(d.x, d.y) else vm.onPan(d.x, d.y)
                                 pressed[0].consume()
                             }
                         }
@@ -1152,9 +1328,23 @@ private fun MeshOverlayLayer(vm: MainViewModel) {
             val b = Offset(p[e[i * 2 + 1] * 2], p[e[i * 2 + 1] * 2 + 1])
             drawLine(Color(0xFF1A1A1A).copy(alpha = 0.9f), a, b, strokeWidth = 1.dp.toPx())
         }
-        // точки вершин не рисуются: сеткой управляют пины (Puppet Mesh), на экране только тонкие рёбра
+        // точки вершин не рисуются: сеткой управляют пины (Puppet Mesh), на экране только тонкие рёбра.
+        // 0.6.1: у ручной сетки («Точки и линии») точки видны: белые с тёмной обводкой, конец текущей линии - оранжевый с кольцом
+        if (ov.build) {
+            val r = 4.5.dp.toPx()
+            for (k in 0 until p.size / 2) {
+                val c = Offset(p[k * 2], p[k * 2 + 1])
+                drawCircle(Color(0xFF1A1A1A), r + 1.2.dp.toPx(), c)
+                drawCircle(if (k == ov.active) Color(0xFFFF8F00) else Color.White, r, c)
+            }
+            if (ov.active in 0 until p.size / 2) drawCircle(Color(0xFFFF8F00), r + 5.dp.toPx(), Offset(p[ov.active * 2], p[ov.active * 2 + 1]),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx()))
+        }
     }
 }
+
+/** 0.6.0: цвета цепочек пинов по порядку: первая зелёная (как до 0.6.0), дальше голубая, розовая, жёлтая, фиолетовая. */
+private val PIN_CHAIN_COLORS = listOf(Color(0xFF2ECC71), Color(0xFF29B6F6), Color(0xFFEC407A), Color(0xFFFFCA28), Color(0xFFAB47BC))
 
 /** Пины Puppet Mesh: зелёные точки (жёсткий - квадрат); выбранный окружён радиусом влияния. */
 @Composable
@@ -1164,16 +1354,26 @@ private fun PinOverlayLayer(vm: MainViewModel) {
     if (p.isEmpty()) return
     Canvas(Modifier.fillMaxSize().clipToBounds()) {
         val green = Color(0xFF2ECC71)
-        // с 3 и более пинов прядь гнётся вдоль линии (Deform Path): рисуем сплайн через пины
-        if (p.size / 2 >= com.vibetoon.domain.anim.PuppetMath.PATH_MIN_PINS) {
-            com.vibetoon.domain.anim.PathMath.build(p, 12)?.let { c ->
+        // с 2 и более пинов прядь гнётся вдоль линии (Deform Path): рисуем сплайн через пины.
+        // 0.6.0: у каждой цепочки свой путь и свой цвет (первая - зелёная, как раньше)
+        val n = p.size / 2
+        val chainOf = IntArray(n) { ov.chain.getOrElse(it) { 0 } }
+        val order = LinkedHashMap<Int, ArrayList<Int>>()
+        for (i in 0 until n) order.getOrPut(chainOf[i]) { ArrayList() }.add(i)
+        val colorOf = HashMap<Int, Color>()
+        for ((k, ch) in order.keys.withIndex()) colorOf[ch] = PIN_CHAIN_COLORS[k % PIN_CHAIN_COLORS.size]
+        for ((ch, idx) in order) {
+            if (idx.size < com.vibetoon.domain.anim.PuppetMath.PATH_MIN_PINS) continue
+            val pts = FloatArray(idx.size * 2) { p[idx[it / 2] * 2 + it % 2] }
+            com.vibetoon.domain.anim.PathMath.build(pts, 12)?.let { c ->
                 val path = androidx.compose.ui.graphics.Path()
                 for (k in 0 until c.size) if (k == 0) path.moveTo(c.x[k], c.y[k]) else path.lineTo(c.x[k], c.y[k])
                 drawPath(path, Color.Black.copy(alpha = 0.45f), style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
-                drawPath(path, green, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                drawPath(path, colorOf[ch] ?: green, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
             }
         }
-        for (i in 0 until p.size / 2) {
+        for (i in 0 until n) {
+            val green = colorOf[chainOf[i]] ?: green
             val c = Offset(p[i * 2], p[i * 2 + 1])
             val sel = i == ov.selected
             if (sel) {
@@ -1296,17 +1496,96 @@ private fun DrawingGuideLayer(vm: MainViewModel) {
     }
 }
 
+/**
+ * 0.6.2: границы кадра анимации во время подгонки (картинка, фон, фрагмент): пока рамка трансформации [frame] выходит
+ * за кадр, кадр обведён (0.8.6: сплошной линией, без пунктира), а всё за ним затемнено - видно, что попадёт в анимацию (CanvasBounds).
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCanvasBounds(view: MainViewModel.GridView, frame: FloatArray, force: Boolean = false, dim: Float = com.vibetoon.domain.render.CanvasBounds.DIM_ALPHA) {
+    val q = com.vibetoon.domain.render.CanvasBounds.screenQuad(view.camera, view.width, view.height, view.canvasWidth, view.canvasHeight) ?: return
+    if (!force && !com.vibetoon.domain.render.CanvasBounds.exceeds(frame, q)) return
+    val border = Path().apply { moveTo(q[0], q[1]); lineTo(q[2], q[3]); lineTo(q[4], q[5]); lineTo(q[6], q[7]); close() }
+    val outside = Path().apply {
+        fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+        addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
+        addPath(border)
+    }
+    // 0.8.6: без пунктира и штриховки - та же чёткая сплошная рамка и ровный серый, что у рамки камеры (ToonSquid)
+    val g = com.vibetoon.domain.render.CanvasBounds.OUTSIDE_GRAY
+    drawPath(outside, Color(g, g, g).copy(alpha = dim))
+    val w = com.vibetoon.domain.render.CanvasBounds.FRAME_DP.dp.toPx()
+    drawPath(border, Color.Black.copy(alpha = 0.55f), style = Stroke(w * 2.2f))
+    drawPath(border, Color.White.copy(alpha = 0.95f), style = Stroke(w))
+}
+
+/**
+ * 0.8.6: рамка камеры как в ToonSquid (CanvasBounds.cameraOverlayShown): чёткая сплошная рамка кадра камеры и равномерное
+ * полупрозрачное серое затемнение всего за ней - при любом зуме, сдвиге, повороте и отражении вида. Без пунктира.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCameraFrame(view: MainViewModel.GridView, outsideAlpha: Float) {
+    val q = com.vibetoon.domain.render.CanvasBounds.screenQuad(view.camera, view.width, view.height, view.canvasWidth, view.canvasHeight) ?: return
+    val border = Path().apply { moveTo(q[0], q[1]); lineTo(q[2], q[3]); lineTo(q[4], q[5]); lineTo(q[6], q[7]); close() }
+    if (outsideAlpha > 0f) {
+        val outside = Path().apply {
+            fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+            addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
+            addPath(border)
+        }
+        val g = com.vibetoon.domain.render.CanvasBounds.OUTSIDE_GRAY
+        drawPath(outside, Color(g, g, g).copy(alpha = outsideAlpha))
+    }
+    val w = com.vibetoon.domain.render.CanvasBounds.FRAME_DP.dp.toPx()
+    drawPath(border, Color.Black.copy(alpha = 0.55f), style = Stroke(w * 2.2f))
+    drawPath(border, Color.White.copy(alpha = 0.95f), style = Stroke(w))
+}
+
+/**
+ * 0.8.4 → 0.8.6: постоянная рамка - только рамка камеры. Без слоя «Камера» холст чистый (ни рамки, ни затемнения);
+ * с камерой - рамка и затемнение за кадром (настройки «Границы кадра» и «Затемнение за камерой»). Пока видна рамка
+ * подгонки слоя или выделения, рамку рисует она (CanvasBounds.cameraOverlayShown) - затемнение не двоится.
+ */
+@Composable
+private fun FrameBoundsLayer(vm: MainViewModel) {
+    val on by vm.frameBounds.collectAsStateWithLifecycle()
+    val cam by vm.hasCamera.collectAsStateWithLifecycle()
+    if (!on || !cam) return
+    val dimOn by vm.cameraDim.collectAsStateWithLifecycle()
+    val view by vm.gridView.collectAsStateWithLifecycle()
+    val box by vm.selTransform.collectAsStateWithLifecycle()
+    val vecBox by vm.vecTransform.collectAsStateWithLifecycle()
+    if (!com.vibetoon.domain.render.CanvasBounds.cameraOverlayShown(on, cam, box != null || vecBox != null)) return
+    if (view.width <= 1f || view.canvasWidth <= 1) return
+    Canvas(Modifier.fillMaxSize().clipToBounds()) {
+        drawCameraFrame(view, com.vibetoon.domain.render.CanvasBounds.outsideAlpha(dimOn))
+    }
+}
+
 /** Sprint 33: рамка свободной трансформации выделения - углы, середины сторон и опорная точка. */
 @Composable
 private fun SelectionTransformLayer(vm: MainViewModel) {
     val box by vm.selTransform.collectAsStateWithLifecycle()
     val vecBox by vm.vecTransform.collectAsStateWithLifecycle()   // спринт 36: та же рамка для векторных фигур
+    val view by vm.gridView.collectAsStateWithLifecycle()   // 0.6.2: границы кадра следуют виду
+    val rotLabel by vm.selRotateLabel.collectAsStateWithLifecycle()   // 0.8.2: угол при повороте за ручку
+    // 0.8.4: при постоянных границах кадра рамка выделения рисует их всегда (FrameBoundsLayer на это время скрыт)
+    val boundsSetting by vm.frameBounds.collectAsStateWithLifecycle()
+    val boundsCam by vm.hasCamera.collectAsStateWithLifecycle()
+    val boundsDim by vm.cameraDim.collectAsStateWithLifecycle()
+    // 0.8.6: оверлей камеры - только при слое «Камера»; без камеры граница кадра видна лишь при выходе фрагмента за кадр
+    val boundsOn = com.vibetoon.domain.render.CanvasBounds.cameraOverlayShown(boundsSetting, boundsCam)
     val p = box ?: vecBox ?: return
     if (p.size < 10) return
+    // 0.8.2: ручка поворота на ножке над рамкой - та же раскладка, по которой VM ловит касание
+    val knob = vm.rotateKnob(p)
     Canvas(Modifier.fillMaxSize().clipToBounds()) {
+        if (boundsOn) drawCameraFrame(view, com.vibetoon.domain.render.CanvasBounds.outsideAlpha(boundsDim))
+        else drawCanvasBounds(view, p)   // 0.6.2: фрагмент выходит за кадр - видно, где кадр
         val dark = Color.Black.copy(alpha = .7f)
         val accent = Color(0xFFFFB300)
         fun corner(i: Int) = Offset(p[i * 2], p[i * 2 + 1])
+        if (knob != null) {
+            val base = Offset(knob[0], knob[1]); val k = Offset(knob[2], knob[3])
+            drawLine(dark, base, k, 4.dp.toPx()); drawLine(accent, base, k, 2.dp.toPx())
+        }
         for (i in 0..3) {
             val a = corner(i); val b = corner((i + 1) % 4)
             drawLine(dark, a, b, 4.dp.toPx()); drawLine(accent, a, b, 2.dp.toPx())
@@ -1324,6 +1603,42 @@ private fun SelectionTransformLayer(vm: MainViewModel) {
         drawCircle(accent, 9.dp.toPx(), pivot, style = Stroke(2.dp.toPx()))
         drawLine(accent, Offset(pivot.x - 12.dp.toPx(), pivot.y), Offset(pivot.x + 12.dp.toPx(), pivot.y), 1.5f.dp.toPx())
         drawLine(accent, Offset(pivot.x, pivot.y - 12.dp.toPx()), Offset(pivot.x, pivot.y + 12.dp.toPx()), 1.5f.dp.toPx())
+        if (knob != null) {
+            // кнопка поворота: белый круг с круговой стрелкой (видна на любом фоне), крупнее ручек углов
+            val k = Offset(knob[2], knob[3])
+            val r = com.vibetoon.domain.raster.SelectionRotateKnob.DRAW_DP.dp.toPx()
+            val active = rotLabel != null
+            drawCircle(dark, r + 2.dp.toPx(), k)
+            drawCircle(if (active) accent else Color.White, r, k)
+            val ar = r * 0.55f
+            val arrow = if (active) Color.White else Color(0xFF8A5A00)
+            drawArc(arrow, startAngle = -60f, sweepAngle = 280f, useCenter = false, topLeft = Offset(k.x - ar, k.y - ar),
+                size = androidx.compose.ui.geometry.Size(ar * 2, ar * 2), style = Stroke(2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            // наконечник стрелки в конце дуги (угол -60° + 280° = 220°)
+            val end = Math.toRadians(220.0)
+            val ex = k.x + ar * kotlin.math.cos(end).toFloat(); val ey = k.y + ar * kotlin.math.sin(end).toFloat()
+            val tip = androidx.compose.ui.graphics.Path().apply {
+                val tx = -kotlin.math.sin(end).toFloat(); val ty = kotlin.math.cos(end).toFloat()   // касательная по ходу дуги
+                val nx = kotlin.math.cos(end).toFloat(); val ny = kotlin.math.sin(end).toFloat()
+                val a = 3.5f.dp.toPx()
+                moveTo(ex + tx * a, ey + ty * a)
+                lineTo(ex - tx * a * 0.4f + nx * a, ey - ty * a * 0.4f + ny * a)
+                lineTo(ex - tx * a * 0.4f - nx * a, ey - ty * a * 0.4f - ny * a)
+                close()
+            }
+            drawPath(tip, arrow)
+        }
+    }
+    val text = rotLabel ?: return
+    val k = knob ?: return
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // подпись угла рядом с кнопкой (выше неё; у верхнего края - ниже)
+    val above = k[3] > with(density) { 56.dp.toPx() }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((k[2] - 28.dp.toPx()).toInt(), (k[3] + (if (above) -48 else 22).dp.toPx()).toInt()) }
+            .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp)) {
+            Text(text, color = Color.White, fontSize = 13.sp)
+        }
     }
 }
 
@@ -1346,8 +1661,21 @@ private fun androidx.compose.foundation.layout.BoxScope.CameraAngleBadge(vm: Mai
     val rot = view.camera.rotDeg
     if (kotlin.math.abs(rot) < 0.5f) return
     val shown = ((rot % 360f) + 360f) % 360f
+    // 0.7.2: бейдж встаёт ниже панелей, лежащих поверх верха холста (кнопки режима рисования, строка инструмента)
+    val canvasRect = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val bands = com.vibetoon.ui.shell.CanvasTopBands.bands
+    val topDp = canvasRect.value?.let { r ->
+        with(density) {
+            com.vibetoon.domain.ui.AngleBadgePlacement.topPx(r.left, r.top, r.width, r.height,
+                com.vibetoon.domain.ui.AngleBadgePlacement.HALF_WIDTH_DP.dp.toPx(), bands.values,
+                com.vibetoon.domain.ui.AngleBadgePlacement.MIN_TOP_DP.dp.toPx(), com.vibetoon.domain.ui.AngleBadgePlacement.GAP_DP.dp.toPx(),
+                com.vibetoon.domain.ui.AngleBadgePlacement.HEIGHT_DP.dp.toPx()).toDp()
+        }
+    } ?: com.vibetoon.domain.ui.AngleBadgePlacement.MIN_TOP_DP.dp
+    Box(Modifier.matchParentSize().then(Modifier.onGloballyPositioned { c -> canvasRect.value = c.boundsInRoot() }))
     Box(
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = topDp)
             .clip(RoundedCornerShape(12.dp))
             .background(Color(0xFF20242B).copy(alpha = 0.85f))
             .combinedClickable(onClick = { vm.resetCameraRotation() }, onLongClick = { vm.rotateCamera90() })
@@ -1376,16 +1704,25 @@ private fun LayerHandlesLayer(vm: MainViewModel) {
     val id by vm.selected.collectAsStateWithLifecycle()
     val inspector by vm.inspector.collectAsStateWithLifecycle()
     val view by vm.gridView.collectAsStateWithLifecycle()
+    val frameBoundsSetting by vm.frameBounds.collectAsStateWithLifecycle()
+    val frameBoundsCam by vm.hasCamera.collectAsStateWithLifecycle()
+    // 0.8.4/0.8.6: постоянная рамка камеры уже затемняет за кадром (без камеры её нет - граница при выходе за кадр)
+    val frameBoundsOn = com.vibetoon.domain.render.CanvasBounds.cameraOverlayShown(frameBoundsSetting, frameBoundsCam)
     val frame by vm.frame.collectAsStateWithLifecycle()
     val paintTool by vm.paintTool.collectAsStateWithLifecycle()
     val rasterTool by vm.rasterTool.collectAsStateWithLifecycle()
     val boneMode by vm.boneMode.collectAsStateWithLifecycle()
     val warpTool by vm.warpTool.collectAsStateWithLifecycle()
     val label by vm.handleLabel.collectAsStateWithLifecycle()
+    // 0.6.0: рамка по рисунку - перерисовка, когда посчитаны границы нарисованного или переключена настройка
+    val boxGen = vm.handleFrameGen.collectAsStateWithLifecycle().value
+    val byDrawing = st?.transformFrameByDrawing
     if (id == null || inspector == null || paintTool != null || rasterTool != null || boneMode || warpTool) return
+    if (boxGen < 0 || byDrawing == null && st != null) return   // значения прочитаны - рамка подписана на них
     if (view.width <= 0f || frame < 0) return
     val f = vm.layerHandleFrame() ?: return
     Canvas(Modifier.fillMaxSize().clipToBounds()) {
+        if (!frameBoundsOn) drawCanvasBounds(view, f)   // 0.6.2: картинка или фон больше кадра - граница кадра видна при подгонке
         val corners = f.copyOf(8)
         val hs = com.vibetoon.domain.ui.LayerHandles.handles(corners, HANDLE_ROTATE_DP.dp.toPx(), HANDLE_MIN_EDGE_DP.dp.toPx())
         val shadow = Color.Black.copy(alpha = 0.5f)
@@ -1445,12 +1782,14 @@ private fun PivotOverlay(vm: MainViewModel) {
     val rasterTool by vm.rasterTool.collectAsStateWithLifecycle()
     val boneMode by vm.boneMode.collectAsStateWithLifecycle()
     val warpTool by vm.warpTool.collectAsStateWithLifecycle()
+    // 0.7.0: любая правка сцены (ширина/высота/фигура пути, положение) - прицел сразу на новом месте объекта
+    val sceneRev by vm.sceneRev.collectAsStateWithLifecycle()
     // спринт 55: во время Play - выход ДО чтения кадра: иначе оверлей подписан на кадр и перекомпонуется 24-60 раз в секунду впустую
     if (playing) return
     val sel = id ?: return
     if (paintTool != null || rasterTool != null || boneMode || warpTool) return
     val info = inspector ?: return
-    if (view.width <= 0f || frame < 0) return
+    if (view.width <= 0f || frame < 0 || sceneRev < 0) return
     val p = vm.pivotScreen(sel) ?: return
     Canvas(Modifier.fillMaxSize().clipToBounds()) {
         val c = Offset(p.first, p.second)
@@ -1533,10 +1872,12 @@ private fun VecRubberLayer(vm: MainViewModel) {
 /** Круг кисти по вершинам: рисуется под пальцем, радиус в экранных пикселях (уже учитывает зум холста). */
 @Composable
 private fun BrushCircleLayer(vm: MainViewModel) {
-    if (!com.vibetoon.domain.input.EditorInputPolicy.showCursor(com.vibetoon.ui.theme.LocalAppSettings.current?.cursorEnabled != false)) return
+    val cursorOn = com.vibetoon.domain.input.EditorInputPolicy.showCursor(com.vibetoon.ui.theme.LocalAppSettings.current?.cursorEnabled != false)
     val c = vm.brushCircle.collectAsStateWithLifecycle()   // 0.4.8: чтение в фазе рисования
     Canvas(Modifier.fillMaxSize().clipToBounds()) {
         val b = c.value ?: return@Canvas
+        // 0.6.0: показ радиуса при смене размера (4-й элемент = 1) виден всегда, круг под пальцем - по настройке курсора
+        if (b.size < 3 || (!cursorOn && b.size < 4)) return@Canvas
         drawCircle(Color.Black.copy(alpha = 0.5f), b[2], Offset(b[0], b[1]), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
         drawCircle(Color.White, b[2], Offset(b[0], b[1]), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
     }

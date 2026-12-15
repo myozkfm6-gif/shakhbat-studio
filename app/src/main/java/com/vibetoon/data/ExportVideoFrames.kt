@@ -26,6 +26,9 @@ class ExportVideoFrames(private val exportW: Int, private val exportH: Int) : Cl
     private val retrievers = HashMap<String, MediaMetadataRetriever>()
     private val streams = HashMap<String, VideoStream>()
     private val noStream = HashSet<String>()
+    private val badFiles = HashSet<String>()
+    /** 0.7.7: общий буфер пикселей кадра (createBitmap копирует его): без нового массива 8 МБ (1080p) на каждый кадр. */
+    private var pxBuf = IntArray(0)
     private var closed = false
     @Volatile var decoded = 0
         private set
@@ -38,7 +41,12 @@ class ExportVideoFrames(private val exportW: Int, private val exportH: Int) : Cl
             if (closed || !file.isFile) return null
             streamFrame(file, timeMs, srcW, srcH)?.let { decoded++; return it }
             return try {
-                val r = retrievers.getOrPut(file.absolutePath) { MediaMetadataRetriever().also { it.setDataSource(file.absolutePath) } }
+                // 0.7.7: файл, который не открылся, больше не пробуем на каждом кадре (и не теряем извлекатель)
+                if (file.absolutePath in badFiles) { failed++; return null }
+                val r = retrievers[file.absolutePath] ?: MediaMetadataRetriever().also { m ->
+                    try { m.setDataSource(file.absolutePath) } catch (e: Exception) { runCatching { m.release() }; badFiles += file.absolutePath; throw e }
+                    retrievers[file.absolutePath] = m
+                }
                 val us = timeMs.coerceAtLeast(0L) * 1000L
                 var bmp: Bitmap? = if (Build.VERSION.SDK_INT >= 27 && srcW > 0 && srcH > 0) {
                     val (w, h) = ExportVideo.decodeSize(srcW, srcH, exportW, exportH)
@@ -65,7 +73,8 @@ class ExportVideoFrames(private val exportW: Int, private val exportH: Int) : Cl
         if (srcW <= 0 || srcH <= 0 || key in noStream) return null
         val st = streams[key] ?: VideoStream.open(file)?.also { streams[key] = it } ?: run { noStream += key; return null }
         val (w, h) = ExportVideo.decodeSize(srcW, srcH, exportW, exportH)
-        val px = IntArray(w * h)
+        if (pxBuf.size < w * h) pxBuf = IntArray(w * h)
+        val px = pxBuf
         val ok = try { st.frame(timeMs.coerceAtLeast(0L) * 1000L, w, h, px, smooth = true, budgetMs = 4000L) } catch (e: Exception) {
             Log.w("VT/Export", "stream frame $timeMs ms of ${file.name} failed: ${e.message}")
             streams.remove(key)?.close(); noStream += key
@@ -82,6 +91,7 @@ class ExportVideoFrames(private val exportW: Int, private val exportH: Int) : Cl
             streams.clear()
             retrievers.values.forEach { runCatching { it.release() } }
             retrievers.clear()
+            pxBuf = IntArray(0)
         }
     }
 }

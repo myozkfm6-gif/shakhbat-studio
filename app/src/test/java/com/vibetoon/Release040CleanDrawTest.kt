@@ -131,7 +131,7 @@ class Release040CleanDrawTest {
         assertTrue(shell.contains("{ if (drawOn) exitDraw() else enterDraw() }"))
         assertTrue("выход из полного экрана выключает рисование", shell.contains("fun toggleFullscreen() { if (full) exitDraw(); full = !full }"))
         // тот же движок: настройки кисти и растровых инструментов - те же строки, слои - та же вкладка
-        assertTrue(shell.contains("paintOn != null -> PaintToolRow(vm) { showColor = true }"))
+        assertTrue(shell.contains("paintOn != null -> PaintToolRow(vm, com.vibetoon.domain.ui.ColorWindow.showOnTopBar(colorDetached)) { openColor() }"))
         assertTrue(shell.contains("layers = { tablet -> CleanLayersPanel(vm, tablet) }"))   // 0.4.1: крупная панель слоёв
         assertTrue("меню кистей работает и при рисовании поверх холста", shell.contains("(!full || drawOn)"))
         for (call in listOf("vm.undo()", "vm.redo()", "vm.setSymmetry(", "vm.setRulerMode(", "vm.setGuideKind(", "vm.selectAllPixels()", "vm.invertSelection()", "vm.addShape(", "ToolId.LASSO_FILL", "ToolId.SMUDGE", "ToolId.PIPETTE", "ToolId.TRANSFORM", "ToolId.FILL"))

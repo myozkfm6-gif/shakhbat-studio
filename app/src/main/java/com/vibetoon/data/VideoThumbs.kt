@@ -53,7 +53,8 @@ class VideoThumbs(private val onReady: () -> Unit) {
     private fun decode(file: File, ms: Long, srcW: Int, srcH: Int, h: Int): Bitmap? {
         val ret = retrievers[file.path] ?: run {
             if (retrievers.size >= 3) retrievers.remove(retrievers.keys.first())?.let { runCatching { it.release() } }
-            MediaMetadataRetriever().also { it.setDataSource(file.absolutePath); retrievers[file.path] = it }
+            // 0.7.7: битый / пропавший файл - извлекатель освобождается сразу, в кэш не попадает
+            MediaMetadataRetriever().also { m -> try { m.setDataSource(file.absolutePath) } catch (e: Throwable) { runCatching { m.release() }; throw e }; retrievers[file.path] = m }
         }
         val th = h.coerceAtLeast(8)
         val tw = if (srcW > 0 && srcH > 0) max(8, th * srcW / srcH) else th * 16 / 9

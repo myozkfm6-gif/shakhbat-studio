@@ -29,6 +29,16 @@ class StylusTracker {
     /** Время события, в котором система отменила касание (FLAG_CANCELED / ACTION_CANCEL), или -1. */
     var canceledAt = -1L; private set
 
+    /**
+     * 0.8.22: в текущем жесте было касание ладонью - пятно пальца шире [com.vibetoon.domain.input.TouchPaintPolicy.PALM_MAJOR_DP]
+     * (getTouchMajor). Сбрасывается в начале нового жеста (ACTION_DOWN). Штрих пальцем, начатый ладонью, отменяется,
+     * касание двумя пальцами с ладонью не делает Undo, ладонь не двигает холст как «два пальца».
+     */
+    var palmInGesture = false; private set
+    /** Плотность экрана (px на dp) и включён ли фильтр («Ладонь по размеру касания») - задаёт холст. */
+    var density = 1f
+    var palmFilter = true
+
     private val axes = HashMap<Int, BooleanArray>()   // deviceId -> [есть AXIS_TILT, есть AXIS_ORIENTATION]
 
     private fun axesOf(ev: MotionEvent): BooleanArray? {
@@ -55,6 +65,13 @@ class StylusTracker {
         if (action == MotionEvent.ACTION_CANCEL || ((action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_UP) && (ev.flags and FLAG_CANCELED) != 0))
             canceledAt = ev.eventTime
         else if (action == MotionEvent.ACTION_DOWN) canceledAt = -1L
+        if (action == MotionEvent.ACTION_DOWN) palmInGesture = false
+        if (palmFilter && !palmInGesture && action != MotionEvent.ACTION_HOVER_MOVE && action != MotionEvent.ACTION_HOVER_ENTER && action != MotionEvent.ACTION_HOVER_EXIT) {
+            for (i in 0 until ev.pointerCount) {
+                if (ev.getToolType(i) != MotionEvent.TOOL_TYPE_FINGER) continue
+                if (com.vibetoon.domain.input.TouchPaintPolicy.palmContact(ev.getTouchMajor(i), density)) { palmInGesture = true; break }
+            }
+        }
         var idx = -1
         for (i in 0 until ev.pointerCount) {
             val t = ev.getToolType(i)

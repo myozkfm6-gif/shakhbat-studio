@@ -59,12 +59,24 @@ class StrokeStabilizer(level: Int, private val density: Float = 1f) {
     fun add(x: Float, y: Float, pressure: Float): List<Sample> {
         if (!started) return listOf(begin(x, y, pressure))
         if (!x.isFinite() || !y.isFinite()) return emptyList()
+        val out = ArrayList<Sample>(4)
+        addTo(x, y, pressure, out)
+        return out
+    }
+
+    /**
+     * 0.8.0: то же, что [add], но точки дописываются в список вызывающего [out] (он очищается в начале) - штрих
+     * переиспользует один список вместо нового ArrayList на каждое событие пера (120-240 Гц). Точки те же, что у [add].
+     */
+    fun addTo(x: Float, y: Float, pressure: Float, out: ArrayList<Sample>) {
+        out.clear()
+        if (!started) { out += begin(x, y, pressure); return }
+        if (!x.isFinite() || !y.isFinite()) return
         val px = rawX; val py = rawY; val pp = rawP
         rawX = x; rawY = y; rawP = pressure
-        if (passthrough) { outX = x; outY = y; outP = pressure; anchorX = x; anchorY = y; return listOf(Sample(x, y, pressure)) }
+        if (passthrough) { outX = x; outY = y; outP = pressure; anchorX = x; anchorY = y; out += Sample(x, y, pressure); return }
         val dist = hypot(x - px, y - py)
         val parts = ceil(dist / step).toInt().coerceIn(1, MAX_SUBSTEPS)
-        val out = ArrayList<Sample>(minOf(parts, 8))
         val subLen = dist / parts
         for (k in 1..parts) {
             val t = k / parts.toFloat()
@@ -90,7 +102,6 @@ class StrokeStabilizer(level: Int, private val density: Float = 1f) {
             lastX = outX; lastY = outY
             out += Sample(outX, outY, outP)
         }
-        return out
     }
 
     /**

@@ -5,6 +5,9 @@
 #include "common/Log.h"
 #include "render/PackPolicy.h"
 #include "render/PaintBackupPolicy.h"
+#include "render/PaintRefusal.h"
+#include "render/StrokeMipPolicy.h"
+#include "render/LivePatchPolicy.h"
 #include "render/GlUtil.h"
 #include "render/GlState.h"
 #include "render/GradientMath.h"
@@ -15,36 +18,120 @@ namespace {
 
 // Штамп: единичный квадрат (aQuad 0..1) растягивается до диаметра + 1.5 px запаса на сглаживание края.
 // vWorld - позиция пикселя в координатах слоя (пиксели): по ней зерно привязывается к холсту, а не к штампу.
+// 0.8.20: связанные штампы (brushext::linkMode): инстанс - кусок штриха от предыдущего штампа (aPrev*) до этого.
+//   uLink 1 - лента: поперечные сечения в обоих штампах (ось Y штампа, повёрнутого по касательной), vStrip - путь
+//   штриха (px), поперёк (px), полуширина; соседние куски делят сечение - линии штриховки непрерывны.
+//   uLink 2 - капсула «Обводки»: отрезок между штампами и круг на конце (начало закрыл прошлый кусок).
 const char* kDabVert = R"(#version 300 es
 layout(location = 0) in vec2 aQuad;
 layout(location = 1) in vec4 aDab;      // x, y (пиксели слоя), радиус (пиксели), непрозрачность штампа
 layout(location = 2) in float aRot;     // a_DabRotation: поворот штампа (радианы)
 layout(location = 3) in vec4 aExt;      // 0.3.0: размытие края, сдвиг тона, насыщенности, яркости
+layout(location = 4) in vec4 aPrev;     // 0.8.20: предыдущий штамп штриха - x, y, радиус, непрозрачность
+layout(location = 5) in vec4 aPrevExt;  // 0.8.20: его поворот, размытие, путь, нажим
 uniform vec2 uSize;                      // размер цели в пикселях
+uniform highp int uLink;                 // 0.8.20: 0 - штампы, 1 - лента, 2 - капсула (highp - как во фрагментном)
+uniform float uLinkStep;                 // 0.8.20: базовый интервал кисти - полшага назад у первого штампа ленты
+uniform float uLinkRound;                // 0.8.20: сплющивание ленты (полуширина = радиус * uLinkRound)
+uniform int uLinkCap;                    // 0.8.20: 1 - край на конце куска (смешивание максимумом)
 out vec4 vExt;
 out vec2 vLocal;
 out vec2 vWorld;
 out float vOpacity;
 out float vRadius;
 out float vAngle;
+out vec4 vStrip;
+flat out vec4 vSeg;
+flat out vec2 vTurn;   // 0.8.21: лента - радиус поворота куска (px) и сторона центра поворота (+1/-1)
 void main() {
-    vec2 local = aQuad * 2.0 - 1.0;
-    vLocal = local;
-    vOpacity = aDab.w;
-    vRadius = aDab.z;
-    vAngle = aRot;
-    vExt = aExt;
-    float cs = cos(aRot), sn = sin(aRot);
-    vec2 off = local * (aDab.z + 1.5);
-    vec2 p = aDab.xy + vec2(cs * off.x - sn * off.y, sn * off.x + cs * off.y);   // квад поворачивается, vLocal остаётся в осях штампа
+    if (uLink == 0) {
+        vec2 local = aQuad * 2.0 - 1.0;
+        vLocal = local;
+        vOpacity = aDab.w;
+        vRadius = aDab.z;
+        vAngle = aRot;
+        vExt = aExt;
+        vStrip = vec4(0.0);
+        vSeg = vec4(0.0);
+        vTurn = vec2(1.0e6, 0.0);
+        float cs = cos(aRot), sn = sin(aRot);
+        vec2 off = local * (aDab.z + 1.5);
+        vec2 p = aDab.xy + vec2(cs * off.x - sn * off.y, sn * off.x + cs * off.y);   // квад поворачивается, vLocal остаётся в осях штампа
+        vWorld = p;
+        // строка 0 текстуры = верх слоя: y не переворачивается, как и у остальных слоёв
+        gl_Position = vec4(p / uSize * 2.0 - 1.0, 0.0, 1.0);
+        return;
+    }
+    vec2 p1 = aDab.xy;
+    float r1 = max(aDab.z, 0.5);
+    vec2 p0 = aPrev.xy;
+    float r0 = max(aPrev.z, 0.5);
+    float a0 = aPrevExt.x;
+    float arc0 = aPrevExt.z;
+    float pr0 = aPrevExt.w;
+    float f0 = aPrev.w;
+    float bl0 = aPrevExt.y;
+    vec2 t1 = vec2(cos(aRot), sin(aRot));
+    float solo = (abs(aExt.y - arc0) < 1e-4 && distance(p0, p1) < 1e-3) ? 1.0 : 0.0;   // первый штамп штриха
+    float t = aQuad.x;
+    float s = aQuad.y * 2.0 - 1.0;
+    vec2 p;
+    if (uLink == 1) {
+        if (solo > 0.5) {
+            float hs = 0.5 * max(2.0 * r1 * max(uLinkStep, 0.02), 1.0);
+            p0 = p1 - t1 * hs; r0 = r1; a0 = aRot; arc0 = aExt.y - hs; pr0 = aExt.z; f0 = aDab.w; bl0 = aExt.x;
+        }
+        float k = max(uLinkRound, 0.05);
+        float e0 = r0 * k + 1.5, e1 = r1 * k + 1.5;
+        vec2 n0 = vec2(-sin(a0), cos(a0));
+        vec2 n1 = vec2(-sin(aRot), cos(aRot));
+        vec2 t0 = vec2(cos(a0), sin(a0));
+        float back = solo * 1.5;                      // открытое начало штриха - запас на сглаживание
+        float fwd = uLinkCap == 1 ? 1.5 : 0.0;        // конец куска - запас на сглаживание (под следующим куском не виден)
+        vec2 c0 = p0 + n0 * (s * e0) - t0 * back;
+        vec2 c1 = p1 + n1 * (s * e1) + t1 * fwd;
+        // выбор, а не mix: общее сечение соседних кусков должно совпасть до бита (mix(a, b, 1.0) на GPU не всегда b)
+        bool end1 = t > 0.5;
+        p = end1 ? c1 : c0;
+        vStrip = vec4(end1 ? aExt.y + fwd : arc0 - back, s * (end1 ? e1 : e0), (end1 ? r1 : r0) * k, 0.0);
+        vSeg = vec4(arc0, aExt.y, solo, float(uLinkCap));
+        // 0.8.21: радиус поворота куска = путь / угол поворота; сечения по нормалям внутри поворота дальше этого радиуса
+        // заходят за центр поворота и перекрещиваются («загибание» в кашу) - фрагментный шейдер их отрезает
+        float dth = atan(sin(aRot - a0), cos(aRot - a0));
+        vTurn = abs(dth) > 1e-4 ? vec2(max(aExt.y - arc0, 0.0) / abs(dth), sign(dth)) : vec2(1.0e6, 0.0);
+        vLocal = vec2(0.0, s);
+        vRadius = end1 ? r1 : r0;
+        vOpacity = end1 ? aDab.w : f0;
+        vExt = vec4(end1 ? aExt.x : bl0, vStrip.x, end1 ? aExt.z : pr0, aExt.w);
+        vAngle = aRot;
+    } else {
+        // капсула: ось - от предыдущего штампа к этому; начало закрыл круг прошлого куска, у первого - круг целиком
+        vec2 d = p1 - p0;
+        float len = length(d);
+        vec2 ax = len > 1e-3 ? d / len : t1;
+        vec2 nx = vec2(-ax.y, ax.x);
+        float rm = max(r0, r1) + 2.5;
+        float u0 = solo > 0.5 ? -(r0 + 2.5) : 0.0;
+        float u1 = len + r1 + 2.5;
+        float u = mix(u0, u1, t);
+        float v = s * rm;
+        p = p0 + ax * u + nx * v;
+        vStrip = vec4(u, v, len, 0.0);
+        vSeg = vec4(len, r0, r1, 0.0);
+        vTurn = vec2(1.0e6, 0.0);
+        vLocal = vec2(0.0);
+        vRadius = r1;
+        vOpacity = aDab.w;
+        vExt = aExt;
+        vAngle = aRot;
+    }
     vWorld = p;
-    // строка 0 текстуры = верх слоя: y не переворачивается, как и у остальных слоёв
     gl_Position = vec4(p / uSize * 2.0 - 1.0, 0.0, 1.0);
 }
 )";
 
 // Круг: мягкий край от radius*hardness до radius (smoothstep), у hardness = 1 - сглаживание в 1 px.
-// Квадрат: бинарная отсечка step() без smoothstep (пиксель-арт, маркер).
+// Квадрат: жёсткий край со сглаживанием в 1 px (0.8.18; раньше step() - лесенка на поворотах).
 // Итоговая альфа = shapeAlpha * grainAlpha * flow (давление меняет радиус штампа).
 // Зерно: MOVING - по UV штампа; CANVAS - grainUV = worldPos / (grainTextureSize * grainScale), текстура GL_REPEAT.
 // Вывод premultiplied: цвет * alpha; ластик пишет только маску alpha.
@@ -83,7 +170,67 @@ uniform vec2 uPatOff;
 uniform vec2 uPatSize;
 uniform int uType;                    // 0 - моно, 1 - акварель (мокрые края), 2 - двойная (узор как вторая форма)
 uniform int uHsv;                     // 1 - разброс цвета штампов
+uniform float uOutlineRing;           // 0.8.18: «Обводка» - доля радиуса под кайму (граница заливки в канале G)
+uniform float uGrainSlab;             // 0.8.18: зерно «вдоль штриха» - полуширина полосы ближайших штампов (доля радиуса)
+uniform int uAux;                     // 0.8.19: 1 - vExt.y - путь штриха от начала (px), vExt.z - нажим 0..1
+uniform float uPressureGrain;         // 0.8.19: «Нажим → зерно» (brushext::grainPressure)
+uniform float uGrainShade;            // 0.8.19: «Объём текстуры» - впадины зерна темнее цвета кисти
+uniform float uHatchSpacing;          // 0.8.19: базовый интервал кисти (шаг штампов штриховки «║»)
+uniform vec2 uGrainOff;               // 0.8.21: сдвиг зерна холста на штрих («Нажим → зерно»: слои угля и пастели копятся)
+uniform highp int uLink;              // 0.8.20: 0 - штампы, 1 - лента, 2 - капсула (см. kDabVert); highp - как в вершинном (иначе не линкуется)
+uniform float uBrushR;                // 0.8.20: радиус кисти без нажима (px; 0 - неизвестен) - число линий «═»
+in vec4 vStrip;
+flat in vec4 vSeg;
+flat in vec2 vTurn;
 out vec4 outColor;
+float hash11(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+// 0.8.20: шум для карандашной фактуры штриховок (ячейки - целые координаты, значения 0..1)
+float hash21(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i), b = hash21(i + vec2(1.0, 0.0)), c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+// 0.8.20: узор ленты (brushext::linkMode = 1) в координатах штриха: u - путь (px), v - поперёк (px), hw - полуширина,
+// prs - нажим, P - период линий. Модель на CPU - HatchMath.kt (менять вместе).
+float ribbonPattern(int mode, float u, float v, float hw, float prs, float P) {
+    if (mode == 6) {
+        // 0.8.21 (как «═» в Krita): 6 плотных ровных линий вдоль штриха, без фактуры на самих линиях. Толщина линий - от
+        // ширины ленты (размер кисти, нажим, скорость) и от нажима; при слабом нажиме/быстром штрихе - тоньше
+        float N = max(2.0, floor(6.0 / max(uGrainScale, 0.05) + 0.5));
+        float gap = 2.0 * hw / N;
+        float k = clamp(floor((v + hw) / gap), 0.0, N - 1.0);
+        float d = abs(v - ((k + 0.5) * gap - hw));
+        float lw = max(gap * 0.28 * mix(0.45, 1.0, prs), 0.45);
+        float start = hash11(k + 3.0) * min(hw * 0.3, gap * 1.5);
+        return clamp(lw + 0.5 - d, 0.0, 1.0) * clamp(u - start + 0.5, 0.0, 1.0);
+    }
+    if (mode == 7) {
+        // 0.8.21 (как «║» в Krita): ряд плотных прямоугольников поперёк пути с мягкими светлыми пятнами внутри. Сечения
+        // ленты идут по нормали штриха - прямоугольники поворачиваются вместе с ним (и при ведении вверх). Шаг и ширина -
+        // от размера кисти; нажим - прозрачность (pressureOpacity) и длина (ширина ленты)
+        float Pu = max(P * 2.1, 3.0);
+        float m = floor(u / Pu);
+        // путь u на расстоянии v от середины сжат/растянут поворотом - пересчёт в настоящее расстояние: прямоугольник
+        // остаётся прямоугольником на изгибе, а не клином
+        float du = (u - (m + 0.5) * Pu) * max(1.0 - vTurn.y * v / max(vTurn.x, 1.0), 0.0);
+        float bw = max(P * 0.36 * mix(0.75, 1.0, prs), 0.6);
+        float cov = clamp(bw + 0.5 - abs(du), 0.0, 1.0) * clamp(hw - 0.5 - abs(v) + 0.5, 0.0, 1.0);
+        float blot = smoothstep(0.5, 0.95, vnoise(vec2(m * 7.31 + 2.0, v / max(hw * 0.45, 1.0))));
+        return cov * (1.0 - 0.7 * blot);
+    }
+    if (mode == 8) {
+        // 0.8.21: диагонали ±45° в координатах штриха, период - от размера кисти (на большой кисти не «волоски»),
+        // ровные линии без шума - пересечения чистые; нажим - толщина
+        float P2 = P * 1.41421356;
+        float d1 = abs(fract((u + v) / P2) - 0.5) * P, d2 = abs(fract((u - v) / P2) - 0.5) * P;
+        float lw = max(P * 0.12 * mix(0.5, 1.0, prs), 0.45);
+        return max(clamp(lw + 0.5 - d1, 0.0, 1.0), clamp(lw + 0.5 - d2, 0.0, 1.0));
+    }
+    return 1.0;
+}
 vec3 rgb2hsv(vec3 c) {
     vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
     vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -97,18 +244,87 @@ vec3 hsv2rgb(vec3 c) {
     return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
 }
 void main() {
-    vec2 q = vLocal * (vRadius + 1.5);
+    vec2 qq = vLocal * (vRadius + 1.5);   // 0.8.19: пиксели в осях штампа без сплющивания (X - по движению)
+    vec2 q = qq;
     q.y /= max(uRoundness, 0.05);
+    float arc = uAux == 1 ? vExt.y : 0.0;
+    float prs = uAux == 1 ? clamp(vExt.z, 0.0, 1.0) : 1.0;
+    float tone = 1.0;
     float blur = clamp(vExt.x, 0.0, 1.0);
+    if (uLink == 1) {
+        // 0.8.20: лента (штриховки, сухой маркер): край - по полуширине со сглаживанием, концы куска - по пути
+        float u = vStrip.x, v = vStrip.y, hw = max(vStrip.z, 0.5);
+        // 0.8.21: внутри крутого поворота часть ленты за центром поворота не рисуется - линии сходятся, а не перекрещиваются
+        // (у сухого маркера - как в 0.8.20)
+        if (uGrainMode != 9 && vTurn.y * v > vTurn.x) discard;
+        float ends = 1.0;
+        if (vSeg.z > 0.5) ends *= clamp(u - (vSeg.x - 1.0) + 0.5, 0.0, 1.0);   // открытое начало штриха
+        // конец куска: сглаживание только в запасе за концом (он лежит под следующим куском, максимум прячет перекрытие).
+        // Сглаживание до конца куска давало просвет-точку на каждом стыке - следующий кусок начинается ровно с конца
+        if (vSeg.w > 0.5) ends *= clamp(vSeg.y + 1.0 - u + 0.5, 0.0, 1.0);
+        float la;
+        if (uGrainMode == 9) {
+            // сухой маркер: плоская прямоугольная лента, мягкий край без лесенки, мягкие размытые волокна вдоль штриха
+            float S = max(uGrainScale, 0.05);
+            float e = clamp((hw + 0.6 - abs(v)) / 1.2, 0.0, 1.0);
+            float st = 0.7 * vnoise(vec2(u / (34.0 * S), v / (2.6 * S))) + 0.3 * vnoise(vec2(u / (11.0 * S) + 5.0, v / (2.0 * S)));
+            float depth = clamp(uGrainContrast, 0.0, 2.0) * 0.3;
+            la = e * (1.0 - depth * (1.0 - st));
+            tone = 1.0 - uGrainShade * 0.35 * (1.0 - st);
+        } else {
+            float edge = clamp(hw + 1.0 - abs(v), 0.0, 1.0);
+            // 0.8.21: период узора - от радиуса кисти без нажима (постоянный по штриху: узор не «плывёт» от нажима)
+            float base = uBrushR > 0.0 ? uBrushR * max(uRoundness, 0.05) : hw;
+            la = edge * ribbonPattern(uGrainMode, u, v, hw, prs, max(2.0 * base * uGrainScale / 5.0, 2.0));
+        }
+        float a = la * ends * vOpacity;
+        if (uPatMode == 1) {
+            float ca = cos(uPatAngle), sa = sin(uPatAngle);
+            vec2 pq = vWorld - uPatOff;
+            pq = vec2(ca * pq.x - sa * pq.y, sa * pq.x + ca * pq.y);
+            float pv = texture(uPat, pq / (uPatSize * uPatScale)).r;
+            pv = mix(step(0.5, pv), pv, uPatSmooth);
+            a *= mix(1.0, uPatLower + (1.0 - uPatLower) * pv, uPatStrength);
+        }
+        if (a <= 0.0) discard;
+        outColor = uErase == 1 ? vec4(a) : vec4(uColor * tone * a, a);
+        return;
+    }
+    if (uLink == 2 && uErase == 0) {
+        // 0.8.20: капсула «Обводки» - расстояние до отрезка между штампами, радиус - по месту на отрезке. Объединение
+        // капсул (буфер копит максимум) - край без волн от шага штампов при втрое реже штампах
+        float len = vSeg.x;
+        float tt = len > 1e-3 ? clamp(vStrip.x / len, 0.0, 1.0) : 0.0;
+        float dist = length(vec2(vStrip.x - tt * len, vStrip.y));
+        float rr = max(mix(vSeg.y, vSeg.z, tt), 0.5);
+        float er = clamp((rr + 2.0 - dist) * 0.25, 0.0, 1.0);
+        if (er <= 0.0) discard;
+        float cone = clamp(1.0 - dist / rr, 0.0, 1.0);
+        outColor = vec4(er, clamp((rr * (1.0 - clamp(uOutlineRing, 0.05, 0.9)) + 2.0 - dist) * 0.25, 0.0, 1.0), cone, cone);
+        return;
+    }
     float a;
     if (uShape == 1) {
         float m = max(abs(q.x), abs(q.y));
-        a = blur > 0.0 ? clamp((vRadius + 0.5 - m) / max(vRadius * blur, 1.0), 0.0, 1.0) : step(m, vRadius);
+        a = blur > 0.0 ? clamp((vRadius + 0.5 - m) / max(vRadius * blur, 1.0), 0.0, 1.0) : clamp(vRadius + 0.5 - m, 0.0, 1.0);   // 0.8.18: край в 1 px вместо step() - без лесенки
     } else {
         float soft = max(vRadius * (1.0 - uHardness * (1.0 - blur)), 1.0);
         float t = clamp((vRadius + 0.5 - length(q)) / soft, 0.0, 1.0);
         a = t * t * (3.0 - 2.0 * t);
         if (uCurve == 1) a = a * a * (3.0 - 2.0 * a);
+    }
+    if (uType == 3) {
+        // 0.8.17: обводка - поле расстояния объединения штампов (буфер мазка копит максимум). 0.8.18: R - крутой спад у
+        // внешнего края, G - у границы заливки (brushext::outlineDabField), B/A - конус; край сглажен без лесенки
+        float dist = uShape == 1 ? max(abs(q.x), abs(q.y)) : length(q);
+        float rr = max(vRadius, 0.5);
+        a = clamp(1.0 - dist / rr, 0.0, 1.0);
+        if (uErase == 0) {
+            float er = clamp((rr + 2.0 - dist) * 0.25, 0.0, 1.0);
+            if (er <= 0.0) discard;
+            outColor = vec4(er, clamp((rr * (1.0 - clamp(uOutlineRing, 0.05, 0.9)) + 2.0 - dist) * 0.25, 0.0, 1.0), a, a);
+            return;
+        }
     }
     if (uTipStrength > 0.0) {
         vec2 tuv = q / max(vRadius, 0.5) / (2.0 * uTipAspect) + 0.5;
@@ -130,26 +346,48 @@ void main() {
         a *= mix(1.0, pv, uPatStrength);
     }
     if (uType == 1) {
-        // акварель: середина штампа светлее, у края - «мокрая» кайма; перекрытия копятся (смешивание «поверх»)
+        // акварель: перекрытия копятся (смешивание «поверх»). 0.8.20: без резкой «мокрой» каймы (было 0.45 + 0.55 * rim -
+        // светлая середина и тёмное кольцо у края штампа): край плавно сходит на нет, середина чуть светлее - мягкие наплывы
         float rim = 4.0 * a * (1.0 - a);
-        a *= 0.45 + 0.55 * rim;
+        a *= (0.82 + 0.18 * rim) * (0.35 + 0.65 * a);
     }
-    if (uGrainMode != 0) {
+    if (uGrainMode != 0 && uGrainMode < 6) {
         // MOVING: зерно в пикселях штампа (едет и поворачивается вместе с ним);
         // CANVAS: зерно на холсте, но штрихи идут вдоль направления (поворот UV на угол штампа).
+        // 0.8.18: 3 - на холсте без поворота (случайный поворот штампа больше не рвёт зерно кусками);
+        // 4 - вдоль штриха: в осях штампа, повёрнутого по движению, пиксель берёт зерно только у ближайших штампов
         vec2 guv = vWorld;
+        if (uGrainMode == 4 && uGrainSlab > 0.0) a *= clamp(uGrainSlab * vRadius - abs(q.x) + 0.5, 0.0, 1.0);
         if (uGrainMode == 2) {
             float cs = cos(vAngle), sn = sin(vAngle);
             guv = vec2(cs * vWorld.x - sn * vWorld.y, sn * vWorld.x + cs * vWorld.y);
         }
-        vec2 uv = uGrainMode == 1 ? vLocal * (vRadius + 1.5) / (uGrainSize * uGrainScale) + 0.5 : guv / (uGrainSize * uGrainScale);
+        // 0.8.21: у кистей «Нажим → зерно» (уголь, пастель) зерно холста сдвигается на каждый штрих: повторный проход
+        // ложится в другие впадины и наслаивается, а не повторяет те же дыры (эффект «стирания»/штампа)
+        if (uPressureGrain > 0.0 && (uGrainMode == 2 || uGrainMode == 3)) guv += uGrainOff;
+        vec2 uv = (uGrainMode == 1 || uGrainMode == 4) ? vLocal * (vRadius + 1.5) / (uGrainSize * uGrainScale) + 0.5 : guv / (uGrainSize * uGrainScale);
+        // 0.8.19: 5 - в координатах штриха (путь + X штампа, поперёк): соседние штампы берут то же зерно
+        if (uGrainMode == 5) uv = vec2(arc + qq.x, qq.y) / (uGrainSize * uGrainScale);
         float g = texture(uGrain, uv).r;
         g = clamp((g - 0.5) * uGrainContrast + 0.5, 0.0, 1.0);
-        a *= g;
+        tone = 1.0 - uGrainShade * 0.5 * (1.0 - g);   // 0.8.19: объём - впадины темнее (brushext::grainTone)
+        if (uPressureGrain > 0.0) {
+            // 0.8.21: нажим -> зерно как «вычитание» текстуры в Krita (brushext::grainPressure): покрытие = форма штампа минус
+            // глубина впадин. Слабый нажим - рассыпчато и прозрачно; сильный - у угля (объём 0) середина плотная, мягкий
+            // край рассыпается на «пылинки»; у пастели («Объём» - доля фактуры при сильном нажиме) фактура остаётся
+            tone = 1.0;
+            float kg = clamp(uPressureGrain, 0.0, 1.0);
+            float sh = clamp(uGrainShade, 0.0, 1.0);
+            float depth = 1.0 + 0.2 * kg - kg * prs * (0.95 - 0.35 * sh);
+            float gain = 1.0 + kg * prs * (0.6 - 0.45 * sh);
+            a = clamp((clamp(a, 0.0, 1.0) - (1.0 - g) * depth) * gain, 0.0, 1.0);
+        } else {
+            a *= mix(g, 1.0, uGrainShade);   // 0.8.19: с объёмом густая краска закрывает впадины (brushext::grainAlpha)
+        }
     }
-    a *= vOpacity;
+    if (uType != 3) a *= vOpacity;   // 0.8.17: у обводки поле не масштабируется (иначе кайма «плавает»)
     if (a <= 0.0) discard;
-    vec3 col = uColor;
+    vec3 col = uColor * tone;
     if (uHsv == 1 && uErase == 0) {
         vec3 hsv = rgb2hsv(col);
         hsv.x = fract(hsv.x + vExt.y + 1.0);
@@ -199,6 +437,29 @@ out vec4 outColor;
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
     outColor = texelFetch(uStroke, p, 0) * (uOpacity * texelFetch(uClip, p, 0).r);
+}
+)";
+
+// 0.8.17: запекание кисти «Обводка»: внутри цвет кисти, у края - кайма темнее того же оттенка (brushext::outlinePixel -
+// та же формула на CPU). 0.8.18: поле - крутые спады в каналах R/G буфера мазка, без fwidth (край без лесенки).
+const char* kOutlineFrag = R"(#version 300 es
+precision highp float;
+uniform sampler2D uStroke;
+uniform sampler2D uClip;
+uniform int uClipOn;
+uniform float uOpacity;
+uniform vec3 uFill;
+uniform vec3 uRingCol;
+out vec4 outColor;
+void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy);
+    vec4 f = texelFetch(uStroke, p, 0);
+    // 0.8.18: крутые спады R/G (4 px на 0..1) - покрытие и граница заливки сглажены на ±0.5 px (brushext::outlinePixel)
+    float cover = clamp(f.r * 4.0 - 1.5, 0.0, 1.0);
+    float inner = clamp(f.g * 4.0 - 1.5, 0.0, 1.0);
+    vec3 col = mix(uRingCol, uFill, inner);
+    float k = uOpacity * (uClipOn == 1 ? texelFetch(uClip, p, 0).r : 1.0);
+    outColor = vec4(col * cover, cover) * k;
 }
 )";
 
@@ -274,6 +535,18 @@ bool Renderer::paintInit() {
     uDabX_.patSize = glGetUniformLocation(progDab_, "uPatSize");
     uDabX_.type = glGetUniformLocation(progDab_, "uType");
     uDabX_.hsv = glGetUniformLocation(progDab_, "uHsv");
+    uDabX_.outlineRing = glGetUniformLocation(progDab_, "uOutlineRing");
+    uDabX_.grainSlab = glGetUniformLocation(progDab_, "uGrainSlab");
+    uDabX_.aux = glGetUniformLocation(progDab_, "uAux");                       // 0.8.19
+    uDabX_.pressureGrain = glGetUniformLocation(progDab_, "uPressureGrain");
+    uDabX_.grainShade = glGetUniformLocation(progDab_, "uGrainShade");
+    uDabX_.hatchSpacing = glGetUniformLocation(progDab_, "uHatchSpacing");
+    uDabX_.link = glGetUniformLocation(progDab_, "uLink");                     // 0.8.20
+    uDabX_.linkStep = glGetUniformLocation(progDab_, "uLinkStep");
+    uDabX_.linkRound = glGetUniformLocation(progDab_, "uLinkRound");
+    uDabX_.linkCap = glGetUniformLocation(progDab_, "uLinkCap");
+    uDabX_.brushR = glGetUniformLocation(progDab_, "uBrushR");
+    uDabX_.grainOff = glGetUniformLocation(progDab_, "uGrainOff");   // 0.8.21
     glGenVertexArrays(1, &dabVao_);
     glBindVertexArray(dabVao_);
     glBindBuffer(GL_ARRAY_BUFFER, vbo_);   // единичный квадрат
@@ -290,6 +563,20 @@ bool Renderer::paintInit() {
     glEnableVertexAttribArray(3);   // 0.3.0: размытие и сдвиги HSV - float 6..9 штампа
     glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, kDabStride * sizeof(GLfloat), reinterpret_cast<const void*>(5 * sizeof(GLfloat)));
     glVertexAttribDivisor(3, 1);
+    // 0.8.20: связанные штампы - тот же буфер, инстанс = пара штампов: 1-3 - сам штамп (вторые 9 float), 4-5 - предыдущий
+    glGenVertexArrays(1, &dabLinkVao_);
+    glBindVertexArray(dabLinkVao_);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo_);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
+    glBindBuffer(GL_ARRAY_BUFFER, dabVbo_);
+    const GLsizei pairStride = 2 * kDabStride * sizeof(GLfloat);
+    const auto at = [](int f) { return reinterpret_cast<const void*>(static_cast<size_t>(f) * sizeof(GLfloat)); };
+    glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, pairStride, at(kDabStride)); glVertexAttribDivisor(1, 1);
+    glEnableVertexAttribArray(2); glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, pairStride, at(kDabStride + 4)); glVertexAttribDivisor(2, 1);
+    glEnableVertexAttribArray(3); glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, pairStride, at(kDabStride + 5)); glVertexAttribDivisor(3, 1);
+    glEnableVertexAttribArray(4); glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, pairStride, at(0)); glVertexAttribDivisor(4, 1);
+    glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, pairStride, at(4)); glVertexAttribDivisor(5, 1);
     glBindVertexArray(0);
     return true;
 }
@@ -498,6 +785,47 @@ void Renderer::paintAbort(const char* why) {
     LOGW("paint: stroke on layer %d cancelled (%s)", paintLayer_, why);
     paintActive_ = false;
     paintTexId_ = 0;
+    strokeLodEnd();   // 0.6.1: диапазон mip-уровней возвращается (если текстура слоя та же)
+}
+
+// 0.6.1 (StrokeMipPolicy): начало штриха на безопасном пути - текстура слоя показывается только уровнем 0
+// (BASE_LEVEL 0, MAX_LEVEL 0): холст при любом зуме берёт свежие пиксели штриха, mip-уровни между пакетами не нужны.
+void Renderer::strokeLodBegin(GLuint tex) {
+    strokeLod0_ = strokemip::lod0DuringStroke(uploadverify::mipsByBlit(uploadVerify_)) && tex != 0;
+    strokeLodTex_ = strokeLod0_ ? tex : 0;
+    if (!strokeLod0_) return;
+    GLint bound = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, strokemip::maxLevelDuringStroke(true));
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(bound));
+}
+
+// 0.6.1: конец штриха на безопасном пути (запись, отмена, сброс): текстура открепляется от FBO рисования, диапазон
+// уровней возвращается, все уровни собираются один раз (refreshMips: цепочка blit, запасной путь glGenerateMipmap).
+// Текстура удалена или подменена (paintTargetValid) - её параметры не трогаются: у новой текстуры они свои.
+void Renderer::strokeLodEnd() {
+    if (!strokemip::mipsAtEnd(strokeLod0_)) { strokeLod0_ = false; strokeLodTex_ = 0; return; }
+    const GLuint tex = strokeLodTex_;
+    strokeLod0_ = false;
+    strokeLodTex_ = 0;
+    const auto t = textures_.find(paintLayer_);
+    const GLuint current = t == textures_.end() ? 0 : t->second.id;
+    if (!strokemip::canRestore(tex, current)) return;
+    GLint bound = 0, fb = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb);
+    if (layerFbo_) {
+        glBindFramebuffer(GL_FRAMEBUFFER, layerFbo_);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(fb));
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, strokemip::maxLevelAtRest());
+    refreshMips(tex, t->second.w, t->second.h);
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(bound));
 }
 
 void Renderer::paintFreeTargets() {
@@ -511,7 +839,8 @@ void Renderer::paintFreeTargets() {
 
 // Рисует пакет штампов в текущий кадровый буфер (привязан вызывающим) размера w x h.
 // mode 1 - накопление (premultiplied ADD), иначе GL_MAX по 4 каналам; ластик (mode 2) пишет маску alpha.
-void Renderer::paintDrawDabs(int mode, const float color[3], const BrushPreset& pr, const float* dabs, int count, int w, int h) {
+void Renderer::paintDrawDabs(int mode, const float color[3], const BrushPreset& pr, const float* dabs, int count, int w, int h,
+                             brushext::DabChain* chain) {
     glViewport(0, 0, w, h);
     glDisable(GL_SCISSOR_TEST);
     glUseProgram(progDab_);
@@ -522,12 +851,14 @@ void Renderer::paintDrawDabs(int mode, const float color[3], const BrushPreset& 
     glUniform1f(uDabRound_, pr.roundness);
     glUniform1i(uDabCurve_, pr.curve);
     glUniform1i(uDabErase_, mode == 2 ? 1 : 0);
+    const brushext::Ext& x = pr.ext;
     const GLuint gt = pr.grainMode != 0 ? grainTexture(pr.grainKind, nullptr) : 0;
-    glUniform1i(uDabGrainMode_, gt ? pr.grainMode : 0);
+    // 0.8.19: режимы по пути штриха - только если штампы несут путь и нажим (иначе режимы 0.8.18)
+    const int gm = gt ? brushext::effectiveGrainMode(pr.grainMode, x.aux) : 0;
+    glUniform1i(uDabGrainMode_, gm);
     glUniform2f(uDabGrainSize_, static_cast<float>(kGrainSize), static_cast<float>(kGrainSize));
     glUniform1f(uDabGrainScale_, std::max(0.05f, pr.grainScale));
     glUniform1f(uDabGrainContrast_, pr.grainContrast);
-    const brushext::Ext& x = pr.ext;
     const bool tipOn = pr.tipTex && x.tipStrength > 0.f;
     const bool patOn = pr.patTex && x.patMode != 0;
     glUniform1f(uDabX_.tipStrength, tipOn ? x.tipStrength : 0.f);
@@ -543,6 +874,23 @@ void Renderer::paintDrawDabs(int mode, const float color[3], const BrushPreset& 
     glUniform2f(uDabX_.patSize, std::max(1.f, pr.patW), std::max(1.f, pr.patH));
     glUniform1i(uDabX_.type, (x.type == 2 && !patOn) ? 0 : x.type);
     glUniform1i(uDabX_.hsv, x.hsv);
+    glUniform1f(uDabX_.outlineRing, x.outlineRing);
+    glUniform1f(uDabX_.grainSlab, gm == 4 ? x.grainSlab : 0.f);
+    glUniform1i(uDabX_.aux, x.aux);
+    glUniform1f(uDabX_.pressureGrain, gm != 0 && gm < brushext::kHatchAlong ? x.pressureGrain : 0.f);
+    // объём - только у краски: ластик с зерном стирает по зерну (иначе «густая краска» стирала бы сплошь)
+    glUniform1f(uDabX_.grainShade, gm != 0 && gm < brushext::kHatchAlong && mode != 2 ? x.grainShade : 0.f);
+    glUniform1f(uDabX_.hatchSpacing, x.hatchSpacing);
+    // 0.8.20: штриховки и сухой маркер - лентой, «Обводка» - капсулами между соседними штампами штриха
+    const int uType = (x.type == 2 && !patOn) ? 0 : x.type;
+    const int link = x.aux ? brushext::linkMode(gm, uType, mode) : brushext::kLinkNone;
+    const bool maxBlend = !(!brushext::outlineUsesMax(x.type, mode) && (mode == 1 || (mode != 2 && (x.type == 1 || x.hsv == 1))));
+    glUniform1i(uDabX_.link, link);
+    glUniform1f(uDabX_.linkStep, x.hatchSpacing);
+    glUniform1f(uDabX_.linkRound, pr.roundness);
+    glUniform1i(uDabX_.linkCap, maxBlend ? 1 : 0);
+    glUniform1f(uDabX_.brushR, x.brushRadius);
+    glUniform2f(uDabX_.grainOff, grainOff_[0], grainOff_[1]);   // 0.8.21: сдвиг зерна холста этого штриха
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, tipOn ? pr.tipTex : 0);
     glUniform1i(uDabX_.tip, 1);
@@ -552,12 +900,23 @@ void Renderer::paintDrawDabs(int mode, const float color[3], const BrushPreset& 
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, gt);
     glUniform1i(uDabGrain_, 0);
-    glBindVertexArray(dabVao_);
-    glBindBuffer(GL_ARRAY_BUFFER, dabVbo_);
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(count) * kDabStride * sizeof(GLfloat), dabs, GL_STREAM_DRAW);
+    linkDrawn_ = link != brushext::kLinkNone;
+    if (linkDrawn_) {
+        brushext::DabChain local;
+        brushext::chainPairs(chain ? *chain : local, dabs, count, linkPairs_);
+        brushext::pairBounds(linkPairs_.data(), count, 4.f, linkBox_);
+        glBindVertexArray(dabLinkVao_);
+        glBindBuffer(GL_ARRAY_BUFFER, dabVbo_);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(linkPairs_.size() * sizeof(GLfloat)), linkPairs_.data(), GL_STREAM_DRAW);
+    } else {
+        glBindVertexArray(dabVao_);
+        glBindBuffer(GL_ARRAY_BUFFER, dabVbo_);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(count) * kDabStride * sizeof(GLfloat), dabs, GL_STREAM_DRAW);
+    }
     glEnable(GL_BLEND);
     // 0.3.0: акварель и разброс цвета копятся «поверх» (GL_MAX по каналам смешал бы оттенки в чужой цвет)
-    if (mode == 1 || (mode != 2 && (x.type == 1 || x.hsv == 1))) {
+    // 0.8.17: обводка - всегда максимум (поле расстояния), даже если у кисти выбран режим накопления
+    if (!maxBlend) {
         glBlendEquation(GL_FUNC_ADD);                  // ACCUMULATE: краска копится (аэрограф)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     } else {
@@ -580,11 +939,44 @@ bool Renderer::clipProgram() {
     return true;
 }
 
+// 0.8.17: программа запекания обводки (одна на контекст)
+bool Renderer::outlineProgram() {
+    if (progOutline_) return true;
+    progOutline_ = buildProgram(kClipVert, kOutlineFrag);
+    if (!progOutline_) return false;
+    uOlStroke_ = glGetUniformLocation(progOutline_, "uStroke");
+    uOlClip_ = glGetUniformLocation(progOutline_, "uClip");
+    uOlClipOn_ = glGetUniformLocation(progOutline_, "uClipOn");
+    uOlOpacity_ = glGetUniformLocation(progOutline_, "uOpacity");
+    uOlFill_ = glGetUniformLocation(progOutline_, "uFill");
+    uOlRingCol_ = glGetUniformLocation(progOutline_, "uRingCol");
+    return true;
+}
+
+// Ставит программу обводки: буфер мазка - блок 0, маска выделения (0 - нет) - блок 1. Смешивание задаёт вызывающий.
+void Renderer::useOutline(GLuint strokeTex, const float fill[3], const brushext::Ext& x, float opacity, GLuint clipTex) {
+    glUseProgram(progOutline_);
+    float ring[3];
+    brushext::outlineRingColor(fill, x.outlineDark, ring);
+    glUniform3f(uOlFill_, fill[0], fill[1], fill[2]);
+    glUniform3f(uOlRingCol_, ring[0], ring[1], ring[2]);
+    glUniform1f(uOlOpacity_, opacity);
+    glUniform1i(uOlClipOn_, clipTex ? 1 : 0);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, clipTex);
+    glUniform1i(uOlClip_, 1);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, strokeTex);
+    glUniform1i(uOlStroke_, 0);
+}
+
 void Renderer::freeClip(bool deleteGl) {
     if (deleteGl) {
         if (clipTex_) glDeleteTextures(1, &clipTex_);
         if (progClip_) glDeleteProgram(progClip_);
+        if (progOutline_) glDeleteProgram(progOutline_);
     }
+    progOutline_ = 0;
     clipTex_ = progClip_ = 0;
     clipTexKey_ = 0; clipTexW_ = clipTexH_ = 0;
     clip_ = paintclip::Clip();
@@ -641,22 +1033,25 @@ bool Renderer::paintBegin(int layerId, int mode, float opacity, bool alphaLock, 
     bumpEpoch();   // текстура слоя меняется на месте: кэш эффектов устарел
     touchTex(layerId);   // пакет 27: и кэш групп с этим слоем
     markModified(layerId);   // пакет 29: содержимое теперь только в GPU - текстуру не вытеснять
+    paintRefusal_ = paintrefusal::kNone;   // 0.6.0: причина отказа - для точного сообщения в Kotlin
     const auto t = textures_.find(layerId);
-    if (t == textures_.end() || t->second.w <= 0 || t->second.h <= 0 || !vbo_) return false;
+    if (t == textures_.end() || t->second.w <= 0 || t->second.h <= 0) { paintRefusal_ = paintrefusal::kNoTexture; return false; }
+    if (!vbo_) { paintRefusal_ = paintrefusal::kNoContext; return false; }
     if (paintActive_) {  // прерванный штрих (потеря касания и т.п.): слой возвращается к состоянию до него
         std::vector<uint8_t> tmp;
         paintEnd(false, tmp);
     }
     GlSave save;
-    if (!paintInit()) return false;
+    if (!paintInit()) { paintRefusal_ = paintrefusal::kNoContext; return false; }
     if (preset.grainMode != 0) grainTexture(preset.grainKind, grain);   // зерно загружается один раз на контекст
     const int w = t->second.w, h = t->second.h;
-    if (!paintEnsureTargets(w, h)) return false;
+    if (!paintEnsureTargets(w, h)) { paintRefusal_ = paintrefusal::kNoMemory; return false; }
 
     glBindFramebuffer(GL_FRAMEBUFFER, layerFbo_);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t->second.id, 0);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
         LOGW("paint: layer %d texture is not renderable", layerId);
+        paintRefusal_ = paintrefusal::kNotRenderable;
         return false;
     }
     glDisable(GL_SCISSOR_TEST);
@@ -679,6 +1074,10 @@ bool Renderer::paintBegin(int layerId, int mode, float opacity, bool alphaLock, 
     glClear(GL_COLOR_BUFFER_BIT);
     if (!paintbackup::beginSucceeded(copied, checkGl("paintBegin copy"))) {
         LOGW("paint: layer %d backup copy failed - stroke not started", layerId);
+        paintRefusal_ = paintrefusal::kBackupFailed;
+        // 0.6.0: способ копии «сломан» навсегда только до нового контекста - а без копии ни один штрих не открывался.
+        // Следующая попытка проверяет способы копии заново (шейдер -> blit), а не отказывает сразу.
+        if (paintbackup::retryAfterBroken(copyMode_)) { copyMode_ = 0; copyChecks_ = 0; }
         paintActive_ = false;
         paintTexId_ = 0;
         return false;
@@ -687,6 +1086,8 @@ bool Renderer::paintBegin(int layerId, int mode, float opacity, bool alphaLock, 
     paintLayer_ = layerId;
     paintMode_ = mode;
     paintPreset_ = preset;
+    strokeChain_.reset();   // 0.8.20: новый штрих - концов прошлых штрихов нет
+    brushext::grainOffset(++strokeSerial_, grainOff_);   // 0.8.21: свой сдвиг зерна холста на каждый штрих
     paintOpacity_ = std::min(1.f, std::max(0.f, opacity));
     paintAlphaLock_ = alphaLock;
     paintPreset_.hardness = std::min(1.f, std::max(0.f, preset.hardness));
@@ -696,8 +1097,9 @@ bool Renderer::paintBegin(int layerId, int mode, float opacity, bool alphaLock, 
     paintClipOn_ = paintclip::applies(clip_, layerId, w, h) && clipTex_ != 0 && clipTexKey_ == clip_.key && clipProgram();
     paintTexId_ = t->second.id;
     paintActive_ = true;
+    strokeLodBegin(paintTexId_);   // 0.6.1: на безопасном пути - уровень 0 до конца штриха
     // 0.5.1: ошибка здесь закрывает штрих (раньше он оставался открытым при ответе false - Kotlin продолжал штампы)
-    if (!checkGl("paintBegin")) { paintAbort("GL error at begin"); return false; }
+    if (!checkGl("paintBegin")) { paintAbort("GL error at begin"); paintRefusal_ = paintrefusal::kGlError; return false; }
     return true;
 }
 
@@ -732,7 +1134,11 @@ void Renderer::paintBake(int x, int y, int w, int h) {
         glBlendEquation(GL_FUNC_ADD);
         glBlendFuncSeparate(gf(fn.srcRgb), gf(fn.dstRgb), gf(fn.srcA), gf(fn.dstA));
     }
-    if (paintClipOn_ && progClip_ && clipTex_) {
+    const bool outline = brushext::outlineUsesMax(paintPreset_.ext.type, paintMode_) && outlineProgram();
+    if (outline) {
+        // 0.8.17: «Обводка» - поле расстояния -> цвет кисти и тёмная кайма (и через маску выделения, если она есть)
+        useOutline(strokeTex_, paintColor_, paintPreset_.ext, paintOpacity_, (paintClipOn_ && clipTex_) ? clipTex_ : 0);
+    } else if (paintClipOn_ && progClip_ && clipTex_) {
         // 0.4.4: маска выделения - за выделением штрих не ложится (мягкий край лассо/овала - частично)
         glUseProgram(progClip_);
         glActiveTexture(GL_TEXTURE1);
@@ -762,8 +1168,13 @@ void Renderer::paintBake(int x, int y, int w, int h) {
     glBindVertexArray(vao_);
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glDisable(GL_SCISSOR_TEST);
-    if (paintClipOn_) { glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, 0); glActiveTexture(GL_TEXTURE0); }
+    if (paintClipOn_ || outline) { glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, 0); glActiveTexture(GL_TEXTURE0); }
 
+    // 0.6.1: безопасный путь (Mali, Immortalis, неизвестный GPU) - слой показан уровнем 0, уровни соберёт конец штриха
+    if (!strokemip::mipsAfterBatch(strokeLod0_)) return;
+    // 0.6.0: на Mali - цепочкой blit (UploadVerifyPolicy::mipsByBlit): glGenerateMipmap терял пакеты штампов;
+    // на остальных GPU - как раньше (решение владельца: mip-уровни во время штриха не меняются)
+    if (uploadverify::mipsByBlit(uploadVerify_)) { refreshMips(t->second.id, t->second.w, t->second.h); return; }
     glBindTexture(GL_TEXTURE_2D, t->second.id);
     glGenerateMipmap(GL_TEXTURE_2D);
 }
@@ -775,7 +1186,7 @@ void Renderer::paintDabs(const float* dabs, int count) {
     if (!paintTargetValid()) { paintAbort("layer texture replaced"); return; }   // 0.5.1
     GlSave save;
     glBindFramebuffer(GL_FRAMEBUFFER, strokeFbo_);
-    paintDrawDabs(paintMode_, paintColor_, paintPreset_, dabs, count, paintW_, paintH_);
+    paintDrawDabs(paintMode_, paintColor_, paintPreset_, dabs, count, paintW_, paintH_, &strokeChain_);
 
     int x0 = paintW_, y0 = paintH_, x1 = 0, y1 = 0;
     for (int i = 0; i < count; ++i) {
@@ -784,6 +1195,11 @@ void Renderer::paintDabs(const float* dabs, int count) {
         y0 = std::min(y0, static_cast<int>(std::floor(cy - r)));
         x1 = std::max(x1, static_cast<int>(std::ceil(cx + r)));
         y1 = std::max(y1, static_cast<int>(std::ceil(cy + r)));
+    }
+    // 0.8.20: связанный кусок тянется от предыдущего штампа (он мог прийти прошлым пакетом) - запекается и там
+    if (linkDrawn_ && linkBox_[2] >= linkBox_[0]) {
+        x0 = std::min(x0, static_cast<int>(std::floor(linkBox_[0]))); y0 = std::min(y0, static_cast<int>(std::floor(linkBox_[1])));
+        x1 = std::max(x1, static_cast<int>(std::ceil(linkBox_[2]))); y1 = std::max(y1, static_cast<int>(std::ceil(linkBox_[3])));
     }
     x0 = std::max(0, x0); y0 = std::max(0, y0);
     x1 = std::min(paintW_, x1); y1 = std::min(paintH_, y1);
@@ -799,13 +1215,14 @@ bool Renderer::paintGradient(int layerId, const float* g) {
     bumpEpoch();   // текстура слоя меняется на месте: кэш эффектов устарел
     touchTex(layerId);   // пакет 27: и кэш групп с этим слоем
     // 0.4.5: режим ластика (2) - стирающий градиент: альфа штриха стирает слой при запекании (Destination-Out)
-    if (!paintActive_ || layerId != paintLayer_ || !g) return false;
+    paintRefusal_ = paintrefusal::kNone;
+    if (!paintActive_ || layerId != paintLayer_ || !g) { paintRefusal_ = paintrefusal::kReplaced; return false; }
     for (int i = 0; i < 11; ++i) if (!std::isfinite(g[i])) return false;
     if (!validGradientGesture(g[6], g[7], g[8], g[9])) return false;
-    if (!paintTargetValid()) { paintAbort("layer texture replaced"); return false; }   // 0.5.1
+    if (!paintTargetValid()) { paintAbort("layer texture replaced"); paintRefusal_ = paintrefusal::kReplaced; return false; }   // 0.5.1
     GlSave save;
     const GLuint program = buildProgram(kGradientVert, kGradientFrag);
-    if (!program) return false;
+    if (!program) { paintRefusal_ = paintrefusal::kNoContext; return false; }
     glBindFramebuffer(GL_FRAMEBUFFER, strokeFbo_);
     glViewport(0, 0, paintW_, paintH_);
     glDisable(GL_SCISSOR_TEST); glDisable(GL_BLEND);
@@ -819,7 +1236,7 @@ bool Renderer::paintGradient(int layerId, const float* g) {
     glUniform1i(glGetUniformLocation(program, "radial"), gradientRadial(g[10]) ? 1 : 0);
     glBindVertexArray(vao_); glDrawArrays(GL_TRIANGLES, 0, 6);
     glDeleteProgram(program);
-    if (!checkGl("paintGradient")) return false;
+    if (!checkGl("paintGradient")) { paintRefusal_ = paintrefusal::kGlError; return false; }
     pbx0_ = 0; pby0_ = 0; pbx1_ = paintW_; pby1_ = paintH_;
     if (paintClipOn_) paintclip::clampRect(clip_, pbx0_, pby0_, pbx1_, pby1_);   // 0.4.4: градиент - только в выделении
     glBlendEquation(GL_FUNC_ADD);
@@ -838,13 +1255,13 @@ bool Renderer::paintEnd(bool commit, std::vector<uint8_t>& out) {
     paintTexId_ = 0;
     const int x = pbx0_, y = pby0_, w = pbx1_ - pbx0_, h = pby1_ - pby0_;
     const auto t = textures_.find(paintLayer_);
-    if (t == textures_.end() || w <= 0 || h <= 0) return false;
+    if (t == textures_.end() || w <= 0 || h <= 0) { strokeLodEnd(); return false; }   // 0.6.1: пустой штрих - уровни как были
     GlSave save;
     glDisable(GL_SCISSOR_TEST);
     if (!commit) {   // отмена штриха: прямоугольник возвращается из копии "до"
         paintCopy(backupTex_, backupFbo_, layerFbo_, x, y, w, h);   // 0.5.1: шейдером 1:1
-        glBindTexture(GL_TEXTURE_2D, t->second.id);
-        glGenerateMipmap(GL_TEXTURE_2D);
+        if (strokemip::mipsAtEnd(strokeLod0_)) strokeLodEnd();   // 0.6.1: диапазон уровней и все уровни разом
+        else refreshMips(t->second.id, t->second.w, t->second.h);   // 0.6.0
         return false;
     }
     const size_t bytes = static_cast<size_t>(w) * h * 4;
@@ -866,6 +1283,7 @@ bool Renderer::paintEnd(bool commit, std::vector<uint8_t>& out) {
         for (int row = 0; row < h; ++row)
             for (int col = 0; col < w; ++col)
                 tex.alpha[static_cast<size_t>(y + row) * tex.w + (x + col)] = after[(static_cast<size_t>(row) * w + col) * 4 + 3];
+    strokeLodEnd();   // 0.6.1: после чтения «до/после» - уровни слоя собираются один раз
     if (!checkGl("paintEnd")) { out.clear(); return false; }   // нули вместо пикселей в Undo не записываются
     return true;
 }
@@ -878,7 +1296,7 @@ bool Renderer::paintEndAsync(int layerId) {
     paintActive_ = false;
     paintTexId_ = 0;
     const int x = pbx0_, y = pby0_, w = pbx1_ - pbx0_, h = pby1_ - pby0_;
-    if (textures_.find(paintLayer_) == textures_.end() || w <= 0 || h <= 0) return false;
+    if (textures_.find(paintLayer_) == textures_.end() || w <= 0 || h <= 0) { strokeLodEnd(); return false; }   // 0.6.1
     const size_t bytes = static_cast<size_t>(w) * h * 4;
     GlSave save;
     glDisable(GL_SCISSOR_TEST);
@@ -894,6 +1312,7 @@ bool Renderer::paintEndAsync(int layerId) {
     glBindFramebuffer(GL_FRAMEBUFFER, layerFbo_);
     glReadPixels(x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, reinterpret_cast<void*>(bytes));
     glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    strokeLodEnd();   // 0.6.1: чтения уже в очереди (порядок GL) - уровни слоя собираются один раз
     pr.fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
     glFlush();   // отправить команды, но не ждать их
     paintReads_.push_back(pr);
@@ -914,6 +1333,7 @@ void Renderer::dropPaintWork() {
     paintReads_.clear();
     paintActive_ = false;
     paintTexId_ = 0;
+    strokeLodEnd();   // 0.6.1
 }
 
 int Renderer::paintPoll(std::vector<uint8_t>& out) {
@@ -967,7 +1387,9 @@ bool Renderer::paintRestore(int layerId, int x, int y, int w, int h, const uint8
     glBindTexture(GL_TEXTURE_2D, tex.id);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);   // прямая перезапись, без смешивания
-    glGenerateMipmap(GL_TEXTURE_2D);
+    // 0.6.1: на слое открытого штриха (безопасный путь) уровни соберёт конец штриха; иначе - сразу (0.6.0: на Mali blit)
+    if (strokemip::mipsAfterPatch(strokeLod0_, paintActive_ && paintLayer_ == layerId)) refreshMips(tex.id, tex.w, tex.h);
+    glActiveTexture(GL_TEXTURE0);
     // Спринт 66: патч по слою, на котором открыт штрих (смаз, восстановление), пишется и в копию «до»: иначе следующее
     // запекание вернуло бы в прямоугольник штриха прежние пиксели, а Undo штриха - записал бы их обратно.
     if (paintActive_ && paintLayer_ == layerId && backupTex_ && paintW_ == tex.w && paintH_ == tex.h) {
@@ -978,6 +1400,68 @@ bool Renderer::paintRestore(int layerId, int x, int y, int w, int h, const uint8
         for (int col = 0; col < w; ++col)
             tex.alpha[static_cast<size_t>(y + row) * tex.w + (x + col)] = rgba[(static_cast<size_t>(row) * w + col) * 4 + 3];
     return checkGl("paintRestore");
+}
+
+// 0.8.2 (LivePatchPolicy): начало живого показа кисти деформации - слой показывается уровнем 0 до конца мазка.
+bool Renderer::livePatchBegin(int layerId) {
+    if (liveLayer_ >= 0) livePatchEnd(liveLayer_, true);   // прошлый показ не закрыт (сбой) - закрывается
+    const auto t = textures_.find(layerId);
+    const GLuint tex = t == textures_.end() ? 0 : t->second.id;
+    if (!livepatch::canBegin(tex, paintActive_, paintLayer_, layerId)) return false;
+    GLint bound = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, livepatch::kLiveMaxLevel);
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(bound));
+    liveLayer_ = layerId;
+    liveTex_ = tex;
+    return checkGl("livePatchBegin");
+}
+
+// 0.8.2: показ участка мазка - только запись в уровень 0 (без пересборки mip-уровней на каждый показ, как у
+// paintRestore в 0.8.1). Живой показ не открыт или текстура подменена - прежний путь paintRestore.
+bool Renderer::livePatch(int layerId, int x, int y, int w, int h, const uint8_t* rgba) {
+    const auto t = textures_.find(layerId);
+    if (t == textures_.end() || !rgba) return false;
+    Tex& tex = t->second;
+    if (!livepatch::accept(liveLayer_, liveTex_, layerId, tex.id)) return paintRestore(layerId, x, y, w, h, rgba);
+    if (!pack::rectInside(x, y, w, h, tex.w, tex.h) || tex.alpha.size() != static_cast<size_t>(tex.w) * tex.h) return false;
+    bumpEpoch();   // как у paintRestore: кэш эффектов и групп с этим слоем устарел
+    touchTex(layerId);
+    markModified(layerId);
+    GlSave save;
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, tex.id);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    if (livepatch::mipsAfterLivePatch()) refreshMips(tex.id, tex.w, tex.h);
+    for (int row = 0; row < h; ++row) {
+        const uint8_t* src = rgba + static_cast<size_t>(row) * w * 4 + 3;
+        uint8_t* dst = tex.alpha.data() + static_cast<size_t>(y + row) * tex.w + x;
+        for (int col = 0; col < w; ++col) dst[col] = src[static_cast<size_t>(col) * 4];
+    }
+    return checkGl("livePatch");
+}
+
+// 0.8.2: конец живого показа - диапазон уровней возвращается; уровни собираются сразу ([rebuild]) или следующей
+// записью прямоугольника (запись мазка в историю, возврат при отмене - paintRestore).
+void Renderer::livePatchEnd(int layerId, bool rebuild) {
+    if (liveLayer_ < 0 || layerId != liveLayer_) return;
+    const GLuint tex = liveTex_;
+    liveLayer_ = -1;
+    liveTex_ = 0;
+    const auto t = textures_.find(layerId);
+    const GLuint current = t == textures_.end() ? 0 : t->second.id;
+    const bool restored = livepatch::canRestore(tex, current);
+    if (!restored) return;
+    GLint bound = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, livepatch::kRestMaxLevel);
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(bound));
+    if (livepatch::mipsAtEnd(restored, rebuild)) refreshMips(tex, t->second.w, t->second.h);
+    checkGl("livePatchEnd");
 }
 
 // Превью кисти: тот же движок штампов в отдельной цели w x h. Ластик показывается чёрным мазком.
@@ -997,10 +1481,22 @@ bool Renderer::brushPreview(int mode, float r, float g, float b, const BrushPres
         const int pm = mode == 2 ? 0 : mode;
         const float col[3] = {mode == 2 ? 0.f : r, mode == 2 ? 0.f : g, mode == 2 ? 0.f : b};
         BrushPreset p = preset;
+        const float keepOff[2] = {grainOff_[0], grainOff_[1]};   // 0.8.21: превью - без сдвига зерна, штрих холста не меняется
+        grainOff_[0] = grainOff_[1] = 0.f;
         paintDrawDabs(pm, col, p, dabs, count, w, h);
+        grainOff_[0] = keepOff[0]; grainOff_[1] = keepOff[1];
         out.assign(static_cast<size_t>(w) * h * 4, 0);
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
         glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, out.data());
+        // 0.8.17: превью «Обводки» - поле расстояния переводится в цвета на CPU (та же формула, что в шейдере)
+        if (outlineOf(preset, mode)) {
+            for (size_t i = 0; i + 3 < out.size(); i += 4) {
+                float px[4];
+                const float fld[4] = {out[i] / 255.f, out[i + 1] / 255.f, out[i + 2] / 255.f, out[i + 3] / 255.f};
+                brushext::outlinePixel(fld, col, preset.ext.outlineDark, px);
+                for (int c = 0; c < 4; ++c) out[i + c] = static_cast<uint8_t>(std::lround(std::min(1.f, std::max(0.f, px[c])) * 255.f));
+            }
+        }
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glDeleteFramebuffers(1, &fbo);
@@ -1045,7 +1541,8 @@ void Renderer::sandFree(SandTargets& t) {
 }
 
 // Буфер мазка [strokeTex] ложится в текущий FBO (w x h) с непрозрачностью и режимом смешивания; scissor - если задан.
-void Renderer::sandBakeStroke(GLuint strokeTex, int blend, float opacity, int w, int h, const int* scissor) {
+void Renderer::sandBakeStroke(GLuint strokeTex, int blend, float opacity, int w, int h, const int* scissor,
+                              const brushext::Ext* outlineExt, const float* fill) {
     const brushext::BlendFn fn = brushext::bakeBlend(blend, false, false);
     auto gf = [](brushext::Factor f) -> GLenum {
         switch (f) {
@@ -1065,6 +1562,14 @@ void Renderer::sandBakeStroke(GLuint strokeTex, int blend, float opacity, int w,
     glEnable(GL_BLEND);
     glBlendEquation(GL_FUNC_ADD);
     glBlendFuncSeparate(gf(fn.srcRgb), gf(fn.dstRgb), gf(fn.srcA), gf(fn.dstA));
+    // 0.8.17: песочница и превью «Обводки» - то же запекание, что на холсте
+    if (outlineExt && fill && outlineProgram()) {
+        useOutline(strokeTex, fill, *outlineExt, opacity, 0);
+        glBindVertexArray(vao_);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+        glDisable(GL_SCISSOR_TEST);
+        return;
+    }
     glUseProgram(progTex_);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, strokeTex);
@@ -1113,9 +1618,12 @@ bool Renderer::brushSandbox(int mode, float r, float g, float b, const BrushPres
         glClearColor(0.f, 0.f, 0.f, 0.f);
         glClear(GL_COLOR_BUFFER_BIT);
         BrushPreset p = preset;
+        const float keepOff[2] = {grainOff_[0], grainOff_[1]};   // 0.8.21: у каждого пробного мазка свой сдвиг зерна (как на холсте)
+        brushext::grainOffset(static_cast<uint32_t>(s + 1), grainOff_);
         paintDrawDabs(pm, col, p, dabs + static_cast<size_t>(a) * kDabStride, e - a, w, h);
+        grainOff_[0] = keepOff[0]; grainOff_[1] = keepOff[1];
         glBindFramebuffer(GL_FRAMEBUFFER, t.canvasFbo);
-        sandBakeStroke(t.strokeTex, preset.ext.blend, op, w, h, nullptr);
+        sandBakeStroke(t.strokeTex, preset.ext.blend, op, w, h, nullptr, outlineOf(preset, mode), col);
     }
     out.assign(static_cast<size_t>(w) * h * 4, 0);
     glBindFramebuffer(GL_FRAMEBUFFER, t.canvasFbo);
@@ -1151,6 +1659,8 @@ bool Renderer::brushSandboxLive(int mode, float r, float g, float b, const Brush
     if (created || (flags & kLiveBegin)) {
         glBindFramebuffer(GL_FRAMEBUFFER, sand_.strokeFbo);
         glClear(GL_COLOR_BUFFER_BIT);
+        sandChain_.reset();   // 0.8.20
+        ++sandSerial_;        // 0.8.21: новый пробный мазок - свой сдвиг зерна
     }
     const float op = std::isfinite(opacity) ? std::min(1.f, std::max(0.f, opacity)) : 1.f;
     if (dabs && count > 0) {
@@ -1158,8 +1668,15 @@ bool Renderer::brushSandboxLive(int mode, float r, float g, float b, const Brush
         const float col[3] = {mode == 2 ? 0.f : r, mode == 2 ? 0.f : g, mode == 2 ? 0.f : b};
         glBindFramebuffer(GL_FRAMEBUFFER, sand_.strokeFbo);
         BrushPreset p = preset;
-        paintDrawDabs(pm, col, p, dabs, count, w, h);
+        const float keepOff[2] = {grainOff_[0], grainOff_[1]};
+        brushext::grainOffset(sandSerial_, grainOff_);
+        paintDrawDabs(pm, col, p, dabs, count, w, h, &sandChain_);
+        grainOff_[0] = keepOff[0]; grainOff_[1] = keepOff[1];
         int x0 = w, y0 = h, x1 = 0, y1 = 0;
+        if (linkDrawn_ && linkBox_[2] >= linkBox_[0]) {   // 0.8.20: кусок от предыдущего штампа
+            x0 = static_cast<int>(std::floor(linkBox_[0])); y0 = static_cast<int>(std::floor(linkBox_[1]));
+            x1 = static_cast<int>(std::ceil(linkBox_[2])); y1 = static_cast<int>(std::ceil(linkBox_[3]));
+        }
         for (int i = 0; i < count; ++i) {
             const float cx = dabs[i * kDabStride], cy = dabs[i * kDabStride + 1];
             // размытие и разброс увеличивают пятно штампа: запас как у paintDabs (+2 px) и на размытие
@@ -1179,7 +1696,7 @@ bool Renderer::brushSandboxLive(int mode, float r, float g, float b, const Brush
             glBlitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, GL_COLOR_BUFFER_BIT, GL_NEAREST);
             glBindFramebuffer(GL_FRAMEBUFFER, sand_.outFbo);
             const int sc[4] = {x0, y0, rw, rh};
-            sandBakeStroke(sand_.strokeTex, preset.ext.blend, op, w, h, sc);
+            sandBakeStroke(sand_.strokeTex, preset.ext.blend, op, w, h, sc, outlineOf(preset, mode), col);
             out.assign(static_cast<size_t>(rw) * rh * 4, 0);
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
             glReadPixels(x0, y0, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, out.data());
@@ -1187,8 +1704,9 @@ bool Renderer::brushSandboxLive(int mode, float r, float g, float b, const Brush
         }
     }
     if (flags & kLiveEnd) {
+        const float colEnd[3] = {mode == 2 ? 0.f : r, mode == 2 ? 0.f : g, mode == 2 ? 0.f : b};
         glBindFramebuffer(GL_FRAMEBUFFER, sand_.canvasFbo);
-        sandBakeStroke(sand_.strokeTex, preset.ext.blend, op, w, h, nullptr);
+        sandBakeStroke(sand_.strokeTex, preset.ext.blend, op, w, h, nullptr, outlineOf(preset, mode), colEnd);
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     return checkGl("brushSandboxLive");

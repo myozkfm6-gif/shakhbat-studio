@@ -63,6 +63,8 @@ object RenderNative {
     external fun textureMemory(renderer: Long): LongArray?
     /** Текстуры, которые рендерер может вытеснить при нехватке памяти (их восстановит ViewModel). Только GL-поток. */
     external fun setEvictable(renderer: Long, ids: IntArray?)
+    /** 0.7.7: освободить текстуры скрытых слоёв и далёких от кадра плашек (закреплённые пропускаются). Только GL-поток. */
+    external fun releaseTextures(renderer: Long, ids: IntArray): Int
     /** События памяти текстур с прошлого вызова: пары [вид, id] (см. TextureEvents) или null. Только GL-поток. */
     external fun takeTextureEvents(renderer: Long): IntArray?
     /** Флаги [captureFrame]: теневые текстуры символа / не снимать, пока у видимых слоёв нет текстур (пустой результат). */
@@ -89,6 +91,8 @@ object RenderNative {
         renderer: Long, layerId: Int, mode: Int, opacity: Float, alphaLock: Boolean, r: Float, g: Float, b: Float, shape: Int, hardness: Float,
         grainKind: Int, grainMode: Int, grainScale: Float, grainContrast: Float, roundness: Float, curve: Int, grain: ByteArray?
     ): Boolean
+    /** 0.6.0: причина последнего отказа paintBegin / paintGradient (см. domain/paint/PaintRefusal.kt; 0 - не было). Только из GL-потока. */
+    external fun paintRefusal(renderer: Long): Int
     /** Превью кисти w x h (RGBA premultiplied, строка 0 - верх): те же штампы в Offscreen FBO; null - не удалось. Только из GL-потока. */
     external fun brushPreview(
         renderer: Long, mode: Int, r: Float, g: Float, b: Float, shape: Int, hardness: Float,
@@ -133,6 +137,12 @@ object RenderNative {
     external fun paintPoll(renderer: Long): ByteArray?
     /** Undo/Redo: прямая перезапись прямоугольника слоя. */
     external fun paintRestore(renderer: Long, layerId: Int, x: Int, y: Int, w: Int, h: Int, data: ByteArray): Boolean
+    /** 0.8.2: живой показ кисти деформации - слой уровнем 0 до конца мазка (LivePatchPolicy). */
+    external fun livePatchBegin(renderer: Long, layerId: Int): Boolean
+    /** 0.8.2: участок мазка в уровень 0 без пересборки mip-уровней; [data] - участок плотно (может быть длиннее). */
+    external fun livePatch(renderer: Long, layerId: Int, x: Int, y: Int, w: Int, h: Int, data: ByteArray): Boolean
+    /** 0.8.2: конец живого показа; [rebuild] - собрать mip-уровни сразу (иначе их соберёт следующая запись участка). */
+    external fun livePatchEnd(renderer: Long, layerId: Int, rebuild: Boolean)
     /** Только GL-поток: 0 — успех, отрицательное значение — безопасный отказ без замены. */
     external fun replaceTextureChecked(renderer: Long, layerId: Int, expectedW: Int, expectedH: Int, width: Int, height: Int, rgba: ByteArray): Int
     /** Экспорт: холст на весь кадр w x h; вызывать с текущей EGL-поверхностью кодека. */

@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.tan
 
@@ -69,9 +70,22 @@ object TransformBox {
         val near = ArrayList<Pair<Handle, Double>>()
         for (i in 0..3) near += listOf(Handle.C0, Handle.C1, Handle.C2, Handle.C3)[i] to hypot(c[i].x - p.x, c[i].y - p.y)
         for (i in 0..3) { val m = edgeMid(b, i); near += listOf(Handle.E0, Handle.E1, Handle.E2, Handle.E3)[i] to hypot(m.x - p.x, m.y - p.y) }
-        near += Handle.PIVOT to hypot(b.pivot.x - p.x, b.pivot.y - p.y) * 1.2   // опора уступает углам при наложении
-        near.filter { it.second <= radius }.minByOrNull { it.second }?.let { return it.first }
-        return if (inside(b, p)) Handle.MOVE else Handle.ROTATE
+        // 0.8.1: у маленькой рамки (глаз, деталь) ручки радиусом пальца перекрывали её целиком - перенос был недоступен,
+        // а касание середины хватало опору. Тогда внутри рамки берётся ручка только совсем рядом, опора не ловится.
+        val small = smallSide(b) < radius * 3
+        if (!small) near += Handle.PIVOT to hypot(b.pivot.x - p.x, b.pivot.y - p.y) * 1.2   // опора уступает углам при наложении
+        val isInside = inside(b, p)
+        val reach = if (small && isInside) min(radius, smallSide(b) * 0.25) else radius
+        near.filter { it.second <= reach }.minByOrNull { it.second }?.let { return it.first }
+        return if (isInside) Handle.MOVE else Handle.ROTATE
+    }
+
+    /** 0.8.1: длина меньшей стороны рамки (для маленьких выделений). */
+    fun smallSide(b: Box): Double {
+        val c = b.corners
+        var m = Double.MAX_VALUE
+        for (i in 0..3) m = min(m, hypot(c[(i + 1) % 4].x - c[i].x, c[(i + 1) % 4].y - c[i].y))
+        return m
     }
 
     /** Аффинная матрица (a, b, c, d, tx, ty): x' = a x + b y + tx, y' = c x + d y + ty. */

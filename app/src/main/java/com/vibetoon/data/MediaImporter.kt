@@ -83,7 +83,7 @@ class MediaImporter(private val context: Context) {
         val tmp = File(file.path + ".tmp")
         return try {
             tmp.outputStream().buffered().use { os -> out.compress(if (jpeg) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG, 95, os) }
-            if (!file.delete() || !tmp.renameTo(file)) { tmp.copyTo(file, overwrite = true); tmp.delete() }
+            com.vibetoon.domain.export.ExportFiles.replace(tmp, file)   // 0.7.9: исходник не удаляется до замены
             Log.i(TAG, "resolution limit ${file.name}: ${bounds.outWidth}x${bounds.outHeight} -> ${w}x$h")
             true
         } catch (e: Exception) {
@@ -103,7 +103,8 @@ class MediaImporter(private val context: Context) {
             val duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
             val frame = r.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 ?: throw IOException("Не удалось получить кадр видео")
-            val soft = if (frame.config == Bitmap.Config.ARGB_8888) frame else frame.copy(Bitmap.Config.ARGB_8888, false)
+            val soft = if (frame.config == Bitmap.Config.ARGB_8888) frame
+                else (frame.copy(Bitmap.Config.ARGB_8888, false) ?: throw IOException("Не удалось получить кадр видео")).also { frame.recycle() }   // 0.7.8: исходный кадр RGB_565 освобождается сразу
             val bmp = shrink(soft)
             Log.i(TAG, "video ${file.name}: frame ${bmp.width}x${bmp.height}, ${duration} ms")
             return DecodedMedia(bmp, bmp.width, bmp.height, duration)

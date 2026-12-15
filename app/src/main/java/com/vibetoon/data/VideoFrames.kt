@@ -91,7 +91,8 @@ class VideoFrames(private val onUploaded: () -> Unit) {
         try {
             val ret = retrievers[id]?.takeIf { it.first == r.file }?.second ?: run {
                 retrievers.remove(id)?.second?.let { runCatching { it.release() } }
-                val nr = MediaMetadataRetriever().also { it.setDataSource(r.file.absolutePath) }
+                // 0.7.7: битый / пропавший файл - извлекатель освобождается сразу (раньше оставался неосвобождённым)
+                val nr = MediaMetadataRetriever().also { m -> try { m.setDataSource(r.file.absolutePath) } catch (e: Throwable) { runCatching { m.release() }; throw e } }
                 retrievers[id] = r.file to nr
                 nr
             }

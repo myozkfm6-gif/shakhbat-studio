@@ -18,8 +18,9 @@ namespace texbudget {
 
 constexpr size_t kMiB = 1024u * 1024u;
 // Пределы бюджета: ниже - не хватит даже на пару слоёв 4K, выше - не нужно и опасно для системы.
+// 0.7.7: потолок 2048 МБ - бюджет может расти во время работы, если у планшета есть свободная память (TextureBudget.grow).
 constexpr size_t kMinBudget = 128u * kMiB;
-constexpr size_t kMaxBudget = 1536u * kMiB;
+constexpr size_t kMaxBudget = 2048u * kMiB;
 // До вызова setTextureBudget (и на старых сборках Kotlin) - прежнее значение.
 constexpr size_t kDefaultBudget = 192u * kMiB;
 
@@ -78,6 +79,22 @@ inline bool plan(std::vector<Candidate> cands, size_t used, size_t need, size_t 
 inline size_t uploadNeed(int oldW, int oldH, bool hasOld, int w, int h) {
     if (hasOld && oldW == w && oldH == h) return 0;
     return textureBytes(w, h);
+}
+
+// 0.7.7: явное освобождение по просьбе Kotlin (скрытый слой, плашка далеко от кадра). Из [requested] берутся только
+// существующие и не закреплённые текстуры (в сцене, под кистью, изменённые на месте, не разрешённые к вытеснению -
+// та же проверка, что у LRU), без повторов. Порядок - как в запросе.
+inline std::vector<int> releasePlan(const std::vector<Candidate>& cands, const std::vector<int>& requested) {
+    std::vector<int> out;
+    for (int id : requested) {
+        if (std::find(out.begin(), out.end(), id) != out.end()) continue;
+        for (const Candidate& c : cands) {
+            if (c.id != id) continue;
+            if (!c.pinned && c.bytes > 0) out.push_back(id);
+            break;
+        }
+    }
+    return out;
 }
 
 }  // namespace texbudget

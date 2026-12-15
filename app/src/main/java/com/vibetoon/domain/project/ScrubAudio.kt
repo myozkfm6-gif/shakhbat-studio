@@ -15,9 +15,11 @@ object ScrubAudio {
         for (k in 0 until n) {
             var left = 0; var right = 0
             val time = frame + k.toDouble() * fps / outputRate
-            for (s in sources) {
+            for (si in sources.indices) {   // 0.7.7: без итератора и упаковки на сэмпл
+                val s = sources[si]
                 if (s.channels <= 0 || s.sampleRate <= 0) continue
-                val srcFrame = s.clip.sourceAt(time) ?: continue   // пакет 15: и цикл клипа
+                val srcFrame = s.clip.sourceAtOrNaN(time)   // пакет 15: и цикл клипа
+                if (srcFrame.isNaN()) continue
                 val pos = srcFrame / fps * s.sampleRate
                 val i = kotlin.math.floor(pos).toInt()
                 if (pos < 0 || i + 1 >= s.data.size / s.channels) continue

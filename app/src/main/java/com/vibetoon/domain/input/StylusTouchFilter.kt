@@ -5,6 +5,9 @@ class StylusTouchFilter {
     private var penDown = false
     private var releasedAt: Long? = null
 
+    /** 0.8.0: перо сейчас прижато (по наблюдателю контакта) - защита от ладони не снимается ни при каком числе пальцев. */
+    val penPressed: Boolean get() = penDown
+
     fun observePen(pressed: Boolean, timeMillis: Long) {
         if (pressed) {
             penDown = true

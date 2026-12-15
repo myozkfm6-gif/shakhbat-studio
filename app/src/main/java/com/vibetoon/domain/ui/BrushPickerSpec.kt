@@ -25,14 +25,52 @@ object BrushPickerSpec {
     /** Строка ползунка: подпись + «−» + дорожка + «+» + число. */
     const val SLIDER_ROW_DP = 48f
 
-    data class Layout(val widthDp: Float, val maxHeightDp: Float, val sideBySide: Boolean, val listWidthDp: Float)
+    /**
+     * [topInsetDp]/[sideInsetDp] (0.7.2) - область, в которой окно стоит по центру: сверху от [topInsetDp] до
+     * h - [EDGE_DP], по бокам от [sideInsetDp] до w - [sideInsetDp]. Так окно не залезает под кнопки угла режима рисования.
+     */
+    data class Layout(val widthDp: Float, val maxHeightDp: Float, val sideBySide: Boolean, val listWidthDp: Float,
+                      val topInsetDp: Float = EDGE_DP, val sideInsetDp: Float = EDGE_DP)
 
-    fun layout(widthDp: Float, heightDp: Float): Layout {
+    /** Самая узкая колонка окна, ради которой его ещё можно сузить, чтобы обойти кнопки угла сбоку (dp). */
+    const val MIN_SIDE_AVOID_DP = 300f
+
+    fun layout(widthDp: Float, heightDp: Float): Layout = layout(widthDp, heightDp, 0f, 0f)
+
+    /**
+     * 0.7.2: окно «Кисти» не перекрывает кнопки правого верхнего угла (выход из полного экрана и круглая кнопка кисти,
+     * зона [cornerWDp] × [cornerHDp]): на телефоне в портрете тогда «×» окна, кисть и стрелки лежали друг на друге.
+     * Два способа - опустить окно ниже зоны угла или сузить его так, чтобы по центру оно кончалось левее зоны; берётся
+     * тот, где окну достаётся больше места. Без зоны угла (0) - прежняя раскладка.
+     */
+    fun layout(widthDp: Float, heightDp: Float, cornerWDp: Float, cornerHDp: Float): Layout {
         val w = widthDp.coerceAtLeast(240f); val h = heightDp.coerceAtLeast(240f)
         val side = w > h && w - 2 * EDGE_DP >= SIDE_MIN_DP
         val cardW = minOf(w - 2 * EDGE_DP, if (side) MAX_WIDE_DP else MAX_NARROW_DP)
         val maxH = h - 2 * EDGE_DP
-        return Layout(cardW, maxH, side, if (side) (cardW * 0.46f).coerceAtLeast(PREVIEW_W_DP + 80f) else cardW)
+        fun make(cw: Float, mh: Float, top: Float, sideIn: Float, sbs: Boolean) =
+            Layout(cw, mh, sbs, if (sbs) (cw * 0.46f).coerceAtLeast(PREVIEW_W_DP + 80f) else cw, top, sideIn)
+        val cw0 = cornerWDp.coerceAtLeast(0f); val ch0 = cornerHDp.coerceAtLeast(0f)
+        // окно и так кончается левее зоны угла (широкий экран) - зона не мешает
+        if (cw0 <= 0f || ch0 <= 0f || (w + cardW) / 2f <= w - cw0) return make(cardW, maxH, EDGE_DP, EDGE_DP, side)
+        val topIn = maxOf(EDGE_DP, ch0)
+        val below = make(cardW, (h - topIn - EDGE_DP).coerceAtLeast(160f), topIn, EDGE_DP, side)
+        val sideIn = maxOf(EDGE_DP, cw0)
+        val narrowW = minOf(cardW, w - 2 * sideIn)
+        val sideOk = narrowW >= (if (side) SIDE_MIN_DP else MIN_SIDE_AVOID_DP)
+        if (!sideOk) return below
+        val beside = make(narrowW, maxH, EDGE_DP, sideIn, side)
+        return if (beside.widthDp * beside.maxHeightDp > below.widthDp * below.maxHeightDp) beside else below
+    }
+
+    /** Рамка окна наибольшей высоты (left, top, right, bottom; dp) - для проверки, что оно не задевает зону угла. */
+    fun cardRect(widthDp: Float, heightDp: Float, l: Layout): FloatArray {
+        val w = widthDp.coerceAtLeast(240f); val h = heightDp.coerceAtLeast(240f)
+        val left = l.sideInsetDp + ((w - 2 * l.sideInsetDp) - l.widthDp) / 2f
+        val areaH = h - l.topInsetDp - EDGE_DP
+        val cardH = minOf(l.maxHeightDp, areaH)
+        val top = l.topInsetDp + (areaH - cardH) / 2f
+        return floatArrayOf(left, top, left + l.widthDp, top + cardH)
     }
 
     /** Ползунки окна (порядок сверху вниз). */

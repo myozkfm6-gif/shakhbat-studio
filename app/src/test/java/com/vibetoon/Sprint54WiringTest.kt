@@ -64,13 +64,16 @@ class Sprint54WiringTest {
 
     @Test fun speedRetimesKeysWithOneUndo() {
         val sp = body(vm, "fun setClipSpeed(speed: Float)")
-        assertTrue(sp.contains("ClipSpeed.retimeAll("))
-        assertTrue(sp.contains("TrackGroups.ids(node, anim.tracks)"))
+        // 0.6.9: пересчёт - из времени на 1x (ClipRetime), дорожки слоя и потомков - в speedTiming
+        assertTrue(sp.contains("cr.retime(base, anchor, 1f / target, target, last, dur, native,"))
+        assertTrue(body(vm, "private fun speedTiming(").contains("TrackGroups.ids(node, anim.tracks)"))
         assertTrue(sp.contains("checkpoint(\"clipspeed\$id\", force = true)"))
         assertTrue(sp.contains("keySpeed = target"))
         assertTrue(sp.contains("setDurationInPlace(dur)"))
-        assertTrue(sp.contains("timeKeys = sorted.mapIndexed"))
-        assertTrue(sp.contains("cells = sorted.mapIndexed"))
+        val rt = kt("domain/anim/ClipRetime.kt")
+        assertTrue(rt.contains("ClipSpeed.retimeAll("))
+        assertTrue(rt.contains("timeKeys[mid] = sorted.mapIndexed"))
+        assertTrue(rt.contains("cells[mid] = sorted.mapIndexed"))
         val insp = kt("ui/inspector/InspectorPanel.kt")
         assertTrue(insp.contains("ClipSpeedControl(vm, id, vm.clipSpeedOf(id), enabled)"))
         assertTrue(insp.contains("onValueChangeFinished = { vm.setClipSpeed(com.vibetoon.domain.anim.ClipSpeed.fromSlider(pos)) }"))

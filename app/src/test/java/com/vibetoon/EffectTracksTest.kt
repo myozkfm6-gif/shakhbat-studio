@@ -19,8 +19,11 @@ class EffectTracksTest {
                 anim = anim.withKey(EffectTracks.id(layer, effects[0].slot, i), 0, LayerTransform(dx = param.min))
                     .withKey(EffectTracks.id(layer, effects[0].slot, i), 10, LayerTransform(dx = param.max))
             }
+            // 0.7.0: варианты «Движения по пути» (Фигура, По касательной) не интерполируются - держатся до следующего ключа
+            fun expectMid(i: Int, param: com.vibetoon.domain.anim.FxParam) =
+                if (def.type == EffectMath.MOVE_PATH && param.options.isNotEmpty()) param.min else (param.min + param.max) / 2f
             val mid = EffectTracks.at(layer, effects, anim, 5f).single()
-            for ((i, param) in def.params.withIndex()) assertEquals(def.title + " " + param.name, (param.min + param.max) / 2f, mid.p[i], 1e-4f)
+            for ((i, param) in def.params.withIndex()) assertEquals(def.title + " " + param.name, expectMid(i, param), mid.p[i], 1e-4f)
             assertEquals(9f, anim.evaluate(layer, 5, null).dx, 0.001f)
             assertTrue(TrackGroups.frames(layer, anim.tracks).containsAll(listOf(0, 10)))
             for (id in TrackGroups.ids(layer, anim.tracks)) {
@@ -29,7 +32,7 @@ class EffectTracksTest {
                 anim = anim.copy(tracks = anim.tracks + (id to moved))
             }
             val movedMid = EffectTracks.at(layer, effects, anim, 10f).single()
-            for ((i, param) in def.params.withIndex()) assertEquals((param.min + param.max) / 2f, movedMid.p[i], 1e-4f)
+            for ((i, param) in def.params.withIndex()) assertEquals(expectMid(i, param), movedMid.p[i], 1e-4f)
             for (id in TrackGroups.ids(layer, anim.tracks)) anim = anim.withoutKey(id, 20).first
             val held = EffectTracks.at(layer, effects, anim, 10f).single()
             for ((i, param) in def.params.withIndex()) assertEquals(param.min, held.p[i], 1e-4f)

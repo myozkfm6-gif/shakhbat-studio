@@ -171,6 +171,11 @@ object SceneBuilder {
     /** Слой выделяется тапом по всей рамке, а не только по непрозрачным пикселям (тонкий текст). */
     const val FLAG_HIT_BBOX = 2
     /**
+     * 0.6.6: слой ловится по непрозрачным пикселям с допуском ~14 px экрана (HitPolicy.h): текст по пути - его картинка
+     * во всю фигуру пути, и касание по всей рамке забирало выбор у слоёв под ним.
+     */
+    const val FLAG_HIT_NEAR = 64
+    /**
      * Пакет 26, «Маска по слою» у «Оси растяжения». Группа (OP_BEGIN/END_GROUP) с [FLAG_MASK_SRC] - маска: слой или
      * группа без своего растяжения рисуется в отдельный буфер и не накладывается; следующая группа с [FLAG_MASKED] -
      * растянутый слой (группа), который умножается на альфу маски. Слои внутри маски несут [FLAG_MASK_SRC]: рисуются
@@ -256,6 +261,18 @@ object SceneBuilder {
     }
 
     /** Склейка массивов без боксинга (раньше flatMap { asList() } создавал объект на каждое число каждого кадра). */
+    /**
+     * 0.7.3: записи эффектов - ровно по [com.vibetoon.domain.anim.EffectMath.RECORD] чисел: короткие (Turbulent группы,
+     * тонировка кальки - по 10) дополняются нулями, длинные обрезаются - шаг пакета в native один ([ScenePack.FX_STRIDE]).
+     */
+    internal fun concatFx(parts: Collection<FloatArray>): FloatArray {
+        val r = com.vibetoon.domain.anim.EffectMath.RECORD
+        val out = FloatArray(parts.size * r)
+        var o = 0
+        for (p in parts) { p.copyInto(out, o, 0, minOf(p.size, r)); o += r }
+        return out
+    }
+
     internal fun concat(parts: Collection<FloatArray>): FloatArray {
         var n = 0
         for (p in parts) n += p.size
@@ -342,7 +359,15 @@ object SceneBuilder {
          * 0.3.6: виртуальные узлы (калька твиннинга): id копии -> id узла дерева. Копии нет в дереве, она лишь «водитель»
          * для привязок (links) других копий: мир родителя и опорная точка - как у исходного узла, трансформация - своя.
          */
-        virtualNodes: Map<Int, Int> = emptyMap()
+        virtualNodes: Map<Int, Int> = emptyMap(),
+        /** 0.6.6: узлы, которые ловятся касанием по пикселям с допуском ([FLAG_HIT_NEAR]; важнее [bboxHitIds]). */
+        nearHitIds: Set<Int> = emptySet(),
+        /**
+         * 0.6.7: «Движение по пути» со своим путём - id -> [dx, dy, поворот]: сдвиг C(s) - C(0) в осях пути (холст без
+         * трансформации слоя «Путь»). В отличие от [pathPlaces] опорная точка не встаёт в точку пути: слой едет от своего
+         * места, сдвиг переводится в оси родителя (M_parent⁻¹), трансформация слоя «Путь» поворачивает его через привязку.
+         */
+        pathShifts: Map<Int, FloatArray> = emptyMap()
     ): SceneData {
         // Камера: dx, dy - смещение центра кадра, scaleX - приближение, rotation - поворот вида
         val cam = transforms[cameraId]
@@ -380,6 +405,8 @@ object SceneBuilder {
         // Спринт 46: прямоугольник слоя на холсте с учётом обрезки (единичный квадрат -> видимая часть картинки).
         // Опорная точка по умолчанию остаётся центром всей картинки - обрезка ничего не сдвигает на холсте.
         val texQuads = HashMap<Int, FloatArray>()
+        // 0.8.14: отношение сторон слоёв с сеткой - предел смещения вершин в пикселях от большей стороны (DeformLimit)
+        val meshAspect = HashMap<Int, Float>()
         fun rectOf(n: LeafNode): Affine2D {
             val c = if (crops.isEmpty()) null else crops[n.id]
             return if (c == null) Affine2D.translate(n.x.toFloat(), n.y.toFloat()) * Affine2D.scale(n.w.toFloat(), n.h.toFloat())
@@ -392,9 +419,21 @@ object SceneBuilder {
         }
 
         val fitInv0 = rootWorld0.inverse() ?: Affine2D.IDENTITY
+        // Предпроход: для каждого узла локальная матрица и мир его родителя в дереве (без привязок).
+        val pw0 = HashMap<Int, Affine2D>()
+        val loc0 = HashMap<Int, Affine2D>()
         fun local(t: LayerTransform, px: Float, py: Float, id: Int = Int.MIN_VALUE): Affine2D {
             val pl = if (pathPlaces.isEmpty()) null else pathPlaces[id]
-            val m = if (pl == null) Affine2D.translate(px + t.dx, py + t.dy) * Affine2D.rotate(t.rotation) * Affine2D.scale(t.scaleX, t.scaleY)
+            val sh = if (pl != null || pathShifts.isEmpty()) null else pathShifts[id]
+            val m = if (pl == null && sh != null) {
+                // 0.6.7: свой путь эффекта - сдвиг от своего места: ΔP_local = M_parent⁻¹ · (C(s) - C(0)) (только линейная часть)
+                val par = pw0[id] ?: (if (SceneDomain.isMedia(id)) Affine2D.IDENTITY else rootWorld0)
+                val inv = Affine2D(par.a, par.b, par.c, par.d, 0f, 0f).inverse() ?: Affine2D.IDENTITY
+                val ox = inv.applyX(sh[0], sh[1]); val oy = inv.applyY(sh[0], sh[1])
+                val oa = sh.getOrElse(2) { 0f }
+                Affine2D.translate(px + t.dx + (if (ox.isFinite()) ox else 0f), py + t.dy + (if (oy.isFinite()) oy else 0f)) *
+                    Affine2D.rotate(t.rotation + (if (oa.isFinite()) oa else 0f)) * Affine2D.scale(t.scaleX, t.scaleY)
+            } else if (pl == null) Affine2D.translate(px + t.dx, py + t.dy) * Affine2D.rotate(t.rotation) * Affine2D.scale(t.scaleX, t.scaleY)
             else {
                 // спринт 38: слой на пути - опорная точка в точке пути (путь в координатах холста; у слоя PSD - через вписывание)
                 val media = id >= MEDIA_ID_BASE
@@ -442,15 +481,14 @@ object SceneBuilder {
             }
         }
 
-        // Предпроход: для каждого узла локальная матрица и мир его родителя в дереве (без привязок).
-        val pw0 = HashMap<Int, Affine2D>()
-        val loc0 = HashMap<Int, Affine2D>()
+        // (pw0/loc0 объявлены выше: 0.6.7 - сдвиг своего пути переводится в оси родителя)
         val leafNodes = HashMap<Int, LeafNode>()
-        if (links.isNotEmpty() || bones.isNotEmpty() || layerMasks.isNotEmpty()) {
+        if (links.isNotEmpty() || bones.isNotEmpty() || layerMasks.isNotEmpty() || pathShifts.isNotEmpty()) {
             fun pre(nodes: List<Node>, parentWorld0: Affine2D, parentMedia: Boolean) {
                 for (n in nodes) {
                     val parentWorld = crossed(parentWorld0, parentMedia, n.id)
                     val t = transforms[n.id] ?: LayerTransform()
+                    pw0[n.id] = parentWorld   // 0.6.7: до local() - сдвигу своего пути нужны оси родителя
                     val l = when (n) {
                         is GroupNode -> local(t, n.pivotX, n.pivotY, n.id)
                         is LeafNode -> local(t, leafPivots[n.id]?.first ?: (n.x + n.w / 2f), leafPivots[n.id]?.second ?: (n.y + n.h / 2f), n.id)
@@ -673,13 +711,14 @@ object SceneBuilder {
                         // единичный квадрат -> прямоугольник слоя -> мир
                         val m = world * rectOf(n)   // спринт 46: у обрезанного слоя - видимая рамка
                         rememberTex(n, world)
+                        if (n.id in meshes) meshAspect[n.id] = n.w.toFloat() / kotlin.math.max(n.h, 1).toFloat()
                         if (skinned) skinRest[n.id] = m
                         leafWorlds[n.id] = m
                         // Спринт 43: слой под групповыми деформерами запоминает их стек (от внутреннего к внешнему); своя
                         // сетка, Warp, перспектива, эффекты и обтравка слоя сохраняются и складываются с групповыми.
                         if (groupChain.isNotEmpty()) leafStacks[n.id] = groupChain.asReversed().toList() to m
                         if (denseWarps[n.id]?.valid() == true) denseLeaves += n.id
-                        val hitFlag = if (n.id in bboxHitIds) FLAG_HIT_BBOX else 0
+                        val hitFlag = if (n.id in nearHitIds) FLAG_HIT_NEAR else if (n.id in bboxHitIds) FLAG_HIT_BBOX else 0
                         val leafMask = if (!clipped && maskPass == 0 && !(n.id in stretchMasks && stretches[n.id] != null)) layerMasks[n.id] else null
                         if (leafMask != null && emitLayerMask(leafMask)) {
                             // Спринт 38: маска слоя - буфер маски, затем слой в группе под маской; прозрачность и режим наложения
@@ -780,10 +819,13 @@ object SceneBuilder {
             mIds[mi] = id
             mCounts[mi * 2] = rm.count
             mCounts[mi * 2 + 1] = rm.tris.size / 3
+            // NaN/Inf и «улетевшие» смещения рисуют артефакты на весь экран: обрезаем. 0.8.14: предел - в пикселях от
+            // большей стороны слоя (DeformLimit), а не ±3 доли каждой стороны: тонкая губа больше не упирается в рамку
+            val asp = meshAspect[id] ?: 1f
+            val limU = com.vibetoon.domain.anim.DeformLimit.fracU(asp); val limV = com.vibetoon.domain.anim.DeformLimit.fracV(asp)
             for (k in 0 until rm.count) {
-                // NaN/Inf и «улетевшие» смещения рисуют артефакты на весь экран: обрезаем
-                fun safe(x: Float) = if (x.isFinite()) (if (clampOwn) x.coerceIn(-3f, 3f) else x) else 0f
-                mVerts.add(rm.u(k)); mVerts.add(rm.v(k)); mVerts.add(safe(ro.getOrElse(k * 2) { 0f })); mVerts.add(safe(ro.getOrElse(k * 2 + 1) { 0f }))
+                fun safe(x: Float, lim: Float) = if (x.isFinite()) (if (clampOwn) x.coerceIn(-lim, lim) else x) else 0f
+                mVerts.add(rm.u(k)); mVerts.add(rm.v(k)); mVerts.add(safe(ro.getOrElse(k * 2) { 0f }, limU)); mVerts.add(safe(ro.getOrElse(k * 2 + 1) { 0f }, limV))
             }
             mTris.addAll(rm.tris)
             mi++
@@ -799,7 +841,7 @@ object SceneBuilder {
             mIds, mCounts, mVerts.toArray(), mTris.toArray(),
             nativePersp.keys.toIntArray(), concat(nativePersp.values),
             turbsOut.keys.toIntArray(), concat(turbsOut.values),
-            fxOut.keys.toIntArray(), fxOut.values.map { it.size }.toIntArray(), concat(fxOut.values.flatten()),
+            fxOut.keys.toIntArray(), fxOut.values.map { it.size }.toIntArray(), concatFx(fxOut.values.flatten()),
             groupLocalBounds, groupWorlds
         ).also { sd ->
             // спринт 46: таблица обрезки едет в той же сцене, по которой построена геометрия (никакого рассинхрона)

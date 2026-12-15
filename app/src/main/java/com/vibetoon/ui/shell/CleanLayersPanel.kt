@@ -140,6 +140,7 @@ internal fun CleanLayersPanel(vm: MainViewModel, tablet: Boolean) {
     }
     // 0.4.5: переименование слоя долгим нажатием на строку
     var renameFor by remember { mutableStateOf<Int?>(null) }
+    val rowTaps = remember { com.vibetoon.domain.ui.RowTapGate() }
     val renameLabel = L("Переименовать слой")
     renameFor?.let { rid ->
         // 0.5.3: поле в фокусе, имя выделено целиком (TextRange(0, len)) - новое имя набирается сразу поверх старого
@@ -265,8 +266,13 @@ internal fun CleanLayersPanel(vm: MainViewModel, tablet: Boolean) {
                             .then(if (sel || isDrop) Modifier.border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = if (isDrop) 0.6f else 1f), RoundedCornerShape(10.dp)) else Modifier)
                             // 0.4.5: долгое нажатие на строку - окно «Имя слоя» (переименование с Undo/Redo)
                             .combinedClickable(
-                                onClick = { if (r.isGroup && sel) vm.toggleGroup(l.id) else vm.selectLayer(l.id) },
-                                onLongClick = { if (!playing) renameFor = l.id },
+                                onClick = {
+                                    // 0.8.5: двойной тап по строке - «Имя слоя», как на таймлайне (RowTapGate); обычный тап - сразу
+                                    val t = if (playing) null else rowTaps.onTap(l.id, android.os.SystemClock.uptimeMillis(), willToggle = r.isGroup && sel)
+                                    if (t != null && t.double) { if (t.revertToggle) vm.toggleGroup(l.id); renameFor = l.id }
+                                    else if (r.isGroup && sel) vm.toggleGroup(l.id) else vm.selectLayer(l.id)
+                                },
+                                onLongClick = { rowTaps.reset(); if (!playing) renameFor = l.id },
                                 onLongClickLabel = renameLabel
                             )
                             .padding(start = (6 + 12 * r.depth).dp, end = 4.dp),

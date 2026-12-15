@@ -14,12 +14,14 @@
 
 #include "render/BrushExtPolicy.h"
 #include "render/LayerBounds.h"
+#include "render/PackPolicy.h"
 #include "render/MaskPolicy.h"
 #include "render/PaintClipPolicy.h"
 #include "render/GroupCachePolicy.h"
 #include "render/PlaybackScalePolicy.h"
 #include "render/TextureBudgetPolicy.h"
 #include "render/TexTombstones.h"
+#include "render/MeshUploadPolicy.h"
 
 namespace vt {
 
@@ -85,7 +87,8 @@ public:
     // Настройки формы и зерна кисти (остальное - режим, цвет, непрозрачность - передаётся отдельно).
     // shape: 0 - круг, 1 - квадрат. grainKind: 0 - нет, 1 - карандаш, 2 - скринтон, 3 - бумага.
     // grainMode: 0 - нет, 1 - зерно едет со штампом, 2 - зерно неподвижно в координатах холста (слоя):
-    //   grainUV = worldPos / (grainTextureSize * grainScale).
+    //   grainUV = worldPos / (grainTextureSize * grainScale); 0.8.18: 3 - на холсте без поворота, 4 - вдоль штриха (GrainGl);
+    //   0.8.19: 5 - зерно в координатах штриха, 6/7/8 - процедурные штриховки «═», «║», перекрёстная (нужен ext.aux).
     struct BrushPreset {
         int shape = 0;
         float hardness = 0.85f;
@@ -108,7 +111,7 @@ public:
     void stageBrushExt(const float* v, int n, uint64_t tipKey, const uint8_t* tip, int tw, int th,
                        uint64_t patKey, const uint8_t* pat, int pw, int ph);
     void applyStagedExt(BrushPreset& p);
-    static constexpr int kGrainKinds = 8;    // 0 - нет, 1..6 - виды зерна
+    static constexpr int kGrainKinds = 12;   // 0 - нет, 1..9 - виды зерна (0.8.18: волокна, мел), запас до 11
     static constexpr int kGrainSize = 256;   // текстуры зерна: 256 x 256, один байт на пиксель
 
     // Превью кисти: те же штампы рисуются в Offscreen FBO w x h; out - RGBA premultiplied, строка 0 - верх. Только из GL-потока.
@@ -130,7 +133,7 @@ public:
     // Штрих копится в Stroke FBO (тот же размер, что и текстура слоя); на каждый пакет штампов превью запекается в текстуру слоя
     // из копии "до штриха" (backup), поэтому на экране видно сразу, а отмена штриха и Undo берут "до" из backup.
     // mode: 0 - CAP_OPACITY (GL_MAX по 4 каналам, маркер), 1 - ACCUMULATE (premultiplied ADD, аэрограф), 2 - ластик.
-    // shape: 0 - круг (мягкий край по hardness), 1 - квадрат (бинарная отсечка).
+    // shape: 0 - круг (мягкий край по hardness), 1 - квадрат (жёсткий край, сглаженный на 1 px).
     bool paintBegin(int layerId, int mode, float opacity, bool alphaLock, float r, float g, float b, const BrushPreset& preset, const uint8_t* grain);
     // count штампов по kDabStride float: x, y (пиксели слоя), радиус (пиксели), непрозрачность 0..1, поворот (радианы),
     // размытие края 0..1, сдвиги тона/насыщенности/яркости (разброс цвета своей кисти).
@@ -138,6 +141,8 @@ public:
     // Gradient in screen-space affine layer coordinates; writes into the active paint transaction.
     // 0.4.5: geometry - 11 чисел (g[10] != 0 - радиальный); режим ластика - стирающий градиент.
     bool paintGradient(int layerId, const float* geometry);
+    // 0.6.0: причина последнего отказа paintBegin / paintGradient (render/PaintRefusal.h; 0 - отказа не было).
+    int paintRefusal() const { return paintRefusal_; }
     // Конец штриха. commit = true: в out кладутся x, y, w, h (int32 LE) и два буфера RGBA premultiplied (до, после) для Undo;
     // false - возвращает слой к состоянию до штриха. Результат true, если штрих что-то изменил.
     bool paintEnd(bool commit, std::vector<uint8_t>& out);
@@ -152,6 +157,10 @@ public:
     int paintPoll(std::vector<uint8_t>& out);
     // Прямая перезапись прямоугольника слоя (Undo/Redo): без смешивания, glTexSubImage2D.
     bool paintRestore(int layerId, int x, int y, int w, int h, const uint8_t* rgba);
+    // 0.8.2 (LivePatchPolicy): живой показ кисти деформации - уровень 0 без mip-уровней на каждый показ, уровни в конце.
+    bool livePatchBegin(int layerId);
+    bool livePatch(int layerId, int x, int y, int w, int h, const uint8_t* rgba);
+    void livePatchEnd(int layerId, bool rebuild);
     // GL-поток; 0 успех, отрицательные коды: неверные данные, слой/размер изменился,
     // очередь загрузок не пуста, лимит памяти/размера, ошибка CPU или GL.
     int replaceTextureChecked(int layerId, int expectedW, int expectedH, int w, int h, const uint8_t* rgba);
@@ -190,6 +199,8 @@ public:
     size_t textureBytesUsed() const { return textureBytes_; }
     // Какие текстуры можно вытеснять при нехватке памяти (их Kotlin умеет восстановить). Список целиком заменяет прежний.
     void setEvictable(const int* ids, int n);
+    // 0.7.7: освободить текстуры (скрытые слои, плашки далеко от кадра); закреплённые пропускаются. Возвращает число.
+    int releaseTextures(const int* ids, int n);
     // События памяти текстур с прошлого вызова: пары [вид, id]; вид 1 - текстура вытеснена (не в сцене, давно не
     // показывалась), 2 - загрузка отклонена: не хватило бюджета, 3 - больше GL_MAX_TEXTURE_SIZE. Очередь очищается.
     static constexpr int kTexEvicted = 1;
@@ -270,12 +281,29 @@ private:
     // 0.5.6 (RMX3085): первые записи в существующую текстуру сверяются чтением текселей (UploadVerifyPolicy)
     int verifyUpload(GLuint tex, const PendingUpload& up);   // 1 - совпало, 0 - не совпало, -1 - проверить нельзя
     uploadverify::State uploadVerify_;
+    // 0.6.0: mip-уровни существующей текстуры слоя после записи в неё (штрих, Undo-патч, градиент). На Mali - цепочкой
+    // glBlitFramebuffer уровень i -> i+1 (UploadVerifyPolicy::mipsByBlit), иначе glGenerateMipmap.
+    void refreshMips(GLuint tex, int w, int h);
+    GLuint mipFbo_[2] = {0, 0};
+    // 0.6.1 (StrokeMipPolicy): на безопасном пути слой во время штриха показывается уровнем 0, все уровни - в конце
+    void strokeLodBegin(GLuint tex);
+    void strokeLodEnd();
+    bool strokeLod0_ = false;
+    GLuint strokeLodTex_ = 0;
+    int liveLayer_ = -1;      // 0.8.2: слой живого показа деформации (-1 - нет)
+    GLuint liveTex_ = 0;
+    int paintRefusal_ = 0;
     GLuint verifyFbo_ = 0;
     bool aliasHidden(int layerId) const;   // 0.5.2: подмена «скрыть, если нет текстуры» (призрак кальки при Play)
     const Tex* resolveTex(int layerId, float rect[4]) const;   // + под-прямоугольник квадрата слоя (форма символа)
     const Tex* findTex(int layerId) const;       // теневая текстура (в снимке символа) или текстура слоя
     struct TexAlias { int primary = -1, fallback = -1; float pr[4] = {0.f, 0.f, 1.f, 1.f}; float fr[4] = {0.f, 0.f, 1.f, 1.f}; };
     std::unordered_map<int, TexAlias> aliases_;
+    // 0.7.8: рабочие контейнеры setTextureAliases (вызывается на каждом кадре Play с формами символов): после swap в
+    // aliasScratch_ лежит прошлая таблица, её узлы и корзины переиспользуются следующим вызовом. Данных не хранят -
+    // каждый вызов начинается с clear(); освобождаются вместе с Renderer.
+    std::unordered_map<int, TexAlias> aliasScratch_;
+    std::vector<int> aliasChanged_;
     std::unordered_map<int, std::array<float, 4>> crops_;   // спринт 45: обрезка слоёв
     TexTombstones droppedTex_;   // спринт 55: ограниченный список (раньше рос всю сессию)
     // --- кэш результата эффектов (см. FxCachePolicy.h) ---
@@ -291,7 +319,7 @@ private:
     bool fxCacheEnabled() const;
     bool drawFxFromCache(const Item& it, const float va[6], float reach, float opacity, int blend, uint64_t key);
     void storeFxCache(const Item& it, GLuint srcFbo, const int box[4], const float va[6], uint64_t key);
-    uint64_t fxContentKey(const Item& it, const std::vector<std::array<float, 10>>& fx) const;
+    uint64_t fxContentKey(const Item& it, const std::vector<std::array<float, pack::kFxStride>>& fx) const;
     void dropFxEntry(int layerId);
     void dropFxCache();
     void gcFxCache();                            // после кадра: удалить записи слоёв, не нарисованных в этом кадре
@@ -355,7 +383,7 @@ private:
     GLuint progDab_ = 0;
     GLint uDabSize_ = -1, uDabColor_ = -1, uDabHard_ = -1, uDabShape_ = -1, uDabErase_ = -1;
     GLint uDabRound_ = -1, uDabCurve_ = -1, uDabGrainMode_ = -1, uDabGrain_ = -1, uDabGrainScale_ = -1, uDabGrainContrast_ = -1, uDabGrainSize_ = -1;
-    GLuint grainTex_[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    GLuint grainTex_[kGrainKinds] = {};
     // 0.3.0: текстуры кончиков/узоров (ключ - хэш*2 + повтор), вытесняются по давности (brushext::pickEvict)
     struct BrushTex { GLuint id = 0; int w = 0, h = 0; uint64_t lastUse = 0; };
     std::unordered_map<uint64_t, BrushTex> brushTex_;
@@ -367,12 +395,27 @@ private:
     struct DabExtUniforms {
         GLint tip = -1, tipStrength = -1, tipAspect = -1, shapeSmooth = -1, pat = -1, patMode = -1, patStrength = -1, patLower = -1;
         GLint patScale = -1, patAngle = -1, patSmooth = -1, patOff = -1, patSize = -1, type = -1, hsv = -1;
+        GLint outlineRing = -1, grainSlab = -1;   // 0.8.18
+        GLint aux = -1, pressureGrain = -1, grainShade = -1, hatchSpacing = -1;   // 0.8.19
+        GLint link = -1, linkStep = -1, linkRound = -1, linkCap = -1, brushR = -1;   // 0.8.20: связанные штампы
+        GLint grainOff = -1;   // 0.8.21: сдвиг зерна холста на штрих
     } uDabX_;
     BrushPreset paintPreset_;
     bool paintInit();
     GLuint grainTexture(int kind, const uint8_t* bytes);
-    void paintDrawDabs(int mode, const float color[3], const BrushPreset& preset, const float* dabs, int count, int w, int h);
+    // 0.8.20: chain - концы штрихов для связанных штампов (лента/капсула, brushext::linkMode); null - каждый вызов отдельно
+    void paintDrawDabs(int mode, const float color[3], const BrushPreset& preset, const float* dabs, int count, int w, int h,
+                       brushext::DabChain* chain = nullptr);
     GLuint dabVao_ = 0, dabVbo_ = 0;
+    // 0.8.20: связанные штампы - инстанс из пары «предыдущий штамп + штамп» (2 x kDabStride float), свой VAO
+    GLuint dabLinkVao_ = 0;
+    std::vector<float> linkPairs_;
+    brushext::DabChain strokeChain_, sandChain_;
+    bool linkDrawn_ = false;     // последний paintDrawDabs рисовал связанными кусками - linkBox_ задевает и предыдущие штампы
+    float linkBox_[4] = {0.f, 0.f, 0.f, 0.f};
+    // 0.8.21: счётчики штрихов холста и песочницы - сдвиг зерна холста у кистей «Нажим → зерно» (brushext::grainOffset)
+    uint32_t strokeSerial_ = 0, sandSerial_ = 0;
+    float grainOff_[2] = {0.f, 0.f};
     GLuint strokeTex_ = 0, strokeFbo_ = 0, backupTex_ = 0, backupFbo_ = 0, layerFbo_ = 0;
     int paintW_ = 0, paintH_ = 0, paintLayer_ = -1, paintMode_ = 0;
     // 0.5.1: текстура слоя на начало штриха (PaintBackupPolicy::targetValid) и шейдер копии 1:1 слоя <-> «до»
@@ -412,10 +455,19 @@ private:
     SandTargets sand_, prev_;
     bool sandEnsure(SandTargets& t, int w, int h, bool& created);
     void sandFree(SandTargets& t);
-    void sandBakeStroke(GLuint strokeTex, int blend, float opacity, int w, int h, const int* scissor);
+    void sandBakeStroke(GLuint strokeTex, int blend, float opacity, int w, int h, const int* scissor,
+                        const brushext::Ext* outlineExt = nullptr, const float* fill = nullptr);
+    // 0.8.17: кисть «Обводка» - программа запекания поля расстояния в два цвета
+    GLuint progOutline_ = 0;
+    GLint uOlStroke_ = -1, uOlClip_ = -1, uOlClipOn_ = -1, uOlOpacity_ = -1, uOlFill_ = -1, uOlRingCol_ = -1;
+    bool outlineProgram();
+    void useOutline(GLuint strokeTex, const float fill[3], const brushext::Ext& x, float opacity, GLuint clipTex);
+    static const brushext::Ext* outlineOf(const BrushPreset& p, int mode) {
+        return brushext::outlineUsesMax(p.ext.type, mode) ? &p.ext : nullptr;
+    }
     GLuint progFx_ = 0;
-    GLint uFxMvp_ = -1, uFxTex_ = -1, uFxSize_ = -1, uFxCanvas_ = -1, uFxView_ = -1, uFxMode_ = -1, uFxP0_ = -1, uFxP1_ = -1;
-    std::unordered_map<int, std::vector<std::array<float, 10>>> effects_;
+    GLint uFxMvp_ = -1, uFxTex_ = -1, uFxSize_ = -1, uFxCanvas_ = -1, uFxView_ = -1, uFxMode_ = -1, uFxP0_ = -1, uFxP1_ = -1, uFxP2_ = -1, uFxP3_ = -1;
+    std::unordered_map<int, std::vector<std::array<float, pack::kFxStride>>> effects_;
     std::unordered_map<int, std::array<float, 4>> turbs_;
     const float* curTurb_ = nullptr;    // параметры турбулентности рисуемого слоя
     const float* curCrop_ = nullptr;    // спринт 45: рамка отбрасывания фрагментов (форма символа обрезанного экземпляра)
@@ -428,6 +480,8 @@ private:
     };
     std::unordered_map<int, MeshGeom> meshes_;
     const MeshGeom* curMesh_ = nullptr;  // сетка слоя, который рисуется сейчас
+    uint64_t meshGen_ = 0;               // 0.7.9: поколение setMeshes (см. MeshUploadPolicy.h)
+    meshupload::Slot meshUploaded_;      // 0.7.9: какая сетка сейчас лежит в meshVbo_/meshIbo_
     GLuint meshVao_ = 0, meshVbo_ = 0, meshIbo_ = 0;
     GLint uSolidMvp_ = -1, uSolidColor_ = -1;
     GLint uTexMvp_ = -1, uTexOpacity_ = -1, uTexSampler_ = -1, uTexLod_ = -1, uBlLod_ = -1;
@@ -484,6 +538,7 @@ private:
     void pushTexEvent(int kind, int id);
     // Освободить место под [need] байт вытеснением (не трогая [keepId]); false - места не будет.
     bool ensureRoom(size_t need, int keepId);
+    std::vector<texbudget::Candidate> evictionCandidates(int keepId) const;
     bool keepCaptureAsTexture(GLuint srcFbo, int id, int w, int h);
     void evictTexture(int id);
     void markModified(int id) { modifiedTex_.insert(id); }

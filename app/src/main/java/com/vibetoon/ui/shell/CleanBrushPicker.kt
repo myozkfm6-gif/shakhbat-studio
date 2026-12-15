@@ -38,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vibetoon.domain.paint.BrushPreset
 import com.vibetoon.domain.ui.BrushPickerSpec
 import com.vibetoon.ui.MainViewModel
 import com.vibetoon.ui.i18n.L
@@ -74,15 +74,25 @@ internal fun CleanBrushPicker(vm: MainViewModel, tool: String, onTool: (ToolId) 
     val current = if (isEraser) eraser else brush
     // список - пресеты активного инструмента; пересобирается только при смене инструмента или своих кистей
     val presetList = remember(paintTool, own) { vm.presetsForTool() }
+    // 0.8.17: «Недавние» и группы - как в обычном меню кистей
+    val recent by vm.brushRecent.collectAsStateWithLifecycle()
+    val groups by vm.brushGroups.collectAsStateWithLifecycle()
+    var groupFilter by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(com.vibetoon.domain.paint.BrushLibrary.ALL) }
+    val rows = remember(presetList, recent, groups, groupFilter) { com.vibetoon.domain.paint.BrushLibrary.menu(presetList, recent, groups, groupFilter) }
     LaunchedEffect(paintTool, own) { vm.requestBrushPreviews() }
     val settings = com.vibetoon.ui.theme.LocalAppSettings.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val lay = remember(maxWidth, maxHeight) { BrushPickerSpec.layout(maxWidth.value, maxHeight.value) }
+        // 0.7.2: окно обходит кнопки правого верхнего угла (выход из полного экрана, кисть) - «×» не под ними
+        val lay = remember(maxWidth, maxHeight) {
+            BrushPickerSpec.layout(maxWidth.value, maxHeight.value, com.vibetoon.domain.ui.CleanDrawLayout.CORNER_W_DP, com.vibetoon.domain.ui.CleanDrawLayout.CORNER_H_DP)
+        }
         // затемнение: тап мимо окна закрывает его и не рисует на холсте
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).pointerInput(Unit) { detectTapGestures { onClose() } })
         Surface(
             color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(18.dp), tonalElevation = 6.dp, shadowElevation = 12.dp,
-            modifier = Modifier.align(Alignment.Center).width(lay.widthDp.dp).heightIn(max = lay.maxHeightDp.dp)
+            modifier = Modifier.align(Alignment.Center)
+                .padding(top = (lay.topInsetDp - BrushPickerSpec.EDGE_DP).coerceAtLeast(0f).dp)
+                .width(lay.widthDp.dp).heightIn(max = lay.maxHeightDp.dp)
                 .pointerInput(Unit) { detectTapGestures { } }.coachTarget("clean:picker")
         ) {
             Column(Modifier.padding(10.dp)) {
@@ -96,7 +106,12 @@ internal fun CleanBrushPicker(vm: MainViewModel, tool: String, onTool: (ToolId) 
                         Icon(Icons.Default.Close, L("Закрыть"), Modifier.size(22.dp))
                     }
                 }
-                val list: @Composable (Modifier) -> Unit = { m -> PresetList(vm, presetList, current.presetId, m) }
+                val list: @Composable (Modifier) -> Unit = { m ->
+                    Column(m) {
+                        BrushGroupChips(vm, groupFilter, { groupFilter = it }, Modifier.fillMaxWidth())
+                        PresetList(vm, rows, current.presetId, Modifier.fillMaxWidth())
+                    }
+                }
                 val controls: @Composable (Modifier) -> Unit = { m ->
                     Column(m.verticalScroll(rememberScrollState())) {
                         for (p in BrushPickerSpec.paramsFor(isEraser)) ParamRow(p, BrushPickerSpec.value(p, current, settings?.stabilization ?: 5)) { v ->
@@ -138,9 +153,11 @@ internal fun CleanBrushPicker(vm: MainViewModel, tool: String, onTool: (ToolId) 
 }
 
 @Composable
-private fun PresetList(vm: MainViewModel, presets: List<BrushPreset>, current: String, modifier: Modifier) {
+private fun PresetList(vm: MainViewModel, rows: List<com.vibetoon.domain.paint.BrushLibrary.Entry>, current: String, modifier: Modifier) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        items(presets, key = { it.id }) { pr ->
+        items(rows, key = { it.key }) { row ->
+            val pr = row.preset
+            if (pr == null) { BrushSectionHeader(row.header ?: ""); return@items }
             val on = pr.id == current
             Row(
                 Modifier.fillMaxWidth().heightIn(min = BrushPickerSpec.ROW_DP.dp).clip(RoundedCornerShape(10.dp))
@@ -157,6 +174,7 @@ private fun PresetList(vm: MainViewModel, presets: List<BrushPreset>, current: S
                     else BrushStrokeSketch(pr.params, Modifier.fillMaxSize())
                 }
                 Text(pr.title, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).weight(1f))
+                BrushGroupButton(vm, pr.id)
             }
         }
     }

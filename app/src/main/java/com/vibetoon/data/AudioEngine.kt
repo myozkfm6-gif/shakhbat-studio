@@ -313,8 +313,9 @@ class AudioEngine {
                     for (k in 0 until m) {
                         if (vol.isNotEmpty() && k % 64 == 0) gain = com.vibetoon.domain.project.VolumeMath.at(vol, tStart + (i + k).toDouble() * fps / sr)
                         // момент источника - то же правило, что у экспорта и скраббинга (Clip.sourceAt, с циклом)
-                        val srcFrame = clip.sourceAt(tStart + (i + k).toDouble() * fps / sr)
-                        val pos = if (srcFrame == null) -1.0 else srcFrame / fps * sr
+                        // 0.7.7: без упаковки Double на каждый сэмпл (NaN - клип молчит)
+                        val srcFrame = clip.sourceAtOrNaN(tStart + (i + k).toDouble() * fps / sr)
+                        val pos = if (srcFrame.isNaN()) -1.0 else srcFrame / fps * sr
                         val i0 = Math.floor(pos).toInt()
                         val frac = (pos - i0).toFloat()
                         for (c in 0 until ch) {
@@ -341,8 +342,9 @@ class AudioEngine {
 
     private fun decode(file: File): Pcm {
         val ex = MediaExtractor()
-        ex.setDataSource(file.absolutePath)
         try {
+            // 0.7.7: внутри try - битый или пропавший файл больше не оставляет неосвобождённый MediaExtractor
+            ex.setDataSource(file.absolutePath)
             var idx = -1
             for (i in 0 until ex.trackCount) {
                 if (ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) { idx = i; break }
@@ -378,9 +380,10 @@ class AudioEngine {
                 }
             } else {
                 val codec = MediaCodec.createDecoderByType(mime)
-                codec.configure(fmt, null, null, 0)
-                codec.start()
                 try {
+                    // 0.7.7: configure/start внутри try - отказ кодека (редкий формат) не оставляет его занятым
+                    codec.configure(fmt, null, null, 0)
+                    codec.start()
                     val info = MediaCodec.BufferInfo()
                     var inputDone = false
                     var outputDone = false
@@ -422,11 +425,13 @@ class AudioEngine {
                     runCatching { codec.release() }
                 }
             }
+            // нужен стерео или моно: больше двух каналов не поддерживаем
+            // 0.7.9: проверка ДО сборки общего массива - отказ больше не выделяет второй буфер на весь звук
+            // (у длинного многоканального файла это могло кончиться OutOfMemoryError вместо понятной ошибки)
+            if (ch > 2) error("каналов больше двух")
             val all = ShortArray(count.toInt())
             var pos = 0
             for (c in chunks) { System.arraycopy(c, 0, all, pos, c.size); pos += c.size }
-            // нужен стерео или моно: больше двух каналов не поддерживаем
-            if (ch > 2) error("каналов больше двух")
             return Pcm(all, sr, ch)
         } finally {
             ex.release()

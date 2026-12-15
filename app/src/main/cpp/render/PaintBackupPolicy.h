@@ -59,6 +59,11 @@ inline int afterCheck(int mode, bool matched) {
     return kCopyBroken;
 }
 
+// 0.6.0: оба способа копии не совпали (kCopyBroken) - штрих не открывается, но способ не «сломан» до конца контекста:
+// раньше после одного неудачного начала (например, слой ещё грузился) все штрихи и градиенты отказывали до перезапуска.
+// Следующее начало проверяет способы копии заново (шейдер -> blit) - отказ остаётся, только пока копия и правда неверна.
+inline bool retryAfterBroken(int mode) { return mode == kCopyBroken; }
+
 // Точки проверки в цели w x h: центр, четверти и угол (i = 0..kSamplePoints-1).
 constexpr int kSamplePoints = 5;
 inline void samplePoint(int i, int w, int h, int& x, int& y) {

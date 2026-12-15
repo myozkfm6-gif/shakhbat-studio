@@ -39,13 +39,24 @@ object LayerCanvasCover {
      */
     fun plan(quad: FloatArray, texW: Int, texH: Int, canvasW: Int, canvasH: Int,
              maxSide: Int = MAX_SIDE, maxPixels: Long = MAX_PIXELS, margin: Int = MARGIN): Pad? {
-        if (quad.size < 8 || texW <= 0 || texH <= 0 || canvasW <= 0 || canvasH <= 0 || quad.any { !it.isFinite() }) return null
+        if (canvasW <= 0 || canvasH <= 0) return null
+        return planRegion(quad, texW, texH, 0.0, 0.0, canvasW.toDouble(), canvasH.toDouble(), maxSide, maxPixels, margin)
+    }
+
+    /**
+     * 0.8.17: то же для любой области холста ([left], [top])-([right], [bottom]) в единицах холста - например, холст с
+     * полем за краем ([overscanRegion]): так мазок за краем холста не обрезается.
+     */
+    fun planRegion(quad: FloatArray, texW: Int, texH: Int, left: Double, top: Double, right: Double, bottom: Double,
+                   maxSide: Int = MAX_SIDE, maxPixels: Long = MAX_PIXELS, margin: Int = MARGIN): Pad? {
+        if (quad.size < 8 || texW <= 0 || texH <= 0 || quad.any { !it.isFinite() }) return null
+        if (!left.isFinite() || !top.isFinite() || !right.isFinite() || !bottom.isFinite() || right <= left || bottom <= top) return null
         val ex = (quad[2] - quad[0]).toDouble(); val ey = (quad[3] - quad[1]).toDouble()
         val fx = (quad[6] - quad[0]).toDouble(); val fy = (quad[7] - quad[1]).toDouble()
         val det = ex * fy - ey * fx
         if (kotlin.math.abs(det) < 1e-9) return null
         var minX = Double.MAX_VALUE; var minY = Double.MAX_VALUE; var maxX = -Double.MAX_VALUE; var maxY = -Double.MAX_VALUE
-        for ((cx, cy) in listOf(0.0 to 0.0, canvasW.toDouble() to 0.0, canvasW.toDouble() to canvasH.toDouble(), 0.0 to canvasH.toDouble())) {
+        for ((cx, cy) in listOf(left to top, right to top, right to bottom, left to bottom)) {
             val px = cx - quad[0]; val py = cy - quad[1]
             val u = (px * fy - py * fx) / det * texW
             val v = (ex * py - ey * px) / det * texH
@@ -74,6 +85,72 @@ object LayerCanvasCover {
         }
         val pad = Pad(l, t, r, b)
         return if (pad.isZero) null else pad
+    }
+
+    // ---- 0.8.17: рисование за краем холста (как в ToonSquid) ----
+
+    /** Поле за краем холста с каждой стороны - доля стороны холста. Экспорт по-прежнему обрезается по холсту. */
+    const val OVERSCAN = 0.25f
+
+    /** Холст с полем за краем: (left, top, right, bottom) в единицах холста. */
+    fun overscanRegion(canvasW: Int, canvasH: Int, fraction: Float = OVERSCAN): DoubleArray {
+        val f = fraction.coerceIn(0f, 1f).toDouble()
+        return doubleArrayOf(-canvasW * f, -canvasH * f, canvasW * (1 + f), canvasH * (1 + f))
+    }
+
+    /**
+     * Поля нового пустого слоя [bw]x[bh] пикселей: симметричные (опорная точка - центр холста, как раньше), та же
+     * плотность пикселей (качество рисунка не падает), в пределах [maxSide] по стороне и [maxPixels] по площади. Если
+     * места нет (большой холст), поле меньше или нулевое.
+     */
+    fun blankPad(bw: Int, bh: Int, fraction: Float = OVERSCAN, maxSide: Int = MAX_SIDE, maxPixels: Long = MAX_PIXELS): Pad {
+        if (bw <= 0 || bh <= 0 || !fraction.isFinite() || fraction <= 0f) return Pad(0, 0, 0, 0)
+        var ox = minOf((bw * fraction).roundToInt(), ((maxSide - bw) / 2).coerceAtLeast(0))
+        var oy = minOf((bh * fraction).roundToInt(), ((maxSide - bh) / 2).coerceAtLeast(0))
+        fun area(a: Int, b: Int) = (bw + 2L * a) * (bh + 2L * b)
+        if (area(ox, oy) > maxPixels) {
+            if (bw.toLong() * bh >= maxPixels) return Pad(0, 0, 0, 0)
+            var lo = 0.0; var hi = 1.0
+            repeat(40) { val mid = (lo + hi) / 2; if (area(floor(ox * mid).toInt(), floor(oy * mid).toInt()) <= maxPixels) lo = mid else hi = mid }
+            ox = floor(ox * lo).toInt(); oy = floor(oy * lo).toInt()
+        }
+        return Pad(ox, oy, ox, oy)
+    }
+
+    /** Доля меньшей стороны холста: мазок, начатый так близко к краю (или за краем), заранее получает поле за краем. */
+    const val EDGE_ZONE = 0.2f
+    /** Поле меньше - не расширять текстуру ради него (у края слоя уже есть почти всё поле; без лишних шагов истории). */
+    const val MIN_GROW_PX = 16
+
+    /** Точка холста у края ([EDGE_ZONE]) или за краем холста [canvasW]x[canvasH]. */
+    fun nearEdge(cx: Float, cy: Float, canvasW: Int, canvasH: Int, zone: Float = EDGE_ZONE): Boolean {
+        if (canvasW <= 0 || canvasH <= 0 || !cx.isFinite() || !cy.isFinite()) return false
+        val d = minOf(canvasW, canvasH) * zone.coerceIn(0f, 0.5f)
+        return cx < d || cy < d || cx > canvasW - d || cy > canvasH - d
+    }
+
+    /** Поле стоит расширения (хотя бы одна сторона не меньше [MIN_GROW_PX]). */
+    fun worthGrowing(pad: Pad, minPx: Int = MIN_GROW_PX): Boolean = maxOf(pad.left, pad.top, pad.right, pad.bottom) >= minPx
+
+    /**
+     * Точка холста ([cx], [cy]) с запасом [r] (единицы холста) лежит в текстуре слоя? false - мазок начат за текстурой
+     * (за краем холста у слоя без поля): текстуру стоит расширить до поля за краем. Вырожденная геометрия - true
+     * (расширять нечего).
+     */
+    fun covers(quad: FloatArray, texW: Int, texH: Int, cx: Float, cy: Float, r: Float = 0f): Boolean {
+        if (quad.size < 8 || texW <= 0 || texH <= 0 || quad.any { !it.isFinite() } || !cx.isFinite() || !cy.isFinite()) return true
+        val ex = (quad[2] - quad[0]).toDouble(); val ey = (quad[3] - quad[1]).toDouble()
+        val fx = (quad[6] - quad[0]).toDouble(); val fy = (quad[7] - quad[1]).toDouble()
+        val det = ex * fy - ey * fx
+        if (kotlin.math.abs(det) < 1e-9) return true
+        val rr = if (r.isFinite()) r.coerceAtLeast(0f).toDouble() else 0.0
+        for ((px0, py0) in listOf(cx - rr to cy - rr, cx + rr to cy - rr, cx + rr to cy + rr, cx - rr to cy + rr)) {
+            val px = px0 - quad[0]; val py = py0 - quad[1]
+            val u = (px * fy - py * fx) / det * texW
+            val v = (ex * py - ey * px) / det * texH
+            if (u < -TOLERANCE || v < -TOLERANCE || u > texW + TOLERANCE || v > texH + TOLERANCE) return false
+        }
+        return true
     }
 
     /** RGBA (премультиплированные байты, строка 0 - верх) с прозрачными полями [pad]; исходник копируется без изменений. */

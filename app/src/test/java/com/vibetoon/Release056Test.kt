@@ -216,7 +216,7 @@ class Release056Test {
         assertTrue(body(tl, "private fun framePullWriter(").contains("putBoolean(com.vibetoon.domain.project.FrameRipple.PREF_PULL, on)"))
         assertTrue(body(tl, "private fun framePullPref(").contains("FrameRipple.PULL_DEFAULT"))
         // прежний вызов диалога не менялся (Release041)
-        assertTrue(tl.contains("TimelineSettingsDialog(duration, fps, vm::setTimeline, vm.autoTimelineLength(), vm::setAutoTimelineLength)"))
+        assertTrue(tl.contains("TimelineSettingsDialog(duration, fps, vm::setTimeline, vm.autoTimelineLength(), vm::setAutoTimelineLength"))   // 0.8.3: + guard0/onGuard после прежних аргументов
     }
 
     // ---------------------------------------------------------------- 2. лист «Новый проект»
@@ -335,7 +335,7 @@ class Release056Test {
 
     @Test fun releaseNotesDescribeTheWholeRelease() {
         val notes = doc("docs/RELEASE_NOTES_RU.md")
-        assertTrue(notes.contains("## Что нового в 0.4.8–0.5.8"))
+        assertTrue(Regex("## Что нового в 0\\.4\\.8–0\\.8\\.([6-9])").containsMatchIn(notes))   // 0.8.7: диапазон растёт с выпусками   // 0.8.1: выделение и рамка, кисти деформации, круг по нажиму, значок ластика
         for (v in listOf("(0.5.4)", "(0.5.5)", "(0.5.6)")) assertTrue(v, notes.contains(v))
         assertTrue(notes.contains("Подтягивать следующие рисунки при укорочении"))
         assertTrue(notes.contains("Новый проект"))

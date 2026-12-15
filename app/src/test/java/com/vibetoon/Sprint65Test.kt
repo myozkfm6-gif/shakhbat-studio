@@ -183,7 +183,8 @@ class Sprint65Test {
         LeafNode(leafA, "a", true, 1f, "norm", false, 0, 0, 100, 80),
         LeafNode(leafB, "b", true, 1f, "norm", false, 50, 20, 60, 40))
 
-    private fun fx(type: Float, p: Float) = FloatArray(10) { if (it == 0) type else if (it == 1) p else 0f }
+    private fun fx(type: Float, p: Float) = FloatArray(com.vibetoon.domain.anim.EffectMath.RECORD) {   // 0.7.3: запись 18 чисел (было 10)
+         if (it == 0) type else if (it == 1) p else 0f }
 
     @Test fun sceneBuilderPacksAreConsistentAndKeepEffectOrder() {
         val warp = FloatArray(32) { (it % 5) * 0.01f }
@@ -201,7 +202,7 @@ class Sprint65Test {
 
     @Test fun packMismatchesAndNonFiniteValuesAreDetected() {
         val ok = SceneData(10, 10, IntArray(4), FloatArray(8), IntArray(0), warpIds = intArrayOf(1), warpData = FloatArray(32),
-            fxIds = intArrayOf(1, 2), fxCounts = intArrayOf(2, 1), fxData = FloatArray(30))
+            fxIds = intArrayOf(1, 2), fxCounts = intArrayOf(2, 1), fxData = FloatArray(3 * ScenePack.FX_STRIDE))
         assertTrue(ScenePack.problems(ok).isEmpty())
         val cutWarp = SceneData(10, 10, IntArray(4), FloatArray(8), IntArray(0), warpIds = intArrayOf(1, 2), warpData = FloatArray(40))
         assertEquals(listOf("warps"), ScenePack.problems(cutWarp))

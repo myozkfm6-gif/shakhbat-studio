@@ -76,7 +76,14 @@ object StudioSliderMath {
      * (DRAG в любом направлении); явно горизонтальная протяжка после [ScrubGesture.SLIDER_SETTLE_MS] - DRAG; иначе
      * сдвиг - прокрутка списка; отпускание без сдвига - TAP. [parentBusy] - список ещё едет: касание его останавливает.
      */
-    fun decide(dx: Float, dy: Float, elapsed: Long, up: Boolean, slop: Float, stylus: Boolean, parentBusy: Boolean): Decision {
+    fun decide(dx: Float, dy: Float, elapsed: Long, up: Boolean, slop: Float, stylus: Boolean, parentBusy: Boolean, penSettleMs: Long = 0L): Decision {
+        // 0.8.22: «Отклик пера на панелях» - перо листает панель, ползунок берёт только после удержания
+        if (stylus && penSettleMs > 0L) return when (com.vibetoon.domain.input.PenPanelResponse.decide(dx, dy, elapsed, up, slop, penSettleMs, true, parentBusy)) {
+            com.vibetoon.domain.input.PenPanelResponse.Decision.ADJUST -> Decision.DRAG
+            com.vibetoon.domain.input.PenPanelResponse.Decision.SCROLL -> Decision.SCROLL
+            com.vibetoon.domain.input.PenPanelResponse.Decision.TAP -> Decision.TAP
+            com.vibetoon.domain.input.PenPanelResponse.Decision.PENDING -> Decision.PENDING
+        }
         val finite = dx.isFinite() && dy.isFinite()
         val moved = !finite || kotlin.math.hypot(dx, dy) > maxOf(0f, slop)
         val horizontal = finite && abs(dx) > abs(dy) * ScrubGesture.DOMINANCE

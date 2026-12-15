@@ -58,6 +58,9 @@ class AppSettings(context: Context) {
     fun saveExport() { p.edit().putBoolean("compatible_video_export", compatibleVideoExport).putBoolean("perf_hud", perfHud).apply() }
     /** Панель метрик производительности поверх холста (время кадра, отсечённые слои, проходы эффектов). */
     var perfHud by mutableStateOf(p.getBoolean("perf_hud", false))
+    /** 0.8.8: «Бета» - 2D-контроллер параметров (выключен - редактор работает как в 0.8.7). */
+    var paramPadBeta by mutableStateOf(p.getBoolean(com.vibetoon.domain.anim.ParamPad.PREF, false))
+    fun saveParamPadBeta() { p.edit().putBoolean(com.vibetoon.domain.anim.ParamPad.PREF, paramPadBeta).apply() }
     /** 0.5.0: «Разрешение при Play» - код режима PlaybackProxy.Mode (off / auto / 75 / 50), по умолчанию «Авто». */
     var playProxy by mutableStateOf(com.vibetoon.domain.render.PlaybackProxy.Mode.of(p.getString(com.vibetoon.domain.render.PlaybackProxy.PREF, null)).code)
     fun savePlayProxy() { p.edit().putString(com.vibetoon.domain.render.PlaybackProxy.PREF, playProxy).apply() }
@@ -73,8 +76,10 @@ class AppSettings(context: Context) {
     var pivotEditing by mutableStateOf(p.getBoolean("pivot_editing", true))
     /** 0.3.9: рамка с ручками у выделенного слоя (углы, стороны, поворот) - трансформация одним пальцем. */
     var transformHandles by mutableStateOf(p.getBoolean("transform_handles", true))
+    /** 0.6.0: рамка с ручками по нарисованному (границы по альфе), а не по рамке слоя размером с холст. */
+    var transformFrameByDrawing by mutableStateOf(p.getBoolean(com.vibetoon.domain.ui.HandleFrame.PREF, com.vibetoon.domain.ui.HandleFrame.DEFAULT))
     var rotateCanvas by mutableStateOf(p.getBoolean("rotate_canvas_2f", true))
-    fun savePixelModes() { p.edit().putBoolean("rotate_canvas_2f", rotateCanvas).putBoolean("vector_workflow", vectorWorkflow).putBoolean("auto_pixel_edit", autoPixelEdit).putBoolean("only_erase_selected_paths", onlyEraseSelectedPaths).putBoolean("temporary_pivots", temporaryPivots).putBoolean("pivot_editing", pivotEditing).putBoolean("transform_handles", transformHandles).apply() }
+    fun savePixelModes() { p.edit().putBoolean("rotate_canvas_2f", rotateCanvas).putBoolean("vector_workflow", vectorWorkflow).putBoolean("auto_pixel_edit", autoPixelEdit).putBoolean("only_erase_selected_paths", onlyEraseSelectedPaths).putBoolean("temporary_pivots", temporaryPivots).putBoolean("pivot_editing", pivotEditing).putBoolean("transform_handles", transformHandles).putBoolean(com.vibetoon.domain.ui.HandleFrame.PREF, transformFrameByDrawing).apply() }
     var checkerThumbnails by mutableStateOf(p.getBoolean("checker_thumbnails", false))
     /** Спринт 31: плавное появление панелей и окон (вместе с системным масштабом анимаций; 0 в Android - мгновенно). */
     var uiAnimations by mutableStateOf(p.getBoolean("ui_animations", true))
@@ -96,6 +101,8 @@ class AppSettings(context: Context) {
     var doubleTapMultiSelect by mutableStateOf(p.getBoolean("double_tap_multi_select", false))
     var manualSelectionClose by mutableStateOf(p.getBoolean("manual_selection_close", false))
     var showMotionPath by mutableStateOf(p.getBoolean("show_motion_path", false))
+    /** 0.6.6: пунктир траектории эффекта «Движение по пути» во время Play (по умолчанию включён). */
+    var showFxPathsOnPlay by mutableStateOf(p.getBoolean(com.vibetoon.domain.ui.FxTrajectory.PREF, com.vibetoon.domain.ui.FxTrajectory.DEFAULT))
     /** 0.3.6: стрелки у края панели к кнопке урока, которая за краем прокрутки. */
     var coachArrows by mutableStateOf(p.getBoolean("coach_arrows", true))
     var refocusButton by mutableStateOf(p.getBoolean("refocus_button", false))
@@ -106,7 +113,7 @@ class AppSettings(context: Context) {
     var cursorHoverPreview by mutableStateOf(p.getBoolean("cursor_hover_preview", false))
     var quickSelection by mutableStateOf(p.getBoolean("quick_selection", false))
     var selectLayersOnCanvas by mutableStateOf(p.getBoolean("select_layers_canvas", true))
-    fun saveSprint68() { p.edit().putBoolean("shape_assist", shapeAssist).putBoolean("touch_detection", touchDetection).putBoolean("double_tap_multi_select", doubleTapMultiSelect).putBoolean("manual_selection_close", manualSelectionClose).putBoolean("show_motion_path", showMotionPath).putBoolean("coach_arrows", coachArrows).putBoolean("refocus_button", refocusButton).putBoolean("follow_camera", followCamera).putBoolean("long_press_picker", longPressPicker).putBoolean("finger_drawing", fingerDrawing).putBoolean("cursor_enabled", cursorEnabled).putBoolean("cursor_hover_preview", cursorHoverPreview).putBoolean("select_layers_canvas", selectLayersOnCanvas).putBoolean("quick_selection", quickSelection).apply() }
+    fun saveSprint68() { p.edit().putBoolean("shape_assist", shapeAssist).putBoolean("touch_detection", touchDetection).putBoolean("double_tap_multi_select", doubleTapMultiSelect).putBoolean("manual_selection_close", manualSelectionClose).putBoolean("show_motion_path", showMotionPath).putBoolean(com.vibetoon.domain.ui.FxTrajectory.PREF, showFxPathsOnPlay).putBoolean("coach_arrows", coachArrows).putBoolean("refocus_button", refocusButton).putBoolean("follow_camera", followCamera).putBoolean("long_press_picker", longPressPicker).putBoolean("finger_drawing", fingerDrawing).putBoolean("cursor_enabled", cursorEnabled).putBoolean("cursor_hover_preview", cursorHoverPreview).putBoolean("select_layers_canvas", selectLayersOnCanvas).putBoolean("quick_selection", quickSelection).apply() }
     /** Stylus sprint: кривая нажима пера (строка PressureCurve), стабилизация 1–10, ластик на обратном конце пера, индикатор нажима на холсте. */
     var pressureCurve by mutableStateOf(com.vibetoon.domain.input.PressureCurve.decode(p.getString("pressure_curve", null)).encode())
     var stabilization by mutableStateOf(p.getInt("stabilization", com.vibetoon.domain.input.StrokeStabilizer.DEFAULT_LEVEL).coerceIn(1, 10))
@@ -114,20 +121,31 @@ class AppSettings(context: Context) {
     var strokeInterpolation by mutableStateOf(com.vibetoon.domain.paint.StrokeCurve.sanitize(p.getInt(com.vibetoon.domain.paint.StrokeCurve.PREF, com.vibetoon.domain.paint.StrokeCurve.DEFAULT)))
     /** 0.3.0: «Скорость → толщина» -100..1000 (100 - выкл; предел кисти 500, аэрограф/скринтон 1000), см. SpeedThickness. */
     var speedThickness by mutableStateOf(com.vibetoon.domain.paint.SpeedThickness.sanitizePref(p.getInt(com.vibetoon.domain.paint.SpeedThickness.PREF, com.vibetoon.domain.paint.SpeedThickness.NEUTRAL)))
+    /** 0.8.20: «Нажим → прозрачность» 0..100 % (только перо; маркер, «Обводка» и ластик - без неё), см. PressureOpacity. */
+    var pressureOpacity by mutableStateOf(com.vibetoon.domain.paint.PressureOpacity.sanitize(p.getInt("pressure_opacity", com.vibetoon.domain.paint.PressureOpacity.DEFAULT)))   // ключ = PressureOpacity.PREF
     var stylusEraserTip by mutableStateOf(p.getBoolean("stylus_eraser_tip", true))
     var pressureHud by mutableStateOf(p.getBoolean("pressure_hud", false))
+    /** 0.8.1: круг курсора кисти по нажиму пера (PressureCursor); выключено - круг фиксированного размера. */
+    var pressureCursor by mutableStateOf(p.getBoolean(com.vibetoon.domain.input.PressureCursor.PREF, com.vibetoon.domain.input.PressureCursor.DEFAULT))
     /** Спринт 40: наклон пера меняет кисть (TiltMath.Mode: 0 - не влияет, 1 - толщина, 2 - штриховка, 3 - плоское перо) и сила 0..100. */
     var stylusTilt by mutableStateOf(com.vibetoon.domain.input.TiltMath.Mode.of(p.getInt("stylus_tilt", 0)).id)
     var stylusTiltStrength by mutableStateOf(p.getInt("stylus_tilt_strength", com.vibetoon.domain.input.TiltMath.DEFAULT_STRENGTH).coerceIn(0, 100))
     /** Спринт 44: кнопка на корпусе пера (StylusButtons.Action: 0 - не использовать, 1 - ластик, пока зажата, 2 - пипетка). */
     var stylusButton by mutableStateOf(com.vibetoon.domain.input.StylusButtons.Action.of(p.getInt(com.vibetoon.domain.input.StylusButtons.PREF, com.vibetoon.domain.input.StylusButtons.DEFAULT.id)).id)
-    fun saveStylus() { p.edit().putString("pressure_curve", pressureCurve).putInt("stabilization", stabilization.coerceIn(1, 10)).putBoolean("stylus_eraser_tip", stylusEraserTip).putBoolean("pressure_hud", pressureHud).putInt("stylus_tilt", stylusTilt).putInt("stylus_tilt_strength", stylusTiltStrength.coerceIn(0, 100)).putInt(com.vibetoon.domain.input.StylusButtons.PREF, stylusButton).putInt(com.vibetoon.domain.paint.StrokeCurve.PREF, com.vibetoon.domain.paint.StrokeCurve.sanitize(strokeInterpolation)).putInt(com.vibetoon.domain.paint.SpeedThickness.PREF, com.vibetoon.domain.paint.SpeedThickness.sanitizePref(speedThickness)).apply() }
+    /** 0.8.22: «Пальцем не рисовать после пера» (как «Рисование касанием: авто» в Krita), фильтр ладони по пятну касания, отклик пера на панелях. */
+    var touchPaintAuto by mutableStateOf(p.getBoolean("touch_paint_auto", true))   // ключ = TouchPaintPolicy.PREF_AUTO
+    var palmContactFilter by mutableStateOf(p.getBoolean("palm_contact_filter", true))   // ключ = TouchPaintPolicy.PREF_PALM
+    var penPanelResponse by mutableStateOf(com.vibetoon.domain.input.PenPanelResponse.sanitize(p.getInt("pen_panel_response", com.vibetoon.domain.input.PenPanelResponse.DEFAULT)))   // ключ = PenPanelResponse.PREF
+    fun saveStylus() { p.edit().putBoolean("touch_paint_auto", touchPaintAuto).putBoolean("palm_contact_filter", palmContactFilter).putInt("pen_panel_response", com.vibetoon.domain.input.PenPanelResponse.sanitize(penPanelResponse)).putString("pressure_curve", pressureCurve).putInt("stabilization", stabilization.coerceIn(1, 10)).putBoolean("stylus_eraser_tip", stylusEraserTip).putBoolean("pressure_hud", pressureHud).putBoolean(com.vibetoon.domain.input.PressureCursor.PREF, pressureCursor).putInt("stylus_tilt", stylusTilt).putInt("stylus_tilt_strength", stylusTiltStrength.coerceIn(0, 100)).putInt(com.vibetoon.domain.input.StylusButtons.PREF, stylusButton).putInt(com.vibetoon.domain.paint.StrokeCurve.PREF, com.vibetoon.domain.paint.StrokeCurve.sanitize(strokeInterpolation)).putInt(com.vibetoon.domain.paint.SpeedThickness.PREF, com.vibetoon.domain.paint.SpeedThickness.sanitizePref(speedThickness)).putInt(com.vibetoon.domain.paint.PressureOpacity.PREF, com.vibetoon.domain.paint.PressureOpacity.sanitize(pressureOpacity)).apply() }
     fun resetStylus() {
         pressureCurve = com.vibetoon.domain.input.PressureCurve.DEFAULT_ENCODED; stabilization = com.vibetoon.domain.input.StrokeStabilizer.DEFAULT_LEVEL
-        stylusEraserTip = true; pressureHud = false
+        stylusEraserTip = true; pressureHud = false; pressureCursor = com.vibetoon.domain.input.PressureCursor.DEFAULT
         stylusTilt = 0; stylusTiltStrength = com.vibetoon.domain.input.TiltMath.DEFAULT_STRENGTH
         strokeInterpolation = com.vibetoon.domain.paint.StrokeCurve.DEFAULT
         speedThickness = com.vibetoon.domain.paint.SpeedThickness.NEUTRAL
+        pressureOpacity = com.vibetoon.domain.paint.PressureOpacity.DEFAULT
+        touchPaintAuto = com.vibetoon.domain.input.TouchPaintPolicy.DEFAULT_AUTO; palmContactFilter = com.vibetoon.domain.input.TouchPaintPolicy.DEFAULT_PALM
+        penPanelResponse = com.vibetoon.domain.input.PenPanelResponse.DEFAULT
         stylusButton = com.vibetoon.domain.input.StylusButtons.DEFAULT.id; saveStylus()
         forcedTaperMode = 0; forcedTaperStart = com.vibetoon.domain.paint.ForcedTaper.DEFAULT_START_DP; forcedTaperEnd = com.vibetoon.domain.paint.ForcedTaper.DEFAULT_END_DP
         forcedTaperTip = com.vibetoon.domain.paint.ForcedTaper.DEFAULT_TIP; forcedTaperFade = com.vibetoon.domain.paint.ForcedTaper.DEFAULT_FADE
@@ -139,6 +157,7 @@ class AppSettings(context: Context) {
     init { if (!p.contains(com.vibetoon.domain.input.StylusButtons.PREF)) saveStylus() }   // спринт 44: и кнопка пера
     init { if (!p.contains(com.vibetoon.domain.paint.StrokeCurve.PREF)) saveStylus() }   // спринт 66: и интерполяция штриха (Manual Backup)
     init { if (!p.contains(com.vibetoon.domain.paint.SpeedThickness.PREF)) saveStylus() }   // 0.3.0: и «Скорость → толщина»
+    init { if (!p.contains(com.vibetoon.domain.paint.PressureOpacity.PREF)) saveStylus() }   // 0.8.20: и «Нажим → прозрачность» (Manual Backup)
     /** 0.4.8: «Принудительное ослабление» (ForcedTaper, ключи "forced_taper", "forced_taper_start"...): режим, длины начала/конца (dp), толщина и непрозрачность концов (%), скорость. */
     var forcedTaperMode by mutableStateOf(com.vibetoon.domain.paint.ForcedTaper.Mode.of(p.getInt(com.vibetoon.domain.paint.ForcedTaper.PREF, 0)).id)
     var forcedTaperStart by mutableStateOf(p.getInt(com.vibetoon.domain.paint.ForcedTaper.PREF_START, com.vibetoon.domain.paint.ForcedTaper.DEFAULT_START_DP).coerceIn(0, com.vibetoon.domain.paint.ForcedTaper.MAX_DP))
@@ -281,6 +300,7 @@ class AppSettings(context: Context) {
         resetFrameAfterPause = p.getBoolean("reset_frame_after_pause", false)
         compatibleVideoExport = p.getBoolean("compatible_video_export", false)
         perfHud = p.getBoolean("perf_hud", false)
+        paramPadBeta = p.getBoolean(com.vibetoon.domain.anim.ParamPad.PREF, false)
         playProxy = com.vibetoon.domain.render.PlaybackProxy.Mode.of(p.getString(com.vibetoon.domain.render.PlaybackProxy.PREF, null)).code
         vectorWorkflow = p.getBoolean("vector_workflow", false)
         autoPixelEdit = p.getBoolean("auto_pixel_edit", false)
@@ -288,6 +308,7 @@ class AppSettings(context: Context) {
         temporaryPivots = p.getBoolean("temporary_pivots", false)
         pivotEditing = p.getBoolean("pivot_editing", true)
         transformHandles = p.getBoolean("transform_handles", true)
+        transformFrameByDrawing = p.getBoolean(com.vibetoon.domain.ui.HandleFrame.PREF, com.vibetoon.domain.ui.HandleFrame.DEFAULT)
         rotateCanvas = p.getBoolean("rotate_canvas_2f", true)
         checkerThumbnails = p.getBoolean("checker_thumbnails", false)
         uiAnimations = p.getBoolean("ui_animations", true)
@@ -301,6 +322,7 @@ class AppSettings(context: Context) {
         doubleTapMultiSelect = p.getBoolean("double_tap_multi_select", false)
         manualSelectionClose = p.getBoolean("manual_selection_close", false)
         showMotionPath = p.getBoolean("show_motion_path", false)
+        showFxPathsOnPlay = p.getBoolean(com.vibetoon.domain.ui.FxTrajectory.PREF, com.vibetoon.domain.ui.FxTrajectory.DEFAULT)
         coachArrows = p.getBoolean("coach_arrows", true)
         refocusButton = p.getBoolean("refocus_button", false)
         followCamera = p.getBoolean("follow_camera", false)
@@ -309,12 +331,17 @@ class AppSettings(context: Context) {
         pressureCurve = com.vibetoon.domain.input.PressureCurve.decode(p.getString("pressure_curve", null)).encode()
         stabilization = p.getInt("stabilization", com.vibetoon.domain.input.StrokeStabilizer.DEFAULT_LEVEL).coerceIn(1, 10)
         stylusEraserTip = p.getBoolean("stylus_eraser_tip", true)
+        touchPaintAuto = p.getBoolean("touch_paint_auto", true)
+        palmContactFilter = p.getBoolean("palm_contact_filter", true)
+        penPanelResponse = com.vibetoon.domain.input.PenPanelResponse.sanitize(p.getInt("pen_panel_response", com.vibetoon.domain.input.PenPanelResponse.DEFAULT))
         pressureHud = p.getBoolean("pressure_hud", false)
+        pressureCursor = p.getBoolean(com.vibetoon.domain.input.PressureCursor.PREF, com.vibetoon.domain.input.PressureCursor.DEFAULT)
         stylusTilt = com.vibetoon.domain.input.TiltMath.Mode.of(p.getInt("stylus_tilt", 0)).id
         stylusTiltStrength = p.getInt("stylus_tilt_strength", com.vibetoon.domain.input.TiltMath.DEFAULT_STRENGTH).coerceIn(0, 100)
         stylusButton = com.vibetoon.domain.input.StylusButtons.Action.of(p.getInt(com.vibetoon.domain.input.StylusButtons.PREF, com.vibetoon.domain.input.StylusButtons.DEFAULT.id)).id
         strokeInterpolation = com.vibetoon.domain.paint.StrokeCurve.sanitize(p.getInt(com.vibetoon.domain.paint.StrokeCurve.PREF, com.vibetoon.domain.paint.StrokeCurve.DEFAULT))
         speedThickness = com.vibetoon.domain.paint.SpeedThickness.sanitizePref(p.getInt(com.vibetoon.domain.paint.SpeedThickness.PREF, com.vibetoon.domain.paint.SpeedThickness.NEUTRAL))
+        pressureOpacity = com.vibetoon.domain.paint.PressureOpacity.sanitize(p.getInt(com.vibetoon.domain.paint.PressureOpacity.PREF, com.vibetoon.domain.paint.PressureOpacity.DEFAULT))
         loadForcedTaper()
         cursorEnabled = p.getBoolean("cursor_enabled", true)
         cursorHoverPreview = p.getBoolean("cursor_hover_preview", false)

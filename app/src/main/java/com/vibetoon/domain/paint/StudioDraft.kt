@@ -27,7 +27,7 @@ object StudioDraft {
     fun initial(active: BrushParams, own: List<BrushPreset>): Start {
         val eraser = active.mode == StrokeMode.ERASE
         own.firstOrNull { it.id == active.presetId && (it.params.mode == StrokeMode.ERASE) == eraser }?.let { return Start(it, it) }
-        val p = active.copy(color = BrushParams().color, presetId = BrushExchange.ID_PREFIX)
+        val p = PressureOpacity.carry(active).copy(color = BrushParams().color, presetId = BrushExchange.ID_PREFIX)   // 0.8.23
         val d = BrushPreset(BrushExchange.ID_PREFIX, BrushExchange.suggestName(p, own), p)
         return Start(d, d)
     }

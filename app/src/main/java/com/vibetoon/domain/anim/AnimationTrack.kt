@@ -25,6 +25,7 @@ class AnimationTrack(val layerId: Int, val keys: List<Keyframe> = emptyList()) {
     /** То же для дробного кадра (ретайминг клипа: скорость, зацикливание). */
     fun evaluate(frame: Float): LayerTransform? {
         if (keys.isEmpty()) return null
+        if (split) return evaluateSplit(frame)
         if (frame <= keys.first().frame) return keys.first().toTransform()
         if (frame >= keys.last().frame) return keys.last().toTransform()
         // бинарный поиск: keys[lo].frame <= frame < keys[hi].frame
@@ -49,4 +50,56 @@ class AnimationTrack(val layerId: Int, val keys: List<Keyframe> = emptyList()) {
     }
 
     private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+    /**
+     * 0.7.5: у дорожки есть ключи не всех свойств или свои кривые свойств ([Keyframe.split]) - считается по свойствам.
+     * Флаг и индексы ключей по свойствам строятся один раз на дорожку (дорожка неизменяемая): кадр воспроизведения,
+     * скраббинга и экспорта - бинарный поиск без аллокаций, как раньше. Старые проекты (все ключи полные, без своих
+     * кривых свойств) идут прежним быстрым путём.
+     */
+    val split: Boolean by lazy(LazyThreadSafetyMode.PUBLICATION) { keys.any { it.split } }
+
+    private val channelIndex: Array<IntArray> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        Array(Channels.COUNT) { ch ->
+            var n = 0
+            for (k in keys) if (k.has(ch)) n++
+            val out = IntArray(n)
+            var j = 0
+            for ((i, k) in keys.withIndex()) if (k.has(ch)) out[j++] = i
+            out
+        }
+    }
+
+    /** Кадры ключей свойства [ch] (для интерфейса и тестов). */
+    fun channelFrames(ch: Int): List<Int> = channelIndex.getOrNull(ch)?.map { keys[it].frame }.orEmpty()
+
+    /** Значение свойства [ch] на дробном кадре [frame] (ключи только этого свойства, его кривая). */
+    fun channelValue(ch: Int, frame: Float): Float {
+        val idx = channelIndex[ch]
+        // ключей свойства нет - значение постоянное: хранится в ключах (правка без ключа меняет его у всех)
+        if (idx.isEmpty()) return keys.first().value(ch)
+        val first = keys[idx[0]]
+        if (frame <= first.frame) return first.value(ch)
+        val last = keys[idx[idx.size - 1]]
+        if (frame >= last.frame) return last.value(ch)
+        var lo = 0
+        var hi = idx.size - 1
+        while (hi - lo > 1) {
+            val mid = (lo + hi) ushr 1
+            if (keys[idx[mid]].frame <= frame) lo = mid else hi = mid
+        }
+        val a = keys[idx[lo]]
+        val b = keys[idx[hi]]
+        val t = a.easeChannel(ch, (frame - a.frame) / (b.frame - a.frame).toFloat())
+        return lerp(a.value(ch), b.value(ch), t)
+    }
+
+    private fun evaluateSplit(frame: Float) = LayerTransform(
+        dx = channelValue(Channels.X, frame),
+        dy = channelValue(Channels.Y, frame),
+        scaleX = channelValue(Channels.SCALE_X, frame),
+        scaleY = channelValue(Channels.SCALE_Y, frame),
+        rotation = channelValue(Channels.ROTATION, frame),
+        opacity = channelValue(Channels.OPACITY, frame)
+    )
 }

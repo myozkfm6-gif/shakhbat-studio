@@ -122,6 +122,32 @@ object PathMath {
         if (l > 1e-6f) { out[2] = tx / l; out[3] = ty / l } else { out[2] = c.tx[lo]; out[3] = c.ty[lo] }
     }
 
+    /**
+     * 0.8.9: длины дуги в точках, через которые построена кривая [c] из [points] точек (build: [sub] сэмплов на участок,
+     * точка i - сэмпл i * sub). Неподходящая кривая - null.
+     */
+    fun knots(c: Curve, points: Int): FloatArray? {
+        if (points < 2 || (c.size - 1) % (points - 1) != 0) return null
+        val sub = (c.size - 1) / (points - 1)
+        return FloatArray(points) { c.s[it * sub] }
+    }
+
+    /**
+     * 0.8.9: длина дуги [s] исходной кривой (точки на [from]) -> на текущей (точки на [to]): внутри участка между
+     * соседними точками - пропорционально, за концами - продолжение 1:1. Точка пути остаётся на своём пине.
+     */
+    fun remap(s: Float, from: FloatArray, to: FloatArray): Float {
+        val n = from.size
+        if (n < 2 || to.size != n || !s.isFinite()) return s
+        if (s <= from[0]) return to[0] + (s - from[0])
+        if (s >= from[n - 1]) return to[n - 1] + (s - from[n - 1])
+        var j = 0
+        while (j < n - 2 && s > from[j + 1]) j++
+        val a = from[j + 1] - from[j]
+        val f = if (a > 1e-6f) (s - from[j]) / a else 0f
+        return to[j] + f * (to[j + 1] - to[j])
+    }
+
     /** Привязка вершин: [s], [u], [d] - локальные координаты, [w] - вес влияния (smoothstep по геодезическому расстоянию). */
     class Binding(val s: FloatArray, val u: FloatArray, val d: FloatArray, val w: FloatArray)
 

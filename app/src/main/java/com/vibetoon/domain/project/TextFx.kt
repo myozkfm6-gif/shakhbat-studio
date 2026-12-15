@@ -32,12 +32,52 @@ data class TextFx(
     val weightDur: Float = 2f,
     /** Рандомизатор: перед проявлением буквы перебирают случайные символы, всё проявляется за [randomDur] секунд. */
     val random: Boolean = false,
-    val randomDur: Float = 1.5f
+    val randomDur: Float = 1.5f,
+    /**
+     * 0.6.3: раскладка строки. [LAYOUT_LINE] - прямая строка или дуга [pathBend] (как раньше), [LAYOUT_PATH] - текст
+     * по пути [TextPathMath]: готовая фигура [pathKind] или нарисованный «Кистью пути» контур [pathPts].
+     */
+    val layout: Int = LAYOUT_LINE,
+    /** Фигура пути: [TextPathMath.KIND_CIRCLE] … [TextPathMath.KIND_CUSTOM]. */
+    val pathKind: Int = TextPathMath.KIND_CIRCLE,
+    /** Ширина и высота фигуры в пикселях холста (0 - по длине строки); у круга ширина - диаметр, у дуги высота - прогиб. */
+    val pathW: Float = 0f,
+    val pathH: Float = 0f,
+    /** Скругление углов прямоугольника, 0..1 от половины короткой стороны. */
+    val pathCorner: Float = 0.25f,
+    /** Поворот фигуры в градусах (вокруг центра текстового слоя). */
+    val pathRot: Float = 0f,
+    /** Нарисованный путь: x0,y0,x1,y1… от центра текстового слоя (уже сглажен), [pathClosed] - замкнут. */
+    val pathPts: List<Float> = emptyList(),
+    val pathClosed: Boolean = false,
+    /** Положение текста на пути, % длины (ключи - дорожка TextFxTracks.PATH); у замкнутого пути 110 % = 10 %. */
+    val pathOffset: Float = 0f,
+    /** Скорость движения по пути, % длины в секунду (знак - направление; 0 - стоит). */
+    val pathSpeed: Float = 0f,
+    /** Точка привязки строки к положению: [ANCHOR_START], [ANCHOR_CENTER], [ANCHOR_END]. */
+    val pathAnchor: Int = ANCHOR_CENTER,
+    /** Буквы поворачиваются по касательной пути. */
+    val pathTangent: Boolean = true,
+    /** true - каждая буква на пути отдельно, false - вся строка блоком (прямой, в точке пути). */
+    val pathPerChar: Boolean = true,
+    /** Обратное направление пути (текст с другой стороны контура). */
+    val pathReverse: Boolean = false
 ) {
-    val active get() = progress || counter || shake > 0f || pathBend != 0f || weight || random
+    /** Текст лежит на пути (а не на прямой или дуге). */
+    val onPath get() = layout == LAYOUT_PATH
+
+    val active get() = progress || counter || shake > 0f || (!onPath && pathBend != 0f) || weight || random || onPath
 
     /** Зависит ли картинка от времени (если нет - один раз нарисованная текстура годится для всех кадров). */
-    val animated get() = progress || counter || shake > 0f || weight || random
+    val animated get() = progress || counter || shake > 0f || weight || random || (onPath && pathSpeed != 0f)
+
+    companion object {
+        const val LAYOUT_LINE = 0
+        const val LAYOUT_PATH = 1
+        const val ANCHOR_START = 0
+        const val ANCHOR_CENTER = 1
+        const val ANCHOR_END = 2
+    }
 
     /** Ключ состояния на момент [t]: пока он не поменялся, перерисовывать текст не нужно. */
     fun stateKey(t: Float, fps: Int): String {

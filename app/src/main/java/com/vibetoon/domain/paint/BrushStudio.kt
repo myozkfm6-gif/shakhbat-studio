@@ -53,8 +53,9 @@ object BrushStudio {
         if (!exists && list.size >= BrushExchange.MAX_BRUSHES) return Result(list, textures, ERR_FULL)
         val all = textures + draftTextures
         var e = BrushExtras.sanitize(draft.params.ext, SpeedThickness.maxFor(draft.params))
-        if (e.tipId != null && all[e.tipId] == null) e = e.copy(tipId = null)
-        if (e.patternId != null && all[e.patternId] == null) e = e.copy(patternId = null)
+        // 0.8.18: встроенный кончик (хайлайтер, гуашь, уголь) всегда доступен - не выключается и не хранится в настройках
+        if (e.tipId != null && all[e.tipId] == null && !BuiltinBrushTextures.isBuiltin(e.tipId)) e = e.copy(tipId = null)
+        if (e.patternId != null && all[e.patternId] == null && !BuiltinBrushTextures.isBuiltin(e.patternId)) e = e.copy(patternId = null)
         val id = if (BrushExchange.isCustom(draft.id) && draft.id != BrushExchange.ID_PREFIX) draft.id else BrushExchange.freshId(list.map { it.id }.toSet() + BrushPresets.all().map { it.id })
         val fixed = BrushPreset(id, BrushExchange.cleanTitle(draft.title, BrushExchange.suggestName(draft.params, list)),
             draft.params.copy(presetId = id, color = BrushParams().color, ext = e))
@@ -65,7 +66,7 @@ object BrushStudio {
     }
 
     /** «Сбросить кисть»: все расширенные параметры по умолчанию (штрих как у обычной кисти 0.2). */
-    fun reset(p: BrushParams): BrushParams = p.copy(ext = BrushExtras.DEFAULT)
+    fun reset(p: BrushParams): BrushParams = p.copy(ext = BrushExtras.resetOf(p.ext))
 
     /**
      * 0.3.2: «Сбросить кисть» - все параметры, которые меняет конструктор, к значениям по умолчанию: толщина,
@@ -76,7 +77,7 @@ object BrushStudio {
     fun resetAll(p: BrushParams): BrushParams {
         val d = BrushParams()
         return p.copy(size = d.size, spacing = d.spacing, minSizePercent = d.minSizePercent, flow = d.flow, opacity = d.opacity,
-            hardness = d.hardness, roundness = d.roundness, taperPx = d.taperPx, ext = BrushExtras.DEFAULT)
+            hardness = d.hardness, roundness = d.roundness, taperPx = d.taperPx, ext = BrushExtras.resetOf(p.ext))
     }
 
     /** Только используемые текстуры. */

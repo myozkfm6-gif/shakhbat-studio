@@ -10,4 +10,6 @@ object TextureMemoryHost {
     @Volatile var budgetBytes: Long = TextureBudget.DEFAULT
     @Volatile var usedBytes: Long = 0L
     @Volatile var maxTextureSize: Int = 0
+    /** 0.7.7: бюджет, поднятый во время работы (TextureBudget.grow): пересозданный GL-контекст его не уменьшает. */
+    @Volatile var grownBytes: Long = 0L
 }

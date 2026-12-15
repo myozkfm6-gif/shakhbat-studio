@@ -64,6 +64,8 @@ jobs:
           /tmp/vibetoon-crop-policy-test
           g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/GroupFxPolicyTest.cpp -o /tmp/vibetoon-group-fx-test
           /tmp/vibetoon-group-fx-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/HitPolicyTest.cpp -o /tmp/vibetoon-hit-policy-test
+          /tmp/vibetoon-hit-policy-test
           g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/RenderPerfPolicyTest.cpp -o /tmp/vibetoon-render-perf-test
           /tmp/vibetoon-render-perf-test
           g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/PackPolicyTest.cpp -o /tmp/vibetoon-pack-policy-test
@@ -82,14 +84,23 @@ jobs:
           /tmp/vibetoon-playback-scale-test
           g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/PaintBackupPolicyTest.cpp -o /tmp/vibetoon-paint-backup-test
           /tmp/vibetoon-paint-backup-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/PaintRefusalTest.cpp -o /tmp/vibetoon-paint-refusal-test
+          /tmp/vibetoon-paint-refusal-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/StrokeMipPolicyTest.cpp -o /tmp/vibetoon-stroke-mip-test
+          /tmp/vibetoon-stroke-mip-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/MeshUploadPolicyTest.cpp -o /tmp/vibetoon-mesh-upload-test
+          /tmp/vibetoon-mesh-upload-test
+          g++ -std=c++17 -Wall -Wextra -I app/src/main/cpp app/src/test/cpp/LivePatchPolicyTest.cpp -o /tmp/vibetoon-live-patch-test
+          /tmp/vibetoon-live-patch-test
       - name: Run native policy tests as 32-bit (armeabi-v7a size_t math)
         # спринт 66: APK включает armeabi-v7a - политики памяти/упаковки/очереди проверяются и с 32-битным size_t.
         # -msse2 -mfpmath=sse: числа с плавающей точкой по IEEE, как VFP/NEON у ARMv7 (без 80-битного x87 у i386)
         run: |
-          sudo apt-get install -y --no-install-recommends g++-multilib > /dev/null
+          # 0.8.8: индекс apt на образе раннера бывает устаревшим (404 -> exit 100): сначала update, при сбое - повтор
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends g++-multilib > /dev/null && break; sleep 10; done
           F32="-m32 -msse2 -mfpmath=sse -std=c++17 -Wall -Wextra -I app/src/main/cpp"
           fail=0
-          for t in SamplingPolicyTest TextureBudgetPolicyTest PlaybackScalePolicyTest PaintBackupPolicyTest UploadBufferPolicyTest PackPolicyTest MeshPackPolicyTest UploadVerifyPolicyTest CropPolicyTest LayerBoundsTest PaintClipPolicyTest BrushExtPolicyTest UploadBudgetPolicyTest; do
+          for t in SamplingPolicyTest TextureBudgetPolicyTest PlaybackScalePolicyTest PaintBackupPolicyTest UploadBufferPolicyTest LivePatchPolicyTest PackPolicyTest MeshPackPolicyTest UploadVerifyPolicyTest CropPolicyTest MeshUploadPolicyTest LayerBoundsTest PaintClipPolicyTest BrushExtPolicyTest UploadBudgetPolicyTest; do
             g++ $F32 app/src/test/cpp/$t.cpp -o /tmp/vt32-$t || { echo "::error::32-bit build failed: $t"; fail=1; continue; }
             out=$(/tmp/vt32-$t 2>&1) || { echo "::error::32-bit test failed: $t: $(echo "$out" | tail -2 | tr '\n' ' ')"; fail=1; }
           done
@@ -111,7 +122,7 @@ jobs:
           if ! ./gradlew testDebugUnitTest --no-daemon 2>&1 | tee gradle-unit.log; then
             # 0.3.9: до 100 строк ошибок в 10 аннотациях (GitHub показывает не больше 10 аннотаций на шаг)
             grep -E '^e: |FAILED|error:|Exception|tests completed|Execution failed' gradle-unit.log \
-              | sed 's|file:///home/runner/work/VibeToon_app/VibeToon_app/app/src/||' | head -100 \
+              | sed 's|file:///home/runner/work/VibeToon_app/VibeToon_app/app/src/||' | cut -c1-300 | sed 's/%/%25/g' | head -100 \
               | awk '{ b = b (n ? "%0A" : "") $0; n++; if (n == 10) { print "::error::" b; b = ""; n = 0 } } END { if (n) print "::error::" b }' || true
             exit 1
           fi

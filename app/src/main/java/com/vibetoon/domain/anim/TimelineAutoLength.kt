@@ -94,6 +94,16 @@ object TimelineAutoLength {
         }
     }
 
+    /**
+     * 0.7.3: плашка после смены длины проекта не авто-длиной - диалог «Длительность», импорт секвенции/GIF/PSD/видео,
+     * новая сцена. Как [follow], но звук ([grow] = false) при удлинении проекта остаётся своей длины (за концом звука -
+     * тишина). Раньше такие пути меняли только длину проекта: плашка, доходившая до конца короткого проекта (например,
+     * 2 с по умолчанию), так и оставалась короткой - слой «обрезался» до старой длины; при укорочении плашка торчала за
+     * концом проекта.
+     */
+    fun resize(c: Clip, oldDuration: Int, newDuration: Int, grow: Boolean = true): Clip =
+        if (!grow && newDuration > oldDuration) c else follow(c, oldDuration, newDuration)
+
     /** Сцены после смены длины проекта: последняя, доходившая до конца, тянется за ним; лишнее обрезается. */
     fun followScenes(scenes: List<SceneRange>, oldDuration: Int, newDuration: Int): List<SceneRange> {
         if (scenes.isEmpty()) return scenes

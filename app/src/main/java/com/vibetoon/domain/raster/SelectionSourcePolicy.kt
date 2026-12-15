@@ -14,6 +14,14 @@ object SelectionSourcePolicy {
         t.dx.isFinite() && t.dy.isFinite() && t.scaleX.isFinite() && t.scaleY.isFinite() &&
             t.scaleX > 0f && t.scaleY > 0f && t.rotation.isFinite() && t.opacity.isFinite()
 
+    /**
+     * 0.8.6: плашка слоя мешает переносу выделения за край слоя, только если она меняет время рисунка (скорость, реверс,
+     * стоп-кадр, смещение, цикл). Обычная плашка [start, end) - только «когда виден слой»: перенос заменяет текстуру и
+     * рамку слоя, плашку не трогает (Undo возвращает всё вместе). Нужна, потому что новые слои теперь получают умную длину.
+     */
+    fun moveSafeClip(c: com.vibetoon.domain.project.Clip?): Boolean = c == null ||
+        (c.speed == 1f && !c.reverse && !c.freeze && c.offset == 0 && !c.loop && c.keySpeed == 1f && c.rateSpeed == 1f)
+
     enum class Reason { UNSUPPORTED_TYPE, GROUP_OR_VISIBILITY, PROPERTIES, LINKS, CLIP, ANIMATION, TRANSFORM, DEFORMER, EFFECTS, CLIPPING_IN_SCENE }
     data class Facts(
         val raster: Boolean, val rootAndVisible: Boolean, val defaultProperties: Boolean,

@@ -42,7 +42,7 @@ class Release032TutorialTest {
     private val registered by lazy {
         val all = root().walkTopDown().filter { it.isFile && it.extension == "kt" }.joinToString("\n") { it.readText() }
         Regex("""coachTarget\("([^"]+)"\)""").findAll(all).map { it.groupValues[1] }.toSet() +
-            Regex("""[A-Z_]+\("([^"]+)", Icons""").findAll(shell.substring(shell.indexOf("enum class ToolId"))).map { it.groupValues[1] }
+            Regex("""[A-Z_]+\("([^"]+)", (?:Icons|com\.vibetoon\.ui\.VtIcons)""").findAll(shell.substring(shell.indexOf("enum class ToolId"))).map { it.groupValues[1] }
     }
 
     private fun section(src: String, from: String, to: String): String = src.substring(src.indexOf(from), src.indexOf(to, src.indexOf(from)))

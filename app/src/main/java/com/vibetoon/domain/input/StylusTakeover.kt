@@ -16,4 +16,12 @@ object StylusTakeover {
      */
     fun shouldTakeOver(gestureByTouch: Boolean, penPressed: Boolean, penWasPressed: Boolean, paintTool: Boolean): Boolean =
         gestureByTouch && paintTool && penPressed && !penWasPressed
+
+    /**
+     * 0.8.1: то же для растровых инструментов режима рисования (выделение, лассо, кисти деформации, смазка, заливка):
+     * раньше при включённом «Определение касаний» ладонь, легшая раньше пера, гасила весь жест - лассо пером не
+     * начиналось, пока ладонь не поднята. [rasterTool] - активен растровый инструмент.
+     */
+    fun shouldTakeOverRaster(gestureByTouch: Boolean, penPressed: Boolean, penWasPressed: Boolean, rasterTool: Boolean): Boolean =
+        gestureByTouch && rasterTool && penPressed && !penWasPressed
 }

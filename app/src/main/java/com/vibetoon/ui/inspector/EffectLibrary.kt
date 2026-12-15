@@ -104,6 +104,14 @@ private fun FxCard(d: FxDef, onClick: () -> Unit) {
     }
 }
 
+/** 0.6.4: миниатюра эффекта [type] (та же картинка, что в библиотеке) - для карточек эффектов слоя в инспекторе. */
+@Composable
+fun EffectThumb(type: Int, modifier: Modifier = Modifier) {
+    Box(modifier.clip(RoundedCornerShape(8.dp)).background(Card)) {
+        Canvas(Modifier.fillMaxSize()) { preview(type) }
+    }
+}
+
 /** Учебное превью эффекта: схематичная картинка «до/после» одним рисунком. */
 private fun DrawScope.preview(type: Int) {
     val w = size.width; val h = size.height; val c = Offset(w / 2, h / 2); val r = w * 0.26f
@@ -231,6 +239,70 @@ private fun DrawScope.preview(type: Int) {
                 }
                 drawPath(path, Navy.copy(alpha = alpha), style = Stroke(5f))
             }
+        }
+        // 0.6.4
+        EffectMath.DRAW_PROGRESS -> {
+            // контур рисуется: сплошная часть + бледный остаток + светящийся кончик
+            val path = androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, r * 1.2f)) }
+            drawPath(path, Navy.copy(alpha = 0.15f), style = Stroke(6f))
+            drawArc(Navy, -90f, 250f, false, Offset(c.x - r * 1.2f, c.y - r * 1.2f), Size(r * 2.4f, r * 2.4f), style = Stroke(6f))
+            val a = Math.toRadians(160.0)
+            disc(c + Offset(kotlin.math.cos(a).toFloat(), kotlin.math.sin(a).toFloat()) * r * 1.2f, 7f, Color(0xFFFFE0B0))
+        }
+        EffectMath.CONTOUR_GRADIENT -> {
+            disc(c, r * 1.2f, Color(0xFFE8E0F0))
+            drawCircle(Brush.sweepGradient(listOf(Pink, Orange, Color(0xFFFFE07A), Color(0xFF3DBEB0), Color(0xFF6A5ACD), Pink), c), r * 1.2f, c, style = Stroke(r * 0.22f))
+        }
+        EffectMath.STROKE_TAPER -> {
+            // штрих с тонкими концами
+            val path = androidx.compose.ui.graphics.Path().apply {
+                val n = 24
+                for (i in 0..n) { val t = i / n.toFloat(); val x = w * (0.12f + 0.76f * t); val y = h * (0.62f - 0.25f * kotlin.math.sin(t * 3.1416f)); val th = h * 0.09f * kotlin.math.sin(t * 3.1416f)
+                    if (i == 0) moveTo(x, y - th) else lineTo(x, y - th) }
+                for (i in n downTo 0) { val t = i / n.toFloat(); val x = w * (0.12f + 0.76f * t); val y = h * (0.62f - 0.25f * kotlin.math.sin(t * 3.1416f)); val th = h * 0.09f * kotlin.math.sin(t * 3.1416f)
+                    lineTo(x, y + th) }
+                close()
+            }
+            drawPath(path, Navy)
+        }
+        EffectMath.EDGE_GLOW -> {
+            drawRect(Color(0xFF1B1B2F))
+            for (i in 4 downTo 1) drawCircle(Color(0xFF5BD6FF).copy(alpha = 0.12f * (5 - i)), r * 1.1f, c, style = Stroke(r * 0.12f * i))
+            disc(c, r * 1.05f, Pink)
+            drawLine(Color.White.copy(alpha = 0.7f), Offset(w * 0.3f, h * 0.85f), Offset(w * 0.7f, h * 0.15f), strokeWidth = 5f)
+        }
+        EffectMath.REPEAT -> {
+            for (i in 0 until 6) {
+                val a = i * 1.0472f
+                disc(c + Offset(kotlin.math.cos(a), kotlin.math.sin(a)) * r * 1.15f, r * 0.33f, Pink.copy(alpha = 1f - i * 0.12f))
+            }
+            disc(c, r * 0.2f, Orange)
+        }
+        EffectMath.MOVE_PATH -> {
+            val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
+            drawOval(Navy.copy(alpha = 0.5f), Offset(w * 0.14f, h * 0.24f), Size(w * 0.72f, h * 0.52f), style = Stroke(3f, pathEffect = dash))
+            for ((k, alpha) in listOf(0 to 0.2f, 1 to 0.45f, 2 to 1f)) {
+                val a = 2.6f + k * 0.45f
+                disc(c + Offset(kotlin.math.cos(a) * w * 0.36f, kotlin.math.sin(a) * h * 0.26f), r * 0.32f, Orange.copy(alpha = alpha))
+            }
+        }
+        EffectMath.FRAME_ECHO -> {
+            for (i in 0 until 4) disc(Offset(w * (0.26f + i * 0.16f), h * (0.62f - i * 0.08f)), r * 0.62f, (if (i == 3) Pink else Color(0xFF6A8CFF)).copy(alpha = if (i == 3) 1f else 0.15f + 0.12f * i))
+        }
+        EffectMath.TIME_QUANT -> {
+            // плавная кривая и её «ступеньки»
+            val smooth = androidx.compose.ui.graphics.Path().apply { moveTo(w * 0.12f, h * 0.85f); cubicTo(w * 0.4067f, h * 0.85f, w * 0.66f, h * 0.6167f, w * 0.88f, h * 0.15f) }
+            drawPath(smooth, Navy.copy(alpha = 0.25f), style = Stroke(3f))
+            val steps = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * 0.12f, h * 0.85f)
+                val n = 5
+                for (i in 1..n) {
+                    val t = i / n.toFloat(); val x = w * (0.12f + 0.76f * t)
+                    val y = h * (0.85f - 0.7f * t * t)
+                    lineTo(x, h * (0.85f - 0.7f * ((i - 1) / n.toFloat()).let { it * it })); lineTo(x, y)
+                }
+            }
+            drawPath(steps, Pink, style = Stroke(5f))
         }
         else -> disc(c, r, Orange)
     }

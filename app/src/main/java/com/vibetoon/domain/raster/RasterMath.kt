@@ -45,17 +45,42 @@ object RasterMath {
      * Возвращает маску области (после закрытия зазоров она отступает от линий на [gap], это компенсирует [fillResult] расширением).
      */
     fun floodRegion(px: ByteArray, off: Int, w: Int, h: Int, sx: Int, sy: Int, threshold: Int, gap: Int): ByteArray {
-        val region = ByteArray(w * h)
-        if (sx !in 0 until w || sy !in 0 until h) return region
+        if (sx !in 0 until w || sy !in 0 until h) return ByteArray(w * h)
+        val barrier = ByteArray(w * h)
+        addBarrier(barrier, px, off, w, h, sx, sy, threshold)
+        return floodFrom(if (gap > 0) dilate(barrier, w, h, gap) else barrier, w, h, sx, sy)
+    }
+
+    /**
+     * 0.6.2: барьер заливки слоя [px] - пиксели, непохожие (больше [threshold]) на цвет этого же слоя в точке (sx, sy) -
+     * добавляется в [barrier] (1 - линия). Так барьер собирается по нескольким слоям («Все слои»: контур на слое линий,
+     * заливка - на слое цвета под ним), и ни один слой не держит в памяти общий составной рисунок.
+     */
+    fun addBarrier(barrier: ByteArray, px: ByteArray, off: Int, w: Int, h: Int, sx: Int, sy: Int, threshold: Int) {
+        if (sx !in 0 until w || sy !in 0 until h || barrier.size < w * h || off.toLong() + w.toLong() * h * 4 > px.size) return
         val si = off + (sy * w + sx) * 4
         val seed = intArrayOf(ch(px, si), ch(px, si + 1), ch(px, si + 2), ch(px, si + 3))
-        // барьер: пиксели, непохожие на цвет заливаемой области
-        var barrier = ByteArray(w * h)
-        for (k in 0 until w * h) if (dist(px, off + k * 4, seed) > threshold) barrier[k] = 1
-        if (gap > 0) barrier = dilate(barrier, w, h, gap)
+        for (k in 0 until w * h) if (barrier[k].toInt() == 0 && dist(px, off + k * 4, seed) > threshold) barrier[k] = 1
+    }
+
+    /**
+     * 0.6.2: план заливки по готовому барьеру [lines] (без утолщения): область от точки (sx, sy) с закрытием щелей [gap].
+     * [lines] остаётся нетронутым - [fillResult] кладёт расширение только под линии (не наружу контура).
+     */
+    fun floodPlan(lines: ByteArray, w: Int, h: Int, sx: Int, sy: Int, gap: Int): ByteArray {
+        if (sx !in 0 until w || sy !in 0 until h || lines.size < w * h) return ByteArray(w * h)
+        return floodFrom(if (gap > 0) dilate(lines, w, h, gap) else lines, w, h, sx, sy)
+    }
+
+    /**
+     * Построчная заливка по барьеру [barrier] от (sx, sy). 0.6.2: стек растёт по мере надобности (раньше - сразу
+     * w*h+1 чисел: 16 МБ на слой 2048 x 2048 при каждом касании заливкой, на слабых устройствах это GC и рывок).
+     */
+    private fun floodFrom(barrier: ByteArray, w: Int, h: Int, sx: Int, sy: Int): ByteArray {
+        val region = ByteArray(w * h)
+        if (sx !in 0 until w || sy !in 0 until h) return region
         if (barrier[sy * w + sx].toInt() != 0) return region   // точка попала на саму линию (или щель закрыта вплотную)
-        // построчная заливка со стеком
-        val stack = IntArray(w * h + 1)
+        var stack = IntArray(1024)
         var sp = 0
         stack[sp++] = sy * w + sx
         while (sp > 0) {
@@ -73,11 +98,23 @@ object RasterMath {
                 for (x in x0..x1) {
                     val q = ny * w + x
                     val free = region[q].toInt() == 0 && barrier[q].toInt() == 0
-                    if (free && !inRun && sp < stack.size) { stack[sp++] = q; inRun = true } else if (!free) inRun = false
+                    if (free && !inRun) {
+                        if (sp == stack.size) stack = stack.copyOf(minOf(stack.size * 2, w * h + 1).coerceAtLeast(stack.size + 1))
+                        stack[sp++] = q; inRun = true
+                    } else if (!free) inRun = false
                 }
             }
         }
         return region
+    }
+
+    /** 0.6.2: область касается всех четырёх краёв слоя - заливка, скорее всего, вытекла (контур не замкнут или на другом слое). */
+    fun touchesAllEdges(region: ByteArray, w: Int, h: Int): Boolean {
+        if (w <= 0 || h <= 0 || region.size < w * h) return false
+        var top = false; var bottom = false; var left = false; var right = false
+        for (x in 0 until w) { if (region[x].toInt() != 0) top = true; if (region[(h - 1) * w + x].toInt() != 0) bottom = true }
+        for (y in 0 until h) { if (region[y * w].toInt() != 0) left = true; if (region[y * w + w - 1].toInt() != 0) right = true }
+        return top && bottom && left && right
     }
 
     /** Результат заливки: изменённый прямоугольник, пиксели «до» и «после» (только внутри прямоугольника); null - ничего не изменилось. */
@@ -87,7 +124,12 @@ object RasterMath {
      * Применяет заливку цветом [colorArgb] (straight ARGB) к [region]. Область расширяется на [expand] + [gap] пикселей, чтобы не оставалось
      * каймы у контура; в расширенной части заливка ложится ПОД существующие пиксели (линия остаётся поверх), внутри области - заменяет.
      */
-    fun fillResult(px: ByteArray, off: Int, w: Int, h: Int, region: ByteArray, colorArgb: Int, expand: Int, gap: Int): FillResult? {
+    /**
+     * 0.6.2: [lines] - барьер без утолщения (см. [addBarrier]). С ним расширение безопасно: на [gap] (кайма от закрытия
+     * щелей) - в любые пиксели, а дальше, до [expand] + [gap], - только под линии. Раньше «Расшир.» клало цвет и в
+     * свободные пиксели за тонкой линией (заливка на 1-2 px выходила наружу контура) и через закрытую щель.
+     */
+    fun fillResult(px: ByteArray, off: Int, w: Int, h: Int, region: ByteArray, colorArgb: Int, expand: Int, gap: Int, lines: ByteArray? = null): FillResult? {
         var minX = w; var minY = h; var maxX = -1; var maxY = -1
         for (y in 0 until h) for (x in 0 until w) if (region[y * w + x].toInt() != 0) {
             if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y
@@ -95,6 +137,7 @@ object RasterMath {
         if (maxX < 0) return null
         val grow = max(0, expand) + max(0, gap)
         val wide = if (grow > 0) dilate(region, w, h, grow) else region
+        val halo = if (lines != null && lines.size >= w * h && gap > 0) dilate(region, w, h, gap) else null
         val x0 = max(0, minX - grow); val y0 = max(0, minY - grow)
         val x1 = min(w - 1, maxX + grow); val y1 = min(h - 1, maxY + grow)
         val rw = x1 - x0 + 1; val rh = y1 - y0 + 1
@@ -112,7 +155,7 @@ object RasterMath {
             for (c in 0..3) { before[di + c] = px[si + c]; after[di + c] = px[si + c] }
             if (region[k].toInt() != 0) {
                 after[di] = fr.toByte(); after[di + 1] = fg.toByte(); after[di + 2] = fb.toByte(); after[di + 3] = fa.toByte()
-            } else if (wide[k].toInt() != 0) {
+            } else if (wide[k].toInt() != 0 && (lines == null || lines[k].toInt() != 0 || (halo != null && halo[k].toInt() != 0))) {
                 // существующий пиксель поверх цвета заливки: result = old + fill * (1 - old.a)
                 val oa = ch(px, si + 3)
                 val inv = 255 - oa

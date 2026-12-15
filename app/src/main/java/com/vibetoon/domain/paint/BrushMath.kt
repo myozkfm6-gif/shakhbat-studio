@@ -99,14 +99,36 @@ class DabStroker(private val params: BrushParams) {
         /** Индексы полей штампа. */
         const val X = 0; const val Y = 1; const val R = 2; const val FLOW = 3; const val ROT = 4; const val BLUR = 5
         const val HUE = 6; const val SAT = 7; const val VAL = 8
+        /**
+         * 0.8.19: у кистей, которым нужен путь штриха (штриховки, волокна вдоль штриха, «Нажим → зерно» -
+         * [GrainGl.usesAux]), поля HUE/SAT свободны от разброса цвета и несут длину пути от начала штриха (px) и нажим
+         * (0..1): шейдер строит линии штриховки в координатах штриха и меняет зерно от нажима.
+         */
+        const val ARC = HUE; const val PRESSURE = SAT
+        /**
+         * 0.8.0: «нет новых штампов» - один общий пустой массив. Раньше каждое событие касания без штампа (сдвиг меньше
+         * шага кисти, дребезг, удержание конца при сужении) создавало новый FloatArray(0): 120-240 раз в секунду у пера.
+         * Пустой массив неизменяем, вызывающие получают то же содержимое (размер 0).
+         */
+        @JvmField val NO_DABS = FloatArray(0)
     }
 
     /** [s] - множитель радиуса, [f] - множитель flow, [a] - поворот штампа (NaN - по настройке кисти): спринт 40, наклон пера. */
     private class Pt(val x: Float, val y: Float, val p: Float, val s: Float = 1f, val f: Float = 1f, val a: Float = Float.NaN)
 
     private val ext = params.ext
+    /** 0.8.19: штампы несут длину пути и нажим (поля [ARC]/[PRESSURE]) - см. [GrainGl.usesAux]. */
+    private val aux = GrainGl.usesAux(params)
+    /**
+     * 0.8.19: поворот по штриху у первого штампа ещё не известен (направления нет, угол был 0 - у штриховки и
+     * сплющенных кистей в начале штриха торчал поперечный «кусок»). Первый штамп ждёт первого отрезка и получает
+     * его направление; тап без движения отдаёт штамп в [end] как раньше.
+     */
+    private val holdFirst = params.rotation == DabRotation.TRAJECTORY || (!BrushExtras.isPlain(ext) && ext.rotationFollow > 0f)
+    private var pendingRot = false
+    private var firstRotK = 0f
     /** Кисть без расширенных параметров: штрих идентичен версии 0.2. */
-    private val plain = ext == BrushExtras.DEFAULT
+    private val plain = BrushExtras.isPlain(ext)   // 0.8.23: копия маркера - тот же путь
     private val ctrl = ArrayList<Pt>()
     /** Спринт 66: кривая между точками касания (StrokeCurve: OFF - отрезки, SOFT - Катмулл-Ром, STRONG - B-сплайн). */
     var curve: Int = StrokeCurve.DEFAULT
@@ -158,8 +180,11 @@ class DabStroker(private val params: BrushParams) {
         tiltAngle = angle
     }
 
-    private fun pressureOf(p: Float): Float =
-        if (ext.pressureGamma == 1f) p else p.coerceIn(0f, 1f).pow(ext.pressureGamma)
+    // 0.8.20: нажим не число (сбой датчика, NaN из расчёта кривой) - полный нажим, а не штампы с NaN-радиусом до конца штриха
+    private fun pressureOf(p: Float): Float {
+        val v = if (p.isNaN()) 1f else p
+        return if (ext.pressureGamma == 1f) v else v.coerceIn(0f, 1f).pow(ext.pressureGamma)
+    }
 
     private fun pt(x: Float, y: Float, p: Float) = Pt(x, y, pressureOf(p), tiltSize * speedK, tiltFlow * speedFk, tiltAngle)
 
@@ -223,11 +248,17 @@ class DabStroker(private val params: BrushParams) {
             r = d / 2f
             if (d % 2 == 1) { cx = kotlin.math.floor(cx) + 0.5f; cy = kotlin.math.floor(cy) + 0.5f } else { cx = Math.round(cx).toFloat(); cy = Math.round(cy).toFloat() }
         }
+        if (aux) { dh = traveled; ds = pressure.coerceIn(0f, 1f) }   // 0.8.19: путь штриха и нажим для шейдера
         val o = n * STRIDE
         out[o] = cx; out[o + 1] = cy; out[o + 2] = r
         out[o + 3] = flow.coerceIn(0f, 1f)
         out[o + 4] = rot
         out[o + 5] = blur; out[o + 6] = dh; out[o + 7] = ds; out[o + 8] = dv
+        if (n == 0 && pendingRot) {
+            // доля угла направления в повороте первого штампа: по траектории (если не наклон пера) и «Поворот по штриху»
+            firstRotK = (if (params.rotation == DabRotation.TRAJECTORY && !angle.isFinite()) 1f else 0f) +
+                (if (!plain) ext.rotationFollow else 0f)
+        }
         dist[n] = traveled
         n++
     }
@@ -237,7 +268,9 @@ class DabStroker(private val params: BrushParams) {
      * штриха (остальные ждут: им ещё может достаться спад); [final] - конец штриха: спад и все штампы.
      */
     private fun take(final: Boolean = false): FloatArray {
+        if (pendingRot && !final) return NO_DABS   // 0.8.19: первый штамп ждёт направления штриха
         if (!endTaper) {
+            if (n == 0) return NO_DABS
             val r = out.copyOf(n * STRIDE)
             n = 0
             return r
@@ -256,7 +289,8 @@ class DabStroker(private val params: BrushParams) {
         }
         var k = 0
         while (k < n && dist[k] <= traveled - ext.endLengthPx) k++
-        if (k > 0) { System.arraycopy(out, (k - 1) * STRIDE, lastOut, 0, STRIDE); hasLast = true }
+        if (k == 0) return NO_DABS
+        System.arraycopy(out, (k - 1) * STRIDE, lastOut, 0, STRIDE); hasLast = true
         val r = out.copyOf(k * STRIDE)
         System.arraycopy(out, k * STRIDE, out, 0, (n - k) * STRIDE)
         System.arraycopy(dist, k, dist, 0, n - k)
@@ -270,7 +304,7 @@ class DabStroker(private val params: BrushParams) {
      * промежуточные с шагом по меньшему радиусу; все поля штампа интерполируются, поворот берётся от ближнего.
      */
     private fun densifyTail(src: FloatArray, count: Int): FloatArray {
-        if (count == 0) return FloatArray(0)
+        if (count == 0) return NO_DABS
         var res = FloatArray(count * STRIDE * 2)
         var m = 0
         fun put(v: FloatArray, o: Int) {
@@ -339,6 +373,7 @@ class DabStroker(private val params: BrushParams) {
         if (timeMs >= 0) speed.reset(timeMs)
         val first = pt(x, y, pressure)
         ctrl.add(first)
+        pendingRot = holdFirst
         emit(x, y, first.p, first.s, first.f, first.a)
         return take()
     }
@@ -347,7 +382,7 @@ class DabStroker(private val params: BrushParams) {
     fun add(x: Float, y: Float, pressure: Float, timeMs: Long = -1L): FloatArray {
         if (!started) return begin(x, y, pressure, timeMs)
         val last = ctrl.last()
-        if (hypot(x - last.x, y - last.y) < 0.25f) return FloatArray(0)   // дребезг сенсора
+        if (hypot(x - last.x, y - last.y) < 0.25f) return NO_DABS   // дребезг сенсора
         updateSpeed(x, y, timeMs)
         ctrl.add(pt(x, y, pressure))
         val k = ctrl.size
@@ -371,13 +406,22 @@ class DabStroker(private val params: BrushParams) {
         }
         started = false
         ctrl.clear()
+        pendingRot = false
         return take(final = true)
+    }
+
+    /** 0.8.19: первый штамп получает направление первого отрезка штриха (см. [holdFirst]). */
+    private fun fixFirstRotation() {
+        if (!pendingRot) return
+        pendingRot = false
+        if (n > 0 && firstRotK != 0f) out[ROT] += firstRotK * dirAngle
     }
 
     private fun segment(p0: Pt, p1: Pt, p2: Pt, p3: Pt) {
         val chord = hypot(p2.x - p1.x, p2.y - p1.y)
         if (chord < 1e-4f) return
         dirAngle = kotlin.math.atan2(p2.y - p1.y, p2.x - p1.x)
+        fixFirstRotation()
         val minStep = min(stepAt(p1.p, p1.s), stepAt(p2.p, p2.s))
         val subs = ceil(chord / max(minStep * 0.5f, 0.5f)).toInt().coerceIn(1, 512)
         fun tt(t: Float, a: Pt, b: Pt) = t + max(hypot(b.x - a.x, b.y - a.y), 1e-4f).pow(0.5f)
@@ -401,6 +445,11 @@ class DabStroker(private val params: BrushParams) {
             val cs = p1.s + (p2.s - p1.s) * u
             val cf = p1.f + (p2.f - p1.f) * u
             var seg = hypot(cx - px, cy - py)
+            // 0.8.19: направление - касательная кривой на этом подшаге, а не хорда между точками касания: поворот
+            // штампа меняется плавно (раньше скачком на каждом событии пера - лесенка у сплющенных кистей и изломы
+            // линий штриховки на изгибах). Без сглаживания (отрезки) касательная и есть хорда - угол не пересчитывается
+            // (штрих тот же до бита, без лишнего atan2 на подшаг)
+            if (mode != StrokeCurve.OFF && seg > 1e-4f) dirAngle = kotlin.math.atan2(cy - py, cx - px)
             while (seg > 1e-6f) {
                 // 0.3.2: шаг считается один раз до штампа (по суженному радиусу); пройденный путь - точное расстояние
                 // от прошлого штампа. Шаг меньше накопленного остатка (нажим ослаб) - штамп сразу, без шага назад.

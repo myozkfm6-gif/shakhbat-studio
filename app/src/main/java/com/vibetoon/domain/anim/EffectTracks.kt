@@ -26,10 +26,34 @@ object EffectTracks {
         }
     }
 
-    fun at(layer: Int, effects: List<Effect>, anim: Animation, frame: Float): List<Effect> = effects.map { e ->
-        if (layer !in 0..MAX_LAYER || e.slot !in 0 until SLOTS) e else e.copy(p = e.p.mapIndexed { i, value ->
-            if (i >= PARAMS) value else anim.tracks[id(layer, e.slot, i)]?.evaluate(frame)?.dx ?: value
-        })
+    fun at(layer: Int, effects: List<Effect>, anim: Animation, frame: Float): List<Effect> =
+        // 0.5.9 (дополнение): без ключей параметров - тот же список (раньше - копия каждого эффекта на каждом кадре Play)
+        if (!animated(layer, effects, anim)) effects else effects.map { e ->
+        if (layer !in 0..MAX_LAYER || e.slot !in 0 until SLOTS) e else {
+            // 0.7.0: варианты «Движения по пути» (Фигура, По касательной) держатся до следующего ключа (у прочих эффектов - как раньше)
+            val options = if (e.type == EffectMath.MOVE_PATH) EffectMath.optionMask(e.type) else 0
+            e.copy(p = e.p.mapIndexed { i, value ->
+                if (i >= PARAMS) value else anim.tracks[id(layer, e.slot, i)]?.let { tr ->
+                    if (options and (1 shl i) != 0) held(tr, frame) else tr.evaluate(frame)?.dx
+                } ?: value
+            })
+        }
+    }
+
+    /** 0.7.0: значение параметра-варианта на кадре [frame] - ключ слева (до первого ключа - первый), без интерполяции. */
+    fun held(track: AnimationTrack, frame: Float): Float? {
+        val keys = track.keys
+        if (keys.isEmpty()) return null
+        var v = keys[0].dx
+        for (k in keys) if (k.frame <= frame) v = k.dx else break
+        return v
+    }
+
+    /** Есть ли у эффектов [effects] слоя [layer] дорожки параметров (иначе [at] возвращает тот же список). */
+    fun animated(layer: Int, effects: List<Effect>, anim: Animation): Boolean {
+        if (layer !in 0..MAX_LAYER || anim.tracks.isEmpty()) return false
+        for (e in effects) if (e.slot in 0 until SLOTS) for (i in 0 until PARAMS) if (anim.tracks.containsKey(id(layer, e.slot, i))) return true
+        return false
     }
 
     /**
@@ -41,11 +65,18 @@ object EffectTracks {
         val track = if (layer in 0..MAX_LAYER && effect.slot in 0 until SLOTS) anim.tracks[id(layer, effect.slot, param)] else null
         if (track == null || track.keys.isEmpty()) return effect.p.getOrElse(param) { 0f } * end.toDouble()
         var acc = 0.0
-        val boundaries = (listOf(0f, end) + track.keys.map { it.frame.toFloat().coerceIn(0f, end) }).distinct().sorted()
-        for ((a, b) in boundaries.zipWithNext()) {
-            val n = 32
+        // 0.6.8: границы отрезков без списков и упаковки (вызывается на каждом кадре Play для каждого слоя с эффектом)
+        val keys = track.keys
+        val bounds = FloatArray(keys.size + 2)
+        bounds[0] = 0f; bounds[1] = end
+        for (i in keys.indices) bounds[i + 2] = keys[i].frame.toFloat().coerceIn(0f, end)
+        bounds.sort()
+        val n = 32
+        for (j in 1 until bounds.size) {
+            val a = bounds[j - 1]; val b = bounds[j]
+            if (b <= a) continue
             val step = (b - a) / n
-            repeat(n) { i -> acc += track.evaluate(a + (i + 0.5f) * step)!!.dx * step }
+            for (i in 0 until n) acc += track.evaluate(a + (i + 0.5f) * step)!!.dx * step
         }
         return acc
     }
@@ -73,11 +104,40 @@ object EffectTracks {
     fun extraRotation(layer: Int, effects: List<Effect>, anim: Animation, frame: Int, fps: Int): Float =
         spinAngle(layer, effects, anim, frame, fps) + swingAngle(layer, effects, anim, frame, fps)
 
+    /**
+     * 0.6.4: положение «Движения по пути» (проценты) на кадре: ключевое «Положение» + интеграл «Скорости» (%/с) по
+     * кадрам - ключ на скорости не дёргает слой.
+     */
+    fun movePercent(layer: Int, effect: Effect, current: Effect, anim: Animation, frame: Int, fps: Int): Float =
+        current.p.getOrElse(3) { 0f } + (integral(layer, effect, 4, anim, frame) / fps.coerceAtLeast(1)).toFloat()
+
+    /**
+     * 0.6.4: трансформация слоя [t0] с CPU-эффектами на кадре [frame]: поворот Spin + Swing и смещение/поворот
+     * «Движения по пути» (по касательной). Без таких эффектов - тот же объект (без копий на каждом кадре Play).
+     */
+    fun applyTransform(layer: Int, effects: List<Effect>, anim: Animation, frame: Int, fps: Int, t0: LayerTransform): LayerTransform {
+        // 0.7.4: эффекты-трансформации, выключенные «глазиком», объект не двигают (ключи и параметры остаются)
+        if (effects.any { !it.enabled }) return applyTransform(layer, effects.filter { it.enabled }, anim, frame, fps, t0)
+        var rot = 0f
+        if (effects.any { it.type == EffectMath.SPIN || it.type == EffectMath.SWING }) rot = extraRotation(layer, effects, anim, frame, fps)
+        var dx = 0f; var dy = 0f
+        if (effects.any { it.type == EffectMath.MOVE_PATH }) {
+            val cur = at(layer, effects, anim, frame.toFloat())
+            val out = FloatArray(3)
+            for ((i, e) in effects.withIndex()) if (e.type == EffectMath.MOVE_PATH) {
+                val c = cur[i]
+                if (MovePath.place(c.p, movePercent(layer, e, c, anim, frame, fps), out)) { dx += out[0]; dy += out[1]; rot += out[2] }
+            }
+        }
+        if (rot == 0f && dx == 0f && dy == 0f) return t0
+        return t0.copy(dx = t0.dx + dx, dy = t0.dy + dy, rotation = t0.rotation + rot)
+    }
+
     /** Линейная часть всех «Осей растяжения» слоя на кадре (в осях слоя, вокруг его опорной точки) или null. */
     fun stretch(layer: Int, effects: List<Effect>, anim: Animation, frame: Int): com.vibetoon.domain.model.Affine2D? {
-        if (effects.none { it.type == EffectMath.STRETCH_AXIS }) return null
+        if (effects.none { it.type == EffectMath.STRETCH_AXIS && it.enabled }) return null   // 0.7.4: выключенная «глазиком» ось не тянет
         var m: com.vibetoon.domain.model.Affine2D? = null
-        for (e in at(layer, effects, anim, frame.toFloat())) if (e.type == EffectMath.STRETCH_AXIS) {
+        for (e in at(layer, effects, anim, frame.toFloat())) if (e.type == EffectMath.STRETCH_AXIS && e.enabled) {
             val s = EffectMath.stretchMatrix(e.p.getOrElse(0) { 1f }, e.p.getOrElse(1) { 0f })
             m = m?.times(s) ?: s
         }
@@ -100,8 +160,8 @@ object EffectTracks {
         if (fx.isEmpty()) return emptySet()
         val out = HashSet<Int>()
         for ((id, l) in fx) {
-            if (l.none { it.type == EffectMath.STRETCH_AXIS }) continue
-            if (at(id, l, anim, frame.toFloat()).any { it.type == EffectMath.STRETCH_AXIS && EffectMath.stretchMasked(it.p) }) out += id
+            if (l.none { it.type == EffectMath.STRETCH_AXIS && it.enabled }) continue
+            if (at(id, l, anim, frame.toFloat()).any { it.type == EffectMath.STRETCH_AXIS && it.enabled && EffectMath.stretchMasked(it.p) }) out += id
         }
         return out
     }

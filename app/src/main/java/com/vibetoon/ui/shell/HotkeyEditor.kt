@@ -35,12 +35,13 @@ import com.vibetoon.ui.theme.AppSettings
 private val TITLES = mapOf(
     HotkeyAction.UNDO to "Отменить (с Ctrl)", HotkeyAction.REDO to "Повторить (с Ctrl)", HotkeyAction.PLAY_PAUSE to "Играть / пауза",
     HotkeyAction.BRUSH to "Кисть", HotkeyAction.ERASER to "Ластик", HotkeyAction.SELECT to "Снять инструмент",
-    HotkeyAction.BRUSH_SMALLER to "Кисть меньше", HotkeyAction.BRUSH_BIGGER to "Кисть больше", HotkeyAction.DELETE to "Удалить"
+    HotkeyAction.BRUSH_SMALLER to "Кисть меньше", HotkeyAction.BRUSH_BIGGER to "Кисть больше", HotkeyAction.DELETE to "Удалить",
+    HotkeyAction.COPY to "Копировать фрагмент (с Ctrl)", HotkeyAction.CUT to "Вырезать фрагмент (с Ctrl)", HotkeyAction.PASTE to "Вставить фрагмент (с Ctrl)"
 )
 
 private fun keyName(code: Int): String = android.view.KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
 
-/** Вкладка «Keyboard»: переназначение 9 горячих клавиш физической клавиатуры. */
+/** Вкладка «Keyboard»: переназначение 12 горячих клавиш физической клавиатуры (0.6.2: + копировать, вырезать, вставить фрагмент). */
 @Composable
 fun HotkeyEditor(st: AppSettings) {
     var editing by remember { mutableStateOf<HotkeyAction?>(null) }
@@ -53,7 +54,7 @@ fun HotkeyEditor(st: AppSettings) {
             }
         }
         OutlinedButton(onClick = { st.resetHotkeys() }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Сбросить сочетания", fontSize = 13.sp) }
-        Text("Нужна физическая клавиатура. Отмена и повтор работают вместе с Ctrl.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+        Text("Нужна физическая клавиатура. Отмена, повтор, копирование, вырезание и вставка фрагмента работают вместе с Ctrl.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
     }
     editing?.let { a ->
         val fr = remember { FocusRequester() }

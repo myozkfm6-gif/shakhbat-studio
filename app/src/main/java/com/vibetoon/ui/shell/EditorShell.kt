@@ -2,6 +2,7 @@ package com.vibetoon.ui.shell
 
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.filled.MergeType
+import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Check
@@ -175,6 +176,21 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
     var showExportChooser by remember { mutableStateOf(false) }
     var color by remember { mutableStateOf(0xFFE53935L) }
     var showColor by remember { mutableStateOf(false) }
+    // 0.8.22: круг цвета можно открепить в плавающее окно (ColorWindowOverlay); пока оно открыто, кружка цвета на
+    // верхней панели нет. Открепление и место окна помнятся между запусками (vt_colors)
+    val colorPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("vt_colors", android.content.Context.MODE_PRIVATE)
+    var colorDetached by remember { mutableStateOf(colorPrefs.getBoolean(com.vibetoon.domain.ui.ColorWindow.PREF_DETACHED, false)) }
+    var colorFrame by remember { mutableStateOf(com.vibetoon.domain.ui.ColorWindow.decode(colorPrefs.getString(com.vibetoon.domain.ui.ColorWindow.PREF_FRAME, null))) }
+    androidx.compose.runtime.LaunchedEffect(colorDetached) { colorPrefs.edit().putBoolean(com.vibetoon.domain.ui.ColorWindow.PREF_DETACHED, colorDetached).apply() }
+    androidx.compose.runtime.LaunchedEffect(colorFrame) {
+        val f = colorFrame ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(400)   // пока окно тянут, запись не идёт на каждый кадр
+        colorPrefs.edit().putString(com.vibetoon.domain.ui.ColorWindow.PREF_FRAME, com.vibetoon.domain.ui.ColorWindow.encode(f)).apply()
+    }
+    /** Кнопка цвета: открытое окно выдвигается из-за края, иначе - полный выбор цвета (с кнопкой «В окно»). */
+    fun openColor() {
+        if (colorDetached) colorFrame = colorFrame?.copy(hidden = false) else showColor = true
+    }
     val boneMode by vm.boneMode.collectAsStateWithLifecycle()
     val symEdit by vm.editingSymbol.collectAsStateWithLifecycle()
     var markerEdit by remember { mutableStateOf(false) }
@@ -221,6 +237,7 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
                 ToolId.PIPETTE.name -> RasterTool.PIPETTE
                 ToolId.SELECTION.name -> RasterTool.SELECT
                 ToolId.SMUDGE.name -> RasterTool.SMUDGE
+                ToolId.DEFORM.name -> RasterTool.DEFORM
                 ToolId.PATH.name -> RasterTool.PATH
                 ToolId.LASSO_FILL.name -> RasterTool.LASSO_FILL
                 else -> null
@@ -419,7 +436,7 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
                     when (t) {
                         ToolId.TEXT -> add.text()
                         ToolId.TRANSFORM, ToolId.WARP, ToolId.PERSPECTIVE, ToolId.LIQUIFY, ToolId.BRUSH, ToolId.ERASER,
-                        ToolId.FILL, ToolId.LASSO_FILL, ToolId.PIPETTE, ToolId.SELECTION, ToolId.SMUDGE, ToolId.PATH -> tool = t.name
+                        ToolId.FILL, ToolId.LASSO_FILL, ToolId.PIPETTE, ToolId.SELECTION, ToolId.SMUDGE, ToolId.DEFORM, ToolId.PATH -> tool = t.name
                         else -> {
                             tool = t.name
                             if (again && t in BRUSH_LIKE) stub("Настройки инструмента «${t.title}»") else stub("Инструмент «${t.title}»")
@@ -485,19 +502,19 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
                                 // внизу у строки инструментов (сверху живут панели инструментов), никогда не по центру холста
                                 if (!full) Surface(
                                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f), shape = RoundedCornerShape(16.dp),
-                                    modifier = Modifier.align(if (spec.toolbarBottom) Alignment.BottomEnd else Alignment.TopEnd).padding(6.dp)
+                                    modifier = Modifier.align(if (spec.toolbarBottom) Alignment.BottomEnd else Alignment.TopEnd).padding(6.dp).canvasTopBand("toollabel")
                                 ) { Text(com.vibetoon.domain.ui.EditorLayout.shortLabel(com.vibetoon.ui.i18n.L(toolTitle), spec.labelMaxChars), fontSize = if (phone) 11.sp else 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = if (phone) 8.dp else 10.dp, vertical = 2.dp)) }
                                 // 0.4.0: поверх холста - панель рисования (тот же движок: кисти, лассо-заливка, симметрия, слои, отмена)
                                 if (drawOn) CleanDrawOverlay(
                                     vm, tool, color, drawSimple, onSimplified = { drawSimple = it },
                                     onTool = { t -> toolRowHidden = false; tool = t.name },
                                     onText = { add.text() },
-                                    onColor = { showColor = true },
+                                    onColor = { openColor() },
                                     onExit = ::exitDraw,
                                     toolSettings = {
                                         when {
-                                            paintOn != null -> PaintToolRow(vm) { showColor = true }
-                                            rasterOn != null -> RasterToolRow(vm, rasterOn)
+                                            paintOn != null -> PaintToolRow(vm, com.vibetoon.domain.ui.ColorWindow.showOnTopBar(colorDetached)) { openColor() }
+                                            rasterOn != null -> RasterToolRow(vm, rasterOn, color) { openColor() }
                                             else -> Text("У этого инструмента нет настроек: жесты - прямо на холсте", fontSize = 12.sp, modifier = Modifier.padding(8.dp))
                                         }
                                     },
@@ -506,28 +523,28 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
                                 )
                                 if (full) IconButton(
                                     onClick = ::toggleFullscreen,
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(40.dp).coachTarget("clean:fullexit")
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(40.dp).coachTarget("clean:fullexit").canvasTopBand("corner:exit")
                                         .clip(CircleShape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
                                 ) { Icon(Icons.Default.FullscreenExit, com.vibetoon.ui.i18n.L("Выйти из полного экрана")) }
                                 // 0.4.0: круглая кнопка кисти - в том же стиле слева от выхода: включает и выключает рисование поверх холста
                                 if (full) RoundButton(
                                     Icons.Default.Brush, if (drawOn) "Закончить рисование" else "Рисовать поверх холста", com.vibetoon.domain.ui.CleanDrawLayout.CORNER_BUTTON_DP,
                                     active = drawOn,
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = (com.vibetoon.domain.ui.CleanDrawLayout.EDGE_DP + com.vibetoon.domain.ui.CleanDrawLayout.CORNER_BUTTON_DP + com.vibetoon.domain.ui.CleanDrawLayout.GAP_DP).dp).coachTarget("clean:draw")
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = (com.vibetoon.domain.ui.CleanDrawLayout.EDGE_DP + com.vibetoon.domain.ui.CleanDrawLayout.CORNER_BUTTON_DP + com.vibetoon.domain.ui.CleanDrawLayout.GAP_DP).dp).coachTarget("clean:draw").canvasTopBand("corner:draw")
                                 ) { if (drawOn) exitDraw() else enterDraw() }
                                 androidx.compose.animation.AnimatedVisibility(
                                     visible = warpOn && !full && !toolRowHidden, modifier = Modifier.align(Alignment.TopStart),
                                     enter = com.vibetoon.ui.motion.Motions.toolbarEnter(),
                                     exit = com.vibetoon.ui.motion.Motions.toolbarExit()
                                 ) {
-                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp)) { WarpToolRow(vm) }
+                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp).canvasTopBand("toolrow1")) { WarpToolRow(vm) }
                                 }
                                 androidx.compose.animation.AnimatedVisibility(
                                     visible = liqOn && !full && !toolRowHidden, modifier = Modifier.align(Alignment.TopStart),
                                     enter = com.vibetoon.ui.motion.Motions.toolbarEnter(),
                                     exit = com.vibetoon.ui.motion.Motions.toolbarExit()
                                 ) {
-                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp)) { LiquifyToolRow(vm) }
+                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp).canvasTopBand("toolrow2")) { LiquifyToolRow(vm) }
                                 }
                                 val brushMenuOpen by vm.brushMenu.collectAsStateWithLifecycle()
                                 // 0.3.2: урок «Своя кисть» сам открывает меню кистей на шаге с «⋮» (кисть выбрана)
@@ -632,28 +649,28 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
                                     enter = com.vibetoon.ui.motion.Motions.toolbarEnter(),
                                     exit = com.vibetoon.ui.motion.Motions.toolbarExit()
                                 ) {
-                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp)) { PaintToolRow(vm) { showColor = true } }
+                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp).canvasTopBand("toolrow3")) { PaintToolRow(vm, com.vibetoon.domain.ui.ColorWindow.showOnTopBar(colorDetached)) { openColor() } }
                                 }
                                 androidx.compose.animation.AnimatedVisibility(
                                     visible = perspOn && !full && !toolRowHidden, modifier = Modifier.align(Alignment.TopStart),
                                     enter = com.vibetoon.ui.motion.Motions.toolbarEnter(),
                                     exit = com.vibetoon.ui.motion.Motions.toolbarExit()
                                 ) {
-                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp)) { PerspToolRow(vm) }
+                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp).canvasTopBand("toolrow4")) { PerspToolRow(vm) }
                                 }
                                 androidx.compose.animation.AnimatedVisibility(
                                     visible = mesh && !boneMode && !full, modifier = Modifier.align(Alignment.TopStart),
                                     enter = com.vibetoon.ui.motion.Motions.toolbarEnter(),
                                     exit = com.vibetoon.ui.motion.Motions.toolbarExit()
                                 ) {
-                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp)) { MeshToolRow(vm) }
+                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp).canvasTopBand("toolrow5")) { MeshToolRow(vm) }
                                 }
                                 androidx.compose.animation.AnimatedVisibility(
                                     visible = boneMode && !full, modifier = Modifier.align(Alignment.TopStart),
                                     enter = com.vibetoon.ui.motion.Motions.toolbarEnter(),
                                     exit = com.vibetoon.ui.motion.Motions.toolbarExit()
                                 ) {
-                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp)) { BoneToolRow(vm) }
+                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp).canvasTopBand("toolrow6")) { BoneToolRow(vm) }
                                 }
                                 androidx.compose.animation.AnimatedVisibility(
                                     visible = rasterOn != null && !full && !boneMode && !mesh && !toolRowHidden, modifier = Modifier.align(Alignment.TopStart),
@@ -662,15 +679,15 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
                                 ) {
                                     val shown = remember { mutableStateOf(rasterOn) }
                                     if (rasterOn != null) shown.value = rasterOn
-                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp)) {
-                                        RasterToolRow(vm, shown.value)
+                                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(6.dp).canvasTopBand("toolrow7")) {
+                                        RasterToolRow(vm, shown.value, color) { openColor() }   // 0.7.4: кружок цвета у «Заливки» и «Лассо-заливки»
                                     }
                                 }
                                 symEdit?.let { sid ->
                                     Surface(
                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.95f),
                                         shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.align(Alignment.TopCenter).padding(6.dp)
+                                        modifier = Modifier.align(Alignment.TopCenter).padding(6.dp).canvasTopBand("symbol")
                                     ) {
                                         Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                                             // спринт 60: на телефоне - короткие подписи, длинное имя символа сокращается
@@ -685,6 +702,14 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
                                 Box(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = statusBottom.dp)) {
                                     StatusLine(vm)
                                 }
+                                // 0.8.22: открепленный круг цвета - плавающее окно поверх холста (выше панелей инструментов)
+                                if (colorDetached) com.vibetoon.ui.ColorWindowOverlay(
+                                    frame = colorFrame, color = color,
+                                    onFrame = { colorFrame = it },
+                                    onColor = { color = it },
+                                    onEyedropper = { tool = ToolId.PIPETTE.name; vm.showMessage("Пипетка: ведите по холсту, отпустите - цвет взят") },
+                                    onClose = { colorDetached = false }
+                                )
                             }
                             // спринт 60: телефон в портрете - инструменты строкой под холстом (холст получает всю ширину)
                             if (spec.toolbarBottom) androidx.compose.animation.AnimatedVisibility(
@@ -749,7 +774,7 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
                     ) {
                         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
                             Box(Modifier.fillMaxHeight().background(MaterialTheme.colorScheme.background).opaqueToCanvas().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))) { RightPanel(
-                                vm, add, color, { showColor = true }, { rightOpen = false },
+                                vm, add, color, { openColor() }, { rightOpen = false },
                                 Modifier.width(if (wide) 320.dp else 236.dp).fillMaxHeight()
                             ) }
                         }
@@ -771,7 +796,7 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
                     Surface(shadowElevation = 12.dp, tonalElevation = 3.dp,
                         shape = if (leftHanded) RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp) else RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)) {
                         RightPanel(
-                            vm, add, color, { showColor = true }, { rightOpen = false },
+                            vm, add, color, { openColor() }, { rightOpen = false },
                             Modifier.width(spec.sidePanelDp.dp).fillMaxHeight()   // спринт 60: ширина по классу окна (в ландшафте телефона - не больше 42 %)
                         )
                     }
@@ -798,7 +823,8 @@ fun EditorShell(vm: MainViewModel, onBack: () -> Unit, add: AddActions, onExport
     if (brushStudioOpen) BrushStudioDialog(vm)
     com.vibetoon.ui.timeline.DuplicateAnimationDialog(vm)   // спринт 51: дубль слоя с ключами - с анимацией или без
     if (showColor) com.vibetoon.ui.inspector.ColorPickerDialog(
-        initial = color, onColor = { color = it }, onEyedropper = { showColor = false; tool = ToolId.PIPETTE.name; vm.showMessage("Пипетка: ведите по холсту, отпустите - цвет взят") }, onDismiss = { showColor = false }
+        initial = color, onColor = { color = it }, onEyedropper = { showColor = false; tool = ToolId.PIPETTE.name; vm.showMessage("Пипетка: ведите по холсту, отпустите - цвет взят") }, onDismiss = { showColor = false },
+        onDetach = { showColor = false; colorDetached = true; colorFrame = colorFrame?.copy(hidden = false) }
     )
 }
 
@@ -842,7 +868,7 @@ private fun EdgeHandle(open: Boolean, leftHanded: Boolean, phone: Boolean, onCli
 /** Рамка находится в том же Popup и layout, что и пункт меню: скролл/поворот не меняет её систему координат. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun CoachMenuItem(label: String, highlight: Boolean, onClick: () -> Unit) {
+private fun CoachMenuItem(label: String, highlight: Boolean, trailing: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
     val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     androidx.compose.runtime.DisposableEffect(highlight) {
         onDispose { if (highlight) Coach.popupTargetVisible = false }
@@ -859,6 +885,7 @@ private fun CoachMenuItem(label: String, highlight: Boolean, onClick: () -> Unit
             androidx.compose.animation.core.tween(900), androidx.compose.animation.core.RepeatMode.Reverse), label = "popup-coach-alpha")
     DropdownMenuItem(
         text = { Text(label) }, onClick = onClick,
+        trailingIcon = trailing?.let { ic -> { Icon(ic, null) } },   // 0.8.4: галочка переключателя («Границы кадра»)
         modifier = Modifier.bringIntoViewRequester(requester).onGloballyPositioned { coordinates ->
             if (highlight) {
                 val r = coordinates.boundsInWindow()
@@ -935,6 +962,12 @@ private fun TopBar(
                     CoachMenuItem("Окно референса…", highlight = coachTarget == "Окно референса…") { actions = false; add.reference() }
                     HorizontalDivider()
                     CoachMenuItem("Сбросить вид холста", highlight = coachTarget == "Сбросить вид холста") { actions = false; vm.resetCamera() }   // 0.4.3: цель урока о холсте
+                    // 0.8.4: постоянные границы кадра (обводка и затемнение за кадром), как рамка камеры в ToonSquid
+                    val frameBoundsOn by vm.frameBounds.collectAsStateWithLifecycle()
+                    CoachMenuItem("Границы кадра", highlight = coachTarget == "Границы кадра", trailing = if (frameBoundsOn) Icons.Default.Check else null) { vm.toggleFrameBounds() }
+                    // 0.8.6: равномерное серое затемнение за кадром камеры (как в ToonSquid); действует, когда в сцене есть камера
+                    val cameraDimOn by vm.cameraDim.collectAsStateWithLifecycle()
+                    CoachMenuItem("Затемнение за камерой", highlight = coachTarget == "Затемнение за камерой", trailing = if (cameraDimOn) Icons.Default.Check else null) { vm.toggleCameraDim() }
                     DropdownMenuItem(text = { Text("Повернуть холст на 90°") }, onClick = { actions = false; vm.rotateCamera90() })
                     DropdownMenuItem(text = { Text("Сбросить поворот холста (0°)") }, onClick = { actions = false; vm.resetCameraRotation() })
                     DropdownMenuItem(text = { Text("Отразить холст по горизонтали") }, onClick = { actions = false; vm.flipCameraX() })
@@ -1161,6 +1194,11 @@ private fun BrushMenu(vm: MainViewModel, onImport: () -> Unit, onExport: () -> U
     val own by vm.customBrushes.collectAsStateWithLifecycle()
     val current = if (tool == MainViewModel.PaintTool.ERASER) eraser.presetId else brush.presetId
     val items = remember(tool, own) { vm.presetsForTool() }
+    // 0.8.17: «Недавние» сверху и группы кистей (фильтр - только вид меню, не настройка кисти)
+    val recent by vm.brushRecent.collectAsStateWithLifecycle()
+    val groups by vm.brushGroups.collectAsStateWithLifecycle()
+    var groupFilter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(com.vibetoon.domain.paint.BrushLibrary.ALL) }
+    val rows = remember(items, recent, groups, groupFilter) { com.vibetoon.domain.paint.BrushLibrary.menu(items, recent, groups, groupFilter) }
     var more by remember { mutableStateOf(false) }
     // 0.3.2: урок «Своя кисть» раскрывает «⋮» на шаге с пунктом «Конструктор кистей…»
     val coachTargets = Coach.session?.steps?.getOrNull(Coach.index)?.targets
@@ -1187,9 +1225,12 @@ private fun BrushMenu(vm: MainViewModel, onImport: () -> Unit, onExport: () -> U
             }
             if (own.isEmpty()) Text("Свои кисти: «⋮» → «Сохранить текущую как свою» или «Импорт кистей…»", fontSize = 10.sp, modifier = Modifier.padding(horizontal = 12.dp),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+            BrushGroupChips(vm, groupFilter, { groupFilter = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
             androidx.compose.foundation.lazy.LazyColumn {
-                items(items.size) { i ->
-                    val pr = items[i]
+                items(rows.size, key = { rows[it].key }) { i ->
+                    val row = rows[i]
+                    val pr = row.preset
+                    if (pr == null) { BrushSectionHeader(row.header ?: ""); return@items }
                     Row(
                         Modifier.fillMaxWidth()
                             .background(if (pr.id == current) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
@@ -1207,6 +1248,7 @@ private fun BrushMenu(vm: MainViewModel, onImport: () -> Unit, onExport: () -> U
                             else BrushStrokeSketch(pr.params, Modifier.fillMaxSize())
                         }
                         Text(pr.title, fontSize = 13.sp, maxLines = 2, modifier = Modifier.padding(start = 10.dp).weight(1f))
+                        BrushGroupButton(vm, pr.id)
                         if (vm.isCustomBrush(pr.id)) Icon(Icons.Default.Delete, com.vibetoon.ui.i18n.L("Удалить кисть"), modifier = Modifier.clickable { vm.deleteCustomBrush(pr.id) }.padding(4.dp).size(20.dp),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     }
@@ -1216,14 +1258,28 @@ private fun BrushMenu(vm: MainViewModel, onImport: () -> Unit, onExport: () -> U
     }
 }
 
+/**
+ * 0.7.4: кружок текущего цвета в строке «Заливки» и «Лассо-заливки» - как у кисти (28 dp в зоне касания 36 dp): касание
+ * открывает окно цвета, выбранный цвет сразу становится цветом кисти, заливки и лассо-заливки (один общий цвет).
+ */
+@Composable
+private fun FillColorDot(color: Long, onClick: () -> Unit) {
+    Box(Modifier.size(36.dp).coachTarget("Цвет заливки").clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(color.toInt()))
+            .border(BorderStroke(2.dp, MaterialTheme.colorScheme.outline), CircleShape))
+    }
+}
+
 /** Панель растровых инструментов: параметры заливки, режимы выделения, смазка, перо. */
 @Composable
-private fun RasterToolRow(vm: MainViewModel, tool: RasterTool?) {
+private fun RasterToolRow(vm: MainViewModel, tool: RasterTool?, color: Long = 0xFFE53935L, onColor: (() -> Unit)? = null) {
     val fp by vm.fillParams.collectAsStateWithLifecycle()
     val sp by vm.smudgeParams.collectAsStateWithLifecycle()
+    val dfp by vm.deformParams.collectAsStateWithLifecycle()   // 0.8.1
     val mode by vm.selMode.collectAsStateWithLifecycle()
     val has by vm.hasSel.collectAsStateWithLifecycle()
     val pendingLasso by vm.pendingLasso.collectAsStateWithLifecycle()
+    val hasFragment by vm.hasFragment.collectAsStateWithLifecycle()   // 0.6.2: буфер фрагмента
     val pen by vm.penCount.collectAsStateWithLifecycle()
     val fillOn by vm.vecFill.collectAsStateWithLifecycle()
     val combine by vm.selCombine.collectAsStateWithLifecycle()
@@ -1236,21 +1292,43 @@ private fun RasterToolRow(vm: MainViewModel, tool: RasterTool?) {
     val vecBox by vm.vecTransform.collectAsStateWithLifecycle()
     var vecNumericOpen by remember { mutableStateOf(false) }
     if (vecNumericOpen) SelectionTransformDialog(onDismiss = { vecNumericOpen = false }, onApply = { n -> vecNumericOpen = false; vm.applyVecTransformNumeric(n) })
+    val rasterScroll = rememberScrollState()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+    ToolRowGrip(rasterScroll)   // 0.8.22: хват прокрутки (как у панели кисти)
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
+        Modifier.horizontalScroll(rasterScroll).padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         when (tool) {
             RasterTool.FILL -> {
+                if (onColor != null) FillColorDot(color, onColor)   // 0.7.4: цвет заливки - без правой панели
                 Text("Заливка", fontSize = 12.sp, maxLines = 1, softWrap = false)
                 com.vibetoon.ui.inspector.ScrubBox("Порог", fp.threshold.toFloat(), 0f, 128f, { v -> vm.setFillParams { it.copy(threshold = v.toInt()) } }, perPx = 0.4f)
                 com.vibetoon.ui.inspector.ScrubBox("Расшир.", fp.expand.toFloat(), 0f, 6f, { v -> vm.setFillParams { it.copy(expand = v.toInt()) } }, perPx = 0.05f)
                 com.vibetoon.ui.inspector.ScrubBox("Зазор", fp.gap.toFloat(), 0f, 8f, { v -> vm.setFillParams { it.copy(gap = v.toInt()) } }, perPx = 0.05f)
+                // 0.6.2: образец заливки - контур с видимых слоёв того же места (линии на отдельном слое) или только этот слой
+                androidx.compose.material3.FilterChip(modifier = Modifier.coachTarget("Все слои"), selected = fp.allLayers && fp.refLayer < 0, onClick = { vm.setFillParams { it.copy(allLayers = true, refLayer = -1) } }, label = { Text("Все слои", fontSize = 12.sp, maxLines = 1, softWrap = false) })
+                androidx.compose.material3.FilterChip(selected = !fp.allLayers && fp.refLayer < 0, onClick = { vm.setFillParams { it.copy(allLayers = false, refLayer = -1) } }, label = { Text("Этот слой", fontSize = 12.sp, maxLines = 1, softWrap = false) })
+                // 0.7.3: «Слой контура» (как слой-образец в ibisPaint) - контур с выбранного слоя, цвет на активный слой
+                var refMenu by remember { mutableStateOf(false) }
+                Box {
+                    val refName = remember(fp.refLayer, refMenu) { vm.fillRefName() }
+                    androidx.compose.material3.FilterChip(modifier = Modifier.coachTarget("Слой контура"), selected = fp.refLayer >= 0, onClick = { refMenu = true },
+                        label = { Text(if (refName != null) "Контур: $refName" else "Слой контура", fontSize = 12.sp, maxLines = 1, softWrap = false) })
+                    DropdownMenu(expanded = refMenu, onDismissRequest = { refMenu = false }) {
+                        val cands = remember(refMenu) { vm.fillRefCandidates() }
+                        if (cands.isEmpty()) DropdownMenuItem(text = { Text("Других слоёв нет: добавьте слой линий", fontSize = 12.sp) }, onClick = { refMenu = false })
+                        for ((rid, name) in cands) DropdownMenuItem(text = { Text(name, fontSize = 13.sp, maxLines = 1) }, onClick = { refMenu = false; vm.setFillRefLayer(rid) })
+                        if (fp.refLayer >= 0) DropdownMenuItem(text = { Text("Без слоя контура", fontSize = 13.sp) }, onClick = { refMenu = false; vm.setFillRefLayer(null) })
+                    }
+                }
+                if (hasFragment) OutlinedButton(onClick = vm::pasteFragment, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Вставить фрагмент", fontSize = 12.sp, maxLines = 1, softWrap = false) }
             }
             RasterTool.PIPETTE -> Text("Пипетка: ведите по холсту, отпустите - цвет взят", fontSize = 12.sp, maxLines = 1, softWrap = false)
             RasterTool.LASSO_FILL -> {
                 // 0.3.0: лассо-заливка рисует, а не выделяет; цвет и непрозрачность - текущей кисти
                 val lf by vm.lassoFillErase.collectAsStateWithLifecycle()
+                if (onColor != null) FillColorDot(color, onColor)   // 0.7.4: цвет лассо-заливки - без правой панели
                 Text("Лассо-заливка", fontSize = 12.sp, maxLines = 1, softWrap = false)
                 androidx.compose.material3.FilterChip(selected = !lf, onClick = { vm.setLassoFillErase(false) }, label = { Text("Цвет кисти", fontSize = 12.sp, maxLines = 1, softWrap = false) })
                 androidx.compose.material3.FilterChip(selected = lf, onClick = { vm.setLassoFillErase(true) }, label = { Text("Стирать", fontSize = 12.sp, maxLines = 1, softWrap = false) })
@@ -1276,8 +1354,8 @@ private fun RasterToolRow(vm: MainViewModel, tool: RasterTool?) {
                 Button(onClick = vm::applySelectionTransform, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Применить", fontSize = 12.sp, maxLines = 1, softWrap = false) }
                 OutlinedButton(onClick = vm::cancelSelectionTransform, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Отмена", fontSize = 12.sp, maxLines = 1, softWrap = false) }
             } else {
-                for ((m, t) in listOf(SelMode.RECT to "Прямоугольник", SelMode.OVAL to "Овал", SelMode.LASSO to "Лассо", SelMode.WAND to "Палочка"))
-                    androidx.compose.material3.FilterChip(selected = mode == m, onClick = { vm.setSelMode(m) }, label = { Text(t, fontSize = 12.sp, maxLines = 1, softWrap = false) })
+                // 0.6.4: режимы - значками (пунктирные прямоугольник, овал, петля и палочка с искрами)
+                for ((m, t) in SEL_MODE_TITLES) SelModeIcon(m, t, mode == m) { vm.setSelMode(m) }
                 if (pendingLasso) OutlinedButton(onClick = vm::cancelPendingLasso, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Отменить контур", fontSize = 12.sp, maxLines = 1, softWrap = false) }
                 if (mode == SelMode.WAND) com.vibetoon.ui.inspector.ScrubBox("Порог", fp.threshold.toFloat(), 0f, 128f, { v -> vm.setFillParams { it.copy(threshold = v.toInt()) } }, perPx = 0.4f)
                 // Sprint 33: как новый контур сочетается с выделением
@@ -1291,6 +1369,11 @@ private fun RasterToolRow(vm: MainViewModel, tool: RasterTool?) {
                     }
                 }
                 OutlinedButton(onClick = vm::selectAllPixels, enabled = !pendingLasso, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Выделить всё", fontSize = 12.sp, maxLines = 1, softWrap = false) }
+                // 0.6.2: буфер фрагмента - копировать/вырезать выделенное, перейти на другой кадр или слой и вставить
+                // 0.6.4: «Копировать» и «Вставить» - рядом (два касания), «Вырезать» - после них
+                if (has) Button(onClick = vm::copyFragment, enabled = !pendingLasso, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp).coachTarget("Копировать фрагмент")) { Text("Копировать фрагмент", fontSize = 12.sp, maxLines = 1, softWrap = false) }
+                if (hasFragment) OutlinedButton(onClick = vm::pasteFragment, enabled = !pendingLasso, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp).coachTarget("Вставить фрагмент")) { Text("Вставить фрагмент", fontSize = 12.sp, maxLines = 1, softWrap = false) }
+                if (has) OutlinedButton(onClick = vm::cutFragment, enabled = !pendingLasso, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp).coachTarget("Вырезать фрагмент")) { Text("Вырезать фрагмент", fontSize = 12.sp, maxLines = 1, softWrap = false) }
                 if (has) {
                     OutlinedButton(onClick = vm::beginSelectionTransform, enabled = !pendingLasso, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Трансформ", fontSize = 12.sp, maxLines = 1, softWrap = false) }
                     OutlinedButton(onClick = { vm.growSelection(2) }, enabled = !pendingLasso, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Расширить на 2 px", fontSize = 12.sp, maxLines = 1, softWrap = false) }
@@ -1348,14 +1431,26 @@ private fun RasterToolRow(vm: MainViewModel, tool: RasterTool?) {
                 if (pen == 0) OutlinedButton(onClick = vm::releaseVectorShape, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Разобрать", fontSize = 12.sp, maxLines = 1, softWrap = false) }
                 if (pen >= 1) OutlinedButton(onClick = vm::penCancel, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Отмена", fontSize = 12.sp, maxLines = 1, softWrap = false) }
             }
+            RasterTool.DEFORM -> {
+                // 0.8.1: кисти деформации - режим, размер, сила, нажим пера
+                Text("Деформация", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                for (m in com.vibetoon.domain.raster.DeformBrush.Mode.entries)
+                    androidx.compose.material3.FilterChip(modifier = Modifier.coachTarget("deform:${m.name}"), selected = dfp.mode == m, onClick = { vm.setDeformParams { it.copy(mode = m) } },
+                        label = { Text(m.ru, fontSize = 12.sp, maxLines = 1, softWrap = false) })
+                com.vibetoon.ui.inspector.ScrubBox("Размер", dfp.size, 4f, com.vibetoon.domain.raster.DeformBrush.MAX_RADIUS * 2f, { v -> vm.setDeformParams { it.copy(size = v) } }, log = true)
+                com.vibetoon.ui.inspector.ScrubBox("Сила", dfp.strength * 100f, 5f, 100f, { v -> vm.setDeformParams { it.copy(strength = v / 100f) } }, perPx = 0.35f)
+                androidx.compose.material3.FilterChip(selected = dfp.pressure, onClick = { vm.setDeformParams { it.copy(pressure = !it.pressure) } },
+                    label = { Text("Нажим пера", fontSize = 12.sp, maxLines = 1, softWrap = false) })
+            }
             null -> {}
         }
+    }
     }
 }
 
 /** Панель рисования: режим, размер (логарифмический регулятор «потяни»), непрозрачность, жёсткость, форма, новый слой. */
 @Composable
-private fun PaintToolRow(vm: MainViewModel, onColor: () -> Unit) {
+private fun PaintToolRow(vm: MainViewModel, colorOnBar: Boolean = true, onColor: () -> Unit) {
     val tool by vm.paintTool.collectAsStateWithLifecycle()
     val brush by vm.brush.collectAsStateWithLifecycle()
     val eraser by vm.eraser.collectAsStateWithLifecycle()
@@ -1377,6 +1472,9 @@ private fun PaintToolRow(vm: MainViewModel, onColor: () -> Unit) {
         guideMenu = com.vibetoon.domain.tutorial.CoachMenuTargets.needsGuidesMenu(coachTargets)
     }
     val rowDesc = L("Панель кисти")
+    // 0.8.22: слева - полоска-хват: протяжка по ней (пальцем или пером) прокручивает строку и никогда не двигает поля
+    Row(verticalAlignment = Alignment.CenterVertically) {
+    ToolRowGrip(rowScroll)
     Row(
         Modifier.coachTarget("paint:row").semantics { contentDescription = rowDesc }.horizontalScroll(rowScroll).padding(horizontal = 8.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
@@ -1512,6 +1610,13 @@ private fun PaintToolRow(vm: MainViewModel, onColor: () -> Unit) {
             if (prev != null) androidx.compose.foundation.Image(prev, null, modifier = Modifier.height(24.dp).width(64.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
             com.vibetoon.ui.DropText(cur?.title ?: "Кисти", 12.sp, Modifier.padding(start = 6.dp))
         }
+        // 0.8.22: цвет - сразу рядом с выбором кисти (раньше в конце прокручиваемой строки); пока круг цвета откреплён
+        // в окно, кружка здесь нет
+        if (!isEraser && colorOnBar) Box(
+            Modifier.size(32.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(brush.color))
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                .clickable(onClick = onColor)
+        )
         // спринт 62: пока размер меняется (удержание поля или шаг ‹ ›), на холсте виден кружок этого размера
         Box(Modifier.coachTarget("paint:size")) {   // 0.4.4: цель урока «Размер кисти и стилус»
         com.vibetoon.ui.inspector.ScrubBox("Размер", p.size, 1f, 1500f, { v -> vm.updatePaint { it.copy(size = v) } }, log = true,
@@ -1548,12 +1653,31 @@ private fun PaintToolRow(vm: MainViewModel, onColor: () -> Unit) {
         }
         if (!isEraser && p.mode == com.vibetoon.domain.paint.StrokeMode.ACCUMULATE)
             com.vibetoon.ui.inspector.ScrubBox("Поток", p.flow * 100f, 1f, 100f, { v -> vm.updatePaint { it.copy(flow = v / 100f) } }, perPx = 0.35f)
-        if (!isEraser) Box(
-            Modifier.size(32.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(brush.color))
-                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                .clickable(onClick = onColor)
-        )
     }
+    }
+    }
+}
+
+/**
+ * 0.8.22: полоска-хват слева от прокручиваемой панели инструментов. Протяжка по ней прокручивает строку (перо на
+ * самой строке сначала решает «прокрутка или ползунок» - см. PenPanelResponse); видна, только когда строка не
+ * помещается.
+ */
+@Composable
+internal fun ToolRowGrip(scroll: androidx.compose.foundation.ScrollState) {
+    if (scroll.maxValue <= 0) return
+    val desc = L("Потяните, чтобы прокрутить панель")
+    Box(
+        Modifier.padding(start = 4.dp).width(com.vibetoon.domain.input.PenPanelResponse.GRIP_DP.dp).height(34.dp).clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            .semantics { contentDescription = desc }
+            .pointerInput(scroll) {
+                detectHorizontalDragGestures { change, dx -> change.consume(); scroll.dispatchRawDelta(-dx) }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.DragIndicator, null, Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
     }
 }
 
@@ -1636,31 +1760,79 @@ private fun TransformAnchorMenu(onPick: (Int, Int) -> Unit) {
     }
 }
 
+/** 0.6.1: подсказка инструмента «Точки и линии» по состоянию черновика (каждая строка - целиком, для перевода). */
+private fun buildHint(b: com.vibetoon.ui.MeshBuildInfo?): String = when {
+    b == null -> "Сетка: выберите слой"
+    b.erase -> "Удаление: тап по точке убирает её с линиями, по линии - только линию"
+    b.points == 0 -> "Ставьте точки по контуру: каждая соединяется с предыдущей"
+    b.closed && b.changed -> "Контур замкнут: «Автозаполнение» построит треугольники"
+    b.closed -> "Точки сетки: тяните точку, тап по линии добавляет точку на ней"
+    else -> "Точек: ${b.points} · замкните контур тапом по первой точке"
+}
+
 /** Панель Mesh: сгенерировать сетку с выбранной плотностью и сбросить её. */
 @Composable
 private fun MeshToolRow(vm: MainViewModel) {
     val overlay by vm.meshOverlay.collectAsStateWithLifecycle()
     val fx by vm.fx.collectAsStateWithLifecycle()
     val tool by vm.meshTool.collectAsStateWithLifecycle()
+    // 0.5.9: сетка покадрового слоя принадлежит одному рисунку; на других рисунках - подсказка, где она
+    val elsewhere by vm.meshElsewhere.collectAsStateWithLifecycle()
+    // 0.6.1: инструмент «Точки и линии» - своя подсказка и кнопки
+    val build by vm.meshBuild.collectAsStateWithLifecycle()
+    val selectedLayer by vm.selected.collectAsStateWithLifecycle()   // 0.6.2
+    val inGroup by vm.meshInGroup.collectAsStateWithLifecycle()   // 0.6.5: выбрана группа со слоем с сеткой внутри
+    // 0.8.12 (Бета): 2D-контроллер открыт - правка сетки и пинов ждёт ADD KEY, ключи таймлайна не пишутся
+    val padBetaOn by vm.padBeta.collectAsStateWithLifecycle()
+    val padOpenNow by vm.padPanel.collectAsStateWithLifecycle()
+    val padHold = padBetaOn && padOpenNow
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             when {
+                elsewhere > 0 -> "Сетка - на рисунке кадра $elsewhere"
+                elsewhere == 0 -> "Рисунок с сеткой удалён"
+                inGroup != null -> "Выбрана группа: сетка - у слоя «$inGroup»"
+                tool == MeshTool.BUILD -> buildHint(build)
+                // 0.6.2: слой выбран, сетки ещё нет - подсказать все способы создать её (а не «выберите слой»)
+                overlay.points.isEmpty() && selectedLayer != null -> when (tool) {
+                    MeshTool.PAINT -> "Кисть сетки: закрасьте область - в ней появятся вершины"
+                    MeshTool.ERASE -> "Сетки нет: стирать нечего"
+                    else -> "Сетки нет: «Авто-сетка», «Кисть сетки» или «Точки и линии» → «Автозаполнение»"
+                }
                 overlay.points.isEmpty() -> "Сетка: выберите слой"
+                padHold && (tool == MeshTool.PIN_MOVE || tool == MeshTool.MOVE || tool == MeshTool.SMUDGE) -> "2D-контроллер: правка ждёт ADD KEY, ключи таймлайна не пишутся"
                 tool == MeshTool.PIN_ADD -> "Тап по рисунку ставит пин"
                 tool == MeshTool.PIN_MOVE -> if (fx) "FX вкл: пин пишется в ключи" else "FX выкл: тяните пин (форма привязки)"
                 tool == MeshTool.ADD -> "Тап добавляет вершину"
                 tool == MeshTool.DELETE -> "Тап по вершине удаляет её, сетка перестраивается"
                 tool == MeshTool.CUT -> "Проведите по сетке: треугольники удаляются"
                 tool == MeshTool.SMUDGE -> "Кисть: проведите по сетке, двигаются вершины"
+                tool == MeshTool.PAINT -> "Кисть сетки: закрасьте область - в ней появятся вершины"
+                tool == MeshTool.ERASE -> "Ластик сетки: проведите - треугольники стираются"
                 fx -> "FX вкл: вершины пишутся в ключи"
                 else -> "FX выкл: форма привязки"
             },
             fontSize = 12.sp, maxLines = 1, softWrap = false
         )
+        if (inGroup != null) OutlinedButton(onClick = vm::selectMeshChild, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) {
+            Text("К слою с сеткой", fontSize = 12.sp, maxLines = 1, softWrap = false)
+        }
+        if (elsewhere > 0) OutlinedButton(onClick = vm::goToMeshDrawing, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) {
+            Text("К рисунку с сеткой", fontSize = 12.sp, maxLines = 1, softWrap = false)
+        }
         val pin by vm.pinInfo.collectAsStateWithLifecycle()
+        val b = build
+        if (tool == MeshTool.BUILD && b != null && elsewhere < 0) {
+            androidx.compose.material3.FilterChip(selected = !b.erase, onClick = { vm.setMeshBuildErase(false) }, label = { Text("Точки", fontSize = 12.sp) })
+            androidx.compose.material3.FilterChip(selected = b.erase, onClick = { vm.setMeshBuildErase(true) }, label = { Text("Удаление", fontSize = 12.sp) })
+            OutlinedButton(onClick = vm::meshBuildNewLine, enabled = b.drawing, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Новая линия", fontSize = 12.sp, maxLines = 1, softWrap = false) }
+            androidx.compose.material3.FilterChip(selected = b.interior, onClick = { vm.setMeshBuildInterior(!b.interior) }, label = { Text("Внутренние точки", fontSize = 12.sp) })
+            Button(onClick = vm::meshBuildFill, enabled = b.points >= 3, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Автозаполнение", fontSize = 12.sp, maxLines = 1, softWrap = false) }
+            OutlinedButton(onClick = vm::meshBuildClear, enabled = b.points > 0, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Очистить точки", fontSize = 12.sp, maxLines = 1, softWrap = false) }
+        }
         if (tool == MeshTool.SMUDGE) {
             val bm by vm.brushMode.collectAsStateWithLifecycle()
             val br by vm.brushRadius.collectAsStateWithLifecycle()
@@ -1668,10 +1840,20 @@ private fun MeshToolRow(vm: MainViewModel) {
                 com.vibetoon.domain.anim.BrushMath.Mode.GRAB to "Сдвиг", com.vibetoon.domain.anim.BrushMath.Mode.SMOOTH to "Разгладить",
                 com.vibetoon.domain.anim.BrushMath.Mode.BLOAT to "Раздуть", com.vibetoon.domain.anim.BrushMath.Mode.PINCH to "Сжать"
             )) androidx.compose.material3.FilterChip(selected = bm == mode, onClick = { vm.setBrushMode(mode) }, label = { Text(label, fontSize = 12.sp) })
-            com.vibetoon.ui.inspector.ScrubBox("R", br, 30f, 600f, { vm.setBrushRadius(it) }, log = true)
+            com.vibetoon.ui.inspector.ScrubBox("R", br, 30f, 600f, { vm.setBrushRadius(it) }, log = true,
+                onHold = { vm.meshRadiusPreview(it) }, onStep = { vm.meshRadiusPreviewStep() })
+        }
+        // 0.6.0: кисть и ластик сетки - размер с показом радиуса в середине холста, пока он меняется
+        if (tool == MeshTool.PAINT || tool == MeshTool.ERASE) {
+            val br by vm.brushRadius.collectAsStateWithLifecycle()
+            com.vibetoon.ui.inspector.ScrubBox("R", br, 30f, 600f, { vm.setBrushRadius(it) }, log = true,
+                onHold = { vm.meshRadiusPreview(it) }, onStep = { vm.meshRadiusPreviewStep() })
         }
         if (tool == MeshTool.PIN_ADD || tool == MeshTool.PIN_MOVE) {
             Text("Пин ${if (pin.selected >= 0) pin.selected + 1 else "-"}/${pin.count}", fontSize = 12.sp, maxLines = 1, softWrap = false)
+            // 0.6.0: несколько независимых цепочек пинов на одном рисунке
+            if (pin.chains > 1 || pin.chain > pin.chains) Text("Цепочка ${pin.chain}/${maxOf(pin.chains, pin.chain)}", fontSize = 12.sp, maxLines = 1, softWrap = false)
+            OutlinedButton(onClick = vm::pinNewChain, enabled = pin.count > 0, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Новая цепочка", fontSize = 12.sp, maxLines = 1, softWrap = false) }
             androidx.compose.material3.FilterChip(selected = !pin.stiff, onClick = { vm.setPinStiff(false) }, label = { Text("Move", fontSize = 12.sp) })
             androidx.compose.material3.FilterChip(selected = pin.stiff, onClick = { vm.setPinStiff(true) }, label = { Text("Stiff", fontSize = 12.sp) })
             com.vibetoon.ui.inspector.ScrubBox("R", pin.radius, 30f, 2000f, { vm.setPinRadius(it) }, log = true)
@@ -1679,6 +1861,13 @@ private fun MeshToolRow(vm: MainViewModel) {
             OutlinedButton(onClick = vm::pinDuplicate, enabled = pin.selected >= 0, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Дубль", fontSize = 12.sp, maxLines = 1, softWrap = false) }
             OutlinedButton(onClick = vm::pinResetAll, enabled = pin.count > 0, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Сброс", fontSize = 12.sp, maxLines = 1, softWrap = false) }
             OutlinedButton(onClick = vm::pinDeleteSelected, enabled = pin.selected >= 0, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)) { Text("Удалить пин", fontSize = 12.sp, maxLines = 1, softWrap = false) }
+        }
+        // 0.8.8 (Бета): 2D-контроллер параметров - кнопка есть, только когда «Бета» включена в настройках
+        val padBeta by vm.padBeta.collectAsStateWithLifecycle()
+        if (padBeta) {
+            val padOpen by vm.padPanel.collectAsStateWithLifecycle()
+            androidx.compose.material3.FilterChip(selected = padOpen, onClick = { vm.setPadPanel(!padOpen) }, label = { Text("2D-контроллер β", fontSize = 12.sp, maxLines = 1, softWrap = false) },
+                modifier = Modifier.coachTarget("pad:open"))
         }
         val high by vm.meshHigh.collectAsStateWithLifecycle()
         androidx.compose.material3.FilterChip(selected = !high, onClick = { vm.setMeshHigh(false) }, label = { Text("Стандарт", fontSize = 12.sp) })
@@ -1691,7 +1880,7 @@ private fun MeshToolRow(vm: MainViewModel) {
             if (skinned) com.vibetoon.ui.IconText(Icons.Default.Check, "Кости") else Text("Кости", fontSize = 12.sp, maxLines = 1, softWrap = false)
         }
         OutlinedButton(
-            onClick = vm::resetMesh, enabled = overlay.points.isNotEmpty(),
+            onClick = vm::resetMesh, enabled = overlay.points.isNotEmpty() || elsewhere >= 0,
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), modifier = Modifier.height(32.dp)
         ) { Text("Удалить", fontSize = 12.sp, maxLines = 1, softWrap = false) }
     }
@@ -1796,8 +1985,9 @@ enum class ToolId(val title: String, val icon: ImageVector) {
     TRANSFORM("Трансформ", Icons.Default.OpenWith),
     SELECTION("Выделение", Icons.Default.HighlightAlt),
     BRUSH("Кисть", Icons.Default.Brush),
-    ERASER("Ластик", Icons.Default.Backspace),
+    ERASER("Ластик", com.vibetoon.ui.VtIcons.Eraser),   // 0.8.1: свой значок ластика (наклонный, стёртый конец - контур)
     SMUDGE("Смазка", Icons.Default.Gesture),
+    DEFORM("Деформация", com.vibetoon.ui.VtIcons.Deform),   // 0.8.1: кисти деформации (Сжатие, Расширение, Толкание, Вихрь)
     FILL("Заливка", Icons.Default.FormatColorFill),
     LASSO_FILL("Лассо-заливка", Icons.Default.FormatPaint),
     PIPETTE("Пипетка", Icons.Default.Colorize),
@@ -1812,16 +2002,16 @@ enum class ToolId(val title: String, val icon: ImageVector) {
 private val BRUSH_LIKE = setOf(ToolId.BRUSH, ToolId.ERASER, ToolId.SMUDGE)
 
 /** Пакет 12: инструменты с панелью настроек над холстом - повторный тап прячет/показывает её. */
-private val TOOLS_WITH_ROW = setOf(ToolId.SELECTION, ToolId.SMUDGE, ToolId.FILL, ToolId.LASSO_FILL, ToolId.PIPETTE, ToolId.PATH, ToolId.WARP, ToolId.PERSPECTIVE, ToolId.LIQUIFY)
+private val TOOLS_WITH_ROW = setOf(ToolId.SELECTION, ToolId.SMUDGE, ToolId.DEFORM, ToolId.FILL, ToolId.LASSO_FILL, ToolId.PIPETTE, ToolId.PATH, ToolId.WARP, ToolId.PERSPECTIVE, ToolId.LIQUIFY)
 
 /** Один значок на левой панели; обычные инструменты и контекстные (кости, сетка) рисуются одинаково. */
 @Composable
-private fun RailButton(icon: ImageVector, title: String, on: Boolean, onClick: () -> Unit) {
+private fun RailButton(icon: ImageVector, title: String, on: Boolean, coach: Modifier? = null, onClick: () -> Unit) {
     Column(
         Modifier
             .padding(horizontal = 3.dp)
             .fillMaxWidth()
-            .coachTarget(title)
+            .then(coach ?: Modifier.coachTarget(title))
             .clip(RoundedCornerShape(8.dp))
             .background(if (on) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(onClick = onClick)
@@ -1834,7 +2024,8 @@ private fun RailButton(icon: ImageVector, title: String, on: Boolean, onClick: (
 }
 
 /** Спринт 60: кнопка панели инструментов - одна для колонки у края и для строки под холстом. */
-private class RailItem(val icon: ImageVector, val title: String, val on: Boolean, val dividerAfter: Boolean = false, val onClick: () -> Unit)
+/** [coach] - своя цель подсветки уроков, если подпись совпадает с другой кнопкой панели (0.8.18: «Кисть» сетки и рисования). */
+private class RailItem(val icon: ImageVector, val title: String, val on: Boolean, val dividerAfter: Boolean = false, val coach: Modifier? = null, val onClick: () -> Unit)
 
 /** Инструменты текущего режима: контекстные (Кости / Сетка), затем общие. */
 private fun railItems(
@@ -1851,7 +2042,13 @@ private fun railItems(
         out += RailItem(Icons.Default.PinDrop, "+Пин", meshTool == MeshTool.PIN_ADD) { vm.setMeshTool(MeshTool.PIN_ADD) }
         out += RailItem(Icons.Default.OpenWith, "Пин", meshTool == MeshTool.PIN_MOVE, dividerAfter = true) { vm.setMeshTool(MeshTool.PIN_MOVE) }
         out += RailItem(Icons.Default.ContentCut, "Разрез", meshTool == MeshTool.CUT) { vm.setMeshTool(MeshTool.CUT) }
-        out += RailItem(Icons.Default.Gesture, "Кисть", meshTool == MeshTool.SMUDGE, dividerAfter = true) { vm.setMeshTool(MeshTool.SMUDGE) }
+        // 0.8.18: деформирующая кисть сетки - своя цель подсветки (подпись «Кисть» совпадает с кистью рисования)
+        out += RailItem(Icons.Default.Gesture, "Кисть", meshTool == MeshTool.SMUDGE, coach = Modifier.coachTarget("mesh:deform")) { vm.setMeshTool(MeshTool.SMUDGE) }
+        // 0.6.0: ручная кисть и ластик сетки
+        out += RailItem(Icons.Default.Brush, "Кисть сетки", meshTool == MeshTool.PAINT) { vm.setMeshTool(MeshTool.PAINT) }
+        // 0.6.1: ручная сетка по точкам и линиям (как в Live2D) + «Автозаполнение»
+        out += RailItem(Icons.Default.Polyline, "Точки и линии", meshTool == MeshTool.BUILD) { vm.setMeshTool(MeshTool.BUILD) }
+        out += RailItem(com.vibetoon.ui.VtIcons.Eraser, "Ластик сетки", meshTool == MeshTool.ERASE, dividerAfter = true) { vm.setMeshTool(MeshTool.ERASE) }
     }
     for (t in ToolId.values()) out += RailItem(t.icon, t.title, t.name == selected && !boneMode && !mesh) { onPick(t) }
     return out
@@ -1868,7 +2065,7 @@ private fun LeftToolbar(
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             for (it in railItems(selected, boneMode, mesh, boneTool, meshTool, vm, onPick)) {
-                RailButton(it.icon, it.title, it.on, it.onClick)
+                RailButton(it.icon, it.title, it.on, it.coach, it.onClick)
                 if (it.dividerAfter) HorizontalDivider(Modifier.padding(vertical = 2.dp))
             }
         }
@@ -1892,7 +2089,7 @@ private fun BottomToolStrip(items: List<RailItem>, spec: com.vibetoon.domain.ui.
                     // разделитель групп остаётся между теми же кнопками и в зеркальном порядке
                     val divBefore = spec.toolsAtEnd && it.dividerAfter && i > 0
                     if (divBefore) androidx.compose.material3.VerticalDivider(Modifier.height(32.dp).padding(horizontal = 2.dp))
-                    Box(Modifier.width(56.dp)) { RailButton(it.icon, it.title, it.on, it.onClick) }
+                    Box(Modifier.width(56.dp)) { RailButton(it.icon, it.title, it.on, it.coach, it.onClick) }
                     if (!spec.toolsAtEnd && it.dividerAfter) androidx.compose.material3.VerticalDivider(Modifier.height(32.dp).padding(horizontal = 2.dp))
                 }
             }
@@ -1975,6 +2172,7 @@ private fun LayersTab(vm: MainViewModel, add: AddActions) {
     var addMenu by remember { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<Int?>(null) }
     var renameFor by remember { mutableStateOf<Int?>(null) }
+    val rowTaps = remember { com.vibetoon.domain.ui.RowTapGate() }
     var symbolModeFor by remember { mutableStateOf<Int?>(null) }
     symbolModeFor?.let { sid ->
         com.vibetoon.ui.motion.AlertDialog(
@@ -2140,8 +2338,13 @@ private fun LayersTab(vm: MainViewModel, add: AddActions) {
                                 }
                             )
                             .combinedClickable(
-                                onClick = { if (multi) vm.toggleSelect(l.id) else if (r.isGroup) vm.toggleGroup(l.id) else vm.selectLayer(l.id) },
-                                onLongClick = { menuFor = l.id }   // долгое нажатие: только контекстное меню; порядок меняется за ручку
+                                onClick = {
+                                    // 0.8.5: двойной тап по строке - «Имя слоя», как на таймлайне (RowTapGate); обычный тап - сразу
+                                    val t = if (multi || vm.playing.value) null else rowTaps.onTap(l.id, android.os.SystemClock.uptimeMillis(), willToggle = r.isGroup)
+                                    if (t != null && t.double) { if (t.revertToggle) vm.toggleGroup(l.id); renameFor = l.id }
+                                    else if (multi) vm.toggleSelect(l.id) else if (r.isGroup) vm.toggleGroup(l.id) else vm.selectLayer(l.id)
+                                },
+                                onLongClick = { rowTaps.reset(); menuFor = l.id }   // долгое нажатие: только контекстное меню; порядок меняется за ручку
                             )
                             .padding(start = (4 + 10 * r.depth).dp, end = 2.dp),
                         verticalAlignment = Alignment.CenterVertically

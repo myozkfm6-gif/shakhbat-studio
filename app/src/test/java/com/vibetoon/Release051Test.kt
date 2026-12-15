@@ -229,7 +229,9 @@ class Release051Test {
         val vm = kt("ui/MainViewModel.kt")
         val down = body(vm, "private fun paintDownCore(")
         assertTrue(down.contains("gpu = gpuFor(params)\n        ) { begun ->"))
-        assertTrue(down.contains("if (stroker === st) _state.value = UiState.Message(\"Слой не готов к рисованию: штрих отменён, повторите\")"))
+        // 0.6.0: отказ по-прежнему сообщается, теперь с точной причиной (PaintRefusal; общее сообщение - для неизвестной)
+        assertTrue(down.contains("if (stroker === st) recoverPaintLayer(id, why)"))
+        assertTrue(kt("domain/paint/PaintRefusal.kt").contains("const val GENERIC = \"Слой не готов к рисованию: штрих отменён, повторите\""))
     }
 
     // ---------- 3. Play ----------

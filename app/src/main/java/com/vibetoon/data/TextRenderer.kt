@@ -8,11 +8,17 @@ import android.text.TextPaint
 import com.vibetoon.domain.project.TextBidi
 import com.vibetoon.domain.project.TextFx
 import com.vibetoon.domain.project.TextFxMath
+import com.vibetoon.domain.project.TextPathMath
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 
 /** Результат отрисовки текста: Bitmap для текстуры и размер блока в пикселях холста. */
-class RenderedText(val bitmap: Bitmap, val layoutWidth: Float, val layoutHeight: Float)
+class RenderedText(val bitmap: Bitmap, val layoutWidth: Float, val layoutHeight: Float) {
+    /** 0.6.5: картинка из пула [TextRenderer] - вернуть [TextRenderer.release] вместо recycle(). */
+    var pooled: Boolean = false
+        internal set
+}
 
 /**
  * Текст -> Bitmap средствами Android (TextPaint и StaticLayout), без нативного рендера шрифтов.
@@ -106,10 +112,12 @@ class TextRenderer(private val fonts: FontRegistry) {
         text: String, color: Int, fontKey: String, sizePx: Float,
         gradient: List<Long>, gradientAngle: Float, fx: TextFx, t: Float, fps: Int,
         strokeWidth: Float = 0f, strokeColor: Int = 0xFF000000.toInt(),
-        align: Int = 0, lineSpacing: Float = 1f, letterSpacing: Float = 0f, direction: Int = TextBidi.AUTO
+        align: Int = 0, lineSpacing: Float = 1f, letterSpacing: Float = 0f, direction: Int = TextBidi.AUTO,
+        /** 0.6.3: эффекты для размера блока (самые большие значения ключей) - размер текстуры не зависит от кадра. */
+        box: TextFx = fx
     ): RenderedText {
         // выравнивание и интервалы работают без текстовых эффектов; с эффектами буквы рисуются по одной и остаются с обычными интервалами
-        if (!fx.active) return render(text, color, fontKey, sizePx, gradient, gradientAngle, strokeWidth, strokeColor, align, lineSpacing, letterSpacing, direction)
+        if (!fx.active && !box.active) return render(text, color, fontKey, sizePx, gradient, gradientAngle, strokeWidth, strokeColor, align, lineSpacing, letterSpacing, direction)
         val sw = com.vibetoon.domain.project.TextSizing.stroke(strokeWidth, MAX_STROKE)
         val size = com.vibetoon.domain.project.TextSizing.size(sizePx, MIN_SIZE, MAX_SIZE)   // спринт 65: NaN -> размер по умолчанию
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
@@ -124,14 +132,30 @@ class TextRenderer(private val fonts: FontRegistry) {
         val layoutW = max(1f, ceil(tLines.maxOf { paint.measureText(it) }) + 1f)
         val layoutH = lineH * tLines.size
         val strokeMax = size * 0.06f
-        val pad = size * 0.12f + max(TextFxMath.pathPad(layoutW, fx.pathBend), fx.shake * size * 0.25f) + strokeMax + sw
-        val totalW = layoutW + 2 * pad
-        val totalH = layoutH + 2 * pad
+        // 0.6.3: текст по пути - фигура из кэша (пересчёт только при смене её параметров); не задан путь - обычная строка
+        val path = if (fx.onPath) TextPathMath.cached(fx, layoutW, size) else null
+        val shakePad = max(fx.shake, box.shake) * size * 0.25f
+        val pad = size * 0.12f + max(if (fx.onPath) 0f else TextFxMath.pathPad(layoutW, max(abs(fx.pathBend), abs(box.pathBend))), shakePad) + strokeMax + sw
+        val totalW: Float
+        val totalH: Float
+        if (path != null) {
+            // блок симметричен относительно центра слоя (там центр пути): правка фигуры не сдвигает текст на холсте
+            val ext = TextPathMath.extent(path)
+            val margin = (if (fx.pathPerChar) size * 0.75f else layoutW / 2f) + lineH * tLines.size + pad
+            totalW = 2f * (ext[0] + margin)
+            totalH = 2f * (ext[1] + margin)
+        } else {
+            totalW = layoutW + 2 * pad
+            totalH = layoutH + 2 * pad
+        }
+        val gx = if (path != null) 0f else pad
+        val gw0 = if (path != null) totalW else layoutW
+        val gh0 = if (path != null) totalH else layoutH
         var gradShader: android.graphics.Shader? = null
         if (gradient.size >= 2) {
-            val e = gradientEnds(com.vibetoon.domain.project.TextSizing.angle(gradientAngle), layoutW, layoutH)
+            val e = gradientEnds(com.vibetoon.domain.project.TextSizing.angle(gradientAngle), gw0, gh0)
             gradShader = android.graphics.LinearGradient(
-                e[0] + pad, e[1] + pad, e[2] + pad, e[3] + pad,
+                e[0] + gx, e[1] + gx, e[2] + gx, e[3] + gx,
                 gradient.map { it.toInt() }.toIntArray(), null, android.graphics.Shader.TileMode.CLAMP
             )
             paint.shader = gradShader
@@ -146,14 +170,21 @@ class TextRenderer(private val fonts: FontRegistry) {
             paint.strokeWidth = strokeMax * (TextFxMath.weightAt(fx, t) - TextFxMath.WEIGHT_MIN) / (TextFxMath.WEIGHT_MAX - TextFxMath.WEIGHT_MIN)
             paint.strokeJoin = android.graphics.Paint.Join.ROUND
         }
-        val side = com.vibetoon.domain.project.TextSizing.bitmap(totalW, totalH, MAX_SIDE)
-        val bmp = Bitmap.createBitmap(side[0], side[1], Bitmap.Config.ARGB_8888)
+        // 0.6.5: в Play у текста на пути (картинка - вся фигура пути, до 2048²) - меньший предел стороны и картинка из пула:
+        // раньше каждый кадр выделялось и заливалось до 16 МБ, отсюда падение FPS. Размер слоя (в единицах раскладки) тот же.
+        val bud = budget.get()
+        val side = if (bud != null && bud.maxSide < MAX_SIDE) com.vibetoon.domain.project.TextSizing.bitmap(totalW, totalH, bud.maxSide)
+            else com.vibetoon.domain.project.TextSizing.bitmap(totalW, totalH, MAX_SIDE)
+        val bmp = if (bud?.pool == true) acquire(side[0], side[1]) else Bitmap.createBitmap(side[0], side[1], Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.scale(bmp.width / totalW, bmp.height / totalH)
         val geometry = TextFxMath.display(text, fx.copy(progress = false), t, fps).split('\n')   // раскладка без обрезки печати
         val masked = TextFxMath.display(text, fx, t, fps).split('\n')
         val off = FloatArray(2)
         val arc = FloatArray(3)
+        val tmp = FloatArray(2)
+        val ox = totalW / 2f
+        val oy = totalH / 2f
         var glyph = 0
         // спринт 39: буквы рисуются в визуальном порядке (TextBidi): в RTL-абзаце справа налево, числа и латиница внутри -
         // слева направо, скобки зеркалятся; связанные арабские буквы рисуются словом, чтобы шрифт собрал их формы.
@@ -167,13 +198,16 @@ class TextRenderer(private val fonts: FontRegistry) {
             // строка без RTL - позиции как раньше, по ширине начала строки (с кернингом)
             val plain = units.all { it.level == 0 }
             val lineW = if (plain) paint.measureText(line) else widths.sum()
+            // 0.6.5: позиции начала букв - один раз на строку (раньше measureText от начала строки для каждой буквы: n²)
+            val starts = if (plain) prefixWidths(paint, line, units) else null
             val startX = if (fx.counter) (layoutW - lineW) / 2f else TextBidi.lineStartX(align, layoutW, lineW)
             val baseY = pad - metrics.ascent + li * lineH
             val maskLine = masked.getOrNull(li)
+            val pathStart = if (path != null) TextPathMath.lineStart(fx, path.length, lineW, t) else 0f
             var before = 0f
             for ((ui, u) in units.withIndex()) {
                 val gw = widths[ui]
-                val center = startX + (if (plain) paint.measureText(line, 0, u.range.first) else before) + gw / 2f
+                val center = startX + (if (starts != null) starts[ui] else before) + gw / 2f
                 before += gw
                 if (TextBidi.isControlUnit(line, u.range)) continue
                 // счёт букв для тряски идёт по логическому порядку, как и раньше (первая введённая буква - первая)
@@ -198,7 +232,12 @@ class TextRenderer(private val fonts: FontRegistry) {
                 var tx = pad + center + off[0]
                 var ty = baseY + off[1]
                 var deg = 0f
-                if (fx.pathBend != 0f) {
+                if (path != null) {
+                    // буква на пути: центр буквы на её расстоянии от начала строки, строки - поперёк пути
+                    if (!TextPathMath.placeGlyph(path, fx, pathStart, center - startX, lineW, li * lineH, gw / 2f, arc, tmp)) { canvas.restore(); continue }
+                    tx = ox + arc[0] + off[0]; ty = oy + arc[1] + off[1]
+                    deg = Math.toDegrees(arc[2].toDouble()).toFloat()
+                } else if (!fx.onPath && fx.pathBend != 0f) {   // изгиб дуги - только у прямой строки
                     TextFxMath.onArc(center, layoutW, fx.pathBend, arc)
                     tx = pad + arc[0] + off[0]; ty = baseY + arc[1] + off[1]
                     deg = Math.toDegrees(arc[2].toDouble()).toFloat()
@@ -215,7 +254,58 @@ class TextRenderer(private val fonts: FontRegistry) {
             }
             glyph += line.length
         }
-        return RenderedText(bmp, totalW, totalH)
+        return RenderedText(bmp, totalW, totalH).also { it.pooled = bud?.pool == true }
+    }
+
+    // ---- 0.6.5: бюджет картинок текста в Play ----
+    private class Budget(val maxSide: Float, val pool: Boolean)
+    private val budget = ThreadLocal<Budget?>()
+    private val free = ArrayList<Bitmap>()
+
+    /**
+     * Рисование текста в [block] с пределом стороны картинки [maxSide] и (при [pool]) картинками из пула: результат с
+     * [RenderedText.pooled] возвращается [release] после заливки в текстуру. Настройка - только для текущего потока.
+     */
+    fun <T> withBudget(maxSide: Float, pool: Boolean, block: () -> T): T {
+        val prev = budget.get()
+        budget.set(Budget(maxSide.coerceIn(MIN_PLAY_SIDE, MAX_SIDE), pool))
+        try { return block() } finally { budget.set(prev) }
+    }
+
+    /** Картинка нужного размера из пула (очищенная) или новая. */
+    private fun acquire(w: Int, h: Int): Bitmap {
+        synchronized(free) {
+            val i = free.indexOfFirst { it.width == w && it.height == h && !it.isRecycled }
+            if (i >= 0) return free.removeAt(i).also { it.eraseColor(0) }
+        }
+        return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    /** Вернуть картинку текста: из пула - обратно в пул (не больше [POOL_MAX] штук), иначе recycle(). */
+    fun release(r: RenderedText) {
+        val b = r.bitmap
+        if (!r.pooled || b.isRecycled) { if (!b.isRecycled) b.recycle(); return }
+        val drop = synchronized(free) {
+            free += b
+            if (free.size > POOL_MAX) free.removeAt(0) else null
+        }
+        drop?.recycle()
+    }
+
+    /**
+     * Ширина строки до начала каждой единицы - ровно как прежний measureText(line, 0, start) (с кернингом), но один раз на
+     * строку и шрифт: в Play текст на пути перерисовывается каждый кадр, а раскладка строк не меняется.
+     */
+    private fun prefixWidths(paint: TextPaint, line: String, units: List<TextBidi.VisualUnit>): FloatArray {
+        val key = PrefixKey(System.identityHashCode(paint.typeface), paint.textSize, paint.letterSpacing, line)
+        synchronized(prefixCache) { prefixCache[key]?.let { if (it.size == units.size) return it } }
+        val out = FloatArray(units.size) { ui -> paint.measureText(line, 0, units[ui].range.first) }
+        synchronized(prefixCache) { prefixCache[key] = out }
+        return out
+    }
+    private data class PrefixKey(val face: Int, val size: Float, val spacing: Float, val line: String)
+    private val prefixCache = object : LinkedHashMap<PrefixKey, FloatArray>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PrefixKey, FloatArray>?): Boolean = size > 128
     }
 
     /** Единица текста: RTL-слово рисуется как RTL-ран (формы арабских букв), остальное - обычным drawText. */
@@ -248,6 +338,10 @@ class TextRenderer(private val fonts: FontRegistry) {
 
         const val MAX_STROKE = 50f
         const val MAX_SIDE = 2048f
+        /** 0.6.5: предел стороны картинки анимированного текста в Play (вся фигура пути - до 4 раз меньше пикселей). */
+        const val PLAY_SIDE = 1024f
+        const val MIN_PLAY_SIDE = 256f
+        const val POOL_MAX = 4
         const val MIN_SIZE = 4f
         const val MAX_SIZE = 1500f
     }

@@ -56,7 +56,15 @@ object ScrubGesture {
      * DIRECT: сдвиг вбок дальше порога [slop] - сразу регулировка. HOLD: сдвиг до [HOLD_MS] - прокрутка (отдаём
      * строке), удержание без сдвига - регулировка; отпускание без сдвига - касание (шаг).
      */
-    fun decide(mode: Mode, dx: Float, dy: Float, elapsed: Long, up: Boolean, slop: Float, stylus: Boolean = false, parentBusy: Boolean = false): Decision {
+    fun decide(mode: Mode, dx: Float, dy: Float, elapsed: Long, up: Boolean, slop: Float, stylus: Boolean = false, parentBusy: Boolean = false,
+               penSettleMs: Long = 0L): Decision {
+        // 0.8.22: перо с «Откликом пера на панелях» не «сразу» - сначала прокрутка, регулировка после удержания (PenPanelResponse)
+        if (stylus && penSettleMs > 0L) return when (com.vibetoon.domain.input.PenPanelResponse.decide(dx, dy, elapsed, up, slop, penSettleMs, true, parentBusy)) {
+            com.vibetoon.domain.input.PenPanelResponse.Decision.ADJUST -> Decision.SCRUB
+            com.vibetoon.domain.input.PenPanelResponse.Decision.SCROLL -> Decision.SCROLL
+            com.vibetoon.domain.input.PenPanelResponse.Decision.TAP -> Decision.TAP
+            com.vibetoon.domain.input.PenPanelResponse.Decision.PENDING -> Decision.PENDING
+        }
         val finite = dx.isFinite() && dy.isFinite()
         val moved = !finite || kotlin.math.hypot(dx, dy) > max(0f, slop)
         val vertical = finite && abs(dy) > abs(dx)

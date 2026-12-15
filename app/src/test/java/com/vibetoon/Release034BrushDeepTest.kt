@@ -54,7 +54,8 @@ class Release034BrushDeepTest {
             type = BrushType.DUAL, patternId = pattern.id, patternMode = PatternMode.DAB, patternStrength = 0.75f, patternLower = 0.25f,
             patternScale = 3.5f, patternAngleDeg = -30f, patternOffsetX = 12f, patternOffsetY = -40f, patternSmoothing = 0.25f,
             speedSize = 300, speedOpacity = 40, speedBlur = 0.5f, pressureOpacity = 0.75f, pressureBlur = 0.25f, pressureGamma = 2.5f,
-            minSizePx = 3f, maxSizePx = 900f, blend = BrushBlend.SCREEN
+            pressureGrain = 0.625f, grainShade = 0.375f,   // 0.8.19
+            minSizePx = 3f, maxSizePx = 900f, blend = BrushBlend.SCREEN, flatPressure = true   // 0.8.23
         )
     )
 
@@ -74,11 +75,12 @@ class Release034BrushDeepTest {
             e.patternStrength != de.patternStrength, e.patternLower != de.patternLower, e.patternScale != de.patternScale, e.patternAngleDeg != de.patternAngleDeg,
             e.patternOffsetX != de.patternOffsetX, e.patternOffsetY != de.patternOffsetY, e.patternSmoothing != de.patternSmoothing, e.speedSize != de.speedSize,
             e.speedOpacity != de.speedOpacity, e.speedBlur != de.speedBlur, e.pressureOpacity != de.pressureOpacity, e.pressureBlur != de.pressureBlur,
-            e.pressureGamma != de.pressureGamma, e.minSizePx != de.minSizePx, e.maxSizePx != de.maxSizePx, e.blend != de.blend)
-        assertEquals(17 + 41, diffs.size)
+            e.pressureGamma != de.pressureGamma, e.pressureGrain != de.pressureGrain, e.grainShade != de.grainShade, e.minSizePx != de.minSizePx, e.maxSizePx != de.maxSizePx, e.blend != de.blend,
+            e.flatPressure != de.flatPressure)
+        assertEquals(17 + 44, diffs.size)
         diffs.forEachIndexed { i, ok -> assertTrue("поле №$i совпадает с умолчанием", ok) }
         // число полей data class: если добавят поле, а сюда не впишут - тест упадёт (componentN)
-        assertEquals("BrushExtras: 41 поле", 41, BrushExtras::class.java.declaredMethods.count { Regex("component\\d+").matches(it.name) })
+        assertEquals("BrushExtras: 44 поля (0.8.23: флаг копии маркера)", 44, BrushExtras::class.java.declaredMethods.count { Regex("component\\d+").matches(it.name) })
         assertEquals("BrushParams: 20 полей (вкл. цвет, пресет, ext)", 20, BrushParams::class.java.declaredMethods.count { Regex("component\\d+").matches(it.name) })
         assertEquals("предпосылка: sanitize не меняет значения", e, BrushExtras.sanitize(e, 1000))
     }
@@ -153,12 +155,15 @@ class Release034BrushDeepTest {
         val p = everything()
         val r = BrushStudio.resetAll(p)
         val d = BrushParams()
-        assertEquals(BrushExtras.DEFAULT, r.ext)
+        // 0.8.23: сброс оставляет только флаг копии маркера (flatPressure) - он не параметр «Студии кистей»
+        assertEquals(BrushExtras.resetOf(p.ext), r.ext)
+        assertEquals(BrushExtras.DEFAULT, BrushStudio.resetAll(p.copy(ext = p.ext.copy(flatPressure = false))).ext)
         assertEquals(listOf(d.size, d.spacing, d.minSizePercent, d.flow, d.opacity, d.hardness, d.roundness, d.taperPx),
             listOf(r.size, r.spacing, r.minSizePercent, r.flow, r.opacity, r.hardness, r.roundness, r.taperPx))
         assertEquals(listOf<Any>(p.mode, p.color, p.shape, p.grain, p.presetId), listOf<Any>(r.mode, r.color, r.shape, r.grain, r.presetId))
-        // сброшенная кисть и в файле - без раздела ext (как кисть 0.2)
-        assertFalse(BrushExchange.paramsToMap(r).containsKey("ext"))
+        // сброшенная кисть и в файле - без раздела ext (как кисть 0.2); 0.8.23: у копии маркера в ext только флаг
+        assertFalse(BrushExchange.paramsToMap(r.copy(ext = BrushExtras.DEFAULT)).containsKey("ext"))
+        assertEquals(mapOf("flatPressure" to true), BrushExchange.paramsToMap(r)["ext"])
     }
 
     // ------------------------------------------------------------ повреждённые и несовместимые файлы

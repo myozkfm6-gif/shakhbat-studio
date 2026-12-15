@@ -253,6 +253,16 @@ fun StylusSettingsSection(st: AppSettings) {
             modifier = Modifier.semantics { contentDescription = speedDesc }
         )
         Text("100 - выключено. Меньше 100 - быстрый штрих тоньше, больше 100 - толще. Ползунок до 200; в панели кисти («Скор.») можно задать до 500, для аэрографа и скринтона - до 1000. Скорость считается в dp экрана и не зависит от зума; нажим, наклон, стабилизация и интерполяция работают вместе с ней", fontSize = 11.sp, color = muted)
+        // 0.8.20: «Нажим → прозрачность» - отдельно от толщины: слабый нажим пера делает кисть прозрачнее, как в Krita
+        Text("Нажим → прозрачность: ${st.pressureOpacity}%", fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+        val opDesc = L("Нажим → прозрачность")
+        Slider(
+            value = st.pressureOpacity.toFloat(), valueRange = 0f..100f, steps = 19,
+            onValueChange = { st.pressureOpacity = com.vibetoon.domain.paint.PressureOpacity.sanitize(Math.round(it)) },
+            onValueChangeFinished = { st.saveStylus() },
+            modifier = Modifier.semantics { contentDescription = opDesc }
+        )
+        Text("Только перо: чем слабее нажим, тем прозрачнее мазок. 0 - выключено (остаются значения самих кистей из «Студии кистей»), 100 - при самом лёгком касании мазок почти невидим. Толщину по нажиму задаёт кисть, эта настройка - только прозрачность. Маркер, «Обводка» и ластик не меняются", fontSize = 11.sp, color = muted)
         // 0.4.8: принудительное ослабление концов штриха без нажима (палец, мышь, перо без датчика)
         Box(Modifier.padding(top = 6.dp)) { ForcedTaperSettings(st, compact = false) }
 
@@ -282,6 +292,32 @@ fun StylusSettingsSection(st: AppSettings) {
             Text("Показывать нажим при рисовании", fontSize = 14.sp, modifier = Modifier.weight(1f))
             Switch(checked = st.pressureHud, onCheckedChange = { st.pressureHud = it; st.saveStylus() })
         }
+        // 0.8.1: круг курсора кисти меняет размер по нажиму пера (в пределах); выключено - фиксированный круг
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Круг курсора по нажиму", fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Switch(checked = st.pressureCursor, onCheckedChange = { st.pressureCursor = it; st.saveStylus() })
+        }
+        Text("Слабее нажим - меньше круг, сильнее - больше (от 30 % до полного размера кисти). Выключите, чтобы круг был всегда одного размера", fontSize = 11.sp, color = muted)
+        // 0.8.22: защита от ладони (TouchPaintPolicy) и отклик пера на панелях (PenPanelResponse)
+        Text("Защита от ладони", fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Пальцем не рисовать после пера", fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Switch(checked = st.touchPaintAuto, onCheckedChange = { st.touchPaintAuto = it; st.saveStylus() })
+        }
+        Text("Как «Рисование касанием: авто» в Krita: после первого касания пером палец и ладонь больше не рисуют - пальцы только двигают, масштабируют и поворачивают холст, касание двумя пальцами - «Отменить». Выключите, если рисуете и пальцем, и пером", fontSize = 11.sp, color = muted)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Ладонь по размеру касания", fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Switch(checked = st.palmContactFilter, onCheckedChange = { st.palmContactFilter = it; st.saveStylus() })
+        }
+        Text("Крупное пятно касания считается ладонью: начатый ею штрих отменяется, касание не делает «Отменить». Работает на экранах, которые сообщают размер касания", fontSize = 11.sp, color = muted)
+        Text("Отклик пера на панелях", fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            com.vibetoon.domain.input.PenPanelResponse.LEVELS.forEach { lv ->
+                FilterChip(selected = st.penPanelResponse == lv, onClick = { st.penPanelResponse = lv; st.saveStylus() },
+                    label = { Text(com.vibetoon.domain.input.PenPanelResponse.label(lv), fontSize = 12.sp) })
+            }
+        }
+        Text("Как перо ведёт себя на полях «Размер», «Непр.» и ползунках панелей. «После удержания» (по умолчанию) - свайп пером листает строку, значение меняется, только если подержать перо на поле и повести. «Долгое удержание» - ещё надёжнее. «Сразу» - как раньше. Строку кисти можно листать и за полоску-хват слева", fontSize = 11.sp, color = muted)
         Text("Защита от ладони: вкладка «Жесты» → «Определение касаний»", fontSize = 11.sp, color = muted)
         OutlinedButton(onClick = { st.resetStylus(); curve = PressureCurve.LINEAR }, modifier = Modifier.fillMaxWidth()) { Text("Сбросить настройки пера", fontSize = 13.sp) }
     }
@@ -335,6 +371,15 @@ fun StylusQuickSettings(st: AppSettings, showStabilizer: Boolean = false) {
             onValueChangeFinished = { st.saveStylus() },
             modifier = Modifier.semantics { contentDescription = speedDesc }
         )
+        // 0.8.20: «Нажим → прозрачность» (только перо)
+        Text("Нажим → прозрачность: ${st.pressureOpacity}%", fontSize = 13.sp)
+        val opDesc = L("Нажим → прозрачность")
+        Slider(
+            value = st.pressureOpacity.toFloat(), valueRange = 0f..100f, steps = 19,
+            onValueChange = { st.pressureOpacity = com.vibetoon.domain.paint.PressureOpacity.sanitize(Math.round(it)) },
+            onValueChangeFinished = { st.saveStylus() },
+            modifier = Modifier.semantics { contentDescription = opDesc }
+        )
         ForcedTaperSettings(st, compact = true)   // 0.4.8
         Text("Наклон пера", fontSize = 13.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -345,6 +390,15 @@ fun StylusQuickSettings(st: AppSettings, showStabilizer: Boolean = false) {
         QuickSwitch("Ластик на обратном конце пера", st.stylusEraserTip) { st.stylusEraserTip = it; st.saveStylus() }
         QuickSwitch("Определение касаний", st.touchDetection) { st.touchDetection = it; st.saveSprint68() }
         QuickSwitch("Рисование пальцем", st.fingerDrawing) { st.fingerDrawing = it; st.saveSprint68() }
+        QuickSwitch("Пальцем не рисовать после пера", st.touchPaintAuto) { st.touchPaintAuto = it; st.saveStylus() }   // 0.8.22
+        QuickSwitch("Ладонь по размеру касания", st.palmContactFilter) { st.palmContactFilter = it; st.saveStylus() }
+        Text("Отклик пера на панелях", fontSize = 13.sp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            com.vibetoon.domain.input.PenPanelResponse.LEVELS.forEach { lv ->
+                FilterChip(selected = st.penPanelResponse == lv, onClick = { st.penPanelResponse = lv; st.saveStylus() },
+                    label = { Text(com.vibetoon.domain.input.PenPanelResponse.label(lv), fontSize = 11.sp) })
+            }
+        }
         QuickSwitch("Показывать нажим при рисовании", st.pressureHud) { st.pressureHud = it; st.saveStylus() }
         Text("Кривая, кнопка пера и тестовая площадка - в «Настройки» → «Стилус»", fontSize = 11.sp, color = muted)
     }

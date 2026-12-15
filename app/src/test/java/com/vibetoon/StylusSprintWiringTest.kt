@@ -34,7 +34,9 @@ class StylusSprintWiringTest {
         assertTrue(s.contains("PressureCurve.decode(prefs?.getString(\"pressure_curve\", null))"))
         assertTrue(s.contains("prefs?.getInt(\"stabilization\""))
         assertTrue("кривая только для пера", s.contains("if (!strokeStylus) return 1f"))
-        assertTrue("стабилизатор кормит общий конвейер (направляющие, симметрия, ластик)", s.contains("for (s in st.add(sx, sy, p)) paintMoveCore(s.x, s.y, s.pressure)"))
+        // 0.8.0: точки стабилизатора - в переиспользуемый список (StrokeStabilizer.addTo), конвейер тот же
+        assertTrue("стабилизатор кормит общий конвейер (направляющие, симметрия, ластик)",
+            s.contains("st.addTo(sx, sy, p, pts)") && s.contains("for (i in 0 until pts.size) { val s = pts[i]; paintMoveCore(s.x, s.y, s.pressure) }"))
         assertTrue("хвост догоняет перо до запекания", s.contains("for (s in st.finish()) paintMoveCore(s.x, s.y, s.pressure)"))
         assertTrue(s.contains("private fun paintDownCore(") && s.contains("private fun paintUpCore()"))
         assertTrue("ластик на обратном конце можно выключить", s.contains("getBoolean(\"stylus_eraser_tip\", true)"))

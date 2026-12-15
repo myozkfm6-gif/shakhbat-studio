@@ -244,6 +244,8 @@ object VideoExporter {
         private var codec: MediaCodec? = null
         private var muxer: MediaMuxer? = null
         private var drain: Drain? = null
+        /** 0.7.8: плоскости YUV прошлого кадра (тот же размер): заполняются заново, освобождаются в release. */
+        private var yuvBuf: VideoPixels.Yuv? = null
 
         private fun input(): Int {
             val c = codec!!
@@ -282,7 +284,8 @@ object VideoExporter {
                 error("Не удалось снять кадр")
             }
             val c = codec!!
-            val yuv = VideoPixels.fromGlRgba(rgba, spec.width, spec.height)
+            // 0.7.8: плоскости YUV переиспользуются от кадра к кадру (живут до release), строки пишутся блоками
+            val yuv = VideoPixels.fromGlRgba(rgba, spec.width, spec.height, yuvBuf).also { yuvBuf = it }
             val bufIndex = input()
             val image = c.getInputImage(bufIndex) ?: error("Кодек не предоставляет YUV Image")
             val arrays = arrayOf(yuv.y, yuv.u, yuv.v)
@@ -290,9 +293,7 @@ object VideoExporter {
                 val width = if (p == 0) spec.width else spec.width / 2
                 val height = if (p == 0) spec.height else spec.height / 2
                 val buffer = plane.buffer
-                val start = buffer.position()
-                for (row in 0 until height) for (x in 0 until width)
-                    buffer.put(start + row * plane.rowStride + x * plane.pixelStride, arrays[p][row * width + x])
+                VideoPixels.writePlane(buffer, buffer.position(), arrays[p], width, height, plane.rowStride, plane.pixelStride)
             }
             c.queueInputBuffer(bufIndex, 0, spec.width * spec.height * 3 / 2, index * 1_000_000L / spec.fps, 0)
             drain!!.run(false)
@@ -313,6 +314,7 @@ object VideoExporter {
             runCatching { codec?.stop() }; runCatching { codec?.release() }
             runCatching { muxer?.release() }
             codec = null; muxer = null
+            yuvBuf = null   // 0.7.8: буфер кадра отпускается и при ошибке, и при отмене
         }
     }
 

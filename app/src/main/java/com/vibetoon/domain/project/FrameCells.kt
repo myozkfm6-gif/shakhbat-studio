@@ -66,8 +66,35 @@ object FrameMath {
 
     /** Конец экспозиции рисунка [cell] (не включая): начало следующего, ограниченное своей длиной [FrameCell.hold], иначе [duration]. */
     fun end(cells: List<FrameCell>, cell: FrameCell, duration: Int): Int {
-        val next = cells.filter { it.start > cell.start }.minOfOrNull { it.start } ?: maxOf(duration, cell.start + 1)
-        return if (cell.hold > 0) minOf(next, cell.start + cell.hold) else next
+        // 0.8.7 (финальный аудит): один проход без промежуточного списка - функция вызывается на кадре Play
+        // (видимость рисунков со своей длиной) и в циклах правок; результат тот же
+        val s0 = cell.start
+        var found = false
+        var min = 0
+        for (i in cells.indices) {
+            val s = cells[i].start
+            if (s > s0 && (!found || s < min)) { min = s; found = true }
+        }
+        val next = if (found) min else maxOf(duration, s0 + 1)
+        return if (cell.hold > 0) minOf(next, s0 + cell.hold) else next
+    }
+
+    /**
+     * 0.8.7 (финальный аудит): концы экспозиции всех рисунков списка [sorted] (по возрастанию начала) за один проход
+     * с конца - то же, что [end] для каждого рисунка, но O(n) вместо O(n²) на длинной покадровой.
+     */
+    fun endsSorted(sorted: List<FrameCell>, duration: Int): IntArray {
+        val n = sorted.size
+        val out = IntArray(n)
+        var hasNext = false
+        var next = 0
+        for (i in n - 1 downTo 0) {
+            val c = sorted[i]
+            if (i < n - 1 && sorted[i + 1].start > c.start) { next = sorted[i + 1].start; hasNext = true }
+            val e = if (hasNext) next else maxOf(duration, c.start + 1)
+            out[i] = if (c.hold > 0) minOf(e, c.start + c.hold) else e
+        }
+        return out
     }
 
     /** Рисунок, ВИДИМЫЙ на кадре: активный, если кадр не попал в пустой промежуток после его длины; иначе null. */
@@ -79,7 +106,10 @@ object FrameMath {
     /** Отрезки экспозиций [start, end) по порядку - для полосок рисунков на таймлайне. */
     fun spans(cells: List<FrameCell>, duration: Int): List<IntArray> {
         val sorted = cells.sortedBy { it.start }
-        return sorted.map { intArrayOf(it.start, end(sorted, it, duration)) }
+        val ends = endsSorted(sorted, duration)   // 0.8.7: O(n) вместо O(n²) - пересчёт в rebuildLayers на каждой правке
+        val out = ArrayList<IntArray>(sorted.size)
+        for (i in sorted.indices) out += intArrayOf(sorted[i].start, ends[i])
+        return out
     }
 
     /** Длина экспозиции рисунка в кадрах. */

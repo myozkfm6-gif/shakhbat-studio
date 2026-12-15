@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.drawText
 import com.vibetoon.ui.i18n.Text
 
 /**
@@ -95,7 +97,13 @@ fun BrushImportStatusDialog(
     val frame = status.frame
     // 0.5.8: рамка в долях картинки (l, t, r, b); новая картинка - рамка заново (поля 10%);
     // rememberSaveable: рамка переживает поворот экрана (картинка - в модели)
-    var region by androidx.compose.runtime.saveable.rememberSaveable(frame?.preview) { mutableStateOf(floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f)) }
+    // 0.8.5: несколько кодов на фото - рамка сразу вокруг первого кода кисти (QrScan.initial / cropRegion)
+    val spots = frame?.spots.orEmpty()
+    var picked by androidx.compose.runtime.saveable.rememberSaveable(frame?.preview) { mutableStateOf(com.vibetoon.domain.qr.QrScan.initial(spots)) }
+    var region by androidx.compose.runtime.saveable.rememberSaveable(frame?.preview) {
+        mutableStateOf(com.vibetoon.domain.qr.QrScan.cropRegion(spots, picked) ?: floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f))
+    }
+    fun pick(i: Int) { com.vibetoon.domain.qr.QrScan.cropRegion(spots, i)?.let { picked = i; region = it } }
     com.vibetoon.ui.motion.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (status.qr) "Кисть из QR-кода" else "Импорт кистей") },
@@ -107,10 +115,28 @@ fun BrushImportStatusDialog(
                     Text(if (status.qr) "Читаю QR-код с картинки…" else "Читаю файл кистей…", fontSize = 13.sp)
                 }
                 if (frame != null) {
-                    // 2) автопоиск не нашёл код - ручной режим: рамка на картинке, читается только она
-                    Text("Автопоиск не нашёл QR-код. Обведите код рамкой и нажмите «Распознать»", fontSize = 13.sp)
-                    QrFrameEditor(frame.preview, region, enabled = !frame.busy) { region = it }
-                    TextButton({ region = floatArrayOf(0f, 0f, 1f, 1f) }, enabled = !frame.busy) { Text("Весь кадр") }
+                    if (frame.multi) {
+                        // 0.8.5: на фото несколько QR-кодов - окно обрезки: какой код импортировать, решает пользователь
+                        Text("На фото несколько QR-кодов: ${spots.size}. Коснитесь нужного кода или обведите его рамкой и нажмите «Распознать»", fontSize = 13.sp)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for ((i, spot) in spots.withIndex()) {
+                                val label = when {
+                                    spot.isBrush -> "Код ${i + 1} · кисть"
+                                    spot.text != null -> "Код ${i + 1} · другой QR"
+                                    else -> "Код ${i + 1} · не прочитан"
+                                }
+                                if (i == picked) androidx.compose.material3.FilledTonalButton({ pick(i) }, enabled = !frame.busy) { Text(label, fontSize = 12.sp) }
+                                else OutlinedButton({ pick(i) }, enabled = !frame.busy) { Text(label, fontSize = 12.sp) }
+                            }
+                        }
+                        if (spots.all { it.text != null && !it.isBrush }) Text("Ни один из найденных кодов не похож на код кисти VibeToon", fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.tertiary)
+                    } else {
+                        // 2) автопоиск не нашёл код - ручной режим: рамка на картинке, читается только она
+                        Text("Автопоиск не нашёл QR-код. Обведите код рамкой и нажмите «Распознать»", fontSize = 13.sp)
+                    }
+                    QrFrameEditor(frame.preview, region, enabled = !frame.busy, spots = spots, picked = picked, onPick = ::pick) { region = it; picked = -1 }
+                    TextButton({ region = floatArrayOf(0f, 0f, 1f, 1f); picked = -1 }, enabled = !frame.busy) { Text("Весь кадр") }
                     if (frame.busy) androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         androidx.compose.material3.CircularProgressIndicator(Modifier.padding(end = 12.dp).size(22.dp), strokeWidth = 2.dp)
                         Text("Читаю выбранную область…", fontSize = 13.sp)
@@ -143,12 +169,20 @@ fun BrushImportStatusDialog(
  * новую рамку от точки касания. [region] и результат [onChange] - доли картинки (l, t, r, b).
  */
 @Composable
-private fun QrFrameEditor(image: android.graphics.Bitmap, region: FloatArray, enabled: Boolean, onChange: (FloatArray) -> Unit) {
+private fun QrFrameEditor(
+    image: android.graphics.Bitmap, region: FloatArray, enabled: Boolean,
+    spots: List<com.vibetoon.domain.qr.QrScan.Spot> = emptyList(), picked: Int = -1, onPick: (Int) -> Unit = {},
+    onChange: (FloatArray) -> Unit
+) {
     val bmp = remember(image) { image.asImageBitmap() }
     val ratio = (image.width.toFloat() / image.height.coerceAtLeast(1)).coerceIn(0.3f, 3f)
     val cur by androidx.compose.runtime.rememberUpdatedState(region)
     val change by androidx.compose.runtime.rememberUpdatedState(onChange)
     val accent = MaterialTheme.colorScheme.primary
+    val spotColor = MaterialTheme.colorScheme.tertiary
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val curSpots by androidx.compose.runtime.rememberUpdatedState(spots)
+    val pickNow by androidx.compose.runtime.rememberUpdatedState(onPick)
     val density = androidx.compose.ui.platform.LocalDensity.current
     val grabPx = with(density) { 28.dp.toPx() }
     // высота - не больше 38% экрана (альбомная ориентация телефона), но 140..340 dp
@@ -159,7 +193,16 @@ private fun QrFrameEditor(image: android.graphics.Bitmap, region: FloatArray, en
         androidx.compose.foundation.Image(bmp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
             filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
         androidx.compose.foundation.Canvas(
-            Modifier.fillMaxSize().pointerInput(enabled) {
+            Modifier.fillMaxSize()
+                // 0.8.5: касание найденного кода (окно обрезки нескольких кодов) - рамка встаёт вокруг него
+                .pointerInput(enabled, spots.size) {
+                    if (!enabled || spots.isEmpty()) return@pointerInput
+                    detectTapGestures { p ->
+                        val i = com.vibetoon.domain.qr.QrScan.hit(curSpots, p.x / size.width.coerceAtLeast(1), p.y / size.height.coerceAtLeast(1))
+                        if (i >= 0) pickNow(i)
+                    }
+                }
+                .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 // 0 - сдвиг рамки, 1..4 - угол (l,t / r,t / r,b / l,b), 5 - новая рамка от точки касания
                 var mode = 0
@@ -206,6 +249,19 @@ private fun QrFrameEditor(image: android.graphics.Bitmap, region: FloatArray, en
             val w = size.width; val h = size.height
             val l = region[0] * w; val t = region[1] * h; val r = region[2] * w; val b = region[3] * h
             val shade = Color.Black.copy(alpha = 0.45f)
+            // 0.8.5: найденные коды - пунктирная обводка с номером (как в списке кнопок «Код N»); выбранный - цветом рамки
+            for ((i, spot) in spots.withIndex()) {
+                val sl = spot.box[0] * w; val st = spot.box[1] * h; val sr = spot.box[2] * w; val sb = spot.box[3] * h
+                val c = if (i == picked) accent else spotColor
+                drawRect(Color.White, Offset(sl, st), Size(sr - sl, sb - st), style = Stroke(width = 3.dp.toPx()))
+                drawRect(c, Offset(sl, st), Size(sr - sl, sb - st), style = Stroke(width = 1.5.dp.toPx(),
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
+                val badge = 9.dp.toPx()
+                val center = Offset(sl + badge, st + badge)
+                drawCircle(c, badge, center)
+                val lay = measurer.measure("${i + 1}", androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 11.sp))
+                drawText(lay, topLeft = Offset(center.x - lay.size.width / 2f, center.y - lay.size.height / 2f))
+            }
             // затемнение вне рамки: то, что не будет прочитано
             drawRect(shade, Offset.Zero, Size(w, t))
             drawRect(shade, Offset(0f, b), Size(w, h - b))

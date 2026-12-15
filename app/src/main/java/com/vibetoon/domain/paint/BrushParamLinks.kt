@@ -20,10 +20,14 @@ object BrushParamLinks {
     const val NEED_VERTICAL = "Действует вместе с «Положение поперёк»"
     const val NEED_PEN = "Нажим есть только у пера: пальцем не действует"
     const val NEED_WATER_PATTERN = "Двойная кисть без узора рисует как моно: выберите картинку на вкладке «Текстура узора»"
+    /** 0.8.19: «Нажим → зерно» и «Объём текстуры» действуют только у кисти с зерном. */
+    const val NEED_GRAIN = "Действует у кисти с зерном: карандаш, уголь, пастель, сухой маркер, гуашь"
 
     /** Параметры конструктора, у которых бывает «не действует». */
     enum class Key {
-        TIP_STRENGTH, SHAPE_SMOOTHING, ANGLE, PATTERN, JITTER_VERTICAL_LIMIT, PRESSURE, START_TAPER, END_TAPER, DUAL
+        TIP_STRENGTH, SHAPE_SMOOTHING, ANGLE, PATTERN, JITTER_VERTICAL_LIMIT, PRESSURE, START_TAPER, END_TAPER, DUAL,
+        /** 0.8.19: параметры зерна (нажим → зерно, объём текстуры). */
+        GRAIN
     }
 
     /**
@@ -54,8 +58,8 @@ object BrushParamLinks {
      */
     fun inactive(key: Key, p: BrushParams, textures: Set<String>, pen: Boolean): String? {
         val e = p.ext
-        val tip = e.tipId != null && e.tipId in textures
-        val pattern = e.patternId != null && e.patternId in textures
+        val tip = e.tipId != null && (e.tipId in textures || BuiltinBrushTextures.isBuiltin(e.tipId))
+        val pattern = e.patternId != null && (e.patternId in textures || BuiltinBrushTextures.isBuiltin(e.patternId))
         return when (key) {
             Key.TIP_STRENGTH, Key.SHAPE_SMOOTHING -> if (tip) null else NEED_TIP
             Key.ANGLE -> if (tip || p.shape == BrushShape.SQUARE || p.roundness < 0.999f || (pattern && e.type == BrushType.DUAL)) null else NEED_ASYMMETRY
@@ -65,6 +69,7 @@ object BrushParamLinks {
             // 0.3.3: сужение работает и у пера (умножается на нажим) - подсказка «только с принудительным» больше не нужна
             Key.START_TAPER, Key.END_TAPER -> null
             Key.DUAL -> if (e.type == BrushType.DUAL && !pattern) NEED_WATER_PATTERN else null
+            Key.GRAIN -> if (p.grain != GrainKind.NONE && p.grainMode != GrainMode.NONE) null else NEED_GRAIN
         }
     }
 }

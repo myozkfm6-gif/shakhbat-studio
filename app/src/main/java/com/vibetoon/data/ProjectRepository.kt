@@ -328,8 +328,9 @@ class ProjectRepository(context: Context) {
                         }
                     } finally { zip.delete() }
                 } else {
-                    val bytes = s.readBytes()
-                    if (bytes.size > 64 * 1024 * 1024) throw ProjectArchive.ImportException(ProjectArchive.Reason.TOO_LARGE)
+                    // 0.7.8: не больше предела в памяти - огромный файл отклоняется до чтения целиком (тот же отказ TOO_LARGE)
+                    val bytes = com.vibetoon.domain.project.SafeFiles.readCapped(s, 64 * 1024 * 1024)
+                        ?: throw ProjectArchive.ImportException(ProjectArchive.Reason.TOO_LARGE)
                     val text = bytes.toString(Charsets.UTF_8)
                     if (kind == ProjectArchive.Kind.XML) {
                         // спринт 36: SVG - векторный проект; другой XML - понятный отказ

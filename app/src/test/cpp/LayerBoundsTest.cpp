@@ -51,6 +51,17 @@ int main() {
     assert(near(effectReach(inner), 16.f));
     assert(near(effectReach(halftone), 10.f));
     assert(near(effectReach(boil), 3.f));
+    // 0.6.4: новые эффекты - охват по параметрам, «Повтор» - весь кадр
+    const float progress[10] = {26.f, 50.f, 0.f, 0.f, 0.15f, 0.5f, 0.5f, 0.4f, 0.3f, 0.f};
+    const float contour[10] = {27.f, 24.f, 0.f, 0.f, 1.f, 0.f, 1.f, 0.5f, 0.5f, 0.f};
+    const float taper[10] = {28.f, -3.f, 0.7f, 20.f, 6.f, 45.f, 0.f, 0.f, 0.f, 0.f};
+    const float edge[10] = {29.f, 0.3f, 0.8f, 1.f, 10.f, 1.5f, 0.f, 30.f, 0.15f, 0.f};
+    const float repeat[10] = {30.f, 0.f, 6.f, 120.f, 360.f, 0.f, 0.3f, 0.5f, 0.5f, 0.f};
+    assert(near(effectReach(progress), 0.f));
+    assert(near(effectReach(contour), 24.f));
+    assert(near(effectReach(taper), 29.f));
+    assert(near(effectReach(edge), 10.f));
+    assert(effectReach(repeat) < 0.f);
     const float* chain3[3] = {inner, halftone, boil};
     assert(near(chainReach(chain3, 3), 29.f));
     const float* chain1[3] = {cc, blur, shadow};

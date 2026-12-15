@@ -29,7 +29,7 @@ class Sprint67HardeningWiringTest {
         assertFalse("прежние раздельные детекторы тапа и перетаскивания", editor.contains("detectDragGestures(") || editor.contains("detectTapGestures("))
         assertEquals("один обработчик на холсте графика", 1, Regex("""awaitEachGesture \{""").findAll(editor).count())
         assertTrue(editor.contains("val hit = CurveHit.pick("))
-        assertTrue(editor.contains("val updated = CurveHit.drag(mine, hit, gx(p.x), gy(p.y))"))
+        assertTrue(editor.contains("val updated = CurveHit.drag(mine, hit, gx(p.x), gy(p.y), linkHandles)"))   // 0.7.5: связанные усики
         // сдвиг от точки захвата (без прыжка), жест прерывается, если кривую заменили (пресет, вставка, Undo)
         assertTrue(editor.contains("val grab = down.position - Offset(px(at.first), py(at.second))"))
         assertTrue(editor.contains("if (curve !== mine) break"))

@@ -113,6 +113,9 @@ class SymbolFormCache(budgetBytes: Long) {
     /** id текстур всех форм (кандидаты на вытеснение рендерером). */
     fun texIds(): List<Int> = map.values.map { it.texId }
 
+    /** 0.7.7: текстура формы -> определение символа (освобождение форм скрытых символов, TextureRelease). */
+    fun texDefs(): Map<Int, Int> { val out = HashMap<Int, Int>(map.size); for ((k, e) in map) out[e.texId] = k.def; return out }
+
     /** id текстур форм с ключами из [keys]. */
     fun texIdsOf(keys: Collection<Key>): Set<Int> = keys.mapNotNullTo(HashSet()) { map[it]?.texId }
 

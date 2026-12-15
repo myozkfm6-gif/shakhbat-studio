@@ -17,9 +17,13 @@ constexpr int fixedPrefix(long long n, long long len, int stride) {
     return static_cast<int>(n < fit ? n : fit);
 }
 
-// Эффекты: counts[i] эффектов по 10 float на слой. Отрицательный счётчик - ноль эффектов (данные не потребляет).
+// 0.7.3: запись эффекта - [тип, p0..p7, время, x0..x7] (EffectMath.RECORD / ScenePack.FX_STRIDE в Kotlin): было 10,
+// расширение x (сторона и свои цвета «Контурного градиента») идёт в uP2/uP3 шейдера.
+constexpr int kFxStride = 18;
+
+// Эффекты: counts[i] эффектов по [stride] float на слой. Отрицательный счётчик - ноль эффектов (данные не потребляет).
 // Возвращает число первых слоёв, чьи эффекты целиком помещаются в [len].
-inline int effectPrefix(const int* counts, int n, long long len, int stride = 10) {
+inline int effectPrefix(const int* counts, int n, long long len, int stride = kFxStride) {
     if (!counts || n <= 0) return 0;
     long long used = 0;
     for (int i = 0; i < n; ++i) {

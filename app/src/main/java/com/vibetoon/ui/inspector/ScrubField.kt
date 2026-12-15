@@ -76,29 +76,33 @@ internal fun Modifier.scrubGesture(
     key: Any?,
     onHold: (Boolean) -> Unit,
     onTap: (x: Float, width: Float) -> Unit,
-    onDrag: (total: Float, width: Float) -> Unit
-): Modifier = pointerInput(mode, key) {
+    onDrag: (total: Float, width: Float) -> Unit,
+    penSettleMs: Long = 0L
+): Modifier = pointerInput(mode, key, penSettleMs) {
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = true)
-        val stylus = down.type == androidx.compose.ui.input.pointer.PointerType.Stylus
+        val stylus = down.type == androidx.compose.ui.input.pointer.PointerType.Stylus || down.type == androidx.compose.ui.input.pointer.PointerType.Eraser
+        // 0.8.22: перо с «Откликом пера на панелях» - своё время удержания (PenPanelResponse), таймер нужен и на планшете
+        val penHold = stylus && penSettleMs > 0L
+        val holdMs = if (penHold) penSettleMs else com.vibetoon.domain.ui.ScrubGesture.HOLD_MS
         val t0 = down.uptimeMillis
         var decision = com.vibetoon.domain.ui.ScrubGesture.Decision.PENDING
         var last = down.position
         var lastTime = t0
         while (decision == com.vibetoon.domain.ui.ScrubGesture.Decision.PENDING) {
-            val wait = (com.vibetoon.domain.ui.ScrubGesture.HOLD_MS - (lastTime - t0)).coerceAtLeast(1L)
-            val ev = if (com.vibetoon.domain.ui.ScrubGesture.waitsForHold(mode)) withTimeoutOrNull(wait) { awaitPointerEvent() } else awaitPointerEvent()
+            val wait = (holdMs - (lastTime - t0)).coerceAtLeast(1L)
+            val ev = if (penHold || com.vibetoon.domain.ui.ScrubGesture.waitsForHold(mode)) withTimeoutOrNull(wait) { awaitPointerEvent() } else awaitPointerEvent()
             if (ev == null) {
-                lastTime = t0 + com.vibetoon.domain.ui.ScrubGesture.HOLD_MS
-                decision = com.vibetoon.domain.ui.ScrubGesture.decide(mode, last.x - down.position.x, last.y - down.position.y, lastTime - t0, false, slop, stylus)
+                lastTime = t0 + holdMs
+                decision = com.vibetoon.domain.ui.ScrubGesture.decide(mode, last.x - down.position.x, last.y - down.position.y, lastTime - t0, false, slop, stylus, penSettleMs = penSettleMs)
                 continue
             }
             val c = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
             // другой обработчик (прокрутка, второй палец) уже забрал жест - поле в стороне
             if (c.isConsumed || ev.changes.count { it.pressed } > 1) return@awaitEachGesture
             last = c.position; lastTime = c.uptimeMillis
-            decision = com.vibetoon.domain.ui.ScrubGesture.decide(mode, last.x - down.position.x, last.y - down.position.y, lastTime - t0, !c.pressed, slop, stylus)
+            decision = com.vibetoon.domain.ui.ScrubGesture.decide(mode, last.x - down.position.x, last.y - down.position.y, lastTime - t0, !c.pressed, slop, stylus, penSettleMs = penSettleMs)
             // решающий сдвиг поглощаем сразу: прокрутка-родитель (она получает событие после поля) его уже не возьмёт
             if (decision == com.vibetoon.domain.ui.ScrubGesture.Decision.SCRUB || decision == com.vibetoon.domain.ui.ScrubGesture.Decision.TAP) c.consume()
         }
@@ -141,6 +145,8 @@ fun ScrubBox(label: String, value: Float, min: Float, max: Float, onValue: (Floa
     val step by rememberUpdatedState(onStep)
     // спринт 62: на телефоне строка инструментов прокручивается - свайп по полю листает её, регулировка - после удержания
     val phoneMode = com.vibetoon.domain.ui.ScrubGesture.modeFor(com.vibetoon.ui.shell.LocalPhone.current)
+    // 0.8.22: «Отклик пера на панелях» (Стилус): перо листает строку, поле берёт только после удержания
+    val penSettle = com.vibetoon.domain.input.PenPanelResponse.settleMs(com.vibetoon.ui.theme.LocalAppSettings.current?.penPanelResponse ?: com.vibetoon.domain.input.PenPanelResponse.DEFAULT)
     // 0.3.2: планшет, строка инструментов прокручивается - быстрый свайп листает строку (GUARDED), а не сбивает значение
     val mode = if (phoneMode == com.vibetoon.domain.ui.ScrubGesture.Mode.DIRECT && LocalToolRowScrolls.current) com.vibetoon.domain.ui.ScrubGesture.Mode.GUARDED else phoneMode
     var holding by remember { mutableStateOf(false) }
@@ -168,7 +174,8 @@ fun ScrubBox(label: String, value: Float, min: Float, max: Float, onValue: (Floa
                         step?.invoke()
                     }
                 },
-                onDrag = { total, _ -> out(com.vibetoon.domain.ui.ScrubGesture.dragValue(start, total, min, max, log, perPx)) }
+                onDrag = { total, _ -> out(com.vibetoon.domain.ui.ScrubGesture.dragValue(start, total, min, max, log, perPx)) },
+                penSettleMs = penSettle
             )
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

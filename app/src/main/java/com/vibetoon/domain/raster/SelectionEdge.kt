@@ -123,6 +123,7 @@ object SelectionEdge {
         val gw = (w + step - 1) / step; val gh = (h + step - 1) / step
         val sum = FloatArray(gw * gh); val cnt = IntArray(gw * gh)
         val useSoft = soft != null && soft.size >= w * h
+        var selected = 0L
         for (y in 0 until h) {
             val gy = y / step
             for (x in 0 until w) {
@@ -130,10 +131,27 @@ object SelectionEdge {
                 val c = if (useSoft) (soft!![i].toInt() and 0xFF) / 255f else if (mask[i].toInt() != 0) 1f else 0f
                 val g = gy * gw + x / step
                 sum[g] += c; cnt[g]++
+                if (mask[i].toInt() != 0) selected++
             }
         }
-        return Grid(gw, gh, step, FloatArray(gw * gh) { if (cnt[it] == 0) 0f else sum[it] / cnt[it] })
+        val v = FloatArray(gw * gh) { if (cnt[it] == 0) 0f else sum[it] / cnt[it] }
+        // 0.8.1: мелкое выделение на большом слое (глаз на рисунке 4096²) усреднением блоков step×step падало ниже 0.5 -
+        // контур и заливка пропадали, выделение казалось несработавшим. У мелкого выделения блок с выделенными пикселями
+        // поднимается до [SMALL_LEVEL]; крупные выделения не меняются.
+        if (step > 1 && selected in 1 until smallLimit(step)) {
+            for (y in 0 until h) {
+                val row = (y / step) * gw
+                for (x in 0 until w) if (mask[y * w + x].toInt() != 0) { val g = row + x / step; if (v[g] < SMALL_LEVEL) v[g] = SMALL_LEVEL }
+            }
+        }
+        return Grid(gw, gh, step, v)
     }
+
+    /** 0.8.1: уровень блока мелкого выделения в сетке экрана (выше порога контура 0.5). */
+    const val SMALL_LEVEL = 0.6f
+
+    /** 0.8.1: «мелкое» выделение - меньше (12 блоков)² выделенных пикселей. */
+    fun smallLimit(step: Int): Long = (step * 12L) * (step * 12L)
 
     /** Альфа заливки (ARGB) по сетке: [argb] с альфой, умноженной на покрытие. */
     fun overlayPixels(g: Grid, argb: Int): IntArray {

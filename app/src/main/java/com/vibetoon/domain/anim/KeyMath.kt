@@ -19,7 +19,7 @@ object KeyMath {
         return List(n) { i ->
             val src = ks[n - 1 - i]
             val seg = if (i < n - 1) ks[n - 2 - i] else ks[0]
-            src.copy(frame = lo + hi - src.frame, easing = seg.easing, curve = seg.curve)
+            src.copy(frame = lo + hi - src.frame, easing = seg.easing, curve = seg.curve, channelCurves = seg.channelCurves)
         }
     }
 }

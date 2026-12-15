@@ -80,14 +80,15 @@ object BrushQr {
         p.ext.patternId?.takeIf { it != p.ext.tipId }?.let { id -> TexRef(id, Role.PATTERN, textures[id]?.w ?: 0, textures[id]?.h ?: 0, false) }
     )
 
-    private fun payload(preset: BrushPreset, refs: List<TexRef>, embed: Map<String, BrushTexture>): String {
+    private fun payload(preset: BrushPreset, refs: List<TexRef>, embed: Map<String, BrushTexture>, builtins: Map<String, String> = emptyMap()): String {
         val root = linkedMapOf<String, Any?>(
             "f" to FORMAT, "v" to VERSION,
             "t" to BrushExchange.cleanTitle(preset.title, "Своя кисть"),
-            "p" to compactParams(preset.params)
+            "p" to compactParams(PressureOpacity.carry(preset.params, preset.id))   // 0.8.23: копия маркера остаётся маркером
         )
         if (refs.isNotEmpty()) root["x"] = refs.map { r -> linkedMapOf<String, Any?>("id" to r.id, "r" to r.role.name.lowercase(), "w" to r.w, "h" to r.h) }
         if (embed.isNotEmpty()) root["tx"] = linkedMapOf<String, Any?>().also { m -> embed.keys.sorted().forEach { id -> m[id] = BrushTextures.toBase64(embed.getValue(id)) } }
+        if (builtins.isNotEmpty()) root[BUILTIN_KEY] = LinkedHashMap<String, Any?>(builtins)
         return MiniJson.stringify(root, pretty = false)
     }
 
@@ -103,7 +104,9 @@ object BrushQr {
      * Раньше крупная текстура сразу уходила ссылкой: на другом устройстве (телефон -> планшет) её не было, и кисть
      * рисовала простым круглым штампом. null - не помещается даже без текстур (не бывает у обычных кистей).
      */
-    fun encode(preset: BrushPreset, textures: Map<String, BrushTexture>, capacity: Int = CAPACITY): Encoded? {
+    fun encode(preset: BrushPreset, userTextures: Map<String, BrushTexture>, capacity: Int = CAPACITY): Encoded? {
+        // 0.8.18: встроенный кончик идёт картинкой, как свой (на устройстве со старой версией его нет)
+        val textures = BuiltinBrushTextures.withBuiltins(userTextures, listOf(preset.params.ext.tipId, preset.params.ext.patternId))
         val refs = refs(preset.params, textures)
         val known = refs.mapNotNull { r -> textures[r.id]?.let { r.id to it } }.sortedBy { it.second.gray.size }
         if (known.isNotEmpty()) {
@@ -112,7 +115,7 @@ object BrushQr {
             if (text.length <= capacity) return Encoded(text, refs.map { it.copy(embedded = it.id in all) })
             for (side in REDUCED_SIDES) reduced(preset, all, side)?.let { (p2, tex2) ->
                 val refs2 = refs(p2.params, tex2)
-                val text2 = pack(payload(p2, refs2, tex2.filterKeys { k -> refs2.any { it.id == k } }))
+                val text2 = pack(payload(p2, refs2, tex2.filterKeys { k -> refs2.any { it.id == k } }, builtinOrigins(preset.params.ext, p2.params.ext)))
                 if (text2.length <= capacity) return Encoded(text2, refs2.map { it.copy(embedded = it.id in tex2) }, side)
             }
         }
@@ -146,6 +149,23 @@ object BrushQr {
         return preset.copy(params = preset.params.copy(ext = ext)) to map
     }
 
+    /**
+     * 0.8.19: ключ «уменьшенная картинка -> встроенный кончик/узор». Встроенный кончик 128 px не помещается в QR целиком
+     * и уходит уменьшенной копией с новым id - после сканирования кисть получала свою текстуру хуже качеством вместо
+     * встроенной (гуашь, уголь, хайлайтер). Версия 0.8.19+ по этому ключу берёт встроенную текстуру в полном размере;
+     * старые версии ключ не читают и рисуют уменьшенной копией, как раньше.
+     */
+    const val BUILTIN_KEY = "bt"
+
+    internal fun builtinOrigins(src: BrushExtras, reduced: BrushExtras): Map<String, String> {
+        val m = LinkedHashMap<String, String>()
+        val tip = src.tipId; val rTip = reduced.tipId
+        if (tip != null && rTip != null && rTip != tip && BuiltinBrushTextures.isBuiltin(tip)) m[rTip] = tip
+        val pat = src.patternId; val rPat = reduced.patternId
+        if (pat != null && rPat != null && rPat != pat && BuiltinBrushTextures.isBuiltin(pat)) m[rPat] = pat
+        return m
+    }
+
     // ---------------------------------------------------------------- импорт
 
     /** JSON из строки QR: «VTB1:» + Base45(Deflate(JSON)) или сам JSON (файл кистей, вставленный в QR текстом). */
@@ -175,7 +195,18 @@ object BrushQr {
         }
         if (root["f"] != FORMAT) return QrImport(null, emptyList(), QrError.NOT_BRUSH)
         if (((root["v"] as? Number)?.toInt() ?: 0) > VERSION) return QrImport(null, emptyList(), QrError.NEWER_VERSION)
-        val params = (root["p"] as? Map<*, *>) ?: return QrImport(null, emptyList(), QrError.DAMAGED)
+        val rawParams = (root["p"] as? Map<*, *>) ?: return QrImport(null, emptyList(), QrError.DAMAGED)
+        // 0.8.19: уменьшенная копия встроенного кончика/узора -> сам встроенный (полный размер, тот же id, что у пресета)
+        val origins = (root[BUILTIN_KEY] as? Map<*, *>).orEmpty().mapNotNull { (k, v) ->
+            val from = k as? String ?: return@mapNotNull null
+            val to = (v as? String)?.takeIf { BuiltinBrushTextures.isBuiltin(it) } ?: return@mapNotNull null
+            from to to
+        }.toMap()
+        val params: Map<*, *> = if (origins.isEmpty()) rawParams else {
+            val ext = LinkedHashMap((rawParams["ext"] as? Map<*, *>).orEmpty())
+            for (key in listOf("tip", "pattern")) (ext[key] as? String)?.let { id -> origins[id]?.let { ext[key] = it } }
+            LinkedHashMap(rawParams).also { it["ext"] = ext }
+        }
         val refs = (root["x"] as? List<*>).orEmpty().mapNotNull { e ->
             val m = e as? Map<*, *> ?: return@mapNotNull null
             val id = (m["id"] as? String)?.takeIf { TextureId.valid(it) } ?: return@mapNotNull null
@@ -192,7 +223,7 @@ object BrushQr {
         val available = HashMap<String, BrushTexture>()
         for (r in refs) (embedded[r.id] ?: localTextures[r.id]?.takeIf { it.id == r.id })?.let { available[r.id] = it }
         val referenced = setOfNotNull((params["ext"] as? Map<*, *>)?.get("tip") as? String, (params["ext"] as? Map<*, *>)?.get("pattern") as? String)
-        val missing = referenced.filter { it !in available }.map { id -> refs.firstOrNull { it.id == id } ?: TexRef(id, Role.TIP, 0, 0, false) }
+        val missing = referenced.filter { it !in available && !BuiltinBrushTextures.isBuiltin(it) }.map { id -> refs.firstOrNull { it.id == id } ?: TexRef(id, Role.TIP, 0, 0, false) }
         // текстуры нет - кисть без неё (а не пропуск кисти): параметры кончика/узора остаются, ссылка убирается
         val fixedParams: Map<*, *> = if (missing.isEmpty()) params else {
             val ext = LinkedHashMap((params["ext"] as? Map<*, *>).orEmpty())

@@ -41,7 +41,7 @@ class Sprint44WiringTest {
         assertTrue("штрих отменяется при ACTION_CANCEL / FLAG_CANCELED",
             screen.contains("stylusTracker.canceled(c.uptimeMillis)) == com.vibetoon.domain.input.StylusSample.Release.CANCEL"))
         assertTrue("прерванный жест не оставляет перо и ластик «залипшими»", screen.contains("vm.paintCancel(); vm.paintStylus(false); vm.stylusTipEnd(); throw e"))
-        assertTrue("растровый инструмент тоже защищён от ладони", screen.contains("if (vm.rasterToolActive() && down.type == PointerType.Touch && vm.paintPalmBlocked())"))
+        assertTrue("растровый инструмент тоже защищён от ладони", screen.contains("if (vm.rasterToolActive() && down.type == PointerType.Touch && (vm.paintPalmBlocked() || vm.touchPaintBlocked(true) || stylusTracker.palmInGesture))"))
         assertTrue("защита от ладони - от любого контакта пера", screen.contains("if (pens.any { it.pressed || it.previousPressed }) vm.paintStylus(pens.any { it.pressed })"))
         assertTrue("тип штриха - от указателя, начавшего штрих", screen.contains("vm.paintDown(down.position.x, down.position.y, lastP, stylus)"))
         assertTrue(screen.contains("EditorInputPolicy.hudAtStart(st.leftHanded)"))

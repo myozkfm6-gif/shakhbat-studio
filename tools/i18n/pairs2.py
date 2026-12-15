@@ -1366,7 +1366,7 @@ GIF показывает не больше {} fps: кадры проекта п�
 HEVC: файл примерно вдвое меньше при том же качестве, но старые телефоны и Windows без расширения его могут не открыть|HEVC: the file is about half the size at the same quality, but old phones and Windows without the extension may not open it
 Своя частота (1-120 fps)|Custom frame rate (1-120 fps)
 Экран показывает до {} кадров в секунду: при просмотре часть кадров пропускается, в экспорт попадают все|The screen shows up to {} frames per second: some frames are skipped during playback, export keeps all of them
-Трансформ: углы и стороны меняют размер, наклон или искажение; внутри рамки - перенос, снаружи - поворот; «Применить» переносит пиксели|Transform: corners and sides change size, skew or distortion; drag inside the box to move, outside to rotate; Apply moves the pixels
+Трансформ: углы и стороны меняют размер, наклон или искажение; внутри рамки - перенос, кружок над рамкой (или снаружи) - поворот; «Применить» переносит пиксели|Transform: corners and sides change size, skew or distortion; drag inside the box to move, the circle above the box (or outside) to rotate; Apply moves the pixels
 Недопустимые значения трансформации|Invalid transform values
 Рамка вырождена, перекручена или слишком мала/велика: исправьте её или отмените|The box is degenerate, twisted or too small/large: fix it or cancel
 Свободно|Free
@@ -2642,14 +2642,14 @@ QR-код кисти|Brush QR code
 окно «Длительность и FPS»|“Duration and FPS” window
 панель «Слои» на чистом холсте|“Layers” panel on the clean canvas
 под списком слоёв|under the layer list
-«Полный экран» на верхней панели прячет все панели редактора: остаётся только холст, его можно свободно вращать и масштабировать двумя пальцами. Так удобно рассмотреть рисунок целиком - и рисовать прямо в этом виде. На телефоне кнопка спрятана в меню ⋮ - урок покажет его пульсирующей стрелкой.|“Full screen” on the top bar hides all editor panels: only the canvas stays, and you can freely rotate and zoom it with two fingers. Handy for viewing the whole drawing - and for drawing right in this view. On a phone the button hides in the ⋮ menu - the lesson points at it with a pulsing arrow.
+«Полный экран» на верхней панели прячет все панели редактора: остаётся только холст, его можно свободно вращать и масштабировать двумя пальцами. Так удобно рассмотреть рисунок целиком - и рисовать прямо в этом виде. На телефоне кнопка спрятана в меню ⋮ - урок покажет его пульсирующей стрелкой. Угол поворота виден под верхними кнопками: касание по нему возвращает 0°.|“Full screen” on the top bar hides all editor panels: only the canvas stays, and you can freely rotate and zoom it with two fingers. Handy for viewing the whole drawing - and for drawing right in this view. On a phone the button hides in the ⋮ menu - the lesson points at it with a pulsing arrow. The rotation angle shows below the top buttons: tap it to reset to 0°.
 «Слои» открывают крупную панель: у каждого слоя миниатюра, глаз, замок и непрозрачность в процентах, внизу ползунок с − и + и действия. «Слой для рисования» добавляет пустой слой, меню ⋮ рядом - векторный слой и группу (папку). На телефоне в альбомной ориентации ползунки размера и непрозрачности стоят в одной строке с нижней панелью. Урок откроет панель сам.|“Layers” opens a large panel: every layer has a thumbnail, an eye, a lock and its opacity in percent; at the bottom there is a slider with − and + and the actions. “Drawing layer” adds an empty layer, the ⋮ menu next to it adds a vector layer and a group (folder). On a phone in landscape the size and opacity sliders sit in one row with the bottom bar. The lesson opens the panel itself.
 Стрелка «Упростить панель» оставляет внизу только кисть, смену на ластик, цвет и выход - холсту больше места; стрелка вверх возвращает полную панель. «Закончить рисование» убирает панель и возвращает простой просмотр чистого холста.|The “Simplify bar” arrow leaves only the brush, the eraser swap, color and exit at the bottom - more room for the canvas; the up arrow brings the full bar back. “Finish drawing” hides the bar and returns to plain viewing of the clean canvas.
 Наложение, Alpha Lock и Clip|Blending, Alpha Lock and Clip
 Под списком слоёв: «Режим наложения» (Обычный, Умножение, Перекрытие, Затенение, Осветление и другие), «Замок прозрачности» - кисть рисует только по уже нарисованному, «Обтравочная маска» - слой виден только внутри слоя под ним. Сначала выберите слой. Урок откроет панель слоёв сам.|Under the layer list: “Blend mode” (Normal, Multiply, Overlay, Darken, Lighten and more), “Alpha lock” - the brush paints only over what is already drawn, “Clipping mask” - the layer shows only inside the layer below it. Select a layer first. The lesson opens the layers panel itself.
 панель «Слои» на чистом холсте, под списком|“Layers” panel on the clean canvas, under the list
 Окно кистей|Brush window
-У кисти и ластика «Настройки инструмента» открывают окно «Кисти»: список кистей с превью мазка и ползунки размера, непрозрачности, жёсткости, сглаживания и скорости → толщины. Кнопки − и + подстраивают точно, «Сброс» возвращает настройки выбранной кисти. Урок откроет окно сам.|For the brush and the eraser “Tool settings” opens the “Brushes” window: a brush list with stroke previews and sliders for size, opacity, hardness, smoothing and speed → thickness. The − and + buttons fine-tune, “Reset” restores the settings of the chosen brush. The lesson opens the window itself.
+У кисти и ластика «Настройки инструмента» открывают окно «Кисти»: список кистей с превью мазка и ползунки размера, непрозрачности, жёсткости, сглаживания и скорости → толщины. Кнопки − и + подстраивают точно, «Сброс» возвращает настройки выбранной кисти. Урок откроет окно сам. Окно стоит ниже круглых кнопок угла - они остаются доступны.|For the brush and the eraser “Tool settings” opens the “Brushes” window: a brush list with stroke previews and sliders for size, opacity, hardness, smoothing and speed → thickness. The − and + buttons fine-tune, “Reset” restores the settings of the chosen brush. The lesson opens the window itself. The window sits below the round corner buttons, so they stay reachable.
 окно поверх чистого холста|window over the clean canvas
 окно «Кисти»|“Brushes” window
 окно «Кисти», под ползунками|“Brushes” window, under the sliders
@@ -2880,4 +2880,696 @@ Play отстаёт даже при уменьшенном «Разрешени�
 Весь кадр|Whole image
 QR-код не распознан. Попробуйте более чёткий кадр или скриншот либо исходный PNG|QR code not recognized. Try a sharper photo or screenshot, or the original PNG
 Рамка слишком мала: обведите QR-код целиком|The frame is too small: enclose the whole QR code
+Сетка привязана к рисунку на этом кадре: другие рисунки слоя она больше не деформирует|The mesh is now bound to the drawing on this frame: it no longer deforms the layer's other drawings
+Рисунок с сеткой удалён: создайте сетку заново («Авто-сетка»)|The drawing with the mesh was deleted: create the mesh again (“Auto mesh”)
+Сетка этого слоя - на рисунке кадра {}. Перейдите к нему или нажмите «Авто-сетка», чтобы перенести сетку на этот рисунок|This layer's mesh is on the drawing at frame {}. Go to it, or tap “Auto mesh” to move the mesh to this drawing
+Сетка: {} вершин · сетка перенесена на этот рисунок|Mesh: {} vertices · mesh moved to this drawing
+Сетка по контуру: {} вершин · сетка перенесена на этот рисунок|Outline mesh: {} vertices · mesh moved to this drawing
+Сетка - на рисунке кадра {}|Mesh is on the drawing at frame {}
+Рисунок с сеткой удалён|The drawing with the mesh was deleted
+К рисунку с сеткой|Go to mesh drawing
+Выбрать все кадры|Select all frames
+Выделено кадров: {} - новый эффект добавится только на них|Frames selected: {} - a new effect will apply only to them
+Выделены все кадры слоя: {}|All frames of the layer selected: {}
+Выделите кадры долгим нажатием на рисунки покадрового слоя|Select frames by long-pressing drawings on a frame-by-frame layer
+На все кадры|To all frames
+На всех кадрах|On all frames
+На выделенные кадры ({})|To selected frames ({})
+На кадрах: {}|On frames: {}
+Эффект «{}» - на всех кадрах слоя|Effect “{}” - on all frames of the layer
+Эффект «{}» - на выделенных кадрах: {}|Effect “{}” - on selected frames: {}
+Эффект на кадрах - у покадрового слоя, не у группы|Per-frame effects are for frame-by-frame layers, not groups
+Слой не готов к рисованию: рисунок слоя не загружен в видеопамять. Загружаю его заново - повторите через секунду|Layer not ready for drawing: the layer's drawing is not loaded into video memory. Reloading it - try again in a second
+Слой не готов к рисованию: холст ещё запускается. Повторите через секунду|Layer not ready for drawing: the canvas is still starting. Try again in a second
+Слой не готов к рисованию: не хватает видеопамяти на буфер штриха. Закройте другие приложения или уменьшите слой|Layer not ready for drawing: not enough video memory for the stroke buffer. Close other apps or make the layer smaller
+Слой не готов к рисованию: текстура слоя не принимает запись. Загружаю рисунок заново - повторите|Layer not ready for drawing: the layer texture does not accept writing. Reloading the drawing - try again
+Слой не готов к рисованию: текстура слоя не принимает запись. Сохраните проект и откройте его заново|Layer not ready for drawing: the layer texture does not accept writing. Save the project and open it again
+Слой не готов к рисованию: не удалась копия слоя для отмены (Undo). Повторите - копия проверится заново|Layer not ready for drawing: the layer copy for Undo failed. Try again - the copy will be rechecked
+Слой не готов к рисованию: ошибка видеокарты при начале штриха. Повторите|Layer not ready for drawing: GPU error at the start of the stroke. Try again
+Слой не готов к рисованию: рисунок слоя сменился во время штриха. Повторите|Layer not ready for drawing: the layer's drawing changed during the stroke. Try again
+Сначала поставьте пины первой цепочки|Place the pins of the first chain first
+Новая цепочка {}: тапами поставьте её пины|New chain {}: tap to place its pins
+Пин {}, цепочка {}/{}: тяните его, рисунок следует за точкой|Pin {}, chain {}/{}: drag it, the drawing follows the point
+Сетки нет: стирать нечего|No mesh: nothing to erase
+Не больше {} вершин|No more than {} vertices
+Здесь сетка уже есть|There is already a mesh here
+Кисть сетки: +{} вершин (всего {})|Mesh brush: +{} vertices ({} total)
+Нельзя стереть всю сетку: используйте «Удалить»|You can't erase the whole mesh: use “Delete”
+Кисть сетки: закрасьте область - в ней появятся вершины|Mesh brush: paint an area - vertices will appear in it
+Ластик сетки: проведите - треугольники стираются|Mesh eraser: swipe - triangles are erased
+Цепочка {}/{}|Chain {}/{}
+Новая цепочка|New chain
+Кисть сетки|Mesh brush
+Ластик сетки|Mesh eraser
+Рамка трансформации по рисунку|Transform frame by drawing
+Рамка с ручками строится по нарисованному, а не по краям слоя размером с холст. У группы - по рисункам всех её слоёв. Круглая ручка сверху поворачивает без масштаба|The handle frame is built around what is drawn, not the edges of a canvas-sized layer. For a group - around the drawings of all its layers. The round handle on top rotates without scaling
+Предпросмотр кривой: шарик движется по ней|Curve preview: a ball moves along it
+Эффект уже на этих кадрах|The effect is already on these frames
+Точки и линии|Points and lines
+Точки|Points
+Удаление|Removal
+Новая линия|Start new line
+Внутренние точки|Inner points
+Автозаполнение|Auto-fill
+Очистить точки|Clear points
+Удаление: тап по точке убирает её с линиями, по линии - только линию|Removal: tap a point to remove it with its lines, tap a line to remove only the line
+Ставьте точки по контуру: каждая соединяется с предыдущей|Place points along the outline: each one connects to the previous one
+Контур замкнут: «Автозаполнение» построит треугольники|Outline closed: “Auto-fill” will build the triangles
+Точки сетки: тяните точку, тап по линии добавляет точку на ней|Mesh points: drag a point, tap a line to add a point on it
+Точек: {} · замкните контур тапом по первой точке|Points: {} · close the outline by tapping the first point
+Точка не сдвинулась дальше: линии пересеклись бы|The point stopped here: the lines would cross
+Линия пересекла бы другую линию - не проведена|The line would cross another line - not drawn
+Слишком близко к другой точке|Too close to another point
+Контур замкнут: нажмите «Автозаполнение»|Outline closed: press “Auto-fill”
+Автозаполнение: нужно хотя бы 3 точки|Auto-fill: at least 3 points are needed
+Автозаполнение: контур не замкнут - соедините последнюю точку с первой|Auto-fill: the outline is not closed - connect the last point to the first
+Автозаполнение: линии пересекаются - исправьте контур|Auto-fill: lines cross - fix the outline
+Автозаполнение: {} вершин, {} треугольников|Auto-fill: {} vertices, {} triangles
+Автозаполнение: {} вершин, {} треугольников · точек вне контура: {}|Auto-fill: {} vertices, {} triangles · points outside the outline: {}
+Точки сетки удалены|Mesh points removed
+Заливка: коснитесь замкнутой области; «Все слои» берёт контур и со слоя линий, «Зазор» закрывает щели|Fill: tap a closed area; “All layers” also takes the outline from the line layer, “Gap” closes gaps
+Пустой кадр: создан новый рисунок - обведите область ещё раз|Empty frame: a new drawing was created - outline the area again
+Пустой кадр: создан новый рисунок для заливки|Empty frame: a new drawing was created for the fill
+Новый рисунок ещё готовится: коснитесь заливкой ещё раз|The new drawing is still being prepared: tap with Fill again
+Касание вне рисунка слоя: коснитесь внутри кадра|The tap is outside the layer drawing: tap inside the frame
+Заливка дошла до краёв кадра: контур не замкнут - увеличьте «Зазор»; «Отменить» вернёт как было|The fill reached the frame edges: the outline is not closed - increase “Gap”; “Undo” restores it
+Заливка дошла до краёв кадра: контур не замкнут или он на другом слое - включите «Все слои» или увеличьте «Зазор»|The fill reached the frame edges: the outline is not closed or is on another layer - turn on “All layers” or increase “Gap”
+Остановите воспроизведение, затем повторите|Stop playback, then try again
+Сначала примените или отмените трансформ выделения|First apply or cancel the selection transform
+Фрагмент вырезан: перейдите на другой кадр или слой и нажмите «Вставить фрагмент»|Fragment cut: go to another frame or layer and press “Paste fragment”
+Фрагмент скопирован: перейдите на другой кадр или слой и нажмите «Вставить фрагмент»|Fragment copied: go to another frame or layer and press “Paste fragment”
+Буфер пуст: сначала скопируйте или вырежьте фрагмент|The clipboard is empty: copy or cut a fragment first
+Вставка - в слой-картинку: выберите его или создайте «Новый слой»|Paste goes into an image layer: select one or create a “New layer”
+Пустой кадр: создан новый рисунок для вставки|Empty frame: a new drawing was created for the paste
+Новый рисунок ещё готовится: повторите вставку|The new drawing is still being prepared: paste again
+Фрагмент целиком за краем кадра: вставка не выполнена|The fragment is entirely outside the frame: nothing was pasted
+Фрагмент уже здесь: пиксели не изменились|The fragment is already here: pixels did not change
+Фрагмент вставлен, часть за краем кадра обрезана; «Отменить» уберёт вставку|Fragment pasted, the part outside the frame was clipped; “Undo” removes the paste
+Фрагмент вставлен и выделен: тяните его инструментом «Выделение»; «Отменить» уберёт вставку|Fragment pasted and selected: drag it with the “Selection” tool; “Undo” removes the paste
+Сетки нет: «Авто-сетка», «Кисть сетки» (ластик стирает лишнее) или вручную «Точки и линии» → «Автозаполнение»|No mesh: “Auto mesh”, “Mesh brush” (the eraser removes extra) or manually “Points and lines” → “Auto-fill”
+В режиме «Сетка» выберите слой. Сетку можно создать автоматически («Авто-сетка» или первое касание «+Пин»), кистью («Кисть сетки» - по закрашенной области, «Ластик сетки» стирает лишнее) или вручную: «Точки и линии» - точки по контуру, замкните его и нажмите «Автозаполнение». Пины гнут картинку плавно, как резину: «+Пин» ставит пин, «Пин» тянет его.|In “Mesh” mode, select a layer. A mesh can be created automatically (“Auto mesh” or the first “+Pin” tap), with a brush (“Mesh brush” - over the painted area, “Mesh eraser” removes extra) or manually: “Points and lines” - points along the outline, close it and press “Auto-fill”. Pins bend the image smoothly, like rubber: “+Pin” places a pin, “Pin” drags it.
+«Заливка» закрашивает замкнутую область цветом кисти одним касанием. «Все слои» берёт контур и с видимых слоёв того же места (линии на отдельном слое), зазор закрывает щели в контуре. На пустом кадре покадрового слоя заливка создаёт новый рисунок. «Лассо-заливка» заливает фигуру, которую вы обводите пальцем: при отпускании контур замкнётся сам.|“Fill” paints a closed area with the brush color in one tap. “All layers” also takes the outline from visible layers in the same place (lines on a separate layer), and the gap closes gaps in the outline. On an empty frame of a frame-by-frame layer, the fill creates a new drawing. “Lasso fill” fills the shape you outline with your finger: the outline closes itself on release.
+Фрагмент на другой кадр|A fragment to another frame
+Обведите область инструментом «Выделение» и нажмите «Копировать фрагмент» или «Вырезать фрагмент». Перейдите на другой кадр или слой и нажмите «Вставить фрагмент»: он встанет на то же место, с прозрачностью, и сразу будет выделен - тяните его. На пустом кадре покадрового слоя сначала создаётся новый рисунок. Каждую операцию снимает одно «Отменить».|Outline an area with the “Selection” tool and press “Copy fragment” or “Cut fragment”. Go to another frame or layer and press “Paste fragment”: it lands in the same place, with transparency, and is selected right away - drag it. On an empty frame of a frame-by-frame layer a new drawing is created first. One “Undo” reverts each operation.
+Копировать фрагмент|Copy fragment
+над холстом, когда включено «Выделение»|above the canvas, when “Selection” is on
+Вставить фрагмент|Paste fragment
+Четыре способа создать сетку|Four ways to create a mesh
+1) Автоматически: «Авто-сетка» или первое касание «+Пин». 2) «Кисть сетки»: закрасьте область - в ней появятся вершины. 3) «Ластик сетки» стирает лишние треугольники. 4) Вручную: «Точки и линии» - точки по контуру (каждая соединяется с предыдущей), тап по первой точке замыкает контур, затем «Автозаполнение»; «Внутренние точки» добавят вершины внутри.|1) Automatically: “Auto mesh” or the first “+Pin” tap. 2) “Mesh brush”: paint an area and vertices appear in it. 3) “Mesh eraser” removes extra triangles. 4) Manually: “Points and lines” - points along the outline (each connects to the previous one), a tap on the first point closes the outline, then “Auto-fill”; “Inner points” add vertices inside.
+Способы сочетаются: начните с «Точки и линии», затем добавьте область инструментом «Кисть сетки» или сотрите лишнее инструментом «Ластик сетки».|The ways combine: start with “Points and lines”, then add an area with the “Mesh brush” tool or remove extra with the “Mesh eraser” tool.
+Вырезать фрагмент|Cut fragment
+Этот слой|This layer
+Сетки нет: «Авто-сетка», «Кисть сетки» или «Точки и линии» → «Автозаполнение»|No mesh: “Auto mesh”, “Mesh brush” or “Points and lines” → “Auto-fill”
+Копировать фрагмент (с Ctrl)|Copy fragment (with Ctrl)
+Вырезать фрагмент (с Ctrl)|Cut fragment (with Ctrl)
+Вставить фрагмент (с Ctrl)|Paste fragment (with Ctrl)
+Нужна физическая клавиатура. Отмена, повтор, копирование, вырезание и вставка фрагмента работают вместе с Ctrl.|A physical keyboard is needed. Undo, redo, copying, cutting and pasting a fragment work together with Ctrl.
+С клавиатурой: Ctrl+C, Ctrl+X, Ctrl+V.|With a keyboard: Ctrl+C, Ctrl+X, Ctrl+V.
+над холстом, когда включена «Заливка»|above the canvas, when “Fill” is on
+{} %/с|{} %/s
+Библиотека шрифтов|Font library
+Блоком|As a block
+Включите «Кисть пути» и проведите пальцем или стилусом по холсту|Turn on “Path brush” and swipe a finger or stylus across the canvas
+Диаметр|Diameter
+Замкнутый|Closed
+Кисть пути|Path brush
+Кисть пути выключена|Path brush is off
+Нарисуйте заново, чтобы заменить путь. Конец рядом с началом замыкает путь.|Draw again to replace the path. Ending near the start closes the path.
+Обратное направление|Reverse direction
+По буквам|Per letter
+По пути|Along a path
+Поворот пути|Path rotation
+Положение на пути|Position on path
+Правка поставит ключ на этом кадре|An edit will set a key on this frame
+Привязка|Anchor
+Проведите пальцем или стилусом по холсту: текст ляжет на нарисованный путь|Swipe a finger or stylus across the canvas: the text will follow the drawn path
+Прогиб|Sag
+Прямая|Straight line
+Прямая строка|Straight line of text
+Путь текста нарисован|Text path drawn
+Раскладка текста|Text layout
+Свои шрифты хранятся в приложении: они доступны во всех текстах и проектах без повторного выбора файла.|Your fonts are stored in the app: they are available in all texts and projects without picking the file again.
+Своих шрифтов пока нет|No custom fonts yet
+Свой путь|Custom path
+Скорость по пути|Speed along path
+Скругление углов|Corner rounding
+Сначала выберите текстовый слой|Select a text layer first
+Блик: скорость, 1/с|Sweep: speed, 1/s
+Буквы появляются по одной|Letters appear one by one
+Вложенные слои|Nested layers
+Высота, px|Height, px
+Движение|Motion
+Движение по пути|Move Along Path
+Длина заострения, px|Taper length, px
+Для слоя линий: концы штрихов заостряются, «Толщина» утолщает или утончает, «Каллиграфия» - перо под углом|For a line layer: stroke ends taper, “Thickness” thickens or thins, “Calligraphy” is an angled nib
+Дрожание букв, сила и частота с ключами|Letters jitter; strength and frequency with keys
+Заострение концов|End taper
+Золото|Gold
+Из центра|From the center
+Кадров в секунду|Frames per second
+Каллиграфия, px|Calligraphy, px
+Квантование времени|Time Quantization
+Контур и линия|Contour and line
+Контурный градиент|Contour Gradient
+Копий|Copies
+Лёд|Ice
+Мягкость края|Edge softness
+Начертание|Font weight
+Начертание меняется от и до|The weight changes from and to
+Неон|Neon
+Неровность края|Edge roughness
+Огонь|Fire
+Отголоски кадров|Frame Echo
+Перелив цвета вдоль края рисунка; «Сдвиг» с ключами или «Скорость» - цвет бежит по контуру|Color flows along the drawing's edge; key “Offset” or set “Speed” to make the color run around the contour
+Плавный твин обновляется шагами (например, 8 или 12 кадров в секунду) - фактура покадровой анимации|A smooth tween updates in steps (for example 8 or 12 frames per second) for a frame-by-frame look
+По волне|Along a wave
+По кругу|In a circle
+По направлению|By direction
+По прямой|In a line
+Поворот фигуры, °|Shape rotation, °
+Положение, %|Position, %
+Полупрозрачный след прошлых кадров: твин и покадровая; «Тонировка» окрашивает след|A semi-transparent trail of previous frames, for tweens and frame-by-frame; “Tint” colors the trail
+Появление|Appear
+Прогресс рисования|Drawing Progress
+Прогресс, %|Progress, %
+Путь и время|Path and time
+Радуга|Rainbow
+Размножает рисунок: по кругу (радиальный повтор, «Угол» - дуга), по прямой, по волне или сеткой; ключи «Фазы» - копии бегут|Duplicates the drawing: in a circle (radial repeat, “Angle” is the arc), in a line, along a wave or in a grid; keys on “Phase” make the copies run
+Свечение кончика|Tip glow
+Свечение краёв|Edge Glow
+Свечение по границе формы; «Блик» - световая полоса пробегает по краю (Glow Scan)|A glow on the shape's border; “Sweep” runs a light band across the edge (Glow Scan)
+Сдвиг фазы|Phase shift
+Сеткой|In a grid
+Скорость, об/с|Speed, rev/s
+Слой едет по фигуре, начиная со своего места; ключи «Положения» и «Скорости» - с кривыми. Свой нарисованный путь - слой «Путь» → «Прикрепить к пути…»|The layer travels along the shape starting from its own place; keys on “Position” and “Speed” use curves. For your own drawn path use the “Path” layer → “Attach to path…”
+Случайные символы складываются в текст|Random characters settle into the text
+Сначала линии|Lines first
+Способ|Method
+Строка, дуга или фигура; положение с ключами|Line, arc or shape; position with keys
+Сужение обводки|Stroke Taper
+Текст по пути и контуру|Text on a path and contour
+Толщина, px|Thickness, px
+Тонировка|Tint
+Угол блика, °|Sweep angle, °
+Угол пера, °|Nib angle, °
+Фаза|Phase
+Фигура|Shape
+Форма и путь|Shape and path
+Числа и время|Numbers and time
+Число или время бежит от и до|A number or time runs from and to
+Шаг, px|Step, px
+Шаг, кадров|Step, frames
+Ширина блика|Sweep width
+Ширина, px|Width, px
+Скорость, %/с|Speed, %/s
+Выбрана группа: сетка - у слоя «{}»|Group selected: the mesh belongs to layer “{}”
+К слою с сеткой|Go to meshed layer
+Выбрать слой «Путь»|Choose a Path layer
+Отменить рисование|Cancel drawing
+Отцепить от пути|Detach from path
+Перерисовать путь|Redraw path
+Проведите пальцем по холсту: слой поедет по нарисованному пути|Swipe across the canvas: the layer will follow the drawn path
+Проведите пальцем по холсту: это будет путь слоя|Swipe across the canvas: this will be the layer's path
+Пунктир на холсте - фигура и размер пути|The dashed line on the canvas shows the path shape and size
+Путь «{}» перерисован|Path “{}” redrawn
+Путь нарисован: слой едет по нему («Положение» и «Скорость» эффекта)|Path drawn: the layer follows it (the effect's Position and Speed)
+Свой путь не задан: нарисуйте его или выберите слой «Путь»|No custom path yet: draw one or choose a Path layer
+Свой путь: слой «{}» - слой едет по нему|Custom path: layer “{}”, the layer follows it
+Слой едет по фигуре (пунктир на холсте), начиная со своего места; ключи «Положения» и «Скорости» - с кривыми. «Свой путь» - нарисуйте путь кнопкой в эффекте или выберите слой «Путь»|The layer moves along the shape (dashed on the canvas) starting from where it is; Position and Speed keys use curves. Custom path: draw a path with the button in the effect or choose a Path layer
+Слой ещё и прикреплён к пути «{}»: смещения складываются|The layer is also attached to path “{}”: the offsets add up
+Слоёв «Путь» нет - нарисуйте путь|No Path layers: draw a path
+Сначала добавьте эффект «Движение по пути»|Add the Move Along Path effect first
+Траектории эффектов при воспроизведении|Effect paths during playback
+Пунктир фигуры или своего пути эффекта «Движение по пути» у выбранного слоя виден и во время Play; не экспортируется|The dashed shape or custom path of the selected layer's Move Along Path effect stays visible during Play; not exported
+Текст по пути, свои шрифты и эффекты текста - в уроке «Текст по пути, шрифты и эффекты текста».|Text on a path, your own fonts and text effects are covered in the lesson “Text on a path, fonts and text effects”.
+Текст по пути, шрифты и эффекты текста|Text on a path, fonts and text effects
+Раскладка, фигуры пути, ключи и свои шрифты|Layout, path shapes, keys and your own fonts
+Где настройки текста|Where the text settings are
+Выберите текстовый слой: на панели «Свойства» откроется вкладка «Текст». Раскладка по пути, эффекты текста и шрифты есть только у текстовых слоёв. Картинку, рисунок, группу, слой PSD или символ по пути ведёт эффект «Движение по пути» (урок «Эффекты: путь, отголоски и группы»).|Select a text layer: the Text tab opens in the Properties panel. Path layout, text effects and fonts exist only for text layers. To move an image, drawing, group, PSD layer or symbol along a path, use the Move Along Path effect (lesson “Effects: path, echo and groups”).
+Во вкладке «Текст» откройте «Эффекты текста» → «Форма и путь» → «Текст по пути и контуру». В блоке «Раскладка текста» выберите «Прямая строка» или «По пути». У прямой строки «Текст по контуру» гнёт её дугой: «Изгиб дуги» от -100 до 100.|On the Text tab open Text effects → Shape and path → Text on a path and contour. In the Text layout block choose Straight line of text or Along a path. For a straight line, Text on path bends it into an arc: Arc bend from -100 to 100.
+Фигуры пути|Path shapes
+«По пути» кладёт буквы на фигуру: «Круг» (Диаметр), «Овал» и «Прямоугольник» (Ширина и Высота, у прямоугольника ещё «Скругление углов»), «Прямая» (Длина), «Дуга» (Ширина и Прогиб). «Поворот пути» вращает фигуру. Пунктир на холсте - путь выбранного текста.|Along a path places the letters on a shape: Circle (Diameter), Oval and Rectangle (Width and Height, plus Corner rounding for the rectangle), Straight line (Length), Arc (Width and Sag). Path rotation turns the shape. The dashed line on the canvas is the path of the selected text.
+Свой путь и «Кисть пути»|Custom path and the Path brush
+Выберите «Свой путь» и включите «Кисть пути», затем проведите пальцем или стилусом по холсту: текст ляжет на нарисованную линию. Пока кисть включена, касания холста только рисуют путь: слой не двигается и другой слой не выбирается. Конец рядом с началом замыкает путь, «Замкнутый» переключает это вручную.|Choose Custom path and turn on Path brush, then draw on the canvas with a finger or stylus: the text follows the drawn line. While the brush is on, canvas touches only draw the path: the layer does not move and no other layer gets selected. Ending near the start closes the path; Closed toggles it manually.
+Текст на пути выбирается касанием по буквам (или рядом с ними): пустое место внутри большого пути пропускает касание к слоям под ним.|Text on a path is selected by tapping its letters (or near them): empty space inside a large path passes the tap to the layers below.
+Положение, скорость и привязка|Position, speed and anchor
+«Положение на пути» сдвигает текст вдоль пути в процентах, «Скорость по пути» ведёт его сам при воспроизведении (%/с). «Привязка» - «Начало», «Центр» или «Конец» строки. «По буквам» ставит на путь каждую букву, «Блоком» - строку целиком; «По касательной» поворачивает буквы вдоль линии, «Обратное направление» пускает текст в другую сторону.|Position on path shifts the text along the path in percent; Speed along path moves it by itself during playback (%/s). Anchor is the Start, Center or End of the line. Per letter places each letter on the path, As a block places the whole line; Along tangent turns the letters along the line, Reverse direction runs the text the other way.
+Ключи параметров текста|Text parameter keys
+Под «Изгиб дуги», «Положение на пути» и параметрами эффекта «Тряска» есть «◆ Добавить ключ»: ключ на текущем кадре со значением параметра; «◇ Удалить ключ» убирает его. Подпись «Правка поставит ключ на этом кадре» значит, что у параметра уже есть ключи и любая правка сразу станет ключом. Между ключами значение меняется плавно, как у трансформации.|Under Arc bend, Position on path and the Shake effect parameters there is ◆ Add key: a key on the current frame with the parameter value; ◇ Delete key removes it. The hint “An edit will set a key on this frame” means the parameter already has keys and any edit becomes a key at once. Between keys the value changes smoothly, like a transform.
+«Эффекты текста» собраны в группы: «Появление» («Печать (по буквам)», «Рандомизатор символов»), «Числа и время» («Счётчик / таймкод»), «Движение» («Тряска»), «Форма и путь» («Текст по пути и контуру»), «Начертание» («Толщина шрифта»). Касание карточки включает эффект, его параметры - под карточкой. Эффекты складываются: например, печать по буквам на пути.|Text effects are grouped: Appear (Typewriter (by letter), Character randomizer), Numbers and time (Counter / timecode), Motion (Shake), Shape and path (Text on a path and contour), Font weight (Font weight). Tapping a card turns the effect on; its parameters are under the card. Effects combine: for example, a typewriter on a path.
+Во вкладке «Текст» раскройте «Библиотека шрифтов» и нажмите «Импорт шрифта (TTF, OTF)». Шрифт хранится в приложении: он сразу доступен всем текстам и другим проектам. В файл .tsproj шрифты текста кладутся вместе с проектом, на другом устройстве они появятся после открытия файла.|On the Text tab expand Font library and tap Import font (TTF, OTF). The font is stored in the app: it is available at once to all texts and other projects. A .tsproj file carries the text fonts with the project; on another device they appear after the file is opened.
+Длинный текст на большом пути - тяжёлая картинка: на слабом устройстве лучше уменьшить размер шрифта или фигуру пути.|Long text on a large path makes a heavy image: on a weak device reduce the font size or the path shape.
+Warp, Mesh и эффекты слоя («Свойства» → «Эффекты») работают и с текстом: они гнут уже готовую картинку надписи.|Warp, Mesh and layer effects (Properties → Effects) also work on text: they bend the finished image of the text.
+Эффекты: путь, отголоски и группы|Effects: path, echo and groups
+«Движение по пути», «Отголоски кадров» и ключи эффектов|Move Along Path, Frame Echo and effect keys
+Где эффекты|Where the effects are
+Выберите слой, откройте «Свойства» → «Эффекты» и добавьте эффект из группы «Путь и время»: «Движение по пути», «Отголоски кадров», «Квантование времени». Эффекты работают у картинок, рисунков и покадровых слоёв, текста, слоёв PSD, групп и экземпляров символов.|Select a layer, open Properties → Effects and add an effect from the Path and time group: Move Along Path, Frame Echo, Time Quantization. The effects work on images, drawings and frame-by-frame layers, text, PSD layers, groups and symbol instances.
+«Фигура» - «Круг», «Овал», «Прямоугольник», «Прямая», «Дуга» или «Свой путь». Слой едет по фигуре от своего места, «Положение, %» и «Скорость, %/с» анимируются ключами. Пунктир на холсте показывает траекторию; в Play он виден, пока включена настройка «Траектории эффектов при воспроизведении».|Shape is Circle, Oval, Rectangle, Straight line, Arc or Custom path. The layer moves along the shape from where it is; Position, % and Speed, %/s are animated with keys. The dashed line on the canvas shows the path; during Play it stays visible while the setting “Effect paths during playback” is on.
+Свой путь эффекта|The effect's custom path
+Нажмите «Нарисовать путь» и проведите пальцем по холсту: появится новый слой пути, слой поедет по нему. Пока идёт рисование, холст не двигает и не растягивает слой и не выбирает другие слои; случайный тап не отменяет рисование. «Отменить рисование» выключает его, «Отцепить от пути» снимает прикрепление.|Tap Draw path and draw on the canvas with a finger: a new path layer appears and the layer moves along it. While drawing, the canvas does not move or stretch the layer and does not select other layers; an accidental tap does not cancel drawing. Cancel drawing turns it off, Detach from path removes the attachment.
+Полупрозрачный след прошлых кадров: «Повторов», «Шаг, кадров», «Непрозрачность», «Затухание» и «Тонировка». У покадрового слоя копия показывает рисунок своего кадра. У группы и слоя PSD копируется всё содержимое (до 96 слоёв в группе): кости, сетки и привязки внутри тоже повторяют позу прошлого кадра.|A semi-transparent trail of past frames: Repeats, Step, frames, Opacity, Damping and Tint. For a frame-by-frame layer each copy shows the drawing of its frame. For a group or PSD layer the whole content is copied (up to 96 layers in a group): bones, meshes and links inside also repeat the pose of the past frame.
+Ключи эффектов|Effect keys
+Поставьте плейхед на кадр, нажмите «◆ Add Key» на таймлайне и меняйте параметры эффекта - значения запишутся в этот ключ. С настройкой «Автодобавление ключей» ключ ставится сам при правке. Ключи эффекта видны на таймлайне звёздочкой над ключом слоя.|Put the playhead on a frame, tap ◆ Add Key on the timeline and change the effect parameters: the values are written into that key. With the Auto-Add Keys setting a key is set automatically when you edit. Effect keys appear on the timeline as a star above the layer key.
+Особенности типов слоёв|Layer type specifics
+Группа: эффект двигает всю группу, отголоски копируют её поддерево. Слой PSD: смещения в координатах PSD, вписанного в холст. Символ: эффект на экземпляре, форма внутри меняется своей анимацией. Текст: «Движение по пути» везёт весь блок, буквы по пути раскладывает «Текст по пути и контуру». Скрытый слой и слой-маска отголосков не дают.|Group: the effect moves the whole group, echoes copy its subtree. PSD layer: offsets are in the coordinates of the PSD fitted to the canvas. Symbol: the effect is on the instance, the form inside changes with its own animation. Text: Move Along Path carries the whole block; Text on a path and contour lays out the letters on the path. Hidden layers and mask layers produce no echoes.
+Несколько эффектов складываются по порядку карточек: например, «Движение по пути», затем «Отголоски кадров» - след идёт по траектории.|Several effects combine in card order: for example, Move Along Path and then Frame Echo makes the trail follow the path.
+На слабом устройстве держите «Повторов» 3-4 у больших групп: каждая копия - ещё один проход отрисовки.|On a weak device keep Repeats at 3-4 for large groups: each copy is one more drawing pass.
+блок «Раскладка текста»|Text layout block
+вкладка «Текст», правая панель|Text tab, right panel
+в блоке «Библиотека шрифтов»|in the Font library block
+карточка «Движение по пути»|Move Along Path card
+под параметром во вкладке «Текст»|under the parameter on the Text tab
+под фигурами пути|under the path shapes
+фигуры пути, блок «Раскладка текста»|path shapes, Text layout block
+фигуры пути|path shapes
+вкладка «Текст»|Text tab
+Нельзя: слой «Путь» лежит внутри этой группы|Not possible: the Path layer is inside this group
+Скорость клипа: медленнее|Clip speed: slower
+Скорость клипа: быстрее|Clip speed: faster
+Скорость {}: ключи и рисунки слоя пересчитаны, плашка {} → {} кадров, длина проекта снова {} кадров|Speed {}: the layer's keys and drawings were retimed, clip {} → {} frames, the project length is back to {} frames
+Фигура пути - одна на всех кадрах: ключи этого параметра сняты (Undo вернёт)|The path shape is now the same on all frames: keys of this parameter were removed (Undo restores them)
+Вкладка «Свойства»: положение, масштаб, поворот, цвет, «Обрезка», «Клип» (скорость) и «Эффекты»: цвет, размытие, свечение, контур и линия, повтор, путь и время, Turbulent. Прозрачность «Непр.» и режим наложения (Multiply, Screen…) - под списком слоёв у выбранного слоя.|The "Properties" tab: position, scale, rotation, color, "Crop", "Clip" (speed) and "Effects": color, blur, glow, contour and line, repeat, path and time, Turbulent. Opacity "Opac." and the blend mode (Multiply, Screen…) are under the layer list for the selected layer.
+Размер фигуры и опорная точка|Shape size and pivot point
+«Ширина, px» и «Высота, px» меняют размер фигуры, «Поворот фигуры, °» вращает её, «Скругление углов» скругляет углы. Опорная точка слоя не сдвигается: путь меняется вокруг неё. «Фигура» и «По касательной» одни на всех кадрах: новая фигура сразу заменяет старую на холсте, в Play и экспорте. Размер и поворот тоже общие, пока выключено «Автодобавление ключей».|"Width, px" and "Height, px" change the shape size, "Shape rotation, °" rotates it, "Corner rounding" rounds the corners. The layer's pivot point does not move: the path changes around it. "Shape" and "Along tangent" are the same on all frames: a new shape instantly replaces the old one on the canvas, in Play and in export. Size and rotation are shared too while "Auto-Add Keys" is off.
+«По касательной» только поворачивает слой вдоль линии и не сдвигает его с пути.|"Along tangent" only rotates the layer along the line and does not move it off the path.
+«Кадров в секунду» - сколько раз в секунду обновляется движение слоя, «Сдвиг фазы» сдвигает шаги, «Вложенные слои» включает ступеньки и у содержимого группы. Шагами идут трансформация, ключи эффектов, вершины и пины сетки и Turbulent. Пока сетку правят в режиме «Сетка», она видна на текущем кадре - там, куда встанет ключ.|"Frames per second" sets how many times per second the layer motion updates, "Phase shift" shifts the steps, "Nested layers" steps the group contents too. Transform, effect keys, mesh vertices and pins, and Turbulent all move in steps. While the mesh is being edited in "Mesh" mode, it is shown on the current frame, where the key will go.
+Контур, повтор и несколько эффектов|Contour, repeat and several effects
+Группы «Контур и линия» («Прогресс рисования», «Контурный градиент», «Сужение обводки», «Свечение краёв») и «Повтор» рисуются после костей и сетки: эффект берёт уже согнутую картинку слоя. Эффекты складываются по порядку карточек; неподвижный слой со статичными эффектами считается один раз и не пересчитывается в Play.|The "Contour and line" group ("Drawing Progress", "Contour Gradient", "Stroke Taper", "Edge Glow") and "Repeat" are drawn after bones and mesh: the effect takes the already bent layer image. Effects stack in card order; a still layer with static effects is computed once and is not recalculated in Play.
+Жёлтый маркер на холсте перетаскивается; «Пивот в центр» во вкладке «Свойства» ставит точку в центр рамки. Пивот сохраняется в проекте и учитывается в экспорте. Эффекты, смена фигуры и размера пути и скорость клипа опорную точку не двигают: она остаётся привязанной к объекту.|Drag the yellow marker on the canvas; "Pivot to center" in the "Properties" tab puts the point in the center of the frame. The pivot is saved in the project and used in export. Effects, changing the path shape or size, and clip speed do not move the pivot point: it stays bound to the object.
+Скорость клипа|Clip speed
+Вкладка «Клип» на панели «Свойства»: ползунок «Скорость» от 0.10x до 3.0x, кнопки − / + и быстрые значения. У анимированного слоя пересчитывается время всех ключей, и ключей эффектов тоже: «Движение по пути» остаётся на своём месте пути. Значение 1x возвращает ключи точно на исходные кадры, «Отменить» - тоже.|The "Clip" tab in "Properties": the "Speed" slider from 0.10x to 3.0x, the − / + buttons and quick values. For an animated layer the timing of all keys is recalculated, effect keys included: "Move Along Path" stays at its place on the path. The 1x value returns the keys exactly to their original frames, and so does "Undo".
+Свои цвета|Custom colors
+Внутри|Inside
+Снаружи|Outside
+Оба|Both
+Волной|As a wave
+По очереди|One by one
+Сторона|Side
+Течение|Color flow
+Свои цвета: {} из {} - коснитесь кружка, чтобы сменить цвет|Custom colors: {} of {} - tap a circle to change the color
++ Цвет|+ Color
+Убрать цвет|Remove color
+Перелив цвета вдоль края рисунка: внутри, снаружи или с обеих сторон; «Свои цвета» - до 5 цветов волной или по очереди|Color flows along the drawing's edge: inside, outside or on both sides; “Custom colors” - up to 5 colors as a wave or one by one
+Слой контура|Contour layer
+Контур: {}|Contour: {}
+Других слоёв нет: добавьте слой линий|No other layers: add a line layer
+Без слоя контура|No contour layer
+Слой контура: «{}» - заливка ложится на активный слой, контур не меняется|Contour layer: “{}” - the fill goes onto the active layer, the contour stays unchanged
+Слоя контура больше нет: выберите его снова|The contour layer is gone: choose it again
+Слой контура ещё загружается: коснитесь ещё раз|The contour layer is still loading: tap again
+На этом кадре у слоя контура нет рисунка|The contour layer has no drawing on this frame
+Слой контура не на холсте: заливка недоступна|The contour layer is not on the canvas: fill is unavailable
+Касание вне слоя контура: коснитесь внутри его рисунка|Tap outside the contour layer: tap inside its drawing
+Заливка дошла до краёв кадра: контур на слое контура не замкнут - увеличьте «Зазор»; «Отменить» вернёт как было|The fill reached the frame edges: the outline on the contour layer is not closed - increase “Gap”; “Undo” restores it
+«Заливка» закрашивает замкнутую область цветом кисти одним касанием. «Все слои» берёт контур и с видимых слоёв того же места, «Слой контура» - только с выбранного слоя линий: цвет ложится на активный слой, линии не меняются. Зазор закрывает щели. «Лассо-заливка» заливает фигуру, которую вы обводите пальцем.|“Fill” paints a closed area with the brush color in one tap. “All layers” also takes the outline from visible layers in the same place, “Contour layer” takes it only from the chosen line layer: the color goes onto the active layer and the lines stay unchanged. The gap closes gaps. “Lasso fill” fills the shape you trace with your finger.
+Контурный градиент: сторона и свои цвета|Contour Gradient: side and custom colors
+«Сторона» выбирает, где идёт перелив: «Внутри», «Снаружи» (полоса вокруг рисунка) или «Оба». «Палитра» - «Свои цвета»: до 5 цветов, кружок меняет цвет, «+ Цвет» добавляет. «Волной» - все цвета бегут вдоль контура, «По очереди» - весь контур сменяет цвета. «Скорость, об/с» двигает их в Play и экспорте.|“Side” chooses where the color flows: “Inside”, “Outside” (a band around the drawing) or “Both”. “Palette” - “Custom colors”: up to 5 colors, a circle changes its color, “+ Color” adds one. “As a wave” - all colors run along the contour, “One by one” - the whole contour changes colors in turn. “Speed, rev/s” moves them in Play and export.
+Цвет заливки|Fill color
+Видимость эффекта|Effect visibility
+Эффект выключен: параметры и ключи сохранены - значок глаза включит его снова|The effect is off: its settings and keys are kept - the eye icon turns it back on
+Поставьте на паузу, чтобы изменить эффект: во время воспроизведения эффекты не меняются|Pause to change the effect: effects can't be changed during playback
+Идёт воспроизведение: чтобы менять эффекты, поставьте на паузу|Playing: pause to change effects
+Эффект «{}» включён|Effect “{}” is on
+Эффект «{}» выключен: параметры и ключи сохранены|Effect “{}” is off: its settings and keys are kept
+Глазик эффекта|Effect eye
+«Видимость эффекта» - глазик в шапке карточки: выключенный эффект не применяется к слою, группе или символу на холсте, в Play и экспорте, а его параметры и ключи остаются; повторное касание включает его снова, отмена возвращает как было. Во время Play эффекты не меняются: поставьте на паузу.|“Effect visibility” is the eye in the card header: a disabled effect is not applied to the layer, group or symbol on the canvas, in Play or in export, while its settings and keys stay; tap again to turn it back on, and Undo restores the previous state. Effects can't be changed during Play: pause first.
+«Заливка» закрашивает замкнутую область цветом кисти одним касанием. «Все слои» берёт контур и с видимых слоёв того же места, «Слой контура» - только с выбранного слоя линий: цвет ложится на активный слой, линии не меняются. Зазор закрывает щели. «Лассо-заливка» заливает фигуру, которую вы обводите пальцем. «Цвет заливки» - кружок в начале строки - меняет цвет сразу.|“Fill” paints a closed area with the brush color in one tap. “All layers” also takes the outline from visible layers in the same place, “Contour layer” takes it only from the chosen line layer: the color goes onto the active layer and the lines stay unchanged. The gap closes gaps. “Lasso fill” fills the shape you trace with your finger. “Fill color” - the circle at the start of the row - changes the color right away.
+шапка карточки эффекта|effect card header
+шапка карточки эффекта, вкладка «Эффекты»|effect card header, “Effects” tab
+Циклы|Cycles
+Асимметричная волна|Asymmetric wave
+Пульс|Pulse
+Шаги|Steps
+Положение X|Position X
+Положение Y|Position Y
+Поворот|Rotation
+Прозрачность|Opacity
+Все свойства|All properties
+Раздельные ключи: правка ставит ключ только изменённому свойству|Separate keys: an edit keys only the changed property
+Общие ключи: ключ задаёт все свойства слоя|Shared keys: a key sets all layer properties
+У ключа должно остаться хотя бы одно свойство: чтобы убрать ключ целиком, удалите его|A key must keep at least one property: to remove the whole key, delete it
+Связанные усики|Linked handles
+Сгладить|Smooth
+Ровно|Flat
+Баланс|Balance
+Симметрично|Symmetric
+Обратный ход|Reverse
+Отразить форму|Mirror shape
+Сбросить настройки цикла|Reset cycle settings
+Баланс 50 % - симметричная волна; меньше - быстрый подъём и медленный спад, больше - наоборот. Сдвиг фазы - с какого места цикла начинается движение.|Balance 50 % is a symmetric wave; lower means a fast rise and a slow fall, higher means the opposite. Phase shift sets where in the cycle the motion starts.
+Со сдвигом фазы или обратным ходом движение начинается не со значения ключа: на ключе будет скачок.|With a phase shift or reverse the motion does not start at the key value: there will be a jump at the key.
+Цикл заканчивается не на значении следующего ключа: на нём значение перескочит.|The cycle does not end at the next key's value: the value will jump there.
+Свойства ключа|Key properties
+Раздельные ключи|Separate keys
+Сбросить кривые свойств|Reset property curves
+Правка ставит ключ только изменённому свойству; «f(x)» - у свойства своя кривая (выберите его в окне «График…»)|An edit keys only the changed property; “f(x)” means the property has its own curve (choose it in the “Graph…” window)
+Тап по свойству добавляет его в ключ или убирает; «Раздельные ключи» - правка ставит ключ только изменённому свойству|Tap a property to add it to the key or remove it; “Separate keys” makes an edit key only the changed property
+Связанные усики и форма узла|Linked handles and node shape
+Вкладка «Безье», под полями X и Y. Когда включены «Связанные усики», второй усик гладкого узла поворачивается вслед за первым, как в Alight Motion: S-кривая без излома. «Сгладить» ставит усики узла на одну прямую, «Острый угол» убирает их - в узле резкий излом, «Ровно» кладёт их горизонтально - значение на миг замирает (пик волны).|“Bezier” tab, under the X and Y fields. With “Linked handles” on, the second handle of a smooth node turns along with the first, as in Alight Motion: an S-curve without a kink. “Smooth” puts the node's handles on one straight line, “Corner” removes them - a sharp kink at the node, “Flat” lays them horizontally - the value pauses for a moment (a wave peak).
+«Сгладить» есть у внутренних узлов; у крайних узлов тянутся только усики.|“Smooth” is available for inner nodes; the end nodes only move their handles.
+Настройка цикла|Cycle settings
+Под режимом цикла - тонкая настройка. «Сдвиг фазы» начинает цикл с другого места волны - одинаковые движения разных слоёв не совпадают. «Баланс» 50 % - симметричная волна; меньше - быстрый подъём и медленный спад, больше - наоборот. «Обратный ход» проигрывает цикл назад, «Отразить форму» переворачивает волну. «Сбросить настройки цикла» вернёт как было.|Under the loop mode are fine settings. “Phase shift” starts the cycle from another point of the wave - identical motions on different layers stop matching. “Balance” 50 % is a symmetric wave; less - a fast rise and slow fall, more - the opposite. “Reverse” plays the cycle backwards, “Mirror shape” flips the wave. “Reset cycle settings” restores the default.
+Если движение начнётся или закончится не на значении ключа, окно предупредит о скачке.|If the motion starts or ends off the key value, the window warns about the jump.
+Кривая каждого свойства|A curve for each property
+У ключа трансформации вверху окна - чипы «Все свойства», «Положение X», «Положение Y», «Поворот», «Масштаб», «Прозрачность». Выберите свойство: кривая меняется только у него - X плавно, Y с отскоком, как отдельные графики в Alight Motion. Отметка f(x) - у свойства своя кривая. «Все свойства» правят общую кривую ключа.|For a transform key, chips at the top of the window: “All properties”, “Position X”, “Position Y”, “Rotation”, “Scale”, “Opacity”. Pick a property: only its curve changes - X smooth, Y with a bounce, like separate graphs in Alight Motion. The f(x) mark means the property has its own curve. “All properties” edits the key's shared curve.
+окно графика, над строкой перелёта|graph window, above the overshoot line
+В «Свойства ключа» (вкладка «Свойства») «Раздельные ключи» ставят ключ только изменённому свойству; «Сбросить кривые свойств» вернёт общую кривую.|In “Key properties” (“Properties” tab), “Separate keys” keys only the changed property; “Reset property curves” brings back the shared curve.
+Деформация|Deform
+Сжатие|Pinch
+Расширение|Expand
+Толкание|Push
+Вихрь|Twirl
+Нажим пера|Pen pressure
+Деформация: проведите по рисунку - Сжатие, Расширение, Толкание или Вихрь; отпускание - один шаг Undo|Deform: stroke over the drawing - Pinch, Expand, Push or Twirl; lifting the pen is one Undo step
+Рамка выделения|Selection frame
+Рамка по выделенному: внутри - перенос, углы и стороны - размер, кружок над рамкой - поворот; «Применить» или «Отмена». Касание вдали - новое выделение|Frame around the selection: inside moves, corners and sides resize, the circle above the frame rotates; “Apply” or “Cancel”. Touching far away starts a new selection
+Выделение пустое: обведите область чуть крупнее или приблизьте холст|The selection is empty: outline a slightly larger area or zoom in on the canvas
+Круг курсора по нажиму|Cursor circle follows pressure
+Слабее нажим - меньше круг, сильнее - больше (от 30 % до полного размера кисти). Выключите, чтобы круг был всегда одного размера|Lighter pressure - smaller circle, harder - bigger (from 30 % to the full brush size). Turn off to keep the circle the same size
+{} · плашка слоя: кадры {}–{}|{} · layer clip: frames {}–{}
+Защита плашек от случайного касания|Protect clips from accidental touches
+Край и перенос плашки слоя - только после короткого удержания пальца на месте (отклик вибрацией); быстрый свайп листает таймлайн и длину не меняет. Выкл. - край тянется сразу горизонтальным сдвигом. Вертикальная прокрутка длину не меняет в обоих случаях|Clip edges and clip moving respond only after a short hold of the finger in place (with a vibration); a quick swipe scrolls the timeline and does not change the length. Off - an edge follows a horizontal drag right away. Vertical scrolling never changes the length
+Откройте «Действия» (или ⊕ над списком слоёв) и выберите «Камера (Pan & Zoom)». В проекте одна камера: это отдельный слой, он не рисуется - в кадр попадает то, что видит камера.|Open “Actions” (or ⊕ above the layer list) and choose “Camera (Pan & Zoom)”. A project has one camera: it is a separate layer that draws nothing - the frame shows what the camera sees.
+Кадр и его границы|The frame and its bounds
+Границы кадра|Frame bounds
+Положение камеры|Camera position
+Выберите слой камеры в списке и во вкладке «Свойства» измените X и Y. Камера едет вправо - сцена в кадре едет влево; вверх - сцена уходит вниз. Так и должно быть: сцена стоит, двигается взгляд.|Select the camera layer in the list and change X and Y on the “Properties” tab. When the camera moves right, the scene in the frame moves left; when it moves up, the scene moves down. That is expected: the scene stays still, the view moves.
+Приближение и поворот|Zoom and rotation
+Scale X - приближение камеры: 100% - весь кадр, 200% - вдвое ближе, 50% - вдвое дальше. Rotation наклоняет камеру: сцена в кадре поворачивается в обратную сторону вокруг центра кадра.|Scale X is the camera zoom: 100% is the whole frame, 200% is twice as close, 50% is twice as far. Rotation tilts the camera: the scene in the frame turns the opposite way around the frame center.
+Ключи движения|Motion keys
+Поставьте плейхед на начало и нажмите «◆ Add Key». Перейдите на другой кадр, измените X, Y, Scale X или Rotation - появится второй ключ, и камера плавно проедет между ними. Ромбы ключей камеры можно двигать на её строке таймлайна.|Put the playhead at the start and tap “◆ Add Key”. Go to another frame and change X, Y, Scale X or Rotation - a second key appears and the camera glides between them. Camera key diamonds can be moved on its timeline row.
+Плавность движения|Smooth motion
+Выберите ромб ключа и нажмите «Кривые (Easing)»: «Плавное начало», «Плавный конец» или своя кривая. Камера разгоняется и тормозит мягко, без рывков.|Select a key diamond and tap “Curves (Easing)”: “Ease in”, “Ease out” or a custom curve. The camera speeds up and slows down softly, without jerks.
+Параллакс|Parallax
+У других слоёв во вкладке «Свойства» есть «Глубина (параллакс)»: 0 - слой движется вместе с камерой полностью, чем больше - тем дальше слой и тем меньше он сдвигается и приближается. Так фон отстаёт от персонажа.|Other layers have “Depth (parallax)” on the “Properties” tab: at 0 the layer follows the camera fully; the higher the value, the farther the layer and the less it shifts and zooms. This way the background lags behind the character.
+Под музыку и проверка|To the music and checking
+Поставьте флажки «Маркер кадра» на долях музыки и ставьте ключи камеры на флажках. Нажмите «Играть»: кадр в рамке - ровно то, что будет в экспорте.|Place “Frame marker” flags on the music beats and put camera keys on the flags. Tap “Play”: the outlined frame is exactly what the export will contain.
+Камера не меняет размер кадра: размер экспорта задаётся размером проекта.|The camera does not change the frame size: the export size is set by the project size.
+Флажки, ножницы и плашки|Flags, scissors and clips
+Разметка под музыку и правка нескольких слоёв сразу|Marking up to music and editing several layers at once
+Поставьте флажки|Place flags
+Нажмите «Маркер кадра» - на плейхеде появится оранжевый флажок; ещё раз - флажок убран. «Предыдущий маркер» и «Следующий маркер» переводят плейхед к соседнему флажку.|Tap “Frame marker” - an orange flag appears at the playhead; tap again to remove it. “Previous marker” and “Next marker” move the playhead to the neighboring flag.
+Подпишите и перенесите флажок|Label and move a flag
+Тап по флажку на линейке переводит к нему плейхед, второй тап открывает меню: подпись (например, припев или поза 2), «Перейти», «На плейхед», «Удалить флажок». Удерживайте флажок и ведите по линейке, чтобы перенести его. Все правки флажков отменяются кнопкой Undo и сохраняются в проекте.|Tapping a flag on the ruler moves the playhead to it; a second tap opens a menu: a label (for example, chorus or pose 2), “Go to”, “To playhead”, “Delete flag”. Hold a flag and slide along the ruler to move it. All flag edits can be undone with Undo and are saved in the project.
+Долгое нажатие на кнопку флажка открывает список всех флажков проекта.|A long press on the flag button opens the list of all flags in the project.
+Ножницы по выделению|Scissors on the selection
+Выделите несколько слоёв (долгое нажатие на строку таймлайна) и нажмите «Разрезать клип»: разрежутся все плашки, внутри которых стоит плейхед, одним шагом Undo. Слои, где плейхед вне плашки, не меняются. Если выделены рисунки покадрового слоя, режутся их экспозиции.|Select several layers (long press a timeline row) and tap “Split clip”: every clip the playhead is inside is split, as one Undo step. Layers where the playhead is outside the clip stay unchanged. If drawings of a frame-by-frame layer are selected, their exposures are split.
+Края всех выделенных плашек|Edges of all selected clips
+При нескольких выделенных слоях потяните край любой из их плашек: тот же край сдвинется у всех выделенных сразу. Ни одна плашка не станет короче кадра и не выйдет за проект - упёрлась одна, стоят все.|With several layers selected, drag the edge of any of their clips: the same edge moves on all selected clips at once. No clip gets shorter than one frame or goes past the project - when one hits a limit, all stop.
+Свёртка групп и имена|Collapsing groups and names
+Тап по строке группы сворачивает её и в списке слоёв, и на таймлайне - на анимацию и видимость это не влияет. Двойной тап по имени слоя или группы на таймлайне открывает «Имя слоя».|Tapping a group row collapses it both in the layer list and on the timeline - animation and visibility are not affected. A double tap on a layer or group name on the timeline opens “Layer name”.
+Флажки удобно ставить на доли музыки: края плашек и ключи прилипают к ним при включённом «Магнит».|Flags are handy on music beats: clip edges and keys snap to them while “Magnet” is on.
+Флажок {}|Flag {}
+Флажок убран|Flag removed
+Плейхед вне плашек выбранных слоёв: поставьте его внутри плашки|The playhead is outside the clips of the selected layers: place it inside a clip
+Плейхед вне выделенных рисунков: поставьте его внутри экспозиции рисунка|The playhead is outside the selected drawings: place it inside a drawing's exposure
+Разрезано рисунков: {} (кадр {})|Drawings split: {} (frame {})
+Флажок|Flag
+Подпись флажка|Flag label
+На плейхед|To playhead
+Удалить флажок|Delete flag
+Флажки|Flags
+Флажков нет: поставьте флажок кнопкой с флажком на плейхеде|No flags yet: place one at the playhead with the flag button
+На фото несколько QR-кодов: {}. Коснитесь нужного кода или обведите его рамкой и нажмите «Распознать»|The photo has several QR codes: {}. Tap the code you need or draw a frame around it and press “Recognize”
+Код {} · кисть|Code {} · brush
+Код {} · другой QR|Code {} · other QR
+Код {} · не прочитан|Code {} · not read
+В рамке несколько QR-кодов: оставьте в ней один код кисти|The frame contains several QR codes: leave only one brush code in it
+Ни один из найденных кодов не похож на код кисти VibeToon|None of the codes found looks like a VibeToon brush code
+Умная длина (по видимому окну)|Smart length (visible window)
+На весь таймлайн|Whole timeline
+Зациклить можно рисунки покадрового слоя|Only drawings of a frame-by-frame layer can be cycled
+Нет места для повторов: достигнута наибольшая длительность проекта|No room for repeats: the maximum project length has been reached
+Цикл: повторов {}, рисунки связаны с исходными|Cycle: {} repeats, drawings are linked to the originals
+Новые слои: умная длина - оба края плашки видны на таймлайне|New layers: smart length - both clip edges are visible on the timeline
+Новые слои: на весь таймлайн|New layers: whole timeline
+Затемнение за камерой|Dim outside camera
+Зациклить|Make cycle
+Новый слой: умная длина (по окну)|New layer: smart length (window)
+Новый слой: на весь таймлайн|New layer: whole timeline
+Повторить 1 раз|Repeat once
+Повторить 2 раза|Repeat 2 times
+Повторить 3 раза|Repeat 3 times
+Рамка и затемнение видны, когда в сцене есть слой «Камера»|The frame and dimming appear when the scene has a “Camera” layer
+Кадр - то, что попадёт в экспорт. С камерой он обведён чёткой рамкой, а всё за ним ровно затемнено серым - рисунок виден, но приглушён. Без камеры холст чистый. «Границы кадра» и «Затемнение за камерой» в «Действиях» включают рамку и затемнение; глаз слоя камеры скрывает оба. Зум и поворот холста меняют только вид в редакторе; «Сбросить вид холста» вернёт исходный.|The frame is what goes into the export. With a camera it has a crisp outline and everything outside is evenly dimmed with gray - the artwork stays visible but muted. Without a camera the canvas is clean. “Frame bounds” and “Dim outside camera” in “Actions” turn the outline and the dimming on and off; the camera layer's eye hides both. Zooming and rotating the canvas only change your view in the editor; “Reset canvas view” restores the original.
+Приближение камеры остаётся резким: кадр рисуется в полном размере проекта, без промежуточной уменьшенной картинки.|Camera zoom stays sharp: the frame is rendered at the full project size, without an intermediate downscaled image.
+Зациклить рисунки|Cycle drawings
+Выделите рисунки цикла (шаг ходьбы, мерцание) или поставьте плейхед на один рисунок и нажмите «Зациклить» → «Повторить 2 раза». Повторы встанут сразу за исходными, следующие рисунки сдвинутся. Повторы связаны с исходными: дорисуйте любой из них - изменятся все, и места на диске повторы не занимают.|Select the drawings of a cycle (a walk step, a flicker) or put the playhead on one drawing and tap “Make cycle” → “Repeat 2 times”. The repeats go right after the originals and the following drawings shift. The repeats are linked to the originals: draw on any of them and all of them change, and the repeats take no disk space.
+строка рисунков, после «Вставить рисунки»|drawings row, after “Paste drawings”
+Чтобы повтор стал отдельным рисунком, сделайте на нём «Дубль кадра» и удалите повтор.|To turn a repeat into a separate drawing, use “Duplicate frame” on it and delete the repeat.
+Длительность кадров|Frame durations
+Следующие кадры сдвигаются, рисунки и остальные длины сохраняются|Following frames shift; drawings and other lengths are kept
+Всем кадрам:|All frames:
+У слоя нет своих рисунков|The layer has no drawings of its own
+Кадр {} · с {}|Frame {} · from {}
+Длина всех кадров: {}|All frames length: {}
+Длительность каждого кадра|Length of each frame
+Нажмите «Длительность кадров» в строке рисунков: откроется список рисунков слоя, у каждого свои «−» и «+». Следующие рисунки сдвигаются, их длины и содержимое не меняются; кнопки «Всем кадрам» задают одну длину всем. Красную ручку на краю рисунка под плейхедом можно тянуть пальцем - край плашки слоя едет следом.|Tap “Frame durations” in the drawings row: a list of the layer's drawings opens, each with its own “−” and “+”. The following drawings shift, their lengths and content stay the same; the “All frames” buttons set one length for all of them. You can drag the red handle on the edge of the drawing under the playhead with your finger - the layer clip edge follows.
+Каждое изменение отменяется одним «Отменить», длины сохраняются в .tsproj.|Each change is undone with a single “Undo”; the lengths are saved in .tsproj.
+Контроллеров уже максимум|Maximum number of controllers reached
+Контроллер удалён|Controller deleted
+Два ключа формы попадут в один узел: удалите лишний ключ или выберите другое число делений|Two shape keys would land on the same node: delete the extra key or choose a different number of divisions
+У слоя нет сетки: создайте её в режиме Mesh («Авто-сетка»)|The layer has no mesh: create one in Mesh mode (“Auto mesh”)
+Слой сменён: формы прежней сетки сброшены (Undo вернёт)|Layer changed: shapes of the previous mesh were reset (Undo restores them)
+Сетка слоя - на другом рисунке: перейдите к нему|The layer mesh is on another drawing: go to it
+Поставьте точку на узел контроллера|Place the point on a controller node
+Сетка изменилась: старые формы сброшены, ключ формы добавлен|The mesh changed: old shapes were reset, shape key added
+Форма узла обновлена|Node shape updated
+Ключ формы добавлен|Shape key added
+На этом узле нет ключа формы|This node has no shape key
+Ключ формы удалён|Shape key deleted
+Нет контроллеров: ≡ → «Новый контроллер»|No controllers: ≡ → “New controller”
+Выберите контроллер|Choose a controller
+Выберите слой с сеткой: ≡ → «Слой с сеткой»|Choose a mesh layer: ≡ → “Mesh layer”
+Слой контроллера удалён: контроллер не действует. ≡ → «Слой с сеткой»|The controller layer was deleted: the controller is inactive. ≡ → “Mesh layer”
+Сетка слоя изменилась: формы не подходят и не действуют. ADD KEY запишет новые|The layer mesh changed: the shapes don't fit and are inactive. ADD KEY records new ones
+Точку - на узел, правьте сетку инструментами Mesh, затем ADD KEY|Put the point on a node, edit the mesh with the Mesh tools, then ADD KEY
+2D-контроллер параметров (Бета)|2D Parameter Controller (Beta)
+Экспериментально: панель с 2D-площадкой (как в Live2D) двигает сетку Mesh по ключам форм. Открывается в режиме Mesh кнопкой «2D-контроллер β». Выключено - всё как раньше, контроллеры проекта сохраняются|Experimental: a panel with a 2D pad (like in Live2D) moves the Mesh by shape keys. Open it in Mesh mode with the “2D controller β” button. When off, everything works as before and the project's controllers are kept
+2D-контроллер β|2D controller β
+Закрыть 2D-контроллер|Close the 2D controller
+2D-контроллер|2D controller
+Новый контроллер|New controller
+Оси связаны: 2D-площадка|Axes linked: 2D pad
+Оси развязаны: два ползунка|Axes unlinked: two sliders
+Меню контроллера|Controller menu
+Переименовать…|Rename…
+Оси и деления…|Axes and divisions…
+Слой с сеткой…|Mesh layer…
+Удалить контроллер|Delete controller
+между узлами|between nodes
+◆ Кадр|◆ Frame
+◇ Кадр|◇ Frame
+Удалить контроллер?|Delete the controller?
+Ключи форм и ключи таймлайна контроллера будут удалены. Отменить можно через Undo.|The controller's shape keys and timeline keys will be deleted. You can revert this with Undo.
+2D-площадка контроллера|Controller 2D pad
+Имя контроллера|Controller name
+Оси и деления|Axes and divisions
+Ось X (по горизонтали)|X axis (horizontal)
+Ось Y (по вертикали)|Y axis (vertical)
+Ключи форм остаются в узлах с тем же положением. Подписи узлов - например «закрыт», «полуоткрыт», «открыт».|Shape keys stay at nodes with the same position. Node labels are, for example, “closed”, “half open”, “open”.
+Имя оси|Axis name
+Деления|Divisions
+одна ось|single axis
+Узел|Node
+Слой с сеткой|Mesh layer
+В проекте нет слоёв с сеткой: выберите слой, включите режим Mesh и нажмите «Авто-сетка» (или «Кисть сетки», «Точки и линии»).|The project has no mesh layers: select a layer, turn on Mesh mode and tap “Auto mesh” (or “Mesh brush”, “Points and lines”).
+Смена слоя сбрасывает формы: они записаны под вершины прежней сетки (Undo вернёт).|Changing the layer resets the shapes: they were recorded for the vertices of the previous mesh (Undo restores them).
+Слои с сеткой…|Mesh layers…
+Слои с сеткой|Mesh layers
+Отметьте слои, которые меняет этот контроллер: один ключ узла записывает формы всех отмеченных слоёв.|Check the layers this controller changes: one node key records the shapes of all checked layers.
+Слой удалён|Layer deleted
+не действует|inactive
+Снятие отметки удаляет формы этого слоя (Undo вернёт). Новый слой получает формы при следующем ADD KEY.|Unchecking removes this layer’s shapes (Undo restores them). A new layer gets shapes on the next ADD KEY.
+Привязать выделенные|Bind selected
+Слоёв на контроллере уже максимум|The controller already has the maximum number of layers
+Слой отвязан: его формы удалены (Undo вернёт)|Layer unbound: its shapes were removed (Undo restores them)
+Среди выделенных нет новых слоёв с сеткой|No new mesh layers among the selected ones
+Привязано слоёв с сеткой: {}|Mesh layers bound: {}
+Сетка изменилась у слоёв: {} - их старые формы сброшены, ключ записан|Mesh changed on layers: {} - their old shapes were reset, key recorded
+Ключ узла обновлён: слоёв {}|Node key updated: {} layers
+Ключ формы добавлен: слоёв {}|Shape key added: {} layers
+Привяжите слои с сеткой: ≡ → «Слои с сеткой»|Bind mesh layers: ≡ → “Mesh layers”
+Слои контроллера удалены: контроллер не действует. ≡ → «Слои с сеткой»|The controller’s layers were deleted: the controller is inactive. ≡ → “Mesh layers”
+У привязанных слоёв нет сетки: создайте её в режиме Mesh («Авто-сетка»)|The bound layers have no mesh: create one in Mesh mode (“Auto mesh”)
+Сетка изменилась у слоёв: {} - их старые формы не действуют. ADD KEY запишет новые|Mesh changed on layers: {} - their old shapes are inactive. ADD KEY records new ones
+Слоёв с сеткой: {} из {}. Точку - на узел, правьте сетки инструментами Mesh, затем ADD KEY|Mesh layers: {} of {}. Put the point on a node, edit the meshes with Mesh tools, then ADD KEY
+Правка сетки не записана: ADD KEY запишет её в этот узел (или Undo)|Mesh edit not recorded: ADD KEY will record it into this node (or Undo)
+Есть незаписанная правка сетки или пинов: ADD KEY запишет её в узел точки|There is an unrecorded mesh or pin edit: ADD KEY records it into the point’s node
+Ключ узла записан только для слоя «{}»|Node key recorded only for layer “{}”
+Новый контроллер…|New controller…
+Подпись узла…|Node label…
+Подпись узла|Node label
+ADD KEY только для слоя|ADD KEY only for layer
+Править слой:|Edit layer:
+Выделенные слои с сеткой привяжутся к контроллеру. Имена осей и узлов можно поменять позже.|Selected mesh layers will be bound to the controller. Axis and node names can be changed later.
+Свой 2D (X × Y)|Custom 2D (X × Y)
+Рот: Mouth Form × Mouth Open|Mouth: Mouth Form × Mouth Open
+Гласные: MOUTH A I U E O|Vowels: MOUTH A I U E O
+Глаз: Eyeball X × Eyeball Y|Eye: Eyeball X × Eyeball Y
+Ползунок: одна ось 0..1|Slider: one axis 0..1
+Рот|Mouth
+Гласные|Vowels
+Глаз|Eye
+Ползунок|Slider
+Свой 2D|Custom 2D
+Ключ записан в новый узел между узлами: {}|Key recorded into a new node between nodes: {}
+Ключ записан в ближайший узел: {}|Key recorded into the nearest node: {}
+Слои с правкой привязаны к контроллеру: {}|Edited layers bound to the controller: {}
+Правка у слоёв без привязки: {}. ADD KEY привяжет их и запишет форму|Edits on unbound layers: {}. ADD KEY binds them and records the shape
+ADD KEY добавит узел|ADD KEY adds a node
+Предыдущий ключ 2D-контроллера|Previous 2D controller key
+Следующий ключ 2D-контроллера|Next 2D controller key
+Свернуть контроллер|Collapse controller
+Развернуть контроллер|Expand controller
+Свернуть остальные|Collapse others
+2D-контроллер: правка ждёт ADD KEY, ключи таймлайна не пишутся|2D controller: edits wait for ADD KEY, no timeline keys are written
+только трансформация|transform only
+Сдвиг, масштаб и поворот слоя инструментом «Трансформация» при открытом контроллере тоже записываются в ключ (слой привяжется сам, сетка не нужна).|Moving, scaling and rotating a layer with the Transform tool while the controller is open is also recorded into the key (the layer binds itself, no mesh needed).
+Трансформация записана в ключ узла: слоёв {}|Transform recorded into the node key: layers {}
+Незаписанная трансформация слоёв: {}. ADD KEY запишет её в узел точки|Unrecorded layer transform: {}. ADD KEY records it into the point's node
+Плавно в начале и в конце|Ease in and out
+Удалено ключей 2D: {}|2D keys deleted: {}
+Переход ключей 2D|2D key transition
+Выберите ключи 2D на таймлайне|Select 2D keys on the timeline
+Кривая ключей 2D|2D key curve
+Переход значения оси к следующему ключу. Значение не выходит за пределы оси 0..1.|How the axis value moves to the next key. The value stays within the axis range 0..1.
+Ключ на этом кадре уже стоит|There is already a key on this frame
+Папок уже максимум|Maximum number of folders reached
+Папка {}|Folder {}
+Ключи 2D|2D keys
+Все ключи контроллера|All controller keys
+Показать строки осей|Show axis rows
+Скрыть строки осей|Hide axis rows
+Ключ контроллера на текущем кадре|Controller key on the current frame
+Ключ оси на текущем кадре|Axis key on the current frame
+Показать окно 2D-контроллера|Show the 2D controller window
+Развернуть окно 2D-контроллера|Expand the 2D controller window
+Свернуть окно 2D-контроллера в шапку|Collapse the 2D controller window to its title bar
+Новая папка…|New folder…
+Спрятать у края|Hide at the edge
+Цвет и папка…|Color and folder…
+Снять ключ кадра|Remove the frame key
+Развернуть папку|Expand folder
+Свернуть папку|Collapse folder
+Цвет метки|Label color
+Контроллер|Controller
+Цвет метки: ключи контроллера на таймлайне|Label color: the controller's keys on the timeline
+Имя папки|Folder name
+Цветная метка|Color label
+Удалить папку (контроллеры останутся)|Delete folder (controllers are kept)
+Ползунок оси|Axis slider
+Ключ оси на кадре: тап - обновить, долгое нажатие - снять|Axis key on this frame: tap to update, long press to remove
+Поставить ключ оси на кадре|Set an axis key on this frame
+Переход ключей 2D: {}|2D key transition: {}
+Кривая ключей 2D: {}|2D key curve: {}
+Размер окна|Window size
+Пресеты перехода|Transition presets
+Переход: График…|Transition: Graph…
+Ползунок с центром: −1..0..1|Centred slider: −1..0..1
+Ползунок с центром|Centred slider
+Нейтраль в центре, формы влево (−1) и вправо (+1) - как HEART_EYES или брови в Live2D|Neutral in the centre, shapes to the left (−1) and right (+1) - like HEART_EYES or brows in Live2D
+Брызги|Splatter
+Выделите на таймлайне 2 и больше ключей|Select 2 or more keys on the timeline
+Групп кистей уже 60: удалите ненужные|There are already 60 brush groups: delete the ones you don't need
+Гуашь|Gouache
+Лента|Ribbon
+Мел|Chalk
+Мягкое свечение|Soft Glow
+Обводка: внутри цвет кисти, по краю кайма темнее того же оттенка; мазок, перекрывший сам себя, остаётся одним контуром|Outline: brush colour inside, a darker rim of the same hue along the edge; a stroke that overlaps itself keeps a single contour
+Перекрёстная штриховка|Cross-Hatching
+Сухой маркер|Dry Marker
+Темп выделенных ключей|Tempo of selected keys
+Уголь|Charcoal
+Удерживайте неподвижно в режиме Transform или с кистью и ластиком (и в полном рисовании): точка под пальцем отменяется, появляется капля. При выделении и деформации жест отключён|Hold still in Transform mode or with the brush and eraser (also in full-screen drawing): the dot under your finger is undone and the Color Picker appears. Disabled while selecting or deforming
+В группе пока нет кистей: «папка» у кисти → выберите группу|No brushes in this group yet: tap the folder icon on a brush → choose a group
+Все кисти|All brushes
+Группа кисти|Brush group
+Имя группы|Group name
+Например: Лайн, Текстуры, Фоны|For example: Lineart, Textures, Backgrounds
+Недавние|Recently used
+Новая группа кистей|New brush group
+Новая группа…|New group…
+Переименовать группу|Rename group
+Убрать из группы|Remove from group
+Удалить группу (кисти останутся)|Delete group (brushes are kept)
+2D-контроллер: живой глаз|2D controller: a living eye
+2D-площадка|2D pad
+«Выделение ключей рамкой»: обведите ромбы ключей - появится строка действий. «Копировать» запоминает ключи, «Вырезать» запоминает и убирает, «Вставить» ставит их с кадра плейхеда, «Дублировать» (две страницы) - сразу после выделенных. «Кривые (Easing)» открывает график плавности: тяните узел и его усики. Подробно - урок про ключи и графики.|“Box-select keys”: draw around the key diamonds and an action row appears. “Copy” remembers the keys, “Cut” remembers and removes them, “Paste” places them starting at the playhead frame, “Duplicate” (two sheets) right after the selected ones. “Curves (Easing)” opens the smoothness graph: drag a node and its handles. Details are in the lesson on keys and graphs.
+«Дублировать» (значок с двумя страницами) ставит копию выделенных ключей сразу после последнего выделенного кадра - удобно повторить движение. Скопированное раньше при этом остаётся: «Вставить» вставит прежние ключи. «Реверс» (круговая стрелка) разворачивает порядок выделенных ключей, «Удалить ключи» (корзина) убирает их.|“Duplicate” (the two-sheets icon) places a copy of the selected keys right after the last selected frame, handy for repeating a motion. Whatever you copied before stays: “Paste” still inserts the earlier keys. “Reverse” (circular arrow) flips the order of the selected keys, “Delete keys” (trash can) removes them.
+«Свойства» → «Клип» → «Темп выделенных ключей»|“Properties” → “Clip” → “Tempo of selected keys”
+Анимация на таймлайне|Animate on the timeline
+Взгляд и моргание из четырёх слоёв с сеткой|Gaze and blink from four mesh layers
+Включите 2D-контроллер|Turn on the 2D controller
+Выделите на таймлайне 2 и больше ключей и откройте «Свойства» → «Клип»: в блоке «Темп выделенных ключей» «Растянуть ×2» замедляет движение (ключи расходятся вдвое), «Сжать ÷2» ускоряет. Рядом - скорость всего клипа.|Select 2 or more keys on the timeline and open “Properties” → “Clip”: in “Tempo of selected keys”, “Stretch ×2” slows the motion down (keys spread twice as far apart) and “Compress ÷2” speeds it up. The speed of the whole clip is right next to it.
+Выделите слои век и белка, «Новый контроллер…» → «Ползунок: одна ось 0..1», переименуйте, например, в Моргание. Поставьте ползунок на 1, опустите вершины верхнего века к нижнему (белок сожмите под веки) и нажмите «ADD KEY». Положение 0 - открытый глаз.|Select the eyelid and eye-white layers, then “New controller…” → “Slider: one axis 0..1” and rename it “Blink”. Set the slider to 1, move the upper-eyelid vertices down to the lower lid (squeeze the eye white under the lids) and tap “ADD KEY”. Position 0 is the open eye.
+Выделите слои радужки и обоих век и нажмите «2D-контроллер β». В окне контроллера откройте меню и выберите «Новый контроллер…» → «Глаз: Eyeball X × Eyeball Y». Выделенные слои с сеткой сразу привяжутся; позже их меняют через «Слои с сеткой…».|Select the iris layer and both eyelid layers and tap “2D controller β”. In the controller window open the menu and choose “New controller…” → “Eye: Eyeball X × Eyeball Y”. The selected mesh layers are bound right away; you can change them later via “Mesh layers…”.
+Каждая часть глаза - на своём слое, иначе её не сдвинуть отдельно. Нажмите «Добавить слой» четыре раза и нарисуйте снизу вверх: белок глаза, радужку со зрачком, нижнее веко с ресницами, верхнее веко с ресницами. Имена слоёв помогут не запутаться.|Each part of the eye goes on its own layer, otherwise it can't move separately. Tap “Add layer” four times and draw from bottom to top: the eye white, the iris with the pupil, the lower lid with lashes, the upper lid with lashes. Naming the layers keeps things clear.
+Ключ формы ставится для всех привязанных слоёв сразу; «ADD KEY только для слоя» в меню - для одного.|A shape key is set for all bound layers at once; “ADD KEY only for layer” in the menu sets it for one.
+Ключи взгляда: ADD KEY|Gaze keys: ADD KEY
+Контроллер взгляда|The “Gaze” controller
+Контроллер моргания|The “Blink” controller
+Нажмите «Выделение ключей рамкой» рядом с «◆ Add Key», обведите ключи и потяните - они сдвинутся вместе. Появится строка действий: «Копировать», «Вставить», значки «Общая кривая» (график), «Реверс» (круговая стрелка), «Дублировать» (две страницы) и «Удалить ключи» (корзина). Темп («Растянуть ×2», «Сжать ÷2») - в «Свойства» → «Клип».|Tap “Box-select keys” next to “◆ Add Key”, draw a box around keys and drag - they move together. An action row appears: “Copy”, “Paste” and the icons “Shared curve” (graph), “Reverse” (circular arrow), “Duplicate” (two sheets) and “Delete keys” (trash can). Tempo (“Stretch ×2”, “Compress ÷2”) is in “Properties” → “Clip”.
+Переключитесь в режим «Сетка», выберите слой и нажмите «Авто-сетка». Повторите для всех четырёх слоёв: радужке хватит «Стандарт», векам с ресницами лучше «Высокая» - веко гнётся плавнее.|Switch to “Mesh” mode, select a layer and tap “Auto mesh”. Repeat for all four layers: “Standard” is enough for the iris, the lashed eyelids are better with “High” - the lid bends more smoothly.
+Перетащите точку на 2D-площадке в правый край, сдвиньте вершины сетки радужки вправо (веки можно чуть подтянуть следом) и нажмите «ADD KEY». Так же сделайте влево, вверх и вниз. Между узлами формы смешиваются сами: точка посередине - взгляд наискосок.|Drag the point on the 2D pad to the right edge, move the iris mesh vertices to the right (you can nudge the lids along) and tap “ADD KEY”. Do the same for left, up and down. Between nodes the shapes blend on their own: a point in between gives a diagonal glance.
+Пока окно открыто, правка сетки ждёт ADD KEY и не пишет ключи таймлайна.|While the window is open, mesh edits wait for ADD KEY and don't write timeline keys.
+Попробуйте прямо здесь в приложении: нарисуйте глаз на четырёх слоях (ресницы сверху, радужка со зрачком, белок, ресницы снизу), наложите на каждый слой Mesh и поэкспериментируйте с ключами 2D-контроллера: взгляд в стороны, моргание, прищур.|Try it right here in the app: draw an eye on four layers (upper lashes, iris with pupil, eye white, lower lashes), put a Mesh on each layer and experiment with the 2D controller keys: glancing sideways, blinking, squinting.
+Попробуйте сами|Try it yourself
+Порядок работы: слои → сетка на каждом слое → контроллер и ключи. Так формы ключей ложатся на готовую сетку.|Workflow: layers → a mesh on each layer → controller and keys. That way the key shapes sit on a finished mesh.
+Поставьте плейхед на кадр, сдвиньте точку контроллера и нажмите «◆ Кадр» - на таймлайне в группе «2D» появится ключ в цвете контроллера. Ключи моргания 0 → 1 → 0 за 3-4 кадра - живое моргание; взгляд между ключами идёт по кривой.|Put the playhead on a frame, move the controller point and tap “◆ Frame” - a key in the controller's colour appears in the “2D” group on the timeline. “Blink” keyed 0 → 1 → 0 over 3-4 frames makes a lively blink; the gaze follows a curve between keys.
+Сетка на каждый слой|A mesh on every layer
+Темп ключей|Key tempo
+Четыре слоя глаза|Four eye layers
+Это бета-функция: «Настройки» → «2D-контроллер параметров (Бета)». После этого в режиме «Сетка» появится кнопка «2D-контроллер β».|This is a beta feature: “Settings” → “2D Parameter Controller (Beta)”. After that the “2D controller β” button appears in “Mesh” mode.
+вкладки «Свойства»|“Properties” tabs
+окно 2D-контроллера|2D controller window
+окно 2D-контроллера, внизу|2D controller window, at the bottom
+строка действий с ключами (значок графика)|key action row (graph icon)
+строка действий с ключами (значок)|key action row (icon)
+шапка окна 2D-контроллера|2D controller window header
+G-перо|G-Pen
+Волокна|Fibers
+Пастель|Pastel
+Хайлайтер|Highlighter
+До конца проекта не помещается ни одного повтора цикла|Not a single cycle repeat fits before the end of the project
+Что работает с 2D-контроллером|What works with the 2D controller
+Ключи 2D-контроллера запоминают только деформацию слоёв с сеткой. Работают: в режиме «Сетка» - деформирующая «Кисть» (толкает вершины сетки), перетаскивание вершин и «Пин», сетка из «Точки и линии», а также «Warp», «Перспектива» и «Трансформ». «Деформация» в режиме рисования - другой инструмент: она меняет пиксели рисунка, и ключи 2D-контроллера ею не создать.|2D controller keys record only the deformation of layers with a mesh. These work: in “Mesh” mode the deforming “Brush” (pushes mesh vertices), dragging vertices and “Pin”, a mesh built with “Points and lines”, plus “Warp”, “Perspective” and “Transform”. “Deform” in drawing mode is a different tool: it changes the pixels of the drawing and cannot create 2D controller keys.
+левая панель в режиме «Сетка» (кисть деформации сетки)|left panel in “Mesh” mode (mesh deform brush)
+левая панель инструментов (не для 2D-контроллера)|left tool panel (not for the 2D controller)
+Кисть «Деформация» правит сам рисунок - для 2D-контроллера берите «Кисть» в режиме «Сетка».|The “Deform” brush edits the drawing itself - for the 2D controller use the “Brush” in “Mesh” mode.
+Своя длина цикла…|Custom cycle length…
+До конца проекта|To the end of the project
+Цикл: {} кадров ×{}|Cycle: {} frames ×{}
+Своя длина цикла|Custom cycle length
+Выделите рисунки цикла на покадровом слое или поставьте плейхед на рисунок|Select the cycle drawings on a frame-by-frame layer or put the playhead on a drawing
+Один цикл: {} кадров ({} с)|One cycle: {} frames ({} s)
+Длина цикла, секунд|Cycle length, seconds
+Длина цикла, кадров|Cycle length, frames
+Повторов: {} · итого {} кадров ({} с)|Repeats: {} · total {} frames ({} s)
+Длина округляется до целых циклов: стык конца и начала совпадает|The length is rounded to whole cycles: the end meets the start seamlessly
+Введите длину больше нуля (не больше {} циклов)|Enter a length greater than zero (at most {} cycles)
+Объём текстуры|Texture volume
+Нажим → зерно|Pressure → grain
+Действует у кисти с зерном: карандаш, уголь, пастель, сухой маркер, гуашь|Works with grainy brushes: pencil, charcoal, pastel, dry marker, gouache
+Нажим → прозрачность: {}%|Pressure → transparency: {}%
+Нажим → прозрачность|Pressure → transparency
+С «Нажим → зерно»: сколько фактуры остаётся при сильном нажиме («Пастель»). Без него: впадины текстуры темнее цвета кисти («Гуашь»)|With «Pressure → grain»: how much texture stays at firm pressure («Pastel»). Without it: texture valleys are darker than the brush color («Gouache»)
+Только перо: чем слабее нажим, тем прозрачнее мазок. 0 - выключено (остаются значения самих кистей из «Студии кистей»), 100 - при самом лёгком касании мазок почти невидим. Толщину по нажиму задаёт кисть, эта настройка - только прозрачность. Маркер, «Обводка» и ластик не меняются|Pen only: the lighter the pressure, the more transparent the stroke. 0 is off (the brushes keep their own values from the Brush Studio), 100 makes the lightest touch almost invisible. The brush sets thickness by pressure; this setting controls only transparency. The marker, Outline and eraser are not affected
+В окно|To window
+Долгое удержание|Long hold
+Задвинуть к краю|Slide to edge
+Закрыть окно цвета|Close color window
+Защита от ладони|Palm rejection
+Как «Рисование касанием: авто» в Krita: после первого касания пером палец и ладонь больше не рисуют - пальцы только двигают, масштабируют и поворачивают холст, касание двумя пальцами - «Отменить». Выключите, если рисуете и пальцем, и пером|Like Krita's «Touch painting: auto»: after the first pen touch, fingers and the palm no longer draw - fingers only pan, zoom and rotate the canvas, a two-finger tap is «Undo». Turn off if you draw with both a finger and a pen
+Как перо ведёт себя на полях «Размер», «Непр.» и ползунках панелей. «После удержания» (по умолчанию) - свайп пером листает строку, значение меняется, только если подержать перо на поле и повести. «Долгое удержание» - ещё надёжнее. «Сразу» - как раньше. Строку кисти можно листать и за полоску-хват слева|How the pen behaves on the «Size» and «Opac.» fields and panel sliders. «After hold» (default): a pen swipe scrolls the row; the value changes only if you hold the pen on the field and then drag. «Long hold» is even safer. «Immediately» works as before. The brush row can also be scrolled by the grip strip on the left
+Крупное пятно касания считается ладонью: начатый ею штрих отменяется, касание не делает «Отменить». Работает на экранах, которые сообщают размер касания|A large touch area counts as a palm: the stroke it started is canceled and the touch does not trigger «Undo». Works on screens that report touch size
+Ладонь по размеру касания|Palm by touch size
+Мазок у края холста: слой получает поле за краем, пожалуйста, подождите|Stroke at the canvas edge: the layer is getting a margin beyond the edge, please wait
+Отклик пера на панелях|Pen response on panels
+Пальцем не рисовать после пера|No finger drawing after pen
+Показать окно цвета|Show color window
+После удержания|After hold
+Потяните, чтобы прокрутить панель|Drag to scroll the panel
+Расширяем слой|Expanding layer
+Сразу|Immediately
 """

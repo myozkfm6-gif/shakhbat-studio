@@ -98,7 +98,7 @@ class Sprint55WiringTest {
 
     @Test fun clipSpeedUsesConsistentFactors() {
         val sp = body(vm, "fun setClipSpeed(speed: Float)")
-        assertTrue(sp.contains("ClipSpeed.factors(clip.keySpeed, clip.speed, target)"))
+        assertTrue(sp.contains("ClipSpeed.factors(clip.keySpeed, clip.speed, 1f)"))   // 0.6.9: один раз - к базе 1x
         assertTrue(sp.contains("ClipSpeed.length(clip.length, fs.length)"))
         assertFalse(sp.contains("retimeTrack(id, legacy)"))
     }

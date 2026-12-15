@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -72,7 +73,11 @@ fun ColorPickerDialog(
     initial: Long,
     onColor: (Long) -> Unit,
     onEyedropper: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** 0.8.22: содержимое без диалога - для плавающего окна цвета ([com.vibetoon.ui.ColorWindowOverlay]). */
+    asWindow: Boolean = false,
+    /** 0.8.22: кнопка «В окно» - открепить круг цвета в плавающее окно (null - кнопки нет). */
+    onDetach: (() -> Unit)? = null
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prefs = ctx.getSharedPreferences("vt_colors", android.content.Context.MODE_PRIVATE)
@@ -151,6 +156,11 @@ fun ColorPickerDialog(
         onColor(c)
     }
     fun close() { saveColor(current()); onDismiss() }
+    // 0.8.22: окно открыто долго - цвет, взятый пипеткой или из панели, приходит снаружи; окно встаёт на него
+    // (оттенок чёрного/серого сохраняется, как у палитры). Свой же цвет (только что выбранный) ничего не сбрасывает.
+    if (asWindow) androidx.compose.runtime.LaunchedEffect(initial) {
+        if ((initial and 0xFFFFFFL) != (current() and 0xFFFFFFL)) { setArgb(initial); hex = hexOf(current()) }
+    }
 
     // 0.3.1: раскладка по ширине окна (ColorPickerLayout): в портрете телефона круг и палитра сверху, вкладки
     // HSV / RGB / HSB равными долями на всю ширину (раньше чипы в прокрутке обрезались и наезжали), ниже три ползунка
@@ -281,7 +291,7 @@ fun ColorPickerDialog(
     /** Пипетка: в компактной раскладке - кнопка-значок рядом с текущим цветом, в широкой - кнопка с подписью. */
     @Composable
     fun EyedropperIcon() {
-        androidx.compose.material3.OutlinedIconButton(onClick = { onEyedropper(); onDismiss() }, modifier = Modifier.size(40.dp)) {
+        androidx.compose.material3.OutlinedIconButton(onClick = { onEyedropper(); if (!asWindow) onDismiss() }, modifier = Modifier.size(40.dp)) {
             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Colorize, com.vibetoon.ui.i18n.L("Пипетка"))
         }
     }
@@ -346,6 +356,28 @@ fun ColorPickerDialog(
         }
     }
 
+    if (asWindow) {
+        // 0.8.22: плавающее окно - компактно: круг | образцы, пипетка и цвет; ниже три ползунка. Палитры, HEX и
+        // вкладки - в полном окне (кнопка цвета на панели, пока окно закрыто)
+        // 0.8.23: круг по ширине окна (узкий экран - окно уже, круг меньше, правая колонка не обрезается)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wheelDp = ColorPickerLayout.windowWheelDp(maxWidth.value - 16f)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding8(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                Wheel(wheelDp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        EyedropperIcon()
+                        Preview()
+                    }
+                    Swatches()
+                }
+            }
+            Sliders(ColorPickerLayout.WINDOW_FIELD_DP)
+        }
+        }
+        return
+    }
     AlertDialog(
         onDismissRequest = ::close,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -396,9 +428,13 @@ fun ColorPickerDialog(
                 }
             }
         },
-        confirmButton = { TextButton(::close) { Text("Готово") } }
+        confirmButton = { TextButton(::close) { Text("Готово") } },
+        // 0.8.22: круг цвета - в плавающее окно (пока оно открыто, кружка на верхней панели нет)
+        dismissButton = onDetach?.let { detach -> { TextButton({ saveColor(current()); detach() }) { Text("В окно") } } }
     )
 }
+
+private fun Modifier.padding8(): Modifier = this.then(Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
 
 private fun hexOf(argb: Long) = ColorModels.hex(argb)
 

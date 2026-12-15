@@ -18,7 +18,7 @@ int main() {
     assert(textureBytes(1024, 1024) == 1024u * 1024u * 4u * 4u / 3u);
     // спринт 66: без переполнения 32-битного size_t (armeabi-v7a): огромная текстура не «бесплатна» для бюджета
     assert(textureBytes(16384, 16384) > 1024u * kMiB);          // 1.33 ГБ с mip, не 0 после переполнения
-    assert(!fits(512u * kMiB, textureBytes(16384, 16384), kMaxBudget));
+    assert(!fits(768u * kMiB, textureBytes(16384, 16384), kMaxBudget));   // 0.7.7: потолок 2048 МБ
 
     // Замена того же размера памяти не требует, другого - требует полной новой.
     assert(uploadNeed(100, 100, true, 100, 100) == 0);
@@ -53,6 +53,26 @@ int main() {
 
     // Пустые записи не считаются.
     assert(!plan({{1, 1, 0, false}}, 100, 10, 100, out) && out.empty());
+
+    // 0.7.7: потолок 2048 МБ (бюджет растёт, пока у планшета есть свободная память), 1.8 ГБ проходит без обрезки
+    assert(kMaxBudget == 2048u * kMiB);
+    assert(clampBudget(int64_t(1843) * kMiB) == 1843u * kMiB);
+
+    // 0.7.7: явное освобождение (скрытый слой, далёкая плашка): только существующие и незакреплённые, без повторов,
+    // в порядке запроса; закреплённые (в сцене, под кистью, изменённые, не разрешённые) не трогаются никогда
+    {
+        std::vector<Candidate> rc = {
+            {10, 5, 40, false},   // скрытый слой
+            {11, 9, 40, true},    // в сцене
+            {12, 1, 0, false},    // пустая запись
+            {13, 2, 20, false},   // далёкая плашка
+        };
+        std::vector<int> r = releasePlan(rc, {13, 10, 10, 11, 12, 99});
+        assert(r.size() == 2 && r[0] == 13 && r[1] == 10);
+        assert(releasePlan(rc, {}).empty());
+        assert(releasePlan({}, {10, 11}).empty());
+        assert(releasePlan(rc, {11}).empty());
+    }
 
     std::puts("TextureBudgetPolicyTest OK");
     return 0;

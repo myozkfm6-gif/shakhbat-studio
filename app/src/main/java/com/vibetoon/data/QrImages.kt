@@ -47,7 +47,7 @@ object QrImages {
      * Итог чтения картинки: [text] - строка QR (null - кода нет); [opened] = false - файл не открылся как картинка;
      * [image] (0.5.8, только при keep = true и ненайденном коде) - открытая картинка для ручной рамки.
      */
-    class UriRead(val text: String?, val opened: Boolean, val image: Bitmap? = null)
+    class UriRead(val text: String?, val opened: Boolean, val image: Bitmap? = null, val spots: List<com.vibetoon.domain.qr.QrScan.Spot> = emptyList())
 
     /** QR с картинки по [uri] (фото камеры, скриншот, PNG из чата): сначала крупно, затем уменьшенной. */
     fun decodeUri(ctx: Context, uri: Uri): String? = readUri(ctx, uri).text
@@ -89,9 +89,32 @@ object QrImages {
         return UriRead(null, opened)
     }
 
-    /** Автопоиск по всей картинке: найден код - итог; не найден - картинка для рамки ([keep]) или null (картинка освобождена). */
+    /**
+     * Автопоиск по всей картинке: найден код - итог; не найден - картинка для рамки ([keep]) или null (картинка освобождена).
+     * 0.8.5: сначала все коды сразу ([QrDecoder.scan]): два и больше - картинка остаётся для окна обрезки ([UriRead.spots],
+     * при [keep]), а не читается «первый попавшийся»; ровно один прочитанный - он; ни одного - прежний подробный поиск по
+     * вариантам картинки. Пиксели картинки читаются один раз на оба прохода и после них не хранятся.
+     */
     private fun found(bmp: Bitmap, keep: Boolean): UriRead? {
-        val text = runCatching { decode(bmp) }.getOrNull()
+        val w = bmp.width; val h = bmp.height
+        if (w <= 0 || h <= 0) { bmp.recycle(); return null }
+        var text: String? = null
+        var spots: List<com.vibetoon.domain.qr.QrScan.Spot> = emptyList()
+        runCatching {
+            val px = IntArray(w * h)
+            bmp.getPixels(px, 0, w, 0, 0, w, h)
+            spots = runCatching { QrDecoder.scan(w, h, px) }.getOrDefault(emptyList())
+            text = when (com.vibetoon.domain.qr.QrScan.route(spots)) {
+                com.vibetoon.domain.qr.QrScan.Route.CROP -> null
+                com.vibetoon.domain.qr.QrScan.Route.SINGLE -> spots[0].text
+                com.vibetoon.domain.qr.QrScan.Route.NONE -> decodePixels(w, h, px)
+            }
+        }
+        if (spots.size >= 2) {
+            if (keep) return UriRead(null, true, bmp, spots)
+            bmp.recycle()
+            return UriRead(null, true, null, spots)
+        }
         if (text != null) { bmp.recycle(); return UriRead(text, true) }
         if (keep) return UriRead(null, true, bmp)
         bmp.recycle()

@@ -315,7 +315,8 @@ class Release058Test {
         assertTrue(img.contains("return QrDecoder.decodeRegion(sw, sh, px, intArrayOf(box[0] - x0, box[1] - y0, box[2] - x0, box[3] - y0))"))
         val dlg = kt("ui/shell/BrushTransferChoice.kt")
         assertTrue(dlg.contains("onRegion: (Float, Float, Float, Float) -> Unit"))
-        assertTrue(dlg.contains("QrFrameEditor(frame.preview, region, enabled = !frame.busy) { region = it }"))
+        // 0.8.5: тот же редактор рамки, плюс найденные коды (spots) для выбора касанием
+        assertTrue(dlg.contains("QrFrameEditor(frame.preview, region, enabled = !frame.busy, spots = spots, picked = picked, onPick = ::pick) { region = it; picked = -1 }"))
         assertTrue(dlg.contains("Text(\"Распознать\")") && dlg.contains("Text(\"Весь кадр\")"))
         assertTrue(dlg.contains("detectDragGestures("))
         // окно и в конструкторе, и в редакторе (меню ⋮) передаёт рамку модели

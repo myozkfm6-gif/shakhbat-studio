@@ -6,7 +6,7 @@ package com.vibetoon.domain.render
  * Формат пакетов (см. RenderNative и render/PackPolicy.h):
  *  - сцена: ops по 4 int, params по 8 float на операцию;
  *  - Warp: 32 float на слой; перспектива: 9 float на слой; Turbulent Displace: 4 float на слой;
- *  - эффекты: counts[i] записей по 10 float на слой, записи слоя идут подряд в порядке стека (снизу вверх: первая
+ *  - эффекты: counts[i] записей по FX_STRIDE (0.7.3: 18, было 10) float на слой, записи слоя идут подряд в порядке стека (снизу вверх: первая
  *    применяется первой); native применяет их тем же порядком, буфер A -> B на каждую запись;
  *  - сетки: [вершин, треугольников] на слой, 4 float на вершину, 3 индекса на треугольник.
  *
@@ -20,7 +20,7 @@ object ScenePack {
     const val WARP_STRIDE = 32
     const val PERSP_STRIDE = 9
     const val TURB_STRIDE = 4
-    const val FX_STRIDE = 10
+    const val FX_STRIDE = com.vibetoon.domain.anim.EffectMath.RECORD   // 0.7.3: 18 (было 10), = vt::pack::kFxStride
 
     /**
      * Найденные рассогласования (пустой список — пакет согласован). [deep] = false — только длины (дёшево, на каждой

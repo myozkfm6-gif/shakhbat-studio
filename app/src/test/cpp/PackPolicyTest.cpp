@@ -17,17 +17,24 @@ int main() {
     static_assert(fixedPrefix(2, 1000, 9) == 2, "extra data ignored");
     static_assert(fixedPrefix(5, 40, 0) == 0, "bad stride");
 
-    // Эффекты: отрицательный счётчик не уменьшает требуемую длину (раньше [-5, 5] при 0 данных читал 50 float)
+    // Эффекты: отрицательный счётчик не уменьшает требуемую длину (раньше [-5, 5] при 0 данных читал 50 float).
+    // Правило префикса - при любом шаге записи (до 0.7.3 был 10)
     const int evil[] = {-5, 5};
-    assert(effectPrefix(evil, 2, 0) == 1);       // второй слой не помещается
-    assert(effectPrefix(evil, 2, 50) == 2);
+    assert(effectPrefix(evil, 2, 0, 10) == 1);       // второй слой не помещается
+    assert(effectPrefix(evil, 2, 50, 10) == 2);
     const int ok[] = {2, 0, 1};
-    assert(effectPrefix(ok, 3, 30) == 3);
-    assert(effectPrefix(ok, 3, 29) == 2);        // первые два слоя (2 + 0 эффектов) целы
-    assert(effectPrefix(ok, 3, 19) == 0);
-    assert(effectPrefix(nullptr, 3, 100) == 0);
+    assert(effectPrefix(ok, 3, 30, 10) == 3);
+    assert(effectPrefix(ok, 3, 29, 10) == 2);        // первые два слоя (2 + 0 эффектов) целы
+    assert(effectPrefix(ok, 3, 19, 10) == 0);
+    assert(effectPrefix(nullptr, 3, 100, 10) == 0);
     const int huge[] = {INT_MAX, 1};
-    assert(effectPrefix(huge, 2, 100) == 0);     // без переполнения int
+    assert(effectPrefix(huge, 2, 100, 10) == 0);     // без переполнения int
+    // 0.7.3: запись - 18 чисел [тип, p0..p7, время, x0..x7] (как EffectMath.RECORD), шаг по умолчанию - kFxStride
+    static_assert(kFxStride == 18, "effect record = type + 8 params + time + 8 extras");
+    assert(effectPrefix(ok, 3, 3 * kFxStride) == 3);
+    assert(effectPrefix(ok, 3, 3 * kFxStride - 1) == 2);
+    assert(effectPrefix(ok, 3, 30) == 0);             // старый шаг 10 не принимается за целые записи
+    assert(effectPrefix(evil, 2, 5 * kFxStride) == 2);
 
     // Конечные числа
     const float good[] = {1.f, 0.f, -2.5f};

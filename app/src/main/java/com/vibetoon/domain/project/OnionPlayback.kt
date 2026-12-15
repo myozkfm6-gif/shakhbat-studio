@@ -62,6 +62,12 @@ object OnionPlayback {
         return maxOf(base, s.after * s.step + 1)
     }
 
+    /**
+     * 0.5.9: призрак [id] с рисунком [file] больше не нужен - на текущем кадре ([current]: место -> рисунок) этого места
+     * нет или там уже другой рисунок (быстрая протяжка ушла дальше). Тогда его рисунок не декодируется и не грузится.
+     */
+    fun stale(current: List<Pair<Int, String>>, id: Int, file: String): Boolean = current.none { it.first == id && it.second == file }
+
     /** Совпадают ли два списка призраков по месту, рисунку и виду (тогда сцену не нужно пересобирать). */
     fun <G> sameList(a: List<G>, b: List<G>, key: (G) -> Any?): Boolean =
         a.size == b.size && a.indices.all { key(a[it]) == key(b[it]) }

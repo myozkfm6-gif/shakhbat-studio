@@ -229,7 +229,7 @@ class Sprint50Test {
         val at = sc.fxIds.indexOf(100_010)
         assertTrue(at >= 0)
         var off = 0
-        for (k in 0 until at) off += sc.fxCounts[k] * 10
+        for (k in 0 until at) off += sc.fxCounts[k] * com.vibetoon.domain.render.ScenePack.FX_STRIDE   // 0.7.3: 18 (было 10)
         assertEquals(GroupTurb.MODE.toFloat(), sc.fxData[off], 0f)
         // рамка группы - объединение слоёв: (0,0)-(150,150)
         assertEquals(150f, sc.fxData[off + 7], 0.5f); assertEquals(150f, sc.fxData[off + 8], 0.5f)

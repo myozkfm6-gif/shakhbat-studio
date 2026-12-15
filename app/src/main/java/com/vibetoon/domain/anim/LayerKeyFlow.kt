@@ -96,11 +96,29 @@ object LayerKeyFlow {
      *  - [canKey] = false (ретайминг клипа: кадр проекта не совпадает с кадром анимации) - только существующий ключ.
      */
     fun transformEdit(anim: Animation, id: Int, frame: Int, before: LayerTransform, value: LayerTransform,
-                      effects: List<Effect>, auto: Boolean, canKey: Boolean): Animation? = when {
-        auto && canKey -> AutoKeyEdits.transform(anim, id, frame, before, value, effects)
-        anim.hasKey(id, frame) -> anim.withKey(id, frame, value)
+                      effects: List<Effect>, auto: Boolean, canKey: Boolean, split: Boolean = false): Animation? = when {
+        // 0.7.5: раздельные ключи свойств - ключ получают только изменённые свойства (PropertyKeys.edit); параметры
+        // эффектов - свои дорожки, их ключи при правке трансформации не ставятся
+        split && canKey && PropertyKeys.isTransformTrack(id) -> PropertyKeys.edit(anim, id, frame, before, value, auto)?.first
+        auto && canKey -> keepSplitKey(anim, id, frame, before, value)?.let { EffectTracks.snapshot(id, effects, it, frame) } ?: AutoKeyEdits.transform(anim, id, frame, before, value, effects)
+        // 0.8.7: ключ с раздельными свойствами (маска не «все») остаётся раздельным - правка добавляет в него только
+        // изменённые свойства; раньше он становился ключом ВСЕХ свойств и менял промежутки соседних ключей
+        anim.hasKey(id, frame) -> keepSplitKey(anim, id, frame, before, value) ?: anim.withKey(id, frame, value)
         anim.hasTrack(id) && canKey -> EffectTracks.snapshot(id, effects, anim.withKey(id, frame, value), frame)
         else -> null
+    }
+
+    /**
+     * 0.8.7: правка трансформации на кадре, где уже стоит ключ с раздельными свойствами ([Keyframe.split] по маске):
+     * ключ получает изменённые свойства ([Channels.changed]), остальные свойства и ключи других кадров не меняются.
+     * null - ключа нет или он «все свойства» (обычный путь).
+     */
+    fun keepSplitKey(anim: Animation, id: Int, frame: Int, before: LayerTransform, value: LayerTransform): Animation? {
+        val key = anim.tracks[id]?.keyAt(frame) ?: return null
+        if (key.mask == Channels.ALL) return null
+        val ch = Channels.changed(before, value)
+        if (ch == 0) return anim
+        return anim.withKey(id, frame, value, key.mask or ch)
     }
 
     /**

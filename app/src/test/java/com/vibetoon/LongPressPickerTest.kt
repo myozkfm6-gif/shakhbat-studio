@@ -21,7 +21,7 @@ class LongPressPickerTest {
         val ui = File("src/main/java/com/vibetoon/ui/MainScreen.kt").readText()
         assertTrue(settings.contains("getBoolean(\"long_press_picker\", false)"))
         assertTrue(settings.contains("putBoolean(\"long_press_picker\", longPressPicker)"))
-        assertTrue(vm.contains("_paintTool.value == null && _rasterTool.value == null"))
+        assertTrue(vm.contains("LongPressPicker.toolAllows(_paintTool.value != null, guideDrag != null, _rasterTool.value != null)"))   // 0.8.17: кисть тоже пускает пипетку
         assertTrue(vm.contains("_state.value != UiState.Loading && _state.value !is UiState.Rendering"))
         assertTrue(vm.contains("!_meshMode.value && !_warpTool.value && !_perspTool.value && !_liquifyTool.value"))
         assertTrue(ui.contains("LongPressPicker.cancelled"))

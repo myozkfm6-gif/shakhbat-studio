@@ -100,8 +100,10 @@ object BrushExchange {
         if (e.speedOpacity != d.speedOpacity) m["speedOpacity"] = e.speedOpacity
         put("speedBlur", e.speedBlur, d.speedBlur); put("pressureOpacity", e.pressureOpacity, d.pressureOpacity)
         put("pressureBlur", e.pressureBlur, d.pressureBlur); put("pressureGamma", e.pressureGamma, d.pressureGamma)
+        put("pressureGrain", e.pressureGrain, d.pressureGrain); put("grainShade", e.grainShade, d.grainShade)   // 0.8.19
         put("minSize", e.minSizePx, d.minSizePx); put("maxSize", e.maxSizePx, d.maxSizePx)
         if (e.blend != d.blend) m["blend"] = e.blend.name
+        if (e.flatPressure) m["flatPressure"] = true   // 0.8.23
         return m
     }
 
@@ -162,9 +164,12 @@ object BrushExchange {
             pressureOpacity = n("pressureOpacity", 0f, 0f, 1f) ?: return null,
             pressureBlur = n("pressureBlur", 0f, 0f, 1f) ?: return null,
             pressureGamma = n("pressureGamma", 1f, 0.2f, 5f) ?: return null,
+            pressureGrain = n("pressureGrain", 0f, 0f, 1f) ?: return null,
+            grainShade = n("grainShade", 0f, 0f, 1f) ?: return null,
             minSizePx = n("minSize", d.minSizePx, BrushMath.MIN_SIZE, BrushMath.MAX_SIZE) ?: return null,
             maxSizePx = n("maxSize", d.maxSizePx, BrushMath.MIN_SIZE, BrushMath.MAX_SIZE) ?: return null,
-            blend = enumOf(o["blend"], d.blend) ?: return null
+            blend = enumOf(o["blend"], d.blend) ?: return null,
+            flatPressure = b("flatPressure") ?: return null
         )
         return BrushExtras.sanitize(e, speedMax)
     }
@@ -211,13 +216,18 @@ object BrushExchange {
     /** Текстуры, на которые ссылаются кисти (кончик и узор). */
     fun referencedTextures(list: List<BrushPreset>): Set<String> = list.flatMap { listOfNotNull(it.params.ext.tipId, it.params.ext.patternId) }.toSet()
 
-    /** Файл/строка настроек: кисти и только используемые ими текстуры (PNG в base64). */
-    fun encode(list: List<BrushPreset>, textures: Map<String, BrushTexture> = emptyMap()): String {
+    /**
+     * Файл/строка настроек: кисти и только используемые ими текстуры (PNG в base64). 0.8.18: [embedBuiltins] - класть
+     * и встроенные кончики (файл для другого устройства); строка настроек их не хранит - они есть в приложении.
+     */
+    fun encode(list: List<BrushPreset>, textures: Map<String, BrushTexture> = emptyMap(), embedBuiltins: Boolean = true): String {
         val root = linkedMapOf<String, Any?>(
             "format" to FORMAT, "version" to VERSION,
-            "brushes" to list.map { linkedMapOf("id" to it.id, "title" to it.title, "params" to paramsToMap(it.params)) }
+            "brushes" to list.map { linkedMapOf("id" to it.id, "title" to it.title, "params" to paramsToMap(PressureOpacity.carry(it.params, it.id))) }
         )
-        val used = referencedTextures(list).mapNotNull { id -> textures[id]?.let { id to BrushTextures.toBase64(it) } }
+        val refs = referencedTextures(list)
+        val withBuiltin = if (embedBuiltins) BuiltinBrushTextures.withBuiltins(textures, refs) else textures
+        val used = refs.mapNotNull { id -> withBuiltin[id]?.let { id to BrushTextures.toBase64(it) } }
         if (used.isNotEmpty()) root["textures"] = linkedMapOf<String, Any?>().also { m -> used.sortedBy { it.first }.forEach { m[it.first] = it.second } }
         return MiniJson.stringify(root)
     }
@@ -290,15 +300,17 @@ object BrushExchange {
             // текстура, которой нет в файле (или она повреждена), - кисть пропускается: рисовала бы не тем
             val tipSrc = params.ext.tipId
             val patSrc = params.ext.patternId
-            val tip = if (tipSrc != null) remap[tipSrc] else null
-            val pat = if (patSrc != null) remap[patSrc] else null
+            // 0.8.18: встроенный кончик без картинки в файле - по id (он есть в каждой версии с 0.8.18)
+            val tip = if (tipSrc != null) remap[tipSrc] ?: tipSrc.takeIf { BuiltinBrushTextures.isBuiltin(it) } else null
+            val pat = if (patSrc != null) remap[patSrc] ?: patSrc.takeIf { BuiltinBrushTextures.isBuiltin(it) } else null
             if ((tipSrc != null && tip == null) || (patSrc != null && pat == null)) { skipped++; badTex++; continue }
             if (tip != params.ext.tipId || pat != params.ext.patternId) params = params.copy(ext = params.ext.copy(tipId = tip, patternId = pat))
             taken += id
             out += BrushPreset(id, cleanTitle(m["title"] as? String, if (params.mode == StrokeMode.ERASE) "Свой ластик" else "Своя кисть"), params)
         }
         val used = referencedTextures(out)
-        val tex = textures.filterKeys { it in used }
+        // 0.8.19: встроенный кончик/узор, пришедший картинкой (файл, QR), - не копия в своих текстурах: он есть в приложении
+        val tex = textures.filterKeys { it in used && !BuiltinBrushTextures.isBuiltin(it) }
         return if (out.isEmpty()) BrushImport(emptyList(), emptyMap(), skipped, badTex, ExchangeError.NO_BRUSHES) else BrushImport(out, tex, skipped, badTex, null)
     }
 
@@ -321,12 +333,17 @@ object BrushExchange {
     /** Текущие настройки кисти/ластика как своя кисть (цвет не сохраняется). */
     fun fromCurrent(p: BrushParams, title: String, taken: Set<String>): BrushPreset {
         val id = freshId(taken + BrushPresets.all().map { it.id })
-        return BrushPreset(id, cleanTitle(title, "Своя кисть"), p.copy(color = BrushParams().color, presetId = id))
+        return BrushPreset(id, cleanTitle(title, "Своя кисть"), PressureOpacity.carry(p).copy(color = BrushParams().color, presetId = id))
     }
 
     fun suggestName(params: BrushParams, current: List<BrushPreset>): String {
         val base = if (params.mode == StrokeMode.ERASE) "Свой ластик" else "Своя кисть"
-        val n = current.count { (it.params.mode == StrokeMode.ERASE) == (params.mode == StrokeMode.ERASE) } + 1
+        var n = current.count { (it.params.mode == StrokeMode.ERASE) == (params.mode == StrokeMode.ERASE) } + 1
+        // 0.8.17: имя не повторяется - после удаления кисти «Своя кисть 1» больше не появлялась дважды (считалось по
+        // количеству кистей, а не по занятым именам); английский вид имени тоже считается занятым
+        val taken = current.map { it.title.trim().lowercase() }.toSet()
+        fun busy(k: Int) = "$base $k".lowercase() in taken || "${if (base == "Свой ластик") "custom eraser" else "custom brush"} $k" in taken
+        while (busy(n) && n < 100_000) n++
         return "$base $n"
     }
 

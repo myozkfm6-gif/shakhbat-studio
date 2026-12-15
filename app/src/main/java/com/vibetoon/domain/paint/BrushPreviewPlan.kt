@@ -68,7 +68,7 @@ object BrushPreviewPlan {
             val f = budget / (start + end)
             start *= f; end *= f
         }
-        val ext = if (e == BrushExtras.DEFAULT) e else e.copy(minSizePx = minPx, maxSizePx = maxPx, startLengthPx = start, endLengthPx = end)
+        val ext = if (BrushExtras.isPlain(e)) e else e.copy(minSizePx = minPx, maxSizePx = maxPx, startLengthPx = start, endLengthPx = end)
         return p.copy(size = p.size * k, taperPx = min(max(0f, p.taperPx * k), budget), ext = ext)
     }
 
@@ -86,12 +86,33 @@ object BrushPreviewPlan {
     }
 
     /**
+     * 0.8.18: цвет мини-мазка в меню кистей (RGB 0..1). Все кисти - чёрные. 0.8.19: «Обводка» - строго чёрно-белая:
+     * внутри светло-серая заливка, снаружи чёрный контур ([previewGpu] делает кайму чёрной). Раньше была голубой -
+     * в меню из чёрных значков она выглядела цветной кистью.
+     */
+    fun previewRgb(p: BrushParams): FloatArray =
+        if (isOutline(p)) floatArrayOf(OUTLINE_FILL, OUTLINE_FILL, OUTLINE_FILL) else floatArrayOf(0f, 0f, 0f)
+
+    /** Серый заливки «Обводки» в превью (0..1): светлый, но отличимый от белого фона меню. */
+    const val OUTLINE_FILL = 0.9f
+
+    private fun isOutline(p: BrushParams) = p.ext.type == BrushType.OUTLINE && p.mode != StrokeMode.ERASE
+
+    /**
+     * 0.8.19: параметры GPU для мини-мазка: у «Обводки» кайма чёрная (затемнение 1), чтобы значок был чёрно-белым при любом
+     * затемнении каймы на холсте. У остальных кистей - как есть (тот же объект).
+     */
+    fun previewGpu(p: BrushParams, g: BrushGpu.Gpu?): BrushGpu.Gpu? =
+        if (g == null || !isOutline(p)) g
+        else BrushGpu.Gpu(g.ext.copyOf().also { it[BrushGpu.OUTLINE_DARK] = 1f }, g.tip, g.pattern)
+
+    /**
      * Ключ превью: меняется, когда меняется что-то видимое в мини-мазке (не цвет кисти - превью чёрное). По нему
      * список кистей понимает, что картинку пора перестроить (после правки в конструкторе, импорта, восстановления).
      */
     fun key(p: BrushParams, textures: Map<String, BrushTexture>): String {
-        val tip = p.ext.tipId?.let { if (textures.containsKey(it)) it else "$it?" } ?: "-"
-        val pat = p.ext.patternId?.let { if (textures.containsKey(it)) it else "$it?" } ?: "-"
+        val tip = p.ext.tipId?.let { if (textures.containsKey(it) || BuiltinBrushTextures.isBuiltin(it)) it else "$it?" } ?: "-"
+        val pat = p.ext.patternId?.let { if (textures.containsKey(it) || BuiltinBrushTextures.isBuiltin(it)) it else "$it?" } ?: "-"
         return "${p.copy(color = 0).hashCode()}:$tip:$pat"
     }
 }

@@ -19,6 +19,7 @@ object TrackGroups {
         id < PuppetMath.ID_BASE -> (id - TurbMath.ID_BASE) / TurbMath.PARAMS
         id < PathLayerMath.ID_BASE -> PuppetMath.layerOf(id)
         PathLayerMath.isProgressId(id) -> PathLayerMath.layerOf(id)
+        TextFxTracks.isId(id) -> TextFxTracks.layerOf(id)   // 0.6.3: параметры текстовых эффектов
         else -> null
     }
 
@@ -32,6 +33,7 @@ object TrackGroups {
         if (id >= TurbMath.ID_BASE) out += (id - TurbMath.ID_BASE) / TurbMath.PARAMS
         if (id >= PuppetMath.ID_BASE) out += PuppetMath.layerOf(id)
         if (id >= PathLayerMath.ID_BASE) out += PathLayerMath.layerOf(id)
+        if (TextFxTracks.isId(id)) out += TextFxTracks.layerOf(id)
         return out
     }
 
@@ -77,6 +79,7 @@ object TrackGroups {
         id in TurbMath.paramId(layerId, 0) until TurbMath.paramId(layerId, 0) + TurbMath.PARAMS -> true
         id in PuppetMath.pinId(layerId, 0) until PuppetMath.pinId(layerId, 0) + PuppetMath.MAX_PINS -> true
         id == PathLayerMath.progressId(layerId) -> true
+        layerId >= 0 && id in TextFxTracks.id(layerId, 0) until TextFxTracks.id(layerId, 0) + TextFxTracks.PARAMS -> true
         else -> false
     }
 
@@ -92,6 +95,7 @@ object TrackGroups {
         for (k in 0 until TurbMath.PARAMS) add(TurbMath.paramId(layerId, k))
         for (k in 0 until PuppetMath.MAX_PINS) add(PuppetMath.pinId(layerId, k))
         if (layerId >= 0) add(PathLayerMath.progressId(layerId))   // спринт 38: положение слоя на пути
+        if (layerId >= 0) for (k in 0 until TextFxTracks.PARAMS) add(TextFxTracks.id(layerId, k))   // 0.6.3: параметры текста
         if (layerId in 0..EffectTracks.MAX_LAYER) for (slot in 0 until EffectTracks.SLOTS)
             for (param in 0 until EffectTracks.PARAMS) add(EffectTracks.id(layerId, slot, param))
         return out
@@ -132,6 +136,7 @@ object TrackGroups {
         if (id in t0 until t0 + TurbMath.PARAMS) return TurbMath.paramId(to, id - t0)
         if (PuppetMath.isPinId(id) && PuppetMath.layerOf(id) == from) return PuppetMath.pinId(to, PuppetMath.indexOf(id))
         if (id == PathLayerMath.progressId(from) && to >= 0) return PathLayerMath.progressId(to)
+        if (TextFxTracks.isId(id) && from >= 0 && to >= 0 && TextFxTracks.layerOf(id) == from) return TextFxTracks.id(to, TextFxTracks.paramOf(id))
         return null
     }
 }

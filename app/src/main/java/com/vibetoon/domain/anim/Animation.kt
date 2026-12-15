@@ -24,11 +24,26 @@ data class Animation(
     fun evaluate(layerId: Int, frame: Float, base: LayerTransform?): LayerTransform =
         tracks[layerId]?.evaluate(frame) ?: base ?: LayerTransform()
 
-    fun withKey(layerId: Int, frame: Int, t: LayerTransform): Animation {
+    fun withKey(layerId: Int, frame: Int, t: LayerTransform): Animation = withKey(layerId, frame, t, Channels.ALL)
+
+    /**
+     * Ставит ключ. 0.7.5: [channels] - какие свойства ключ задаёт ([Channels]); остальные свойства существующего ключа
+     * сохраняются, у нового ключа незаданные свойства получают текущее значение (картинка не прыгает). Плавность,
+     * своя кривая и кривые свойств существующего ключа не сбрасываются.
+     */
+    fun withKey(layerId: Int, frame: Int, t: LayerTransform, channels: Int): Animation {
         val track = tracks[layerId] ?: AnimationTrack(layerId)
         // правка жестом или числом не должна сбрасывать выбранную плавность существующего ключа
         val old = track.keyAt(frame)
-        return copy(tracks = tracks + (layerId to track.upsert(Keyframe.of(frame, t, old?.easing ?: EasingType.LINEAR).copy(curve = old?.curve))))
+        val bits = channels and Channels.ALL
+        if (bits == Channels.ALL) return copy(tracks = tracks + (layerId to track.upsert(
+            Keyframe.of(frame, t, old?.easing ?: EasingType.LINEAR).copy(curve = old?.curve, channelCurves = old?.channelCurves))))
+        if (bits == 0) return this
+        val cur = track.evaluate(frame) ?: t
+        val rest = if (old != null) Channels.merge(cur, old.toTransform(), old.mask) else cur
+        val v = Channels.merge(rest, t, bits)
+        return copy(tracks = tracks + (layerId to track.upsert(Keyframe.of(frame, v, old?.easing ?: EasingType.LINEAR)
+            .copy(curve = old?.curve, mask = (old?.mask ?: 0) or bits, channelCurves = old?.channelCurves))))
     }
 
     fun easingAt(layerId: Int, frame: Int): EasingType? = tracks[layerId]?.keyAt(frame)?.easing

@@ -17,11 +17,11 @@ object CurveCoach {
     fun tabFor(targets: List<String>?): Int? {
         if (targets.isNullOrEmpty()) return null
         for (t in targets) when {
-            t == "curve:tab:bezier" || t == "curve:nodexy" -> return BEZIER
+            t == "curve:tab:bezier" || t == "curve:nodexy" || t.startsWith("curve:node:") -> return BEZIER   // 0.7.6: усики и форма узла
             t == "curve:tab:presets" -> return PRESETS
             t == "curve:tab:physics" || t == "curve:physics" -> return PHYSICS
             t == "curve:tab:loop" || t.startsWith("curve:loop:") -> return LOOP
         }
-        return null
+        return null   // 0.7.6: «curve:channels» (чипы свойств) - над вкладками, вкладку не меняет
     }
 }

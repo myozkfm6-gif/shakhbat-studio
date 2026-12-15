@@ -457,7 +457,7 @@ Could not add the file|无法添加文件
 Added: {}|已添加：{}
 The camera already exists: select it in the layer list|摄像机已存在：请在图层列表中选择它
 Camera|摄像机
-Camera: X/Y - frame offset, Scale - zoom, Rotation - roll; keys on the timeline. The scene in the frame moves the opposite way - that is how a camera works|摄像机：X/Y - 画面偏移，缩放 - 推拉，旋转 - 侧倾；关键帧在时间轴上。画面中的场景会向相反方向移动 - 这就是摄像机的工作方式
+Camera: X/Y - frame offset, Scale - zoom, Rotation - roll; keys on the timeline. The scene in the frame moves the opposite way - that is how a camera works|摄像机：X/Y——画面偏移，缩放——推拉，旋转——侧倾；关键帧在时间轴上。画面中的场景会向相反方向移动——这就是摄像机的工作方式
 Text added|已添加文本
 Could not add text|无法添加文本
 Could not send the image to the renderer|无法将图片发送到渲染器
@@ -655,7 +655,7 @@ FX off: binding shape|FX 关闭：绑定形状
 Warp · FX on: points go to keys|网格变形 · FX 开启：点写入关键帧
 Warp · FX off: base shape|网格变形 · FX 关闭：基础形状
 Bind ({})|绑定（{}）
-Layers as frames: each layer becomes a separate frame of the symbol and a marker with the layer's name appears on that frame - handy for mouth shapes and drawing-based animation.\n\nLayers stacked: all layers stay together and visible at once (one compound object).|图层作为帧：每个图层成为元件的一个独立帧，并在该帧上出现以图层名称命名的标记 - 适合口型和逐帧动画。\n\n图层叠放：所有图层保持在一起并同时可见（一个复合对象）。
+Layers as frames: each layer becomes a separate frame of the symbol and a marker with the layer's name appears on that frame - handy for mouth shapes and drawing-based animation.\n\nLayers stacked: all layers stay together and visible at once (one compound object).|图层作为帧：每个图层成为元件的一个独立帧，并在该帧上出现以图层名称命名的标记——适合口型和逐帧动画。\n\n图层叠放：所有图层保持在一起并同时可见（一个复合对象）。
 Layers: {}|图层：{}
 Delete selected ({})|删除所选（{}）
 Bind to bone ({})|绑定到骨骼（{}）
@@ -733,7 +733,7 @@ Set up the skeleton in Bind Pose|在绑定姿势中设置骨架
 Turn on Bind Pose to move bones without distorting the image and fit the skeleton to the character.|开启绑定姿势，即可移动骨骼而不扭曲图像，让骨架贴合角色。
 toggle at the top left of the canvas|画布左上角的开关
 Bind layers|绑定图层
-“Auto bind” binds layers by itself. For manual binding, select a bone with the “Bones” tool, then the “Lasso” tool - the ways to pick layers appear at the top.|“自动绑定”会自动绑定图层。手动绑定时，先用“骨骼”工具选择骨骼，再用“套索”工具 - 顶部会出现选择图层的方式。
+“Auto bind” binds layers by itself. For manual binding, select a bone with the “Bones” tool, then the “Lasso” tool - the ways to pick layers appear at the top.|“自动绑定”会自动绑定图层。手动绑定时，先用“骨骼”工具选择骨骼，再用“套索”工具——顶部会出现选择图层的方式。
 floating panel on the canvas|画布上的浮动面板
 Animate|制作动画
 Switch the toggle to Animation, choose the “Bones” tool and drag the end of a bone.|把开关切换到动画，选择“骨骼”工具并拖动骨骼末端。
@@ -778,12 +778,12 @@ brush bar on the canvas|画布上的画笔栏
 Select the layers and create a symbol|选择图层并创建元件
 Enter multi-select, mark the layers, press and hold a layer row and choose “Create symbol”. In the dialog choose “Layers as frames”: each layer becomes a frame of the symbol with a marker named after the layer.|进入多选，勾选图层，按住图层行并选择“创建元件”。在对话框中选择“图层作为帧”：每个图层成为元件的一帧，并带有以图层命名的标记。
 icon above the layer list|图层列表上方的图标
-“Layers stacked” keeps everything visible at once - for a compound character, not for lip-sync.|“图层叠放”让所有内容同时可见 - 适合复合角色，不适合口型同步。
+“Layers stacked” keeps everything visible at once - for a compound character, not for lip-sync.|“图层叠放”让所有内容同时可见——适合复合角色，不适合口型同步。
 Check the markers|检查标记
 Double-tap a symbol (or “Edit symbol” in the layer menu) to open it. The “Markers” button at the top names the current frame (Rest, AI, E, O, U, MBF, L, W or your own). “◀ Back to main scene” returns.|双击元件（或图层菜单中的“编辑元件”）将其打开。顶部的“标记”按钮为当前帧命名（Rest、AI、E、O、U、MBF、L、W 或自定义）。“◀ 返回主场景”返回。
 the “◀ Back to main scene” bar above the canvas|画布上方的“◀ 返回主场景”栏
 Add audio|添加音频
-“＋” → Audio. The project extends to the end of the sound by itself. The waveform shows on the audio bar; dragging the playhead along the ruler plays a short snippet - that is how you find each phoneme by ear.|“＋” → 音频。项目会自动延长到声音结尾。波形显示在音频条上；沿标尺拖动播放头会播放一小段 - 这样就能凭耳朵找到每个音素。
+“＋” → Audio. The project extends to the end of the sound by itself. The waveform shows on the audio bar; dragging the playhead along the ruler plays a short snippet - that is how you find each phoneme by ear.|“＋” → 音频。项目会自动延长到声音结尾。波形显示在音频条上；沿标尺拖动播放头会播放一小段——这样就能凭耳朵找到每个音素。
 “＋” menu above the layer list|图层列表上方的“＋”菜单
 Pick a marker on a frame|在帧上选择标记
 Select the symbol on the main scene: in “Properties → Time” tap “Pick marker”. A floating panel with pictures opens: move it where convenient, hide it to the edge or close it with the cross. Stop the playhead on a sound and tap the right mouth.|在主场景选择元件：在“属性 → 时间”中点按“选择标记”。会打开带图片的浮动面板：把它移到方便的位置、收到边缘或用叉号关闭。把播放头停在某个声音上，点按正确的口型。
@@ -824,7 +824,7 @@ The tool works on an image layer: select one or create a “New layer”|此工�
 The layer is getting ready, try again|图层正在准备，请重试
 Nothing to fill here: the area is already this color or the tap hit a line|这里没有可填充的内容：区域已是此颜色，或点到了线条上
 The selection is empty|选区为空
-The pen draws on a vector layer: “＋” → “Vector”, then choose “Path” again|钢笔在矢量图层上绘制：“＋” → “矢量”，然后再次选择“路径”
+The pen draws on a vector layer: “＋” → “Vector”, then choose “Path” again|钢笔在矢量图层上绘制：“＋”→“矢量”，然后再次选择“路径”
 An outline needs at least two points|轮廓至少需要两个点
 Outline closed|轮廓已闭合
 Outline added|已添加轮廓
@@ -1220,11 +1220,11 @@ Could not draw symbol “{}”: the previous picture is kept, retrying on the ne
 No keys in the selection: select keys with a marquee (selection button on the timeline)|选区中没有关键帧：用选框选择关键帧（时间轴上的选择按钮）
 No time key picks the selected forms yet: pick a marker in the symbol panel on the stage|还没有时间关键帧选择所选形态：请在舞台上的元件面板中选择标记
 The curve applies to layer keys; symbol time key transitions are set with the “Transition” buttons|曲线作用于图层关键帧；元件时间关键帧的过渡用“过渡”按钮设置
-More instances of this symbol at the same spot: {}. Each shows its own form - delete or hide the extra one, otherwise two forms are visible at once.|同一位置还有此元件的其他实例：{}。每个实例显示自己的形态 - 请删除或隐藏多余的，否则会同时看到两个形态。
+More instances of this symbol at the same spot: {}. Each shows its own form - delete or hide the extra one, otherwise two forms are visible at once.|同一位置还有此元件的其他实例：{}。每个实例显示自己的形态——请删除或隐藏多余的，否则会同时看到两个形态。
 Not enough GPU memory for all symbol forms: some forms appear with a delay|GPU 内存不足以容纳所有元件形态：部分形态会延迟出现
 Shared curve: symbol time keys|共享曲线：元件时间关键帧
 Shared transition: {} (keys: {})|共享过渡：{}（关键帧：{}）
-Transition from each selected key to the next. Between different forms the symbol always switches sharply (Hold) - intermediate forms are never shown.|从每个所选关键帧到下一个关键帧的过渡。不同形态之间元件总是硬切换（保持）- 永远不会显示中间形态。
+Transition from each selected key to the next. Between different forms the symbol always switches sharply (Hold) - intermediate forms are never shown.|从每个所选关键帧到下一个关键帧的过渡。不同形态之间元件总是硬切换（保持）——永远不会显示中间形态。
 Stretch Axis|拉伸轴
 Swing|摆动
 Scale|缩放
@@ -1233,7 +1233,7 @@ Angle 2, °|角度 2，°
 Starting Phase|起始相位
 Sine|正弦
 Sawtooth|锯齿
-Spin, Swing and Stretch Axis for a group are in development: turn the group into a symbol - its instance swings and stretches as a whole|组的旋转、摆动和拉伸轴正在开发中：把组转换成元件 - 它的实例会整体摆动和拉伸
+Spin, Swing and Stretch Axis for a group are in development: turn the group into a symbol - its instance swings and stretches as a whole|组的旋转、摆动和拉伸轴正在开发中：把组转换成元件——它的实例会整体摆动和拉伸
 Stop playback: a time key is placed on the paused frame|请停止播放：时间关键帧会放在暂停的帧上
 Imported as symbol “Symbol {}”: double-tap opens editing|已导入为元件“元件 {}”：双击打开编辑
 Inserted from the library: {}|已从素材库插入：{}
@@ -1264,7 +1264,7 @@ Graph…|曲线图…
 This frame already has a bone key|此帧已有骨骼关键帧
 Select a bone key on the timeline|请在时间轴上选择骨骼关键帧
 No bone keys in this direction|此方向没有骨骼关键帧
-Group: Spin, Swing and Stretch Axis work on the group itself; other effects are unavailable - the chains differ or there are unsupported layers, keys, clipping or locks|组：旋转、摆动和拉伸轴作用于组本身；其他效果不可用 - 效果链不同，或有不受支持的图层、关键帧、剪贴或锁定
+Group: Spin, Swing and Stretch Axis work on the group itself; other effects are unavailable - the chains differ or there are unsupported layers, keys, clipping or locks|组：旋转、摆动和拉伸轴作用于组本身；其他效果不可用——效果链不同，或有不受支持的图层、关键帧、剪贴或锁定
 Group: Spin, Swing and Stretch Axis apply to the group itself (around its pivot, keys on the group row); other effects go to the nested layers|组：旋转、摆动和拉伸轴作用于组本身（围绕其轴心，关键帧在组行上）；其他效果作用于嵌套图层
 ✕ Deselect|✕ 取消选择
 Bone name|骨骼名称
@@ -1363,7 +1363,7 @@ All project tracks (and the sound of video layers) are mixed into one WAV (stere
 Sound|声音
 Sound in video|视频中的声音
 Sound…|声音…
-Could not add sound - the video was saved without sound|无法添加声音 - 视频已保存，没有声音
+Could not add sound - the video was saved without sound|无法添加声音——视频已保存，没有声音
 With sound: AAC, stereo 44.1 kHz|带声音：AAC，立体声 44.1 kHz
 Mixing and encoding sound: {}%|正在混合和编码声音：{}%
 Imported images are downscaled to the canvas's long side (512-2048 px): less memory and smaller project files; videos are unchanged|导入的图片会缩小到画布长边（512-2048 像素）：更省内存、项目文件更小；视频不变
@@ -1378,12 +1378,12 @@ Not enough storage space on the device to import|设备存储空间不足，无�
 Could not read the selected file|无法读取所选文件
 Importing project…|正在导入项目…
 The file is being unpacked and checked. Existing projects are not changed.|正在解压和检查文件。现有项目不会改变。
-A project with this name already exists - the imported one got a different name, your project is unchanged.|已存在同名项目 - 导入的项目使用了其他名称，你的项目未改变。
+A project with this name already exists - the imported one got a different name, your project is unchanged.|已存在同名项目——导入的项目使用了其他名称，你的项目未改变。
 All project files are in place.|所有项目文件齐全。
 Files not found: {}. These layers will be empty; their data (keys, bones, effects) is kept.|未找到文件：{}。这些图层将为空；它们的数据（关键帧、骨骼、效果）会保留。
 Fonts added: {}|已添加字体：{}
 Missing fonts: {} - the text will use the default font|缺少字体：{} - 文本将使用默认字体
-Undo import - delete this project; other projects are not affected.|撤销导入 - 删除此项目；其他项目不受影响。
+Undo import - delete this project; other projects are not affected.|撤销导入——删除此项目；其他项目不受影响。
 Open|打开
 Undo import|撤销导入
 Import failed|导入失败
@@ -1391,13 +1391,13 @@ Existing projects were not changed.|现有项目未改变。
 Choose another file|选择其他文件
 The PSD opens in a new project: loading layers|PSD 在新项目中打开：正在加载图层
 Import undone: the project was deleted|导入已撤销：项目已删除
-Sound is off - the video will be silent|声音已关闭 - 视频将没有声音
+Sound is off - the video will be silent|声音已关闭——视频将没有声音
 Sound tracks in the video: {}|视频中的音轨：{}
-All sound tracks are muted - the video will be silent|所有音轨都已静音 - 视频将没有声音
-The sound is outside the exported range - the video will be silent|声音在导出范围之外 - 视频将没有声音
-Sound volume is at zero - the video will be silent|音量为零 - 视频将没有声音
-The sound file is missing from the project - the video will be silent|项目中缺少声音文件 - 视频将没有声音
-Could not prepare the sound (the file cannot be decoded) - the video was saved without sound|无法准备声音（文件无法解码）- 视频已保存，没有声音
+All sound tracks are muted - the video will be silent|所有音轨都已静音——视频将没有声音
+The sound is outside the exported range - the video will be silent|声音在导出范围之外——视频将没有声音
+Sound volume is at zero - the video will be silent|音量为零——视频将没有声音
+The sound file is missing from the project - the video will be silent|项目中缺少声音文件——视频将没有声音
+Could not prepare the sound (the file cannot be decoded) - the video was saved without sound|无法准备声音（文件无法解码）——视频已保存，没有声音
 Build {}|版本 {}
 Drag clip edges on the timeline; drag the middle to move the selected clip. Speed, reverse and Loop work for sound and video; Loop repeats the clip until the end of the project or scene. Speed and Loop also change the timing of the layer's animation keys.|在时间轴上拖动片段边缘；拖动中间移动所选片段。速度、倒放和循环适用于声音和视频；循环会重复片段直到项目或场景结束。速度和循环也会改变图层动画关键帧的时间。
 GIF trimmed to {} frames (more cannot be imported at once)|GIF 已截取为 {} 帧（一次无法导入更多）
@@ -1519,7 +1519,7 @@ Group created: {} layers (PSD and images mixed)|已创建组：{} 个图层（PS
 Mask to Layer|蒙版转图层
 Off|关
 On|开
-The GL context was lost while the app was in the background - export interrupted|应用在后台时 GL 上下文丢失 - 导出已中断
+The GL context was lost while the app was in the background - export interrupted|应用在后台时 GL 上下文丢失——导出已中断
 Export error|导出错误
 Empty range|范围为空
 The codec is not open|编解码器未打开
@@ -1541,7 +1541,7 @@ Repeater is not imported|未导入中继器
 Merge Paths is not imported|未导入合并路径
 Round Corners is not imported|未导入圆角
 Shape effects ({}) are not imported|未导入形状效果（{}）
-The .lottie file has several animations - the first one was imported|.lottie 文件包含多个动画 - 已导入第一个
+The .lottie file has several animations - the first one was imported|.lottie 文件包含多个动画——已导入第一个
 Composition {}×{} scaled down to {}×{}|合成 {}×{} 已缩小为 {}×{}
 Frame rate {} rounded to {}|帧率 {} 已取整为 {}
 Duration trimmed to {} frames|时长已截取为 {} 帧
@@ -1563,7 +1563,7 @@ OpenRaster text elements are not imported|未导入 OpenRaster 文本元素
 Blend modes replaced with Normal: {}|混合模式已替换为正常：{}
 Canvas {}×{} fitted into {}×{}|画布 {}×{} 已适配为 {}×{}
 The Krita file has no merged image (mergedimage.png): save it in Krita as PSD or ORA|Krita 文件没有合并图像（mergedimage.png）：请在 Krita 中另存为 PSD 或 ORA
-Krita: layers are stored in an internal format - the merged image was imported. For separate layers, save the file in Krita as PSD or ORA|Krita：图层以内部格式存储 - 已导入合并图像。需要分层时，请在 Krita 中另存为 PSD 或 ORA
+Krita: layers are stored in an internal format - the merged image was imported. For separate layers, save the file in Krita as PSD or ORA|Krita：图层以内部格式存储——已导入合并图像。需要分层时，请在 Krita 中另存为 PSD 或 ORA
 Frames imported: {} of {}|已导入帧：{} / {}
 Frames of different sizes stretched to {}×{}|不同尺寸的帧已拉伸为 {}×{}
 Frames in file name order, one project frame each ({} fps)|按文件名顺序排列帧，每个占一个项目帧（{} fps）
@@ -1576,7 +1576,7 @@ Not imported or simplified:|未导入或已简化：
 The file from another app is damaged or uses an unsupported format version|来自其他应用的文件已损坏或使用了不受支持的格式版本
 The file doesn't look like a project: use .tsproj, .zip with project.json, project.json, PSD, Procreate, Lottie, OpenRaster, Krita or SVG|该文件看起来不是项目：请使用 .tsproj、带 project.json 的 .zip、project.json、PSD、Procreate、Lottie、OpenRaster、Krita 或 SVG
 Rough Animator projects can't be read directly: export the animation from Rough Animator as a PNG sequence (ZIP), GIF or video and import that file|无法直接读取 Rough Animator 项目：请从 Rough Animator 导出为 PNG 序列（ZIP）、GIF 或视频，再导入该文件
-Not enough GPU memory: some layers are temporarily shown without updates. Hide unneeded layers - display will recover by itself|GPU 内存不足：部分图层暂时不更新显示。隐藏不需要的图层 - 显示会自行恢复
+Not enough GPU memory: some layers are temporarily shown without updates. Hide unneeded layers - display will recover by itself|GPU 内存不足：部分图层暂时不更新显示。隐藏不需要的图层——显示会自行恢复
 The layer image exceeds the GPU limit: the layer is shown without updates. Reduce its size|图层图像超出 GPU 限制：图层不更新显示。请减小其尺寸
 Not enough GPU memory: some layer images in the file may not have updated ({})|GPU 内存不足：文件中部分图层图像可能未更新（{}）
 no audio track|没有音轨
@@ -1675,7 +1675,7 @@ The device has no HEVC encoder: only H.264 is available|设备没有 HEVC 编码
 HEVC: the file is about half the size at the same quality, but old phones and Windows without the extension may not open it|HEVC：同等画质下文件约小一半，但旧手机和未装扩展的 Windows 可能无法打开
 Custom frame rate (1-120 fps)|自定义帧率（1-120 fps）
 The screen shows up to {} frames per second: some frames are skipped during playback, export keeps all of them|屏幕每秒最多显示 {} 帧：播放时会跳过部分帧，导出保留全部帧
-Transform: corners and sides change size, skew or distortion; drag inside the box to move, outside to rotate; Apply moves the pixels|变换：角和边改变大小、倾斜或扭曲；在框内拖动移动，在框外拖动旋转；“应用”会移动像素
+Transform: corners and sides change size, skew or distortion; drag inside the box to move, the circle above the box (or outside) to rotate; Apply moves the pixels|变换：角和边改变大小、倾斜或扭曲；在框内拖动移动，拖动框上方的圆圈（或框外）旋转；“应用”会移动像素
 Invalid transform values|变换数值无效
 The box is degenerate, twisted or too small/large: fix it or cancel|变换框退化、扭曲或过小/过大：请修正或取消
 Free|自由
@@ -1741,7 +1741,7 @@ Pen tilt: {}°|笔倾斜：{}°
 Pen tilt: no data|笔倾斜：无数据
 Stabilization: {}|防抖：{}
 Stabilization|防抖
-1 - nearly raw stroke, 10 - strong smoothing for clean lineart. On release the line tail catches up with the pen, so the ending is not lost. Works with the brush, eraser, guides and symmetry|1 - 几乎原始的笔画，10 - 强力平滑，适合干净的线稿。松开时线尾会追上笔尖，结尾不会丢失。适用于画笔、橡皮擦、参考线和对称
+1 - nearly raw stroke, 10 - strong smoothing for clean lineart. On release the line tail catches up with the pen, so the ending is not lost. Works with the brush, eraser, guides and symmetry|1——几乎原始的笔画，10——强力平滑，适合干净的线稿。松开时线尾会追上笔尖，结尾不会丢失。适用于画笔、橡皮擦、参考线和对称
 Eraser on the pen's back end|笔的尾端作为橡皮擦
 Show pressure while drawing|绘画时显示压力
 Palm rejection: “Gestures” tab → “Touch Detection”|防误触：“手势”标签页 →“触控检测”
@@ -1765,7 +1765,7 @@ Original colors|原始颜色
 Noise scale|噪点比例
 Boil rate, fps|抖动速率，fps
 Noise type|噪点类型
-Variants per loop (0 - no repeat)|每个循环的变体数（0 - 不重复）
+Variants per loop (0 - no repeat)|每个循环的变体数（0——不重复）
 Detail|细节
 Seed|种子
 Texture jitter|纹理抖动
@@ -1818,16 +1818,16 @@ Without time keys:|没有时间关键帧时：
 Play Once|播放一次
 Hold (first frame)|保持（第一帧）
 Loop: the symbol's inner animation repeats over and over.|循环：元件的内部动画反复播放。
-Play Once: the symbol's animation starts at the beginning of its timeline bar and stops on the last frame - on the canvas, during Play and in export.|播放一次：元件动画从其时间轴条的开头开始，停在最后一帧 - 在画布上、播放时和导出中都是如此。
+Play Once: the symbol's animation starts at the beginning of its timeline bar and stops on the last frame - on the canvas, during Play and in export.|播放一次：元件动画从其时间轴条的开头开始，停在最后一帧——在画布上、播放时和导出中都是如此。
 Hold: the symbol stays on its first frame.|保持：元件停在第一帧。
 Without keys the symbol plays once and holds its last frame|没有关键帧时元件播放一次并保持最后一帧
 Onion skin on: long-press the button for before/after colors, depth and opacity (needs a frame-by-frame layer)|洋葱皮已开启：长按按钮可设置前后颜色、深度和不透明度（需要逐帧动画图层）
 Drawings before (previous)|之前的绘画（上一张）
 Drawings after (next)|之后的绘画（下一张）
 Falloff: farther drawings are fainter|衰减：越远的绘画越淡
-Tint with color (off - original drawing colors)|用颜色着色（关闭 - 绘画原色）
+Tint with color (off - original drawing colors)|用颜色着色（关闭——绘画原色）
 Out of Pegs: ghosts stay in place|脱离定位钉：残影留在原位
-Out of Pegs: neighboring drawings stay where the layer was on their own frames (with transform keys) and don't move with the current drawing while it is being moved or transformed. Off - ghosts follow the layer's current position.|脱离定位钉：相邻的绘画停留在图层在各自帧上的位置（带变换关键帧），移动或变换当前绘画时不会跟着移动。关闭 - 残影跟随图层的当前位置。
+Out of Pegs: neighboring drawings stay where the layer was on their own frames (with transform keys) and don't move with the current drawing while it is being moved or transformed. Off - ghosts follow the layer's current position.|脱离定位钉：相邻的绘画停留在图层在各自帧上的位置（带变换关键帧），移动或变换当前绘画时不会跟着移动。关闭——残影跟随图层的当前位置。
 Works on an image layer with frames (the “Add empty frame” button). Settings are kept in the app settings and in the settings backup.|适用于带帧的图片图层（“添加空白帧”按钮）。设置保存在应用设置和设置备份中。
 Depth:|深度：
 Color:|颜色：
@@ -2093,14 +2093,14 @@ Delete curve “{}”?|删除曲线“{}”？
 The curve will be removed from My curves. Keys that already use it will not change.|曲线将从“我的曲线”中移除。已经使用它的关键帧不会改变。
 Overwrite|覆盖
 Save curve|保存曲线
-A curve with this name exists - it will be overwritten|已存在同名曲线 - 将被覆盖
+A curve with this name exists - it will be overwritten|已存在同名曲线——将被覆盖
 The curve will appear in Presets → My curves in all projects|曲线会出现在所有项目的“预设 → 我的曲线”中
 My curve|我的曲线
 Curve overwritten: {}|曲线已覆盖：{}
 Curve saved: {}|曲线已保存：{}
 Point select|点选
 Bones: point select|骨骼：点选
-Point select: tap layers - a tap adds or removes a layer, a hold only adds|点选：点按图层 - 点按添加或移除图层，按住只添加
+Point select: tap layers - a tap adds or removes a layer, a hold only adds|点选：点按图层——点按添加或移除图层，按住只添加
 Lasso: draw around layers with your finger|套索：用手指圈住图层
 Layer is locked|图层已锁定
 No visible layer under your finger|手指下没有可见图层
@@ -2119,8 +2119,8 @@ The layer and its groups must be visible and unlocked|图层及其所在组必�
 Masked layers, mask layers and layers on a path aren't supported yet|暂不支持带蒙版的图层、蒙版图层和路径上的图层
 A clipped layer sits above: the new layer would go under it and change the clipping|上方有剪贴图层：新图层会位于其下方并改变剪贴
 The selection was made on another layer: select it or make the selection again|选区是在另一个图层上建立的：请选择该图层或重新建立选区
-Group: effects apply to the whole group - on the canvas, in Play and export (keys on the group row). Below the group's own effects is the former shared chain of nested layers|组：效果作用于整个组 - 在画布上、播放和导出中（关键帧在组行上）。组自身效果下方是嵌套图层原来的共享效果链
-Group: effects apply to the whole group - on the canvas, in Play and export (keys on the group row), regardless of the layers inside|组：效果作用于整个组 - 在画布上、播放和导出中（关键帧在组行上），与内部图层无关
+Group: effects apply to the whole group - on the canvas, in Play and export (keys on the group row). Below the group's own effects is the former shared chain of nested layers|组：效果作用于整个组——在画布上、播放和导出中（关键帧在组行上）。组自身效果下方是嵌套图层原来的共享效果链
+Group: effects apply to the whole group - on the canvas, in Play and export (keys on the group row), regardless of the layers inside|组：效果作用于整个组——在画布上、播放和导出中（关键帧在组行上），与内部图层无关
 Layer duplicated without animation|图层已复制，不含动画
 Onion skin on: neighboring drawings, drawing layers or key animation (t ± step); long-press for depth, step, opacity and colors|洋葱皮已开启：相邻绘画、绘画图层或关键帧动画（t ± 步长）；长按设置深度、步长、不透明度和颜色
 New frame length: {}|新帧长度：{}
@@ -2129,7 +2129,7 @@ Drawing layer length: {}|绘画图层长度：{}
 Drawing length: {}|绘画长度：{}
 No drawings in this direction|此方向没有绘画
 Empty frame: there is no drawing here|空帧：这里没有绘画
-Empty frame: a new drawing was created at frame {} - draw|空帧：已在第 {} 帧创建新绘画 - 开始画吧
+Empty frame: a new drawing was created at frame {} - draw|空帧：已在第 {} 帧创建新绘画——开始画吧
 New drawing “{}”: frames {}–{}, draw|新绘画“{}”：第 {}–{} 帧，开始画吧
 The part was split into a new layer and moved: now you can move it separately|该部分已拆分到新图层并移动：现在可以单独移动它
 back to back|首尾相接
@@ -2174,7 +2174,7 @@ End|终点
 Duration|时长
 Frames {}–{}, duration {} fr. at {} fps|第 {}–{} 帧，时长 {} 帧，{} fps
 Enter a number: 2.5, 2s, 48f or 1:05|输入数字：2.5、2s、48f 或 1:05
-Suffixes: s - seconds, f - frames; comma or dot. The end is a boundary: a 2–5 s clip is visible up to the frame before 5 s.|后缀：s - 秒，f - 帧；逗号或点均可。终点是边界：2–5 秒的片段显示到 5 秒之前的那一帧。
+Suffixes: s - seconds, f - frames; comma or dot. The end is a boundary: a 2–5 s clip is visible up to the frame before 5 s.|后缀：s——秒，f——帧；逗号或点均可。终点是边界：2–5 秒的片段显示到 5 秒之前的那一帧。
 Back to back|首尾相接
 Cascade with offset|带偏移的阶梯
 Gap between clips: {} fr.|片段间隔：{} 帧
@@ -2183,7 +2183,7 @@ Direction: bottom to top (from the last selected)|方向：从下到上（从最
 Direction: top to bottom (in selection order)|方向：从上到下（按选择顺序）
 Back to back: the next clip starts where the previous one ended (+ gap, minus - overlap). Cascade: starts shift by the step, lengths stay the same.|首尾相接：下一个片段从上一个结束处开始（+ 间隔，负值为重叠）。阶梯：起点按步长偏移，长度不变。
 The layer has animation keys. How should it be copied?|该图层有动画关键帧。要如何复制？
-With animation - a copy with all keys (transform, deformers, effects). Without animation - a clean layer without keys, posed as on the current frame.|带动画 - 复制所有关键帧（变换、变形器、效果）。不带动画 - 没有关键帧的干净图层，姿势与当前帧相同。
+With animation - a copy with all keys (transform, deformers, effects). Without animation - a clean layer without keys, posed as on the current frame.|带动画——复制所有关键帧（变换、变形器、效果）。不带动画——没有关键帧的干净图层，姿势与当前帧相同。
 Without animation|不带动画
 With animation|带动画
 Could not move projects: {}|无法移动项目：{}
@@ -2209,7 +2209,7 @@ Select an object, put the playhead on a frame, change the object and tap “◆ 
 Frame-by-frame animation|逐帧动画
 Select a layer (or ⊕ → “Frame-by-frame animation (stepped)”): a drawings row appears below the playback bar. “+ Frame” adds the next blank drawing with the length “New frame: N” (you can drag the chip). “Length:” − / + changes the drawing length. “Onion skin” shows past drawings in red and future ones in green. Details are in the “Frame-by-frame animation” lesson.|选择图层（或 ⊕ →“逐帧动画（步进）”）：播放栏下方会出现绘画行。“+ 帧”添加下一张空白绘画，长度为“新帧：N”（可以拖动这个标签）。“长度：”− / + 改变绘画长度。“洋葱皮”用红色显示之前的绘画，用绿色显示之后的绘画。详细内容见“逐帧动画”课程。
 drawings row below the playback bar (for the selected layer)|播放栏下方的绘画行（所选图层）
-In the “Mesh” mode select a layer and tap “Auto mesh” - or touch the layer with the “+Pin” tool and the mesh is built automatically. Pins bend the image smoothly, like rubber: “+Pin” places a pin, “Pin” drags it.|在“网格”模式下选择图层并点按“自动网格”- 或用“+图钉”工具触碰图层，网格会自动生成。图钉像橡皮一样平滑地弯曲图像：“+图钉”放置图钉，“图钉”拖动它。
+In the “Mesh” mode select a layer and tap “Auto mesh” - or touch the layer with the “+Pin” tool and the mesh is built automatically. Pins bend the image smoothly, like rubber: “+Pin” places a pin, “Pin” drags it.|在“网格”模式下选择图层并点按“自动网格”——或用“+图钉”工具触碰图层，网格会自动生成。图钉像橡皮一样平滑地弯曲图像：“+图钉”放置图钉，“图钉”拖动它。
 Each topic in detail is in the cards below: canvas, text, frame-by-frame animation, bones, mesh, layers, lip sync, timeline.|每个主题的详细内容见下方卡片：画布、文本、逐帧动画、骨骼、网格、图层、口型同步、时间轴。
 Drawings, frame length and onion skin|绘画、帧长度和洋葱皮
 Frame-by-frame layer|逐帧动画图层
@@ -2226,7 +2226,7 @@ New frame|新帧
 “+ Frame” adds a blank drawing right after the current one, with the “New frame” length, and moves the playhead to it. Draw the next pose. Each drawing is a separate segment on the layer track.|“+ 帧”在当前绘画之后添加一张空白绘画，长度为“新帧”，并把播放头移到它上面。画出下一个姿势。每张绘画是图层轨道上的一个独立段。
 drawings row|绘画行
 Duplicate and delete|复制和删除
-“Duplicate frame” copies the drawing under the playhead right after it, with the same length - handy for slightly adjusting a pose. “Delete frame” removes the drawing under the playhead; the last drawing of a layer cannot be deleted.|“复制帧”把播放头下的绘画以相同长度复制到其后 - 方便微调姿势。“删除帧”删除播放头下的绘画；图层的最后一张绘画不能删除。
+“Duplicate frame” copies the drawing under the playhead right after it, with the same length - handy for slightly adjusting a pose. “Delete frame” removes the drawing under the playhead; the last drawing of a layer cannot be deleted.|“复制帧”把播放头下的绘画以相同长度复制到其后——方便微调姿势。“删除帧”删除播放头下的绘画；图层的最后一张绘画不能删除。
 Drawing length: − / + with hold|绘画长度：按住 − / +
 “−” and “+” after “Length:” shorten or lengthen the drawing under the playhead by one frame. Hold the button and the length changes faster and faster (by 1, then by 2 and by 4 frames); release to stop. A drawing never overlaps the next one, and the whole series is undone with a single “Undo”. A short drawing leaves an empty gap: the layer is not visible there, and the brush starts a new drawing by itself.|“长度：”后的“−”和“+”把播放头下的绘画缩短或延长一帧。按住按钮，长度会越变越快（每次 1 帧，然后 2 帧、4 帧）；松开即停止。绘画不会覆盖下一张，整个连续操作只需一次“撤销”。短的绘画会留下空隙：那里图层不可见，画笔会自动开始一张新绘画。
 drawings row, after “Length:”|绘画行，“长度：”之后
@@ -2235,7 +2235,7 @@ Moving between drawings|在绘画之间移动
 drawings row, on the left|绘画行，左侧
 Drawings as separate layers|绘画作为独立图层
 Each drawing can live on its own layer with its own clip (Drawing 1, Drawing 2… staggered). If the image has no drawings of its own, “+ Frame” creates a drawing layer above it, and its clip starts where the current one ends. “Duplicate frame” copies the layer right after it, “Length:” − / + change the clip length, “< Frame” and “Frame >” select the neighboring drawing layer.|每张绘画都可以放在自己的图层上，带有自己的片段（绘画 1、绘画 2… 错开）。如果图片没有自己的绘画，“+ 帧”会在其上方创建绘画图层，其片段从当前片段结束处开始。“复制帧”把图层复制到其后，“长度：”− / + 改变片段长度，“< 帧”和“帧 >”选择相邻的绘画图层。
-Turn on “Onion skin” on the playback bar: neighboring drawings are shown semi-transparent - previous ones in red, next ones in green, the nearest one brighter. It works both on a layer with drawings and on drawing layers of one group.|打开播放栏上的“洋葱皮”：相邻的绘画以半透明显示 - 之前的为红色，之后的为绿色，最近的更亮。它既适用于带绘画的图层，也适用于同一组的绘画图层。
+Turn on “Onion skin” on the playback bar: neighboring drawings are shown semi-transparent - previous ones in red, next ones in green, the nearest one brighter. It works both on a layer with drawings and on drawing layers of one group.|打开播放栏上的“洋葱皮”：相邻的绘画以半透明显示——之前的为红色，之后的为绿色，最近的更亮。它既适用于带绘画的图层，也适用于同一组的绘画图层。
 Onion skin settings|洋葱皮设置
 Long-press the onion skin button: “Depth” (0-4 drawings before and after), “Opacity” and “Color” for each side, “Step” (every drawing or every 2nd-4th), “Onion skin during playback”, “Neighboring drawing layers… too”, “Falloff”, “Tint with color”, “Out of Pegs” and the “Tweening” section (onion skin for key animation). “Reset” restores the defaults.|长按洋葱皮按钮：“深度”（前后各 0-4 张绘画）、每一侧的“不透明度”和“颜色”、“步长”（每张或每隔 2-4 张）、“播放时显示洋葱皮”、“也包括相邻的绘画图层…”、“衰减”、“用颜色着色”、“脱离定位钉”以及“补间动画”部分（关键帧动画的洋葱皮）。“重置”恢复默认值。
 long-press the onion skin button|长按洋葱皮按钮
@@ -2254,7 +2254,7 @@ Tap “Play”.|点按“播放”。
 Scroll down the left panel and choose “Warp”. A 4×4 grid (16 points) appears on the layer; “X divisions” and “Y divisions” make it denser.|向下滚动左侧面板并选择“网格变形”。图层上会出现 4×4 网格（16 个点）；“X 分段”和“Y 分段”可使其更密。
 left panel, after “Path”|左侧面板，“路径”之后
 Mesh: mesh and pins|网格：网格和图钉
-Switch to the “Mesh” mode, select a layer and tap “Auto mesh” (“Standard” - fewer vertices, “High” - more). “+Pin” places pins (on a layer without a mesh the first touch builds one), “Pin” drags them, “Cut” cuts the mesh, “Brush” gently shifts vertices.|切换到“网格”模式，选择图层并点按“自动网格”（“标准”- 顶点较少，“高”- 顶点较多）。“+图钉”放置图钉（在没有网格的图层上，第一次触碰会生成网格），“图钉”拖动图钉，“剪切”切开网格，“画笔”轻轻移动顶点。
+Switch to the “Mesh” mode, select a layer and tap “Auto mesh” (“Standard” - fewer vertices, “High” - more). “+Pin” places pins (on a layer without a mesh the first touch builds one), “Pin” drags them, “Cut” cuts the mesh, “Brush” gently shifts vertices.|切换到“网格”模式，选择图层并点按“自动网格”（“标准”——顶点较少，“高”——顶点较多）。“+图钉”放置图钉（在没有网格的图层上，第一次触碰会生成网格），“图钉”拖动图钉，“剪切”切开网格，“画笔”轻轻移动顶点。
 left panel in the “Mesh” mode|“网格”模式下的左侧面板
 “Perspective” tilts a layer by its 4 corners. “Properties” → “Effects” → Turbulent Displace adds waviness and Line Boil. “Liquify” pushes image pixels with a finger.|“透视”按 4 个角倾斜图层。“属性”→“效果”→ 湍流置换增加波动和线条抖动。“液化”用手指推动图像像素。
 Order, groups, swipes, multi-select|顺序、组、滑动、多选
@@ -2268,11 +2268,11 @@ The ⊕ button above the list: pixel, frame-by-frame animation, vector layer, gr
 The lock in a layer row protects it from accidental edits.|图层行中的锁可防止误编辑。
 Turn on “Brush” and tap “New layer” in the brush panel: each mouth shape (A, O, M, Rest...) is drawn on its own layer.|打开“画笔”，在画笔面板中点按“新图层”：每个口型（A、O、M、Rest…）画在自己的图层上。
 Turn on “Multi-select”, check the layers, press and hold a layer row and choose “Create symbol”. In the dialog choose “Layers as frames”: each layer becomes a symbol frame, and a marker with the layer name appears on that frame.|打开“多选”，勾选图层，按住图层行并选择“创建元件”。在对话框中选择“图层作为帧”：每个图层成为元件的一帧，该帧上会出现以图层名称命名的标记。
-⊕ above the layer list → “Audio” (or “Actions” → “Audio (MP3, WAV)”). The project extends to the end of the sound automatically. The waveform is shown on the sound clip; dragging the playhead along the ruler plays a short snippet - this is how you find the start of each phoneme by ear.|图层列表上方的 ⊕ →“音频”（或“操作”→“音频（MP3、WAV）”）。项目会自动延长到声音结尾。声音片段上显示波形；沿标尺拖动播放头会播放一小段 - 用耳朵找到每个音素的开头。
+⊕ above the layer list → “Audio” (or “Actions” → “Audio (MP3, WAV)”). The project extends to the end of the sound automatically. The waveform is shown on the sound clip; dragging the playhead along the ruler plays a short snippet - this is how you find the start of each phoneme by ear.|图层列表上方的 ⊕ →“音频”（或“操作”→“音频（MP3、WAV）”）。项目会自动延长到声音结尾。声音片段上显示波形；沿标尺拖动播放头会播放一小段——用耳朵找到每个音素的开头。
 ⊕ button menu above the layer list|图层列表上方的 ⊕ 按钮菜单
 Select the symbol on the main scene: in the “Properties” tab, “Time” section, tap “Pick marker”. A floating panel with pictures opens: drag it wherever you like, tuck it to the edge or close it with the cross. Stop the playhead on the sound and tap the mouth you need.|在主场景中选择元件：在“属性”标签页的“时间”部分点按“选择标记”。会打开带图片的浮动面板：把它拖到任意位置、收到边缘或用叉号关闭。把播放头停在声音上，点按需要的口型。
-Tap “Box-select keys” next to “◆ Add Key”, draw a box around keys and drag - they move together. An action row appears: “Copy”, “Paste”, “Delete”, “Stretch ×2”, “Reverse”, shared curve.|点按“◆ 添加关键帧”旁的“框选关键帧”，在关键帧周围画框并拖动 - 它们会一起移动。会出现一行操作：“复制”、“粘贴”、“删除”、“拉伸 ×2”、“反转”、共享曲线。
-Select several layers and tap “Stagger”: the clips line up end to end - the end of one matches the start of the next. Long press for settings: end to end with a gap or a cascade with an offset, and direction.|选择多个图层并点按“错开”：片段首尾相接排好 - 一个的结尾对齐下一个的开头。长按打开设置：带间隔的首尾相接或带偏移的阶梯，以及方向。
+Tap “Box-select keys” next to “◆ Add Key”, draw a box around keys and drag - they move together. An action row appears: “Copy”, “Paste”, “Delete”, “Stretch ×2”, “Reverse”, shared curve.|点按“◆ 添加关键帧”旁的“框选关键帧”，在关键帧周围画框并拖动——它们会一起移动。会出现一行操作：“复制”、“粘贴”、“删除”、“拉伸 ×2”、“反转”、共享曲线。
+Select several layers and tap “Stagger”: the clips line up end to end - the end of one matches the start of the next. Long press for settings: end to end with a gap or a cascade with an offset, and direction.|选择多个图层并点按“错开”：片段首尾相接排好——一个的结尾对齐下一个的开头。长按打开设置：带间隔的首尾相接或带偏移的阶梯，以及方向。
 timeline toolbar (on a phone - “More” ⋮)|时间轴工具栏（手机上为“更多”⋮）
 Clips to flags and playhead|片段对齐旗标和播放头
 “Clip: flags and playhead” (ruler icon): start or end to the playhead or a flag, trimming, “Fit between flags” and “Exact time…” in seconds or frames.|“片段：旗标和播放头”（标尺图标）：起点或终点对齐播放头或旗标、裁剪、“适配到旗标之间”以及按秒或帧设置“精确时间…”。
@@ -2349,9 +2349,9 @@ A sample image over the canvas|画布上方的参考图
 Open the window|打开窗口
 Open “Actions” (top left) and choose “Reference window…”, then pick an image in the system file picker (PNG, JPEG or WebP). It appears in a small window over the editor.|打开“操作”（左上角）并选择“参考窗口…”，然后在系统文件选择器中选取图片（PNG、JPEG 或 WebP）。它会显示在编辑器上方的小窗口中。
 Why it helps|有什么用
-The sample stays in view: draw the pose, silhouette and proportions from it, check colors and details against a model sheet - without switching to the gallery or adding the picture to the project as a layer.|参考图始终在视野内：照着它画姿势、剪影和比例，对照设定图检查颜色和细节 - 无需切换到相册，也无需把图片作为图层加入项目。
+The sample stays in view: draw the pose, silhouette and proportions from it, check colors and details against a model sheet - without switching to the gallery or adding the picture to the project as a layer.|参考图始终在视野内：照着它画姿势、剪影和比例，对照设定图检查颜色和细节——无需切换到相册，也无需把图片作为图层加入项目。
 Move and resize|移动和调整大小
-Drag the window by the header labeled “Reference” - it stays on screen. The bottom-right corner resizes it, and the picture keeps its proportions. Put the window where it doesn't get in the way of drawing.|拖动标有“参考”的标题栏移动窗口 - 它始终留在屏幕上。右下角调整大小，图片保持比例。把窗口放在不妨碍绘画的位置。
+Drag the window by the header labeled “Reference” - it stays on screen. The bottom-right corner resizes it, and the picture keeps its proportions. Put the window where it doesn't get in the way of drawing.|拖动标有“参考”的标题栏移动窗口——它始终留在屏幕上。右下角调整大小，图片保持比例。把窗口放在不妨碍绘画的位置。
 Collapse, replace, close|折叠、替换、关闭
 The dash button in the header collapses the window to a narrow strip, the square button expands it again. The image icon replaces the sample, the ✕ closes the window.|标题栏中的横线按钮把窗口折叠成窄条，方形按钮重新展开。图片图标替换参考图，✕ 关闭窗口。
 Not part of the scene|不属于场景
@@ -2442,7 +2442,7 @@ This device does not support OpenGL ES 3.0: the VibeToon canvas cannot run on it
 Open anyway|仍然打开
 “Box-select keys”: draw around the key diamonds and an action row appears. “Copy” remembers the keys, “Cut” remembers and removes them, “Paste” places them starting at the playhead frame, “Duplicate” right after the selected ones. “Curves (Easing)” opens the smoothness graph: drag a node and its handles. Details are in the lesson on keys and graphs.|“框选关键帧”：圈住关键帧菱形，会出现一行操作。“复制”记住关键帧，“剪切”记住并删除，“粘贴”从播放头所在帧开始放置，“复制一份”放在所选关键帧之后。“曲线（缓动）”打开平滑度曲线图：拖动节点及其控制柄。详细内容见关键帧和曲线图课程。
 “Duplicate” places a copy of the selected keys right after the last selected frame, handy for repeating a motion. Whatever you copied before stays: “Paste” still inserts the earlier keys. “Stretch ×2”, “Compress ÷2” and “Reverse” change the tempo and direction of the selected keys.|“复制一份”把所选关键帧的副本放在最后一个所选帧之后，方便重复动作。之前复制的内容保留：“粘贴”仍插入之前的关键帧。“拉伸 ×2”、“压缩 ÷2”和“反转”改变所选关键帧的节奏和方向。
-“Copy curve” remembers the easing of the selected key, “Paste curve” gives it to all selected keys. In the graph window, the ⋮ menu in the title has “Copy”, “Paste” and “Save…” - the curve goes to “Presets” → “My curves” and is available in every project.|“复制曲线”记住所选关键帧的缓动，“粘贴曲线”把它赋给所有所选关键帧。在曲线图窗口中，标题栏的 ⋮ 菜单有“复制”、“粘贴”和“保存…”- 曲线会进入“预设”→“我的曲线”，在每个项目中都可用。
+“Copy curve” remembers the easing of the selected key, “Paste curve” gives it to all selected keys. In the graph window, the ⋮ menu in the title has “Copy”, “Paste” and “Save…” - the curve goes to “Presets” → “My curves” and is available in every project.|“复制曲线”记住所选关键帧的缓动，“粘贴曲线”把它赋给所有所选关键帧。在曲线图窗口中，标题栏的 ⋮ 菜单有“复制”、“粘贴”和“保存…”——曲线会进入“预设”→“我的曲线”，在每个项目中都可用。
 “Copy” remembers the selected keys with all layer properties on those frames. “Cut” remembers and removes them. Place the playhead and tap “Paste”: the earliest key lands on the playhead frame and the spacing between keys is kept. If the target frames already have keys or the paste runs past the end of the project, nothing changes and a hint appears.|“复制”记住所选关键帧及这些帧上的所有图层属性。“剪切”记住并删除它们。放好播放头并点按“粘贴”：最早的关键帧落在播放头所在帧，关键帧之间的间距保持不变。如果目标帧已有关键帧或粘贴超出项目结尾，则不作更改并显示提示。
 Paste onto another layer|粘贴到另一个图层
 Select a shape, put the playhead on the first frame and tap “◆ Add Key”. Move the playhead further, move the shape and tap “◆ Add Key” again. Diamonds appear on the layer track: these are keys.|选择一个形状，把播放头放在第一帧并点按“◆ 添加关键帧”。把播放头往后移，移动形状，再次点按“◆ 添加关键帧”。图层轨道上会出现菱形：这些就是关键帧。
@@ -2557,19 +2557,19 @@ UI scale|界面缩放
 Tablet: 90 to 125%|平板：90 到 125%
 Phone, landscape: 80 to 110%|手机横屏：80 到 110%
 Phone, portrait: 85 to 120%|手机竖屏：85 到 120%
-Currently applied: {}% - more does not fit on this screen|当前应用：{}% - 此屏幕放不下更大的值
+Currently applied: {}% - more does not fit on this screen|当前应用：{}%——此屏幕放不下更大的值
 Hide selection frame while drawing|绘画时隐藏选择框
 The yellow frame of the selected layer stays hidden while the brush or eraser is active; selection and history are unchanged|画笔或橡皮擦启用时隐藏所选图层的黄色框；选择和历史记录不变
 Lasso selection|套索选择
-The “Lasso” chip above the canvas: circle the arm layers with a finger - all visible layers inside the outline get selected and outlined. Tap “Bind (…)” - the number in brackets is how many layers are selected; the cross next to it clears the selection.|画布上方的“套索”标签：用手指圈住手臂图层 - 轮廓内的所有可见图层都会被选中并描边。点按“绑定（…）”- 括号中的数字是已选图层数；旁边的叉号清除选择。
-The “Point select” chip: tap specific layers, neighbors are not picked up. A short tap adds or removes a layer, a long press (hold for half a second) only adds - so the selection cannot be cleared by accident. Dragging moves the canvas. Then “Bind (…)”.|“点选”标签：点按特定图层，不会选中相邻图层。短按添加或移除图层，长按（按住半秒）只添加 - 这样不会意外清空选择。拖动会移动画布。然后点按“绑定（…）”。
+The “Lasso” chip above the canvas: circle the arm layers with a finger - all visible layers inside the outline get selected and outlined. Tap “Bind (…)” - the number in brackets is how many layers are selected; the cross next to it clears the selection.|画布上方的“套索”标签：用手指圈住手臂图层——轮廓内的所有可见图层都会被选中并描边。点按“绑定（…）”——括号中的数字是已选图层数；旁边的叉号清除选择。
+The “Point select” chip: tap specific layers, neighbors are not picked up. A short tap adds or removes a layer, a long press (hold for half a second) only adds - so the selection cannot be cleared by accident. Dragging moves the canvas. Then “Bind (…)”.|“点选”标签：点按特定图层，不会选中相邻图层。短按添加或移除图层，长按（按住半秒）只添加——这样不会意外清空选择。拖动会移动画布。然后点按“绑定（…）”。
 Binding works in Bind Pose mode; the bone is selected with the “Bones” tool.|绑定在绑定姿势模式下进行；用“骨骼”工具选择骨骼。
 Bind (…)|绑定（…）
 chip above the canvas while the “Lasso” tool is active|“套索”工具启用时画布上方的标签
 above the canvas when layers are selected|选中图层时位于画布上方
 Not visible right now: “{}” - {}|现在不可见：“{}”- {}
 Lasso fill|套索填充
-Lasso fill: outline an area - on release the outline closes and fills with the brush color|套索填充：圈出一个区域 - 松开时轮廓闭合并用画笔颜色填充
+Lasso fill: outline an area - on release the outline closes and fills with the brush color|套索填充：圈出一个区域——松开时轮廓闭合并用画笔颜色填充
 Brush color|画笔颜色
 Erase|擦除
 The previous fill is still being calculated, try again|上一次填充仍在计算，请重试
@@ -2587,7 +2587,7 @@ A dual brush without a pattern draws like mono: choose an image on the "Pattern 
 Brush saved and selected: {}|画笔已保存并选中：{}
 Brush studio: from the menu to a .vtbrush file|画笔工作室：从菜单到 .vtbrush 文件
 Turn on the brush|打开画笔
-Tap "Brush" on the toolbar: the brush panel appears above the canvas - size, opacity and the brush menu button. The lesson runs in a practice project, so feel free to mess up the canvas.|点按工具栏上的“画笔”：画布上方会出现画笔面板 - 大小、不透明度和画笔菜单按钮。课程在练习项目中进行，尽管随意画。
+Tap "Brush" on the toolbar: the brush panel appears above the canvas - size, opacity and the brush menu button. The lesson runs in a practice project, so feel free to mess up the canvas.|点按工具栏上的“画笔”：画布上方会出现画笔面板——大小、不透明度和画笔菜单按钮。课程在练习项目中进行，尽管随意画。
 Brush menu|画笔菜单
 The button with a stroke preview on the brush panel opens the brush menu: built-in and custom brushes. The lesson opens it for you.|画笔面板上带笔画预览的按钮打开画笔菜单：内置画笔和自定义画笔。课程会为你打开它。
 brush panel above the canvas, the button with a stroke preview|画布上方的画笔面板，带笔画预览的按钮
@@ -2611,7 +2611,7 @@ The "Pattern texture" tab: "Pattern" → "Choose image…". "Canvas" keeps the p
 The "Dynamics" tab: "Speed → thickness", "Speed → opacity", "Speed → blur" depend on how fast you draw. "Pressure → thickness", "Pressure → opacity" and "Pressure adjustment" work only with a pen: a finger has no pressure.|“动态”标签页：“速度 → 粗细”、“速度 → 不透明度”、“速度 → 模糊”取决于绘画速度。“压力 → 粗细”、“压力 → 不透明度”和“压力调整”只对笔有效：手指没有压力。
 The "Settings" tab: "Min thickness" and "Max thickness" limit the stamp at any pressure and speed; "Blend mode" is how the stroke lies on the drawing: "Normal", "Add", "Screen", "Behind".|“设置”标签页：“最小粗细”和“最大粗细”限制任意压力和速度下的笔印；“混合模式”决定笔画如何叠在绘画上：“正常”、“添加”、“滤色”、“背后”。
 Sandbox|试画区
-Draw on the white area - this is the sandbox: the stroke uses the draft brush and the project does not change. After any slider the test strokes redraw by themselves. "Clear" wipes the area, "Reset brush" restores all parameters to defaults. In portrait, "Collapse sandbox" hides the area - more room for the sliders.|在白色区域绘画 - 这是试画区：笔画使用草稿画笔，项目不会改变。调整任意滑块后，测试笔画会自动重绘。“清除”擦掉区域，“重置画笔”把所有参数恢复为默认值。 竖屏时，“收起试画区”会隐藏该区域，为滑块腾出更多空间。
+Draw on the white area - this is the sandbox: the stroke uses the draft brush and the project does not change. After any slider the test strokes redraw by themselves. "Clear" wipes the area, "Reset brush" restores all parameters to defaults. In portrait, "Collapse sandbox" hides the area - more room for the sliders.|在白色区域绘画——这是试画区：笔画使用草稿画笔，项目不会改变。调整任意滑块后，测试笔画会自动重绘。“清除”擦掉区域，“重置画笔”把所有参数恢复为默认值。竖屏时，“收起试画区”会隐藏该区域，为滑块腾出更多空间。
 brush studio, the white area|画笔工作室，白色区域
 below the sandbox|试画区下方
 Save and draw|保存并绘画
@@ -2663,7 +2663,7 @@ Anticipation: -{}|预备动作：-{}
 This is a physics curve: its shape is computed by a formula. To move nodes by hand, convert it to nodes.|这是物理曲线：形状由公式计算。要手动移动节点，请把它转换为节点。
 Convert to nodes|转换为节点
 Curves saved with “Save…” in the window menu will appear here|用窗口菜单中“保存…”保存的曲线会显示在这里
-Oscillation between two keys is computed by a formula - no need to duplicate keys.|两个关键帧之间的振荡由公式计算 - 无需复制关键帧。
+Oscillation between two keys is computed by a formula - no need to duplicate keys.|两个关键帧之间的振荡由公式计算——无需复制关键帧。
 Pick a type: the key curve becomes a physics curve; tune the parameters below.|选择类型：关键帧曲线会变为物理曲线；在下方调整参数。
 Bounce height|弹跳高度
 Number of bounces|弹跳次数
@@ -2672,10 +2672,10 @@ Damping|阻尼
 Reset parameters|重置参数
 Liquify: pick a layer and drag; undo a stroke with the Undo button|液化：选择图层并拖动；用撤销按钮撤回一笔
 Overshoot and physics|过冲和物理
-The value can go above 100 % and below 0 % - that is overshoot and anticipation; the grid is labeled in percent. The “Presets” tab has groups of ready shapes, “Physics” has bounce, elastic, spring and oscillation between two keys: amplitude, frequency and damping are set with sliders, no need to duplicate keys.|数值可以高于 100 % 或低于 0 % - 这就是过冲和预备动作；网格以百分比标注。“预设”标签页有成组的现成形状，“物理”提供两个关键帧之间的弹跳、弹性、弹簧和振荡：振幅、频率和阻尼用滑块设置，无需复制关键帧。
+The value can go above 100 % and below 0 % - that is overshoot and anticipation; the grid is labeled in percent. The “Presets” tab has groups of ready shapes, “Physics” has bounce, elastic, spring and oscillation between two keys: amplitude, frequency and damping are set with sliders, no need to duplicate keys.|数值可以高于 100 % 或低于 0 %——这就是过冲和预备动作；网格以百分比标注。“预设”标签页有成组的现成形状，“物理”提供两个关键帧之间的弹跳、弹性、弹簧和振荡：振幅、频率和阻尼用滑块设置，无需复制关键帧。
 On a wide screen the graph is on the left and the parameters on the right; in phone portrait the parameters are below the graph.|宽屏上曲线图在左、参数在右；手机竖屏时参数在曲线图下方。
 Brush, eraser, fill and symmetry|画笔、橡皮擦、填充和对称
-Tap “Brush” on the left panel and draw on the canvas. The “Brush panel” appears above the canvas: size, opacity, hardness and the color circle. The lesson runs in a practice project - feel free to make a mess.|点按左侧面板上的“画笔”并在画布上绘画。画布上方会出现“画笔面板”：大小、不透明度、硬度和颜色圆圈。课程在练习项目中进行 - 尽管随意画。
+Tap “Brush” on the left panel and draw on the canvas. The “Brush panel” appears above the canvas: size, opacity, hardness and the color circle. The lesson runs in a practice project - feel free to make a mess.|点按左侧面板上的“画笔”并在画布上绘画。画布上方会出现“画笔面板”：大小、不透明度、硬度和颜色圆圈。课程在练习项目中进行——尽管随意画。
 Brush panel|画笔面板
 above the canvas when the brush or eraser is on|画笔或橡皮擦开启时位于画布上方
 Eraser and undo|橡皮擦和撤销
@@ -2683,7 +2683,7 @@ Eraser and undo|橡皮擦和撤销
 Fill and lasso fill|填充和套索填充
 “Fill” paints a closed area with the brush color in one tap. “Lasso fill” fills the shape you outline with your finger: the outline closes itself when you lift it. Handy for flat color areas and shadows.|“填充”一次点按就用画笔颜色填满闭合区域。“套索填充”填充你用手指圈出的形状：抬起手指时轮廓自动闭合。适合平涂色块和阴影。
 Smudge and color picker|涂抹和取色器
-“Smudge” drags paint along your finger as if it were wet. “Color Picker” picks a color from the canvas with a tap - it becomes the brush color right away.|“涂抹”像颜料未干一样沿手指拖动颜色。“取色器”点按即可从画布取色 - 立即成为画笔颜色。
+“Smudge” drags paint along your finger as if it were wet. “Color Picker” picks a color from the canvas with a tap - it becomes the brush color right away.|“涂抹”像颜料未干一样沿手指拖动颜色。“取色器”点按即可从画布取色——立即成为画笔颜色。
 Ready-made and custom brushes|现成画笔和自定义画笔
 The “Brushes” button with a stroke preview on the brush panel opens ready-made brushes and your own. How to build a brush with its own shape, texture and dynamics is covered in the separate “Custom brush” lesson.|画笔面板上带笔画预览的“画笔”按钮打开现成画笔和你自己的画笔。如何制作有独特形状、纹理和动态的画笔，见单独的“自定义画笔”课程。
 Axis symmetry|轴对称
@@ -2695,10 +2695,10 @@ With “Edit guides” you can drag the axis on the canvas and rotate it by its 
 brush panel, when symmetry is on|画笔面板，对称开启时
 brush panel, when the axis is not locked|画笔面板，轴未锁定时
 Radial symmetry|径向对称
-“Symmetry: radial” repeats the stroke in a circle around the center - for mandalas, flowers and snowflakes. “Rays” sets the number of copies, from 2 to 12. The lesson turns radial symmetry on for you.|“对称：径向”围绕中心循环重复笔画 - 适合曼陀罗、花朵和雪花。“射线”设置副本数，从 2 到 12。课程会为你开启径向对称。
+“Symmetry: radial” repeats the stroke in a circle around the center - for mandalas, flowers and snowflakes. “Rays” sets the number of copies, from 2 to 12. The lesson turns radial symmetry on for you.|“对称：径向”围绕中心循环重复笔画——适合曼陀罗、花朵和雪花。“射线”设置副本数，从 2 到 12。课程会为你开启径向对称。
 brush panel, with radial symmetry|画笔面板，径向对称时
 Mirror an existing drawing|镜像现有绘画
-“Mirror existing layer” copies what is already drawn to the other side of the axis - for when half a character was drawn without symmetry. It is one action: a single “Undo” removes it. Locked and vector layers are not changed.|“镜像现有图层”把已画的内容复制到轴的另一侧 - 适用于半个角色是在没有对称时画的情况。这是一个操作：一次“撤销”即可撤回。锁定的图层和矢量图层不会改变。
+“Mirror existing layer” copies what is already drawn to the other side of the axis - for when half a character was drawn without symmetry. It is one action: a single “Undo” removes it. Locked and vector layers are not changed.|“镜像现有图层”把已画的内容复制到轴的另一侧——适用于半个角色是在没有对称时画的情况。这是一个操作：一次“撤销”即可撤回。锁定的图层和矢量图层不会改变。
 Reset and what’s next|重置和下一步
 “Reset guides” turns off symmetry and grids. Next: the “Custom brush” lesson about the brush builder and the “Frame-by-frame animation” lesson on bringing drawings to life.|“重置参考线”关闭对称和网格。下一步：介绍画笔构建器的“自定义画笔”课程，以及让绘画动起来的“逐帧动画”课程。
 brush panel, when guides or symmetry are on|画笔面板，参考线或对称开启时
@@ -2711,8 +2711,8 @@ Every N frames|每 N 帧
 On neighboring keys|在相邻关键帧上
 Frames between ghosts:|残影之间的帧数：
 Motion path and key points|运动路径和关键点
-Tweening: select a layer or group with keys - ghosts show where the object will be in N frames and where it was N frames ago (or at neighboring keys), with Bezier curves, overshoot and physics. A ghost is a light copy without effects or deformations, so FPS does not drop during Play and scrubbing. Tapping a ghost selects the layer itself.|补间动画：选择带关键帧的图层或组 - 残影显示对象 N 帧后会在哪里、N 帧前在哪里（或在相邻关键帧上），包括贝塞尔曲线、过冲和物理。残影是不含效果和变形的轻量副本，因此播放和拖动时间轴时 FPS 不会下降。点按残影会选中图层本身。
-Select a shape with keys and turn on “Onion skin”: copies show where it was (red) and where it will be (green) - with curves and physics. Long-press the button: “Onion skin for key animation”, “Every N frames” or “On neighboring keys”, “Depth” and colors. “Motion path and key points” draws the path with key points.|选择带关键帧的形状并开启“洋葱皮”：副本显示它曾在哪里（红色）和将去哪里（绿色）- 包括曲线和物理。长按按钮：“关键帧动画的洋葱皮”、“每 N 帧”或“在相邻关键帧上”、“深度”和颜色。“运动路径和关键点”绘制带关键点的路径。
+Tweening: select a layer or group with keys - ghosts show where the object will be in N frames and where it was N frames ago (or at neighboring keys), with Bezier curves, overshoot and physics. A ghost is a light copy without effects or deformations, so FPS does not drop during Play and scrubbing. Tapping a ghost selects the layer itself.|补间动画：选择带关键帧的图层或组——残影显示对象 N 帧后会在哪里、N 帧前在哪里（或在相邻关键帧上），包括贝塞尔曲线、过冲和物理。残影是不含效果和变形的轻量副本，因此播放和拖动时间轴时 FPS 不会下降。点按残影会选中图层本身。
+Select a shape with keys and turn on “Onion skin”: copies show where it was (red) and where it will be (green) - with curves and physics. Long-press the button: “Onion skin for key animation”, “Every N frames” or “On neighboring keys”, “Depth” and colors. “Motion path and key points” draws the path with key points.|选择带关键帧的形状并开启“洋葱皮”：副本显示它曾在哪里（红色）和将去哪里（绿色）——包括曲线和物理。长按按钮：“关键帧动画的洋葱皮”、“每 N 帧”或“在相邻关键帧上”、“深度”和颜色。“运动路径和关键点”绘制带关键点的路径。
 playback bar; long-press for settings|播放栏；长按打开设置
 A ghost is a light copy without effects or deformations: FPS does not drop while scrubbing or during Play. Tapping a ghost selects the shape itself.|残影是不含效果和变形的轻量副本：拖动时间轴或播放时 FPS 不会下降。点按残影会选中形状本身。
 Brushes imported: {}, skipped with a damaged texture: {}|已导入画笔：{}，因纹理损坏跳过：{}
@@ -2747,17 +2747,17 @@ Arrows to hidden buttons in lessons|课程中指向隐藏按钮的箭头
 Tutorial Arrows|教程箭头
 The lesson shows an arrow at the panel edge when the button is scrolled out of view; it does not block touches|按钮滚出视野时，课程会在面板边缘显示箭头；它不会阻挡触摸
 Selected: {} ✕|已选：{} ✕
-“{}” is further right, past the edge of the “{}”: swipe along the panel from right to left - the buttons move left and it appears|“{}”在更右边，超出“{}”的边缘：沿面板从右向左滑动 - 按钮左移后它就会出现
-“{}” is further left, past the edge of the “{}”: swipe along the panel from left to right - the buttons move right and it appears|“{}”在更左边，超出“{}”的边缘：沿面板从左向右滑动 - 按钮右移后它就会出现
-“{}” is further down, past the edge of the “{}”: swipe along the panel from bottom to top - the list moves up and it appears|“{}”在更下方，超出“{}”的边缘：沿面板从下向上滑动 - 列表上移后它就会出现
-“{}” is further up, past the edge of the “{}”: swipe along the panel from top to bottom - the list moves down and it appears|“{}”在更上方，超出“{}”的边缘：沿面板从上向下滑动 - 列表下移后它就会出现
+“{}” is further right, past the edge of the “{}”: swipe along the panel from right to left - the buttons move left and it appears|“{}”在更右边，超出“{}”的边缘：沿面板从右向左滑动——按钮左移后它就会出现
+“{}” is further left, past the edge of the “{}”: swipe along the panel from left to right - the buttons move right and it appears|“{}”在更左边，超出“{}”的边缘：沿面板从左向右滑动——按钮右移后它就会出现
+“{}” is further down, past the edge of the “{}”: swipe along the panel from bottom to top - the list moves up and it appears|“{}”在更下方，超出“{}”的边缘：沿面板从下向上滑动——列表上移后它就会出现
+“{}” is further up, past the edge of the “{}”: swipe along the panel from top to bottom - the list moves down and it appears|“{}”在更上方，超出“{}”的边缘：沿面板从上向下滑动——列表下移后它就会出现
 switch the mode at the top to “Bones”|把顶部的模式切换为“骨骼”
 switch the mode at the top to “Mesh”|把顶部的模式切换为“网格”
 open the brush studio: brush bar above the canvas → brush menu → ⋮|打开画笔工作室：画布上方的画笔栏 → 画笔菜单 → ⋮
-select a layer in the list or on the timeline - the drawings row appears above the tracks|在列表或时间轴上选择图层 - 绘画行会出现在轨道上方
-select a layer with keys on the timeline - the row appears above the tracks|在时间轴上选择带关键帧的图层 - 该行会出现在轨道上方
+select a layer in the list or on the timeline - the drawings row appears above the tracks|在列表或时间轴上选择图层——绘画行会出现在轨道上方
+select a layer with keys on the timeline - the row appears above the tracks|在时间轴上选择带关键帧的图层——该行会出现在轨道上方
 choose the “Lasso” tool in the left panel|在左侧面板中选择“套索”工具
-choose the “Brush” tool in the left panel - the brush bar appears above the canvas|在左侧面板中选择“画笔”工具 - 画笔栏会出现在画布上方
+choose the “Brush” tool in the left panel - the brush bar appears above the canvas|在左侧面板中选择“画笔”工具——画笔栏会出现在画布上方
 open the right panel (the “Right panel” button at the top or the handle at the right edge of the canvas) and the needed tab|打开右侧面板（顶部的“右侧面板”按钮或画布右边缘的把手）和需要的标签页
 open the “Actions” menu (☰ at the top)|打开“操作”菜单（顶部的 ☰）
 expand the timeline (drag its handle up); on a phone some buttons are under “More” ⋮|展开时间轴（向上拖动其把手）；手机上部分按钮在“更多”⋮ 中
@@ -2775,14 +2775,14 @@ Ping-pong|往返
 Offset|偏移
 Cycles|周期
 No overshoot or anticipation|无过冲或预备动作
-The curve shape repeats over the span up to the next key - no need to duplicate keys. Nodes, presets and physics edit one cycle.|曲线形状在到下一个关键帧的区间内重复 - 无需复制关键帧。节点、预设和物理编辑的是一个周期。
-Repeat: every cycle starts again from this key's value to the next one - it jumps back at the seams (sawtooth).|重复：每个周期都从此关键帧的值重新走到下一个关键帧 - 在接缝处跳回（锯齿）。
-Ping-pong: even cycles run back along the same curve - no jumps at the seams.|往返：偶数周期沿同一曲线反向运行 - 接缝处没有跳变。
-Offset: every cycle continues from where the previous one ended - the value moves to the next key in steps.|偏移：每个周期从上一个周期结束处继续 - 数值分步走向下一个关键帧。
+The curve shape repeats over the span up to the next key - no need to duplicate keys. Nodes, presets and physics edit one cycle.|曲线形状在到下一个关键帧的区间内重复——无需复制关键帧。节点、预设和物理编辑的是一个周期。
+Repeat: every cycle starts again from this key's value to the next one - it jumps back at the seams (sawtooth).|重复：每个周期都从此关键帧的值重新走到下一个关键帧——在接缝处跳回（锯齿）。
+Ping-pong: even cycles run back along the same curve - no jumps at the seams.|往返：偶数周期沿同一曲线反向运行——接缝处没有跳变。
+Offset: every cycle continues from where the previous one ended - the value moves to the next key in steps.|偏移：每个周期从上一个周期结束处继续——数值分步走向下一个关键帧。
 An even number of ping-pong cycles brings the motion back to the start: the value will jump at the next key. Choose an odd number to reach the next key smoothly.|偶数个往返周期会让运动回到起点：数值会在下一个关键帧处跳变。选择奇数可平滑到达下一个关键帧。
 The cyan line on the graph is the whole span with its cycles; dashes mark the cycle seams.|曲线图上的青色线是带周期的整个区间；虚线标出周期接缝。
-choose a loop mode: “Repeat”, “Ping-pong” or “Offset” - the slider appears below them|选择循环模式：“重复”、“往返”或“偏移”- 滑块会出现在它们下方
-open the “Bezier” tab; a physics curve has no nodes - tap “Convert to nodes”|打开“贝塞尔”标签页；物理曲线没有节点 - 点按“转换为节点”
+choose a loop mode: “Repeat”, “Ping-pong” or “Offset” - the slider appears below them|选择循环模式：“重复”、“往返”或“偏移”——滑块会出现在它们下方
+open the “Bezier” tab; a physics curve has no nodes - tap “Convert to nodes”|打开“贝塞尔”标签页；物理曲线没有节点——点按“转换为节点”
 open the graph window: put the playhead on a key ◆ (or select keys) and tap “Curves (Easing)” on the timeline toolbar (on a phone - under “More” ⋮)|打开曲线图窗口：把播放头放在关键帧 ◆ 上（或选择关键帧），点按时间轴工具栏上的“曲线（缓动）”（手机上在“更多”⋮ 中）
 Graph window|曲线图窗口
 In the “Easing curve” window the horizontal axis is time from this key to the next, the vertical axis is the value: 0 % is this key's value, 100 % is the next key's. The grid is labelled in percent. Quick shapes sit above the tabs: a tap changes the curve at once. Everything applies immediately; “Done” just closes the window.|在“缓动曲线”窗口中，横轴是从此关键帧到下一个关键帧的时间，纵轴是数值：0 % 是此关键帧的值，100 % 是下一个关键帧的值。网格以百分比标注。快捷形状位于标签页上方：点按即可立即改变曲线。一切即时生效；“完成”只是关闭窗口。
@@ -2792,30 +2792,30 @@ Quick shapes|快捷形状
 graph window, above the tabs|曲线图窗口，标签页上方
 graph window, at the bottom|曲线图窗口，底部
 The buttons of this and the next steps are in the open graph window: open it with “Curves (Easing)” or “Shared curve”.|此步骤和后续步骤的按钮都在打开的曲线图窗口中：用“曲线（缓动）”或“共享曲线”打开它。
-The “Bezier” tab. The selected node is yellow, with a red handle (In) and a blue one (Out). Your finger takes the nearest point and only it moves until you lift - neighbouring points stay put. Double-tap the line for a new node. Long-press a node without moving and release to delete it. Exact numbers - the X and Y fields under the tabs.|“贝塞尔”标签页。所选节点为黄色，带红色控制柄（入）和蓝色控制柄（出）。手指抓取最近的点，抬起前只有它移动 - 相邻的点保持不动。双击线条添加新节点。长按节点不移动再松开即可删除。精确数值 - 标签页下方的 X 和 Y 字段。
+The “Bezier” tab. The selected node is yellow, with a red handle (In) and a blue one (Out). Your finger takes the nearest point and only it moves until you lift - neighbouring points stay put. Double-tap the line for a new node. Long-press a node without moving and release to delete it. Exact numbers - the X and Y fields under the tabs.|“贝塞尔”标签页。所选节点为黄色，带红色控制柄（入）和蓝色控制柄（出）。手指抓取最近的点，抬起前只有它移动——相邻的点保持不动。双击线条添加新节点。长按节点不移动再松开即可删除。精确数值——标签页下方的 X 和 Y 字段。
 graph window, tabs|曲线图窗口，标签页
 X and Y fields|X 和 Y 字段
 graph window, “Bezier” tab|曲线图窗口，“贝塞尔”标签页
 Overshoot and anticipation|过冲和预备动作
-Pull the blue handle above 100 % - the motion shoots past the next key and comes back (overshoot); the red one below 0 % - a wind-up before the start (anticipation). The line above the quick shapes shows overshoot and anticipation in percent. While your finger is on the graph the window stays still; after you lift, the grid smoothly widens so the whole curve is visible.|把蓝色控制柄拉到 100 % 以上 - 运动会冲过下一个关键帧再返回（过冲）；把红色控制柄拉到 0 % 以下 - 开始前先蓄力（预备动作）。快捷形状上方的一行以百分比显示过冲和预备动作。手指在曲线图上时窗口保持不动；抬起后网格平滑扩展，使整条曲线可见。
+Pull the blue handle above 100 % - the motion shoots past the next key and comes back (overshoot); the red one below 0 % - a wind-up before the start (anticipation). The line above the quick shapes shows overshoot and anticipation in percent. While your finger is on the graph the window stays still; after you lift, the grid smoothly widens so the whole curve is visible.|把蓝色控制柄拉到 100 % 以上——运动会冲过下一个关键帧再返回（过冲）；把红色控制柄拉到 0 % 以下——开始前先蓄力（预备动作）。快捷形状上方的一行以百分比显示过冲和预备动作。手指在曲线图上时窗口保持不动；抬起后网格平滑扩展，使整条曲线可见。
 Overshoot line|过冲行
 graph window, above the quick shapes|曲线图窗口，快捷形状上方
 A ready-made overshoot is the quick shape “Overshoot at end”.|现成的过冲是快捷形状“结束时过冲”。
-The “Physics” tab: “Bounce”, “Elastic”, “Spring” and “Oscillation” are computed by a formula between two keys - no need to duplicate keys. Sliders set amplitude, frequency and damping. To tweak the shape by hand later, tap “Convert to nodes” on the “Bezier” tab.|“物理”标签页：“弹跳”、“弹性”、“弹簧”和“振荡”在两个关键帧之间按公式计算 - 无需复制关键帧。滑块设置振幅、频率和阻尼。之后要手动微调形状，请在“贝塞尔”标签页点按“转换为节点”。
+The “Physics” tab: “Bounce”, “Elastic”, “Spring” and “Oscillation” are computed by a formula between two keys - no need to duplicate keys. Sliders set amplitude, frequency and damping. To tweak the shape by hand later, tap “Convert to nodes” on the “Bezier” tab.|“物理”标签页：“弹跳”、“弹性”、“弹簧”和“振荡”在两个关键帧之间按公式计算——无需复制关键帧。滑块设置振幅、频率和阻尼。之后要手动微调形状，请在“贝塞尔”标签页点按“转换为节点”。
 Physics types|物理类型
 graph window, “Physics” tab|曲线图窗口，“物理”标签页
 Presets and your own curves|预设和你的曲线
-The “Presets” tab holds groups of ready-made shapes: basic, easing, overshoot and physics. The ⋮ menu in the window header: “Copy”, “Paste”, “Save…” and “Reset”. A saved curve appears in “My curves” in every project - together with its loop, if one is on.|“预设”标签页有成组的现成形状：基础、缓动、过冲和物理。窗口标题栏的 ⋮ 菜单：“复制”、“粘贴”、“保存…”和“重置”。保存的曲线会出现在每个项目的“我的曲线”中 - 如果开启了循环，也会一起保存。
+The “Presets” tab holds groups of ready-made shapes: basic, easing, overshoot and physics. The ⋮ menu in the window header: “Copy”, “Paste”, “Save…” and “Reset”. A saved curve appears in “My curves” in every project - together with its loop, if one is on.|“预设”标签页有成组的现成形状：基础、缓动、过冲和物理。窗口标题栏的 ⋮ 菜单：“复制”、“粘贴”、“保存…”和“重置”。保存的曲线会出现在每个项目的“我的曲线”中——如果开启了循环，也会一起保存。
 graph window, ⋮ in the header|曲线图窗口，标题栏中的 ⋮
 Loop between keys|关键帧之间循环
-The “Loop” tab: the curve shape repeats over the span up to the next key - no new keys needed. Nodes, presets and physics edit one cycle, while the cyan line on the graph shows the whole span and dashes mark the cycle seams. A key with a loop gets a small cyan ring on the timeline.|“循环”标签页：曲线形状在到下一个关键帧的区间内重复 - 无需新建关键帧。节点、预设和物理编辑的是一个周期，曲线图上的青色线显示整个区间，虚线标出周期接缝。带循环的关键帧在时间轴上有一个小青色圆环。
+The “Loop” tab: the curve shape repeats over the span up to the next key - no new keys needed. Nodes, presets and physics edit one cycle, while the cyan line on the graph shows the whole span and dashes mark the cycle seams. A key with a loop gets a small cyan ring on the timeline.|“循环”标签页：曲线形状在到下一个关键帧的区间内重复——无需新建关键帧。节点、预设和物理编辑的是一个周期，曲线图上的青色线显示整个区间，虚线标出周期接缝。带循环的关键帧在时间轴上有一个小青色圆环。
 To loop a motion over the whole clip, put the second key at its end and set the number of cycles.|要让动作在整个片段上循环，把第二个关键帧放在片段结尾并设置周期数。
 Loop modes|循环模式
-“Repeat” - every cycle starts again from this key to the next, jumping back at the seams (sawtooth). “Ping-pong” - even cycles run back along the same curve, with no jumps. “Offset” - every cycle continues from where the previous one ended: the value climbs to the next key in steps. “No loop” turns the loop off.|“重复”- 每个周期都从此关键帧重新走到下一个关键帧，在接缝处跳回（锯齿）。“往返”- 偶数周期沿同一曲线反向运行，没有跳变。“偏移”- 每个周期从上一个周期结束处继续：数值分步升到下一个关键帧。“不循环”关闭循环。
+“Repeat” - every cycle starts again from this key to the next, jumping back at the seams (sawtooth). “Ping-pong” - even cycles run back along the same curve, with no jumps. “Offset” - every cycle continues from where the previous one ended: the value climbs to the next key in steps. “No loop” turns the loop off.|“重复”——每个周期都从此关键帧重新走到下一个关键帧，在接缝处跳回（锯齿）。“往返”——偶数周期沿同一曲线反向运行，没有跳变。“偏移”——每个周期从上一个周期结束处继续：数值分步升到下一个关键帧。“不循环”关闭循环。
 Loop mode|循环模式
 graph window, “Loop” tab|曲线图窗口，“循环”标签页
 Number of cycles|周期数
-The “Cycles” slider goes from 2 to 99; the − and + buttons change it by one. One slider move is one “Undo” entry. For “Ping-pong” an odd number lands exactly on the next key, an even one brings the motion back to the start - there will be a jump at the key, and the window warns you. Tap “Play” and check.|“周期”滑块从 2 到 99；− 和 + 按钮每次改变 1。滑块的一次移动对应一条“撤销”记录。对于“往返”，奇数正好落在下一个关键帧上，偶数会让运动回到起点 - 关键帧处会跳变，窗口会提醒你。点按“播放”检查。
+The “Cycles” slider goes from 2 to 99; the − and + buttons change it by one. One slider move is one “Undo” entry. For “Ping-pong” an odd number lands exactly on the next key, an even one brings the motion back to the start - there will be a jump at the key, and the window warns you. Tap “Play” and check.|“周期”滑块从 2 到 99；− 和 + 按钮每次改变 1。滑块的一次移动对应一条“撤销”记录。对于“往返”，奇数正好落在下一个关键帧上，偶数会让运动回到起点——关键帧处会跳变，窗口会提醒你。点按“播放”检查。
 graph window, “Loop” tab, under the modes|曲线图窗口，“循环”标签页，模式下方
 The slider appears once a loop mode is chosen.|选择循环模式后才会出现滑块。
 graph window|曲线图窗口
@@ -2854,7 +2854,7 @@ Higher values give smoother lines but more lag behind your finger|数值越高�
 Clean canvas|干净画布
 The top right corner of the clean canvas has two round buttons. “Draw over the canvas” turns on the drawing bar; tapping it again returns to plain viewing. “Exit full screen” brings back all editor panels. The lesson opens the clean canvas for you.|干净画布右上角有两个圆形按钮。“在画布上绘画”开启绘画栏；再次点按返回普通浏览。“退出全屏”恢复所有编辑器面板。课程会为你打开干净画布。
 At the bottom: “Tools” (fill, lasso, finger, color picker, text), “Tool settings”, the “Color” wheel in the center and “Layers”. At the top: “Undo” and “Ruler and symmetry”. Brushes, symmetry and layers are the same as in the normal mode.|底部：“工具”（填充、套索、手指、取色器、文本）、“工具设置”、中间的“颜色”色轮和“图层”。顶部：“撤销”和“标尺和对称”。画笔、对称和图层与普通模式相同。
-On the clean canvas two fingers rotate and zoom the view, while one finger or the stylus draws - just like in the normal mode.|在干净画布上，双指旋转和缩放视图，单指或触控笔绘画 - 与普通模式一样。
+On the clean canvas two fingers rotate and zoom the view, while one finger or the stylus draws - just like in the normal mode.|在干净画布上，双指旋转和缩放视图，单指或触控笔绘画——与普通模式一样。
 top round buttons while drawing over the canvas|在画布上绘画时顶部的圆形按钮
 top bar, on the right (on a phone - in the ⋮ menu)|顶部栏右侧（手机上在 ⋮ 菜单中）
 turn on full screen (the “Full screen” button at the top), then the round brush button in the top right corner|开启全屏（顶部的“全屏”按钮），然后点按右上角的圆形画笔按钮
@@ -2875,7 +2875,7 @@ Brush from QR code added: {}|已添加二维码中的画笔：{}
 Brush QR code saved|画笔二维码已保存
 Could not save the QR code|无法保存二维码
 Brush via QR code|通过二维码传画笔
-“QR code…” shows the QR code of the selected brush: another device scans it right off the screen, and the picture can be shared or saved. “From QR code…” reads a QR code from a camera shot or a picture. A large texture does not fit in a QR code - a .vtbrush file carries the brush with it.|“二维码…”显示所选画笔的二维码：另一台设备可以直接从屏幕上扫描，图片也可以分享或保存。“从二维码…”从相机拍摄或图片中读取二维码。大纹理放不进二维码 - .vtbrush 文件可以连同纹理一起传送画笔。
+“QR code…” shows the QR code of the selected brush: another device scans it right off the screen, and the picture can be shared or saved. “From QR code…” reads a QR code from a camera shot or a picture. A large texture does not fit in a QR code - a .vtbrush file carries the brush with it.|“二维码…”显示所选画笔的二维码：另一台设备可以直接从屏幕上扫描，图片也可以分享或保存。“从二维码…”从相机拍摄或图片中读取二维码。大纹理放不进二维码——.vtbrush 文件可以连同纹理一起传送画笔。
 QR code…|二维码…
 From QR code…|从二维码…
 Brush QR code|画笔二维码
@@ -2906,10 +2906,10 @@ drawings row under the playback bar|播放栏下方的绘画行
 Vector layer, text and pictures|矢量图层、文本和图片
 A “Vector” layer stores lines as curves: you can edit them without losing quality. Text, pictures, video and sound are added from the “Actions” menu and become layers too.|“矢量”图层把线条存储为曲线：编辑时不损失画质。文本、图片、视频和声音从“操作”菜单添加，也会成为图层。
 Groups and symbols|组和元件
-A “Group” (folder) gathers layers: you can move, hide and animate them together. “Create symbol” in the layer menu turns layers into a symbol - a reusable object with its own time, for example a mouth for lip sync.|“组”（文件夹）汇集图层：可以一起移动、隐藏它们并制作动画。图层菜单中的“创建元件”把图层变成元件 - 一个有自己时间的可复用对象，例如用于口型同步的嘴巴。
+A “Group” (folder) gathers layers: you can move, hide and animate them together. “Create symbol” in the layer menu turns layers into a symbol - a reusable object with its own time, for example a mouth for lip sync.|“组”（文件夹）汇集图层：可以一起移动、隐藏它们并制作动画。图层菜单中的“创建元件”把图层变成元件——一个有自己时间的可复用对象，例如用于口型同步的嘴巴。
 long press on a layer row|长按图层行
 Masks and clipping|蒙版和剪贴
-“Add layer mask” hides part of a layer: the eraser on the mask hides, the brush brings it back. “Clip” shows a layer only where the layer below is painted - handy for shadows and highlights.|“添加图层蒙版”隐藏图层的一部分：在蒙版上用橡皮擦隐藏，用画笔恢复。“剪贴蒙版”只在下方图层已绘制的地方显示图层 - 适合画阴影和高光。
+“Add layer mask” hides part of a layer: the eraser on the mask hides, the brush brings it back. “Clip” shows a layer only where the layer below is painted - handy for shadows and highlights.|“添加图层蒙版”隐藏图层的一部分：在蒙版上用橡皮擦隐藏，用画笔恢复。“剪贴蒙版”只在下方图层已绘制的地方显示图层——适合画阴影和高光。
 under the layer list when one layer is selected|选中一个图层时位于图层列表下方
 Helper layers|辅助图层
 “Path layer” sets a trajectory for other layers, “Bone layer (Bones)” is a skeleton for a character, “Transform Layer (null)” is an invisible holder: layers linked to it repeat its motion. These layers are not drawn in the export.|“路径图层”为其他图层设置轨迹，“骨骼图层（骨骼）”是角色的骨架，“变换图层（空）”是不可见的容器：链接到它的图层重复它的运动。这些图层在导出中不会被绘制。
@@ -2921,8 +2921,8 @@ Move the camera right and the scene in the frame moves left; move it up and the 
 right panel, next to the “Layers” tab|右侧面板，“图层”标签页旁边
 How to animate the camera|如何为摄像机制作动画
 Select the camera, press “◆ Add Key” on frame 0, go to another frame, change X, Y or Scale in the “Properties” tab and add a key again. The camera glides smoothly between the keys; the smoothness is set in “Curves (Easing)”.|选择摄像机，在第 0 帧按“◆ 添加关键帧”，转到另一帧，在“属性”标签页中改变 X、Y 或缩放，再次添加关键帧。摄像机在关键帧之间平滑移动（补间动画）；平滑度在“曲线（缓动）”中设置。
-The camera hint in the “Properties” tab reminds you: the scene in the frame moves the opposite way - that is how it should be.|“属性”标签页中的摄像机提示提醒你：画面中的场景向相反方向移动 - 这是正常的。
-Moving the view with your fingers on the canvas does not move the camera and does not change the export - it is only your view in the editor.|在画布上用手指移动视图不会移动摄像机，也不会改变导出 - 这只是你在编辑器中的视角。
+The camera hint in the “Properties” tab reminds you: the scene in the frame moves the opposite way - that is how it should be.|“属性”标签页中的摄像机提示提醒你：画面中的场景向相反方向移动——这是正常的。
+Moving the view with your fingers on the canvas does not move the camera and does not change the export - it is only your view in the editor.|在画布上用手指移动视图不会移动摄像机，也不会改变导出——这只是你在编辑器中的视角。
 The ⊕ button above the list: “Drawing layer”, “Frame-by-frame animation (stepped)”, vector layer, group, background, camera, path layer and bone layer.|列表上方的 ⊕ 按钮：“绘画图层”、“逐帧动画（步进）”、矢量图层、组、背景、摄像机、路径图层和骨骼图层。
 Auto timeline length|自动时间轴长度
 The project length follows the last drawing or layer: extend it past the end and the project grows, shorten it at the end and it shrinks. Undo reverts both|项目长度跟随最后一张绘画或图层：把它延长到结尾之后项目就变长，在结尾缩短它项目就变短。撤销可还原两者
@@ -2938,19 +2938,19 @@ Drag the edge of the last clip or drawing past the end of the timeline and the p
 “Duration and FPS” window|“时长和 FPS”窗口
 “Layers” panel on the clean canvas|干净画布上的“图层”面板
 under the layer list|图层列表下方
-“Full screen” on the top bar hides all editor panels: only the canvas stays, and you can freely rotate and zoom it with two fingers. Handy for viewing the whole drawing - and for drawing right in this view. On a phone the button hides in the ⋮ menu - the lesson points at it with a pulsing arrow.|顶部栏的“全屏”隐藏所有编辑器面板：只留下画布，可以用双指自由旋转和缩放。适合查看整幅绘画 - 也可以直接在这个视图中绘画。手机上该按钮藏在 ⋮ 菜单中 - 课程会用脉动箭头指向它。
+“Full screen” on the top bar hides all editor panels: only the canvas stays, and you can freely rotate and zoom it with two fingers. Handy for viewing the whole drawing - and for drawing right in this view. On a phone the button hides in the ⋮ menu - the lesson points at it with a pulsing arrow. The rotation angle shows below the top buttons: tap it to reset to 0°.|顶部栏的“全屏”隐藏所有编辑器面板：只留下画布，可以用双指自由旋转和缩放。适合查看整幅绘画——也可以直接在这个视图中绘画。手机上该按钮藏在 ⋮ 菜单中——课程会用脉动箭头指向它。旋转角度显示在顶部按钮下方：轻点即可恢复为0°。
 “Layers” opens a large panel: every layer has a thumbnail, an eye, a lock and its opacity in percent; at the bottom there is a slider with − and + and the actions. “Drawing layer” adds an empty layer, the ⋮ menu next to it adds a vector layer and a group (folder). On a phone in landscape the size and opacity sliders sit in one row with the bottom bar. The lesson opens the panel itself.|“图层”打开大面板：每个图层都有缩略图、眼睛、锁和不透明度百分比；底部有带 − 和 + 的滑块以及操作。“绘画图层”添加空白图层，旁边的 ⋮ 菜单添加矢量图层和组（文件夹）。手机横屏时，大小和不透明度滑块与底部栏位于同一行。课程会自动打开面板。
-The “Simplify bar” arrow leaves only the brush, the eraser swap, color and exit at the bottom - more room for the canvas; the up arrow brings the full bar back. “Finish drawing” hides the bar and returns to plain viewing of the clean canvas.|“简化栏”箭头只在底部保留画笔、橡皮擦切换、颜色和退出 - 给画布留出更多空间；向上箭头恢复完整栏。“结束绘画”隐藏栏并返回干净画布的普通浏览。
+The “Simplify bar” arrow leaves only the brush, the eraser swap, color and exit at the bottom - more room for the canvas; the up arrow brings the full bar back. “Finish drawing” hides the bar and returns to plain viewing of the clean canvas.|“简化栏”箭头只在底部保留画笔、橡皮擦切换、颜色和退出——给画布留出更多空间；向上箭头恢复完整栏。“结束绘画”隐藏栏并返回干净画布的普通浏览。
 Blending, Alpha Lock and Clip|混合模式、锁定透明度和剪贴蒙版
-Under the layer list: “Blend mode” (Normal, Multiply, Overlay, Darken, Lighten and more), “Alpha lock” - the brush paints only over what is already drawn, “Clipping mask” - the layer shows only inside the layer below it. Select a layer first. The lesson opens the layers panel itself.|图层列表下方：“混合模式”（正常、正片叠底、叠加、变暗、变亮等），“锁定透明度”- 画笔只在已画的内容上绘画，“剪贴蒙版”- 图层只在下方图层内部显示。请先选择图层。课程会自动打开图层面板。
+Under the layer list: “Blend mode” (Normal, Multiply, Overlay, Darken, Lighten and more), “Alpha lock” - the brush paints only over what is already drawn, “Clipping mask” - the layer shows only inside the layer below it. Select a layer first. The lesson opens the layers panel itself.|图层列表下方：“混合模式”（正常、正片叠底、叠加、变暗、变亮等），“锁定透明度”——画笔只在已画的内容上绘画，“剪贴蒙版”——图层只在下方图层内部显示。请先选择图层。课程会自动打开图层面板。
 “Layers” panel on the clean canvas, under the list|干净画布上的“图层”面板，列表下方
 Brush window|画笔窗口
-For the brush and the eraser “Tool settings” opens the “Brushes” window: a brush list with stroke previews and sliders for size, opacity, hardness, smoothing and speed → thickness. The − and + buttons fine-tune, “Reset” restores the settings of the chosen brush. The lesson opens the window itself.|对于画笔和橡皮擦，“工具设置”打开“画笔”窗口：带笔画预览的画笔列表，以及大小、不透明度、硬度、平滑度和速度 → 粗细滑块。− 和 + 按钮用于微调，“重置”恢复所选画笔的设置。课程会自动打开窗口。
+For the brush and the eraser “Tool settings” opens the “Brushes” window: a brush list with stroke previews and sliders for size, opacity, hardness, smoothing and speed → thickness. The − and + buttons fine-tune, “Reset” restores the settings of the chosen brush. The lesson opens the window itself. The window sits below the round corner buttons, so they stay reachable.|对于画笔和橡皮擦，“工具设置”打开“画笔”窗口：带笔画预览的画笔列表，以及大小、不透明度、硬度、平滑度和速度 → 粗细滑块。− 和 + 按钮用于微调，“重置”恢复所选画笔的设置。课程会自动打开窗口。窗口位于角落圆形按钮下方，这些按钮仍可点击。
 window over the clean canvas|干净画布上方的窗口
 “Brushes” window|“画笔”窗口
 “Brushes” window, under the sliders|“画笔”窗口，滑块下方
 Eraser and gradient|橡皮擦和渐变
-“Brush ↔ Eraser” on the bottom bar swaps the brush for the eraser and back with one tap. “Gradient” in the “Tools” menu: draw a line - the brush color fades smoothly to transparent from start to end. The lesson opens the menu itself.|底部栏上的“画笔 ↔ 橡皮擦”一次点按就在画笔和橡皮擦之间切换。“工具”菜单中的“渐变”：画一条线 - 画笔颜色从起点到终点平滑过渡到透明。课程会自动打开菜单。
+“Brush ↔ Eraser” on the bottom bar swaps the brush for the eraser and back with one tap. “Gradient” in the “Tools” menu: draw a line - the brush color fades smoothly to transparent from start to end. The lesson opens the menu itself.|底部栏上的“画笔 ↔ 橡皮擦”一次点按就在画笔和橡皮擦之间切换。“工具”菜单中的“渐变”：画一条线——画笔颜色从起点到终点平滑过渡到透明。课程会自动打开菜单。
 drawing bar at the bottom, right of the brush button|底部绘画栏，画笔按钮右侧
 “Tools” menu on the clean canvas|干净画布上的“工具”菜单
 Brush ↔ Eraser|画笔 ↔ 橡皮擦
@@ -2970,7 +2970,7 @@ Layer order|图层顺序
 Drag a row by the “≡” handle on the right: up or down changes the order, dropping it on a folder puts the layer inside. At the top and bottom edge the list scrolls by itself. A new layer appears right above the selected one, and the list scrolls to it. The lesson opens the panel itself.|按住右侧的“≡”手柄拖动行：向上或向下改变顺序，拖到文件夹上会把图层放进去。拖到列表顶部或底部边缘时，列表会自动滚动。新图层出现在所选图层正上方，列表会自动滚动到它。课程会自动打开面板。
 “Layers” panel on the clean canvas, on the right of a layer row|干净画布上的“图层”面板，图层行右侧
 Put the playhead on a key and tap “Curves (Easing)” in the timeline toolbar (on a phone the lesson opens the row under the ⋮ button itself). “Easing curve” opens: time to the next key runs to the right, the value goes up. “Presets” offer ready curves: Ease In (soft start), Ease Out (soft stop), Ease In-Out, Bounce, Elastic (spring).|把播放头放在关键帧上，点按时间轴工具栏中的“曲线（缓动）”（手机上课程会自动展开 ⋮ 按钮下的那一行）。会打开“缓动曲线”：到下一个关键帧的时间向右延伸，数值向上。“预设”提供现成曲线：缓入（柔和开始）、缓出（柔和停止）、缓入缓出、弹跳、弹性（弹簧）。
-The “Cycles” slider goes from 2 to 99; the − and + buttons change it by one. One slider move is one “Undo” entry. For “Ping-pong” an odd number lands exactly on the next key, an even one brings the motion back to the start - there will be a jump at the key, and the window warns you. Tap “Done” and check Play.|“周期”滑块从 2 到 99；− 和 + 按钮每次改变 1。滑块的一次移动对应一条“撤销”记录。对于“往返”，奇数正好落在下一个关键帧上，偶数会让运动回到起点 - 关键帧处会跳变，窗口会提醒你。点按“完成”并用播放检查。
+The “Cycles” slider goes from 2 to 99; the − and + buttons change it by one. One slider move is one “Undo” entry. For “Ping-pong” an odd number lands exactly on the next key, an even one brings the motion back to the start - there will be a jump at the key, and the window warns you. Tap “Done” and check Play.|“周期”滑块从 2 到 99；− 和 + 按钮每次改变 1。滑块的一次移动对应一条“撤销”记录。对于“往返”，奇数正好落在下一个关键帧上，偶数会让运动回到起点——关键帧处会跳变，窗口会提醒你。点按“完成”并用播放检查。
 Drag the edge of the last clip or drawing past the end of the timeline, or move the whole clip to the right, and the project gets longer; at the window edge the timeline scrolls by itself. Shorten the clip at the end and the project shrinks. The length in the header changes at once, “Undo” brings the old one back. Turn it off in “Duration and FPS” → “Auto timeline length”.|把最后一个片段或绘画的边缘拖过时间轴结尾，或把整个片段向右移动，项目就会变长；拖到窗口边缘时时间轴会自动滚动。在结尾缩短片段，项目就变短。标题中的长度会立即变化，“撤销”可恢复原长度。可在“时长和 FPS”→“自动时间轴长度”中关闭。
 “Properties” tab of the selected layer|所选图层的“属性”标签页
 Fill is outside the selection: tap inside the selected area|填充在选区之外：请点按选区内部
@@ -2978,7 +2978,7 @@ Selection as a mask|选区作为蒙版
 Outline an area with the “Selection” tool (lasso, rectangle, oval or magic wand) and turn on “Brush”: the brush, eraser, fill and smudge paint only inside the selection, the soft lasso edge partly. One stroke is one “Undo”. “Deselect” on the brush panel opens the whole layer again.|用“选区”工具圈出一个区域（套索、矩形、椭圆或魔棒），然后打开“画笔”：画笔、橡皮擦、填充和涂抹只在选区内部生效，套索的柔和边缘部分生效。一笔对应一次“撤销”。画笔面板上的“取消选择”会重新放开整个图层。
 brush panel, while a selection exists|画笔面板，有选区时
 Brush size and stylus|画笔大小和触控笔
-While you drag the “Size” field on the brush panel, a circle of the future stroke shows in the middle of the canvas. The “Stylus” button next to “Stab.” opens quick pen settings: stabilization, pressure curve, interpolation, speed → thickness, tilt, eraser on the back end and palm rejection - the same as in the settings tab of the same name.|在画笔面板上拖动“大小”字段时，画布中央会显示即将画出的笔触圆圈。“防抖”旁边的“触控笔”按钮打开触控笔快速设置：防抖、压感曲线、插值、速度 → 粗细、倾斜、笔尾橡皮擦和防误触 - 与设置中同名标签页相同。
+While you drag the “Size” field on the brush panel, a circle of the future stroke shows in the middle of the canvas. The “Stylus” button next to “Stab.” opens quick pen settings: stabilization, pressure curve, interpolation, speed → thickness, tilt, eraser on the back end and palm rejection - the same as in the settings tab of the same name.|在画笔面板上拖动“大小”字段时，画布中央会显示即将画出的笔触圆圈。“防抖”旁边的“触控笔”按钮打开触控笔快速设置：防抖、压感曲线、插值、速度 → 粗细、倾斜、笔尾橡皮擦和防误触——与设置中同名标签页相同。
 brush panel, right of “Stab.”|画笔面板，“防抖”右侧
 Stabilizer, stylus and selection|防抖、触控笔和选区
 “Stabilizer” at the top: the smoothing slider and quick pen settings (pressure, tilt, eraser on the pen end, palm rejection). “Selection” at the top: lasso, rectangle, oval, magic wand and deselecting; while a selection exists, the brush paints only inside it. The size slider at the bottom shows the brush circle on the canvas.|顶部的“防抖”：平滑滑块和触控笔快速设置（压感、倾斜、笔尾橡皮擦、防误触）。顶部的“选区”：套索、矩形、椭圆、魔棒和取消选择；有选区时，画笔只在选区内部绘画。底部的大小滑块会在画布上显示画笔圆圈。
@@ -2991,7 +2991,7 @@ Radial and eraser gradient|径向渐变和擦除渐变
 While “Gradient” is on, its settings show above the bottom bar. “Linear” runs the color from where you touch to where you lift. “Radial”: the first touch sets the center, dragging sets the radius. “Erase” erases the drawing from 100% to 0% for a soft fade to transparency. Any gradient stays inside the selection. The lesson turns the gradient on itself.|开启“渐变”时，底部栏上方会显示它的设置。“线性”让颜色从按下处延伸到抬起处。“径向”：第一次触摸确定中心，拖动确定半径。“擦除”把绘画从 100% 擦到 0%，柔和地过渡到透明。任何渐变都只在选区内部生效。课程会自动开启渐变。
 row above the bottom drawing bar|底部绘画栏上方的一行
 gradient settings row|渐变设置行
-Long-press a layer row in the “Layers” panel: the “Layer name” window opens. Type a new name and tap Done - the name changes in the list and in the regular layers tab. Renaming is a separate history step: undo brings back the old name, redo the new one. The lesson opens the panel itself.|在“图层”面板中长按图层行：会打开“图层名称”窗口。输入新名称并点按完成 - 名称会在列表和常规图层标签页中同时更改。重命名是单独的历史步骤：撤销恢复原名称，重做恢复新名称。课程会自动打开面板。
+Long-press a layer row in the “Layers” panel: the “Layer name” window opens. Type a new name and tap Done - the name changes in the list and in the regular layers tab. Renaming is a separate history step: undo brings back the old name, redo the new one. The lesson opens the panel itself.|在“图层”面板中长按图层行：会打开“图层名称”窗口。输入新名称并点按完成——名称会在列表和常规图层标签页中同时更改。重命名是单独的历史步骤：撤销恢复原名称，重做恢复新名称。课程会自动打开面板。
 The studio opens on the brush you are drawing with (a built-in one becomes a copy). “New” creates a brush from the current settings, “Duplicate” copies the selected one, “Delete” removes it. Edits are a draft: “Save” writes them, and “Done” also saves anything unsaved and closes the window.|画笔工作室会打开你正在使用的画笔（内置画笔会变成副本）。“新建”用当前设置创建画笔，“复制”复制所选画笔，“删除”将其移除。修改是草稿：“保存”写入修改，“完成”也会保存未保存的内容并关闭窗口。
 “Save” writes the brush with all its settings (scatter, pattern, dynamics) and selects it at once. “Done” saves unsaved edits and closes the window. On the canvas and in the brush menu preview the stroke looks the same as in the sandbox.|“保存”会写入画笔的全部设置（散布、纹理、动态）并立即选中它。“完成”会保存未保存的修改并关闭窗口。画布上和画笔菜单预览中的笔触与沙盒中完全一致。
 Drawing and clean canvas|绘画与干净画布
@@ -3047,7 +3047,7 @@ One second later|推后一秒
 Start at current frame|从当前帧开始
 Delete sound|删除声音
 from {} · {}|从 {} · {}
-Group selected: {} drawings - drag to move; “Duplicate group”, “−/+” and the handle change the whole group|已选中组：{} 张画 - 拖动可移动；“复制组”、“−/+”和手柄会修改整个组
+Group selected: {} drawings - drag to move; “Duplicate group”, “−/+” and the handle change the whole group|已选中组：{} 张画——拖动可移动；“复制组”、“−/+”和手柄会修改整个组
 The drawing group can't be moved here|无法将画组移到此处
 Group length unchanged: drawings are already {} frames or there is no room|组长度未改变：画已是 {} 帧或没有空间
 Length of group drawings ({}): {}|组内画的长度（{}）：{}
@@ -3058,9 +3058,9 @@ If the project has music or voice, the “Layers” panel shows a “Sound” se
 “Layers” panel on the clean canvas, below the layers (if the project has sound)|纯净画布上的“图层”面板，图层下方（项目中有声音时）
 ⋮ menu of the sound row in the “Layers” panel|“图层”面板中声音行的 ⋮ 菜单
 Line follows your finger|线条跟随手指
-With “Line”, “Rectangle” and “Ellipse”, while you drag, the shape shows as an outline with handle dots at the corners - it follows your finger without delay on any canvas. Lift your finger and the shape lands on the layer as a vector curve. In “Path” mode a thin guide shows the line at once, and the pressure width is drawn right after.|使用“直线”、“矩形”和“椭圆”时，拖动过程中图形显示为轮廓，角上带有手柄点 - 在任何画布上都无延迟地跟随手指。抬起手指后，图形会作为矢量曲线落到图层上。在“路径”模式下，细引导线会立即显示线条，压感粗细随后补绘。
+With “Line”, “Rectangle” and “Ellipse”, while you drag, the shape shows as an outline with handle dots at the corners - it follows your finger without delay on any canvas. Lift your finger and the shape lands on the layer as a vector curve. In “Path” mode a thin guide shows the line at once, and the pressure width is drawn right after.|使用“直线”、“矩形”和“椭圆”时，拖动过程中图形显示为轮廓，角上带有手柄点——在任何画布上都无延迟地跟随手指。抬起手指后，图形会作为矢量曲线落到图层上。在“路径”模式下，细引导线会立即显示线条，压感粗细随后补绘。
 Drawing group|画组
-Long-press two or more drawings to select them - a blue group bracket appears above them. Drag any selected drawing and the whole group moves. “Duplicate group” copies it right after itself; “−” and “+” after “Group length:” and the right frame handle change the length of every drawing in the group. Each action is undone with a single “Undo”.|长按选中两张或更多画 - 上方会出现蓝色的组括号。拖动任意一张选中的画，整组都会移动。“复制组”会在其后紧接着复制一份，“组长度：”后的“−”和“+”以及边框右侧手柄会改变组内每张画的长度。每个操作都可以用一次“撤销”撤回。
+Long-press two or more drawings to select them - a blue group bracket appears above them. Drag any selected drawing and the whole group moves. “Duplicate group” copies it right after itself; “−” and “+” after “Group length:” and the right frame handle change the length of every drawing in the group. Each action is undone with a single “Undo”.|长按选中两张或更多画——上方会出现蓝色的组括号。拖动任意一张选中的画，整组都会移动。“复制组”会在其后紧接着复制一份，“组长度：”后的“−”和“+”以及边框右侧手柄会改变组内每张画的长度。每个操作都可以用一次“撤销”撤回。
 With “Auto timeline length” the project grows or shrinks along with the group.|开启“自动时间轴长度”时，项目会随组一起变长或变短。
 Textures were reduced to {} px to fit into the QR code: the dab shape and pattern are kept but get softer. For full quality use a .vtbrush package|纹理已缩小到 {} px 以放入二维码：印章形状和图案会保留，但会更柔和。完整质量请使用 .vtbrush 包
 Brush without texture|画笔缺少纹理
@@ -3071,7 +3071,7 @@ Sound actions|声音操作
 Width at the ends|两端粗细
 Opacity at the ends|两端不透明度
 Speed → thickness without pressure|无压感时速度 → 粗细
-Stroke ends taper by themselves when you draw with a finger, a mouse or a pen without a pressure sensor. “Always” - for a stylus too (together with pressure). Speed: below 100 a fast stroke is thinner. The brush's own taper wins; the eraser and pixel brush are not changed|用手指、鼠标或无压感笔绘画时，笔画两端会自动变细。“始终”- 触控笔也生效（与压感叠加）。速度：低于 100 时快速笔画更细。画笔自身的入笔/收笔优先；橡皮擦和像素画笔不受影响
+Stroke ends taper by themselves when you draw with a finger, a mouse or a pen without a pressure sensor. “Always” - for a stylus too (together with pressure). Speed: below 100 a fast stroke is thinner. The brush's own taper wins; the eraser and pixel brush are not changed|用手指、鼠标或无压感笔绘画时，笔画两端会自动变细。“始终”——触控笔也生效（与压感叠加）。速度：低于 100 时快速笔画更细。画笔自身的入笔/收笔优先；橡皮擦和像素画笔不受影响
 Stroke diagram|笔画示意
 Duplicate group|复制组
 Group length:|组长度：
@@ -3100,7 +3100,7 @@ Color Picker: drag over the canvas, release to pick the color|取色器：在画
 “Smudge” drags paint along your finger as if it were wet. “Color Picker”: press your finger on the canvas - a drop showing the color under its tip appears above it; drag and the color updates live, release and it becomes the brush color. The picker also takes colors from the reference window, and a long press on the canvas does the same without the tool.|“涂抹”像颜料未干一样沿手指拖动颜色。“取色器”：手指按住画布，上方会出现水滴形标记，显示尖端处的颜色；拖动时颜色实时更新，松开后即成为画笔颜色。取色器也能从参考窗口取色，在画布上长按无需切换工具也能取色。
 Long-press the onion skin button: “Depth” (0-4 drawings before and after), “Opacity” and “Color” for each side, “Step” (every drawing or every 2nd-4th), “Onion skin during playback”, “Light during Play…”, “Neighboring drawing layers… too”, “Falloff”, “Tint with color”, “Out of Pegs” and the “Tweening” section (onion skin for key animation). “Reset” restores the defaults.|长按洋葱皮按钮：“深度”（前后各 0-4 张绘画）、每一侧的“不透明度”和“颜色”、“步长”（每张或每隔 2-4 张）、“播放时显示洋葱皮”、“播放时精简…”、“也包括相邻的绘画图层…”、“衰减”、“用颜色着色”、“脱离定位钉”以及“补间动画”部分（关键帧动画的洋葱皮）。“重置”恢复默认值。
 “Play”: drawings change with their own lengths, empty gaps stay empty. Onion skin is visible during playback if “Onion skin during playback” is on: ghosts stay exactly in step with their frame without extra loading, and with “Light during Play…” you see one drawing before and after. On pause the onion skin is full again. GIF and MP4 export shows the same segments.|“播放”：绘画按各自的长度切换，空隙保持为空。如果开启了“播放时显示洋葱皮”，播放时也能看到洋葱皮：残影与所在帧严格同步，不会额外加载；开启“播放时精简…”后只显示前后各一张绘画。暂停时洋葱皮恢复完整。GIF 和 MP4 导出显示相同的段落。
-Drag the window by the header labeled “Reference” - it stays on screen. Resize it by the left, right or bottom edge and by the bottom corners. Put the window where it doesn't get in the way of drawing.|拖动标有“参考”的标题栏移动窗口 - 它始终留在屏幕上。拖动左边、右边、下边或下方两角可调整大小。把窗口放在不妨碍绘画的位置。
+Drag the window by the header labeled “Reference” - it stays on screen. Resize it by the left, right or bottom edge and by the bottom corners. Put the window where it doesn't get in the way of drawing.|拖动标有“参考”的标题栏移动窗口——它始终留在屏幕上。拖动左边、右边、下边或下方两角可调整大小。把窗口放在不妨碍绘画的位置。
 Zoom and rotate the reference|缩放和旋转参考图
 Inside the window, move the picture with one finger or a stylus; use two fingers to zoom and rotate it, just like the canvas. The crosshair button “Reset view” in the header puts the whole picture back in place.|在窗口内，用一根手指或触控笔移动图片，用两根手指缩放和旋转，与画布操作相同。标题栏中的准星按钮“重置视图”可将整张图片恢复原位。
 Color from the reference|从参考图取色
@@ -3138,8 +3138,8 @@ When a drawing of a frame-by-frame layer gets shorter (“−”, the frame hand
 Drawing length: {} · following drawings pulled up ({})|绘画长度：{} · 后续绘画已前移（{}）
 Could not create the project|无法创建项目
 The studio opens on the brush you are drawing with (a built-in one becomes a copy). The top row: “New” (+) creates a brush from the current settings, “Duplicate” (two pages) copies the selected one, “Delete” (trash can) removes it. Edits are a draft: “Save” writes them, and “Done” also saves anything unsaved and closes the window.|画笔工作室会打开你正在使用的画笔（内置画笔会变成副本）。顶部一行：“新建”（+）用当前设置创建画笔，“复制”（两页图标）复制所选画笔，“删除”（垃圾桶）将其移除。修改是草稿：“保存”写入修改，“完成”也会保存未保存的内容并关闭窗口。
-The “Export…” arrow offers: “To file (.vtbrush)” - the selected brush with its tip and pattern images, “All custom brushes to file (.vtbrush)” or “To QR code”. The “Import…” arrow: “From file (.vtbrush)” or “From QR code (picture)”. This is how you share brushes and move them to another device.|“导出…”箭头提供：“到文件（.vtbrush）”- 所选画笔连同笔尖和图案图片，“所有自定义画笔到文件（.vtbrush）”或“到二维码”。“导入…”箭头：“从文件（.vtbrush）”或“从二维码（图片）”。这样就能分享画笔或把它们移到其他设备。
-“To QR code” shows the QR code of the selected brush: another device scans it right off the screen, and the picture can be shared or saved. “From QR code (picture)” reads a QR code from a camera shot or a picture and selects the brush right away. A large texture does not fit in a QR code - a .vtbrush file carries the brush with it.|“到二维码”显示所选画笔的二维码：另一台设备可以直接从屏幕上扫描，图片也可以分享或保存。“从二维码（图片）”从相机拍摄或图片中读取二维码，并立即选中该画笔。大纹理放不进二维码 - .vtbrush 文件可以连同纹理一起传送画笔。
+The “Export…” arrow offers: “To file (.vtbrush)” - the selected brush with its tip and pattern images, “All custom brushes to file (.vtbrush)” or “To QR code”. The “Import…” arrow: “From file (.vtbrush)” or “From QR code (picture)”. This is how you share brushes and move them to another device.|“导出…”箭头提供：“到文件（.vtbrush）”——所选画笔连同笔尖和图案图片，“所有自定义画笔到文件（.vtbrush）”或“到二维码”。“导入…”箭头：“从文件（.vtbrush）”或“从二维码（图片）”。这样就能分享画笔或把它们移到其他设备。
+“To QR code” shows the QR code of the selected brush: another device scans it right off the screen, and the picture can be shared or saved. “From QR code (picture)” reads a QR code from a camera shot or a picture and selects the brush right away. A large texture does not fit in a QR code - a .vtbrush file carries the brush with it.|“到二维码”显示所选画笔的二维码：另一台设备可以直接从屏幕上扫描，图片也可以分享或保存。“从二维码（图片）”从相机拍摄或图片中读取二维码，并立即选中该画笔。大纹理放不进二维码——.vtbrush 文件可以连同纹理一起传送画笔。
 Import brushes|导入画笔
 Export brushes|导出画笔
 From file (.vtbrush)|从文件（.vtbrush）
@@ -3169,6 +3169,687 @@ Recognize|识别
 Whole image|整张图片
 QR code not recognized. Try a sharper photo or screenshot, or the original PNG|无法识别二维码。请尝试更清晰的照片或截图，或使用原始 PNG
 The frame is too small: enclose the whole QR code|框太小：请框住整个二维码
+The mesh is now bound to the drawing on this frame: it no longer deforms the layer's other drawings|网格已绑定到此帧的画：不再变形该图层的其他画
+The drawing with the mesh was deleted: create the mesh again (“Auto mesh”)|带网格的画已删除：请重新创建网格（“自动网格”）
+This layer's mesh is on the drawing at frame {}. Go to it, or tap “Auto mesh” to move the mesh to this drawing|此图层的网格位于第 {} 帧的画上。请转到该画，或点按“自动网格”将网格移到此画
+Mesh: {} vertices · mesh moved to this drawing|网格：{} 个顶点 · 网格已移到此画
+Outline mesh: {} vertices · mesh moved to this drawing|轮廓网格：{} 个顶点 · 网格已移到此画
+Mesh is on the drawing at frame {}|网格位于第 {} 帧的画上
+The drawing with the mesh was deleted|带网格的画已删除
+Go to mesh drawing|转到网格所在的画
+Select all frames|选择所有帧
+Frames selected: {} - a new effect will apply only to them|已选帧：{} - 新效果只会应用到这些帧
+All frames of the layer selected: {}|已选中图层的所有帧：{}
+Select frames by long-pressing drawings on a frame-by-frame layer|长按逐帧图层上的画来选择帧
+To all frames|应用到所有帧
+On all frames|作用于所有帧
+To selected frames ({})|应用到所选帧（{}）
+On frames: {}|作用帧数：{}
+Effect “{}” - on all frames of the layer|效果“{}”——作用于图层的所有帧
+Effect “{}” - on selected frames: {}|效果“{}”——作用于所选帧：{}
+Per-frame effects are for frame-by-frame layers, not groups|按帧效果用于逐帧图层，不能用于组
+Layer not ready for drawing: the layer's drawing is not loaded into video memory. Reloading it - try again in a second|图层无法绘画：图层的画尚未载入显存。正在重新载入——请稍后再试
+Layer not ready for drawing: the canvas is still starting. Try again in a second|图层无法绘画：画布仍在启动。请稍后再试
+Layer not ready for drawing: not enough video memory for the stroke buffer. Close other apps or make the layer smaller|图层无法绘画：显存不足，无法分配笔画缓冲区。请关闭其他应用或缩小图层
+Layer not ready for drawing: the layer texture does not accept writing. Reloading the drawing - try again|图层无法绘画：图层纹理无法写入。正在重新载入画——请重试
+Layer not ready for drawing: the layer texture does not accept writing. Save the project and open it again|图层无法绘画：图层纹理无法写入。请保存项目并重新打开
+Layer not ready for drawing: the layer copy for Undo failed. Try again - the copy will be rechecked|图层无法绘画：用于撤销的图层副本创建失败。请重试——副本会重新检查
+Layer not ready for drawing: GPU error at the start of the stroke. Try again|图层无法绘画：开始笔画时显卡出错。请重试
+Layer not ready for drawing: the layer's drawing changed during the stroke. Try again|图层无法绘画：笔画过程中图层的画已更换。请重试
+Place the pins of the first chain first|请先放置第一条链的图钉
+New chain {}: tap to place its pins|新链 {}：轻点以放置它的图钉
+Pin {}, chain {}/{}: drag it, the drawing follows the point|图钉 {}，链 {}/{}：拖动它，画会跟随该点
+No mesh: nothing to erase|没有网格：无可擦除
+No more than {} vertices|顶点不能超过 {} 个
+There is already a mesh here|这里已有网格
+Mesh brush: +{} vertices ({} total)|网格画笔：+{} 个顶点（共 {} 个）
+You can't erase the whole mesh: use “Delete”|不能擦除整个网格：请使用“删除”
+Mesh brush: paint an area - vertices will appear in it|网格画笔：涂抹一个区域——其中会出现顶点
+Mesh eraser: swipe - triangles are erased|网格橡皮擦：划过——三角形会被擦除
+Chain {}/{}|链 {}/{}
+New chain|新链
+Mesh brush|网格画笔
+Mesh eraser|网格橡皮擦
+Transform frame by drawing|按画内容的变换框
+The handle frame is built around what is drawn, not the edges of a canvas-sized layer. For a group - around the drawings of all its layers. The round handle on top rotates without scaling|带控制柄的框按所画内容生成，而不是按画布大小的图层边缘。组则按其所有图层的画生成。顶部的圆形控制柄只旋转不缩放
+Curve preview: a ball moves along it|曲线预览：小球沿曲线移动
+The effect is already on these frames|效果已作用于这些帧
+Points and lines|点和线
+Points|点
+Removal|删除
+Start new line|新线条
+Inner points|内部点
+Auto-fill|自动填充
+Clear points|清除点
+Removal: tap a point to remove it with its lines, tap a line to remove only the line|删除：点按点会连同其线条一起删除，点按线条只删除该线条
+Place points along the outline: each one connects to the previous one|沿轮廓放置点：每个点都会与上一个点相连
+Outline closed: “Auto-fill” will build the triangles|轮廓已闭合：“自动填充”将生成三角形
+Mesh points: drag a point, tap a line to add a point on it|网格点：拖动点，点按线条可在其上添加点
+Points: {} · close the outline by tapping the first point|点数：{} · 点按第一个点以闭合轮廓
+The point stopped here: the lines would cross|点已停止移动：否则线条会交叉
+The line would cross another line - not drawn|该线条会与另一条线交叉——未绘制
+Too close to another point|离另一个点太近
+Outline closed: press “Auto-fill”|轮廓已闭合：请点按“自动填充”
+Auto-fill: at least 3 points are needed|自动填充：至少需要 3 个点
+Auto-fill: the outline is not closed - connect the last point to the first|自动填充：轮廓未闭合——请将最后一个点与第一个点相连
+Auto-fill: lines cross - fix the outline|自动填充：线条交叉——请修正轮廓
+Auto-fill: {} vertices, {} triangles|自动填充：{} 个顶点，{} 个三角形
+Auto-fill: {} vertices, {} triangles · points outside the outline: {}|自动填充：{} 个顶点，{} 个三角形 · 轮廓外的点：{}
+Mesh points removed|网格点已删除
+Fill: tap a closed area; “All layers” also takes the outline from the line layer, “Gap” closes gaps|填充：点按闭合区域；“所有图层”也从线稿图层获取轮廓，“间隙”可封闭缺口
+Empty frame: a new drawing was created - outline the area again|空白帧：已创建新画面——请再圈选一次区域
+Empty frame: a new drawing was created for the fill|空白帧：已为填充创建新画面
+The new drawing is still being prepared: tap with Fill again|新画面仍在准备中：请再用填充点按一次
+The tap is outside the layer drawing: tap inside the frame|点按位置在图层画面之外：请在帧内点按
+The fill reached the frame edges: the outline is not closed - increase “Gap”; “Undo” restores it|填充到达了帧边缘：轮廓未闭合——请增大“间隙”；“撤销”可恢复原样
+The fill reached the frame edges: the outline is not closed or is on another layer - turn on “All layers” or increase “Gap”|填充到达了帧边缘：轮廓未闭合或位于其他图层——请开启“所有图层”或增大“间隙”
+Stop playback, then try again|请停止播放后重试
+First apply or cancel the selection transform|请先应用或取消选区变换
+Fragment cut: go to another frame or layer and press “Paste fragment”|片段已剪切：转到其他帧或图层并点按“粘贴片段”
+Fragment copied: go to another frame or layer and press “Paste fragment”|片段已复制：转到其他帧或图层并点按“粘贴片段”
+The clipboard is empty: copy or cut a fragment first|剪贴板为空：请先复制或剪切片段
+Paste goes into an image layer: select one or create a “New layer”|粘贴需要图像图层：请选择一个或创建“新建图层”
+Empty frame: a new drawing was created for the paste|空白帧：已为粘贴创建新画面
+The new drawing is still being prepared: paste again|新画面仍在准备中：请再次粘贴
+The fragment is entirely outside the frame: nothing was pasted|片段完全在帧外：未粘贴
+The fragment is already here: pixels did not change|片段已在此处：像素未改变
+Fragment pasted, the part outside the frame was clipped; “Undo” removes the paste|片段已粘贴，超出帧的部分已裁掉；“撤销”可移除粘贴
+Fragment pasted and selected: drag it with the “Selection” tool; “Undo” removes the paste|片段已粘贴并选中：用“选区”工具拖动它；“撤销”可移除粘贴
+No mesh: “Auto mesh”, “Mesh brush” (the eraser removes extra) or manually “Points and lines” → “Auto-fill”|没有网格：“自动网格”、“网格画笔”（橡皮擦去除多余部分），或手动“点和线”→“自动填充”
+In “Mesh” mode, select a layer. A mesh can be created automatically (“Auto mesh” or the first “+Pin” tap), with a brush (“Mesh brush” - over the painted area, “Mesh eraser” removes extra) or manually: “Points and lines” - points along the outline, close it and press “Auto-fill”. Pins bend the image smoothly, like rubber: “+Pin” places a pin, “Pin” drags it.|在“网格”模式下选择图层。网格可以自动创建（“自动网格”或首次用“+图钉”点按），用画笔创建（“网格画笔”按涂抹区域创建，“网格橡皮擦”去除多余部分），或手动创建：“点和线”沿轮廓放置点，闭合后点按“自动填充”。图钉像橡皮一样平滑地弯曲图片：“+图钉”放置图钉，“图钉”拖动它。
+“Fill” paints a closed area with the brush color in one tap. “All layers” also takes the outline from visible layers in the same place (lines on a separate layer), and the gap closes gaps in the outline. On an empty frame of a frame-by-frame layer, the fill creates a new drawing. “Lasso fill” fills the shape you outline with your finger: the outline closes itself on release.|“填充”一次点按即可用画笔颜色填充闭合区域。“所有图层”也从同一位置的可见图层获取轮廓（线稿在单独图层上），间隙可封闭轮廓中的缺口。在逐帧图层的空白帧上，填充会创建新画面。“套索填充”填充您用手指圈出的形状：松开时轮廓自动闭合。
+A fragment to another frame|把片段移到其他帧
+Outline an area with the “Selection” tool and press “Copy fragment” or “Cut fragment”. Go to another frame or layer and press “Paste fragment”: it lands in the same place, with transparency, and is selected right away - drag it. On an empty frame of a frame-by-frame layer a new drawing is created first. One “Undo” reverts each operation.|用“选区”工具圈出一个区域，点按“复制片段”或“剪切片段”。转到其他帧或图层并点按“粘贴片段”：它会落在相同位置，保留透明度，并立即被选中——可以拖动它。在逐帧图层的空白帧上会先创建新画面。每个操作都可用一次“撤销”撤回。
+Copy fragment|复制片段
+above the canvas, when “Selection” is on|画布上方，开启“选区”时
+Paste fragment|粘贴片段
+Four ways to create a mesh|创建网格的四种方式
+1) Automatically: “Auto mesh” or the first “+Pin” tap. 2) “Mesh brush”: paint an area and vertices appear in it. 3) “Mesh eraser” removes extra triangles. 4) Manually: “Points and lines” - points along the outline (each connects to the previous one), a tap on the first point closes the outline, then “Auto-fill”; “Inner points” add vertices inside.|1）自动：“自动网格”或首次用“+图钉”点按。2）“网格画笔”：涂抹一个区域，其中会出现顶点。3）“网格橡皮擦”去除多余的三角形。4）手动：“点和线”——沿轮廓放置点（每个点与上一个相连），点按第一个点闭合轮廓，然后点按“自动填充”；“内部点”会在内部添加顶点。
+The ways combine: start with “Points and lines”, then add an area with the “Mesh brush” tool or remove extra with the “Mesh eraser” tool.|这些方式可以组合使用：先用“点和线”，再用“网格画笔”工具添加区域，或用“网格橡皮擦”工具去除多余部分。
+Cut fragment|剪切片段
+This layer|此图层
+No mesh: “Auto mesh”, “Mesh brush” or “Points and lines” → “Auto-fill”|没有网格：“自动网格”、“网格画笔”或“点和线”→“自动填充”
+Copy fragment (with Ctrl)|复制片段（配合 Ctrl）
+Cut fragment (with Ctrl)|剪切片段（配合 Ctrl）
+Paste fragment (with Ctrl)|粘贴片段（配合 Ctrl）
+A physical keyboard is needed. Undo, redo, copying, cutting and pasting a fragment work together with Ctrl.|需要物理键盘。撤销、重做以及复制、剪切、粘贴片段需配合 Ctrl 使用。
+With a keyboard: Ctrl+C, Ctrl+X, Ctrl+V.|键盘：Ctrl+C、Ctrl+X、Ctrl+V。
+above the canvas, when “Fill” is on|画布上方，开启“填充”时
+{} %/s|{} %/秒
+Font library|字体库
+As a block|整体
+Turn on “Path brush” and swipe a finger or stylus across the canvas|打开“路径画笔”，用手指或触控笔在画布上划动
+Diameter|直径
+Closed|闭合
+Path brush|路径画笔
+Path brush is off|路径画笔已关闭
+Draw again to replace the path. Ending near the start closes the path.|重新绘制即可替换路径。终点靠近起点时路径闭合。
+Reverse direction|反向
+Per letter|逐字
+Along a path|沿路径
+Path rotation|路径旋转
+Position on path|路径上的位置
+An edit will set a key on this frame|修改会在此帧设置关键帧
+Anchor|锚点
+Swipe a finger or stylus across the canvas: the text will follow the drawn path|用手指或触控笔在画布上划动：文字将沿绘制的路径排列
+Sag|弯度
+Straight line|直线
+Straight line of text|直线文本
+Text path drawn|文字路径已绘制
+Text layout|文字排列
+Your fonts are stored in the app: they are available in all texts and projects without picking the file again.|自定义字体保存在应用中：无需重新选择文件，即可在所有文字和项目中使用。
+No custom fonts yet|还没有自定义字体
+Custom path|自定义路径
+Speed along path|沿路径速度
+Corner rounding|圆角
+Select a text layer first|请先选择文字图层
+Sweep: speed, 1/s|扫光：速度，1/秒
+Letters appear one by one|字母逐个出现
+Nested layers|嵌套图层
+Height, px|高度，px
+Motion|运动
+Move Along Path|沿路径运动
+Taper length, px|尖细长度，px
+For a line layer: stroke ends taper, “Thickness” thickens or thins, “Calligraphy” is an angled nib|用于线条图层：笔画末端变尖，“粗细”加粗或变细，“书法”为斜角笔尖
+Letters jitter; strength and frequency with keys|字母抖动，强度和频率可设关键帧
+End taper|末端尖细
+Gold|金色
+From the center|从中心
+Frames per second|每秒帧数
+Calligraphy, px|书法，px
+Time Quantization|时间量化
+Contour and line|轮廓与线条
+Contour Gradient|轮廓渐变
+Copies|副本数
+Ice|冰
+Edge softness|边缘柔和度
+The weight changes from and to|字重从起始值变到结束值
+Neon|霓虹
+Edge roughness|边缘粗糙度
+Fire|火焰
+Frame Echo|帧回声
+Color flows along the drawing's edge; key “Offset” or set “Speed” to make the color run around the contour|颜色沿绘画边缘流动；为“偏移”设置关键帧或设置“速度”，颜色就会沿轮廓流动
+A smooth tween updates in steps (for example 8 or 12 frames per second) for a frame-by-frame look|平滑补间按步更新（例如每秒 8 或 12 帧），呈现逐帧动画质感
+Along a wave|沿波浪
+In a circle|沿圆周
+By direction|按方向
+In a line|沿直线
+Shape rotation, °|形状旋转，°
+Position, %|位置，%
+A semi-transparent trail of previous frames, for tweens and frame-by-frame; “Tint” colors the trail|过去帧的半透明拖影，适用于补间和逐帧；“着色”为拖影上色
+Appear|出现
+Drawing Progress|绘制进度
+Progress, %|进度，%
+Path and time|路径与时间
+Rainbow|彩虹
+Duplicates the drawing: in a circle (radial repeat, “Angle” is the arc), in a line, along a wave or in a grid; keys on “Phase” make the copies run|复制绘画：沿圆周（径向重复，“角度”为弧度）、沿直线、沿波浪或成网格；为“相位”设置关键帧可让副本移动
+Tip glow|笔尖发光
+Edge Glow|边缘发光
+A glow on the shape's border; “Sweep” runs a light band across the edge (Glow Scan)|沿形状边界发光；“扫光”让一道光带掠过边缘（Glow Scan）
+Phase shift|相位偏移
+In a grid|成网格
+Speed, rev/s|速度，转/秒
+The layer travels along the shape starting from its own place; keys on “Position” and “Speed” use curves. For your own drawn path use the “Path” layer → “Attach to path…”|图层从自身位置开始沿形状移动；“位置”和“速度”的关键帧带曲线。使用自己绘制的路径：“路径”图层 → “附加到路径…”
+Random characters settle into the text|随机字符逐渐组成文本
+Lines first|先显示线条
+Method|方式
+Line, arc or shape; position with keys|直线、弧线或形状；位置可设关键帧
+Stroke Taper|描边收尖
+Text on a path and contour|沿路径和轮廓排列文字
+Thickness, px|粗细，px
+Tint|着色
+Sweep angle, °|扫光角度，°
+Nib angle, °|笔尖角度，°
+Phase|相位
+Shape and path|形状与路径
+Numbers and time|数字与时间
+A number or time runs from and to|数字或时间从起始值跑到结束值
+Step, px|步长，px
+Step, frames|步长，帧
+Sweep width|扫光宽度
+Width, px|宽度，px
+Speed, %/s|速度，%/秒
+Group selected: the mesh belongs to layer “{}”|已选中组：网格属于图层“{}”
+Go to meshed layer|转到有网格的图层
+Choose a Path layer|选择“路径”图层
+Cancel drawing|取消绘制
+Detach from path|从路径分离
+Redraw path|重新绘制路径
+Swipe across the canvas: the layer will follow the drawn path|在画布上滑动：图层将沿绘制的路径移动
+Swipe across the canvas: this will be the layer's path|在画布上滑动：这将成为图层的路径
+The dashed line on the canvas shows the path shape and size|画布上的虚线表示路径的形状和大小
+Path “{}” redrawn|路径“{}”已重新绘制
+Path drawn: the layer follows it (the effect's Position and Speed)|路径已绘制：图层沿其移动（效果的“位置”和“速度”）
+No custom path yet: draw one or choose a Path layer|尚未设置自定义路径：请绘制或选择“路径”图层
+Custom path: layer “{}”, the layer follows it|自定义路径：图层“{}”，图层沿其移动
+The layer moves along the shape (dashed on the canvas) starting from where it is; Position and Speed keys use curves. Custom path: draw a path with the button in the effect or choose a Path layer|图层从当前位置起沿形状（画布上的虚线）移动；“位置”和“速度”关键帧使用曲线。自定义路径：用效果中的按钮绘制路径，或选择“路径”图层
+The layer is also attached to path “{}”: the offsets add up|图层还附加在路径“{}”上：偏移量会叠加
+No Path layers: draw a path|没有“路径”图层：请绘制路径
+Add the Move Along Path effect first|请先添加“沿路径运动”效果
+Effect paths during playback|播放时显示效果轨迹
+The dashed shape or custom path of the selected layer's Move Along Path effect stays visible during Play; not exported|所选图层“沿路径运动”效果的形状或自定义路径虚线在播放时也可见；不会导出
+Text on a path, your own fonts and text effects are covered in the lesson “Text on a path, fonts and text effects”.|沿路径文字、自定义字体和文字效果，请看课程“沿路径文字、字体和文字效果”。
+Text on a path, fonts and text effects|沿路径文字、字体和文字效果
+Layout, path shapes, keys and your own fonts|排列、路径形状、关键帧和自定义字体
+Where the text settings are|文字设置在哪里
+Select a text layer: the Text tab opens in the Properties panel. Path layout, text effects and fonts exist only for text layers. To move an image, drawing, group, PSD layer or symbol along a path, use the Move Along Path effect (lesson “Effects: path, echo and groups”).|选择文本图层：“属性”面板会打开“文本”选项卡。沿路径排列、文字效果和字体只适用于文本图层。图片、绘画、组、PSD 图层或元件沿路径移动请用“沿路径运动”效果（课程“效果：路径、回声和组”）。
+On the Text tab open Text effects → Shape and path → Text on a path and contour. In the Text layout block choose Straight line of text or Along a path. For a straight line, Text on path bends it into an arc: Arc bend from -100 to 100.|在“文本”选项卡中打开“文字效果”→“形状与路径”→“沿路径和轮廓排列文字”。在“文字排列”中选择“直线文本”或“沿路径”。直线文本时，“路径文字”把它弯成弧形：“弧形弯曲”从 -100 到 100。
+Path shapes|路径形状
+Along a path places the letters on a shape: Circle (Diameter), Oval and Rectangle (Width and Height, plus Corner rounding for the rectangle), Straight line (Length), Arc (Width and Sag). Path rotation turns the shape. The dashed line on the canvas is the path of the selected text.|“沿路径”把字母排在形状上：“圆形”（直径）、“椭圆”和“矩形”（宽度和高度，矩形还有“圆角”）、“直线”（长度）、“弧形”（宽度和弯度）。“路径旋转”旋转形状。画布上的虚线是所选文字的路径。
+Custom path and the Path brush|自定义路径和“路径画笔”
+Choose Custom path and turn on Path brush, then draw on the canvas with a finger or stylus: the text follows the drawn line. While the brush is on, canvas touches only draw the path: the layer does not move and no other layer gets selected. Ending near the start closes the path; Closed toggles it manually.|选择“自定义路径”并打开“路径画笔”，然后用手指或手写笔在画布上画：文字会沿画出的线排列。画笔开启时，触摸画布只绘制路径：图层不会移动，也不会选中其他图层。终点靠近起点会闭合路径，“闭合”可手动切换。
+Text on a path is selected by tapping its letters (or near them): empty space inside a large path passes the tap to the layers below.|沿路径的文字通过点按字母（或其附近）选中：大路径内部的空白处会把点按传给下面的图层。
+Position, speed and anchor|位置、速度和锚点
+Position on path shifts the text along the path in percent; Speed along path moves it by itself during playback (%/s). Anchor is the Start, Center or End of the line. Per letter places each letter on the path, As a block places the whole line; Along tangent turns the letters along the line, Reverse direction runs the text the other way.|“路径上的位置”按百分比沿路径移动文字，“沿路径速度”在播放时自动移动它（%/秒）。“锚点”为行的“起点”、“居中”或“终点”。“逐字”把每个字母放到路径上，“整体”放整行；“沿切线”让字母顺着线旋转，“反向”让文字朝另一方向走。
+Text parameter keys|文字参数关键帧
+Under Arc bend, Position on path and the Shake effect parameters there is ◆ Add key: a key on the current frame with the parameter value; ◇ Delete key removes it. The hint “An edit will set a key on this frame” means the parameter already has keys and any edit becomes a key at once. Between keys the value changes smoothly, like a transform.|“弧形弯曲”、“路径上的位置”和“抖动”效果参数下方有“◆ 添加关键帧”：在当前帧以参数值设置关键帧；“◇ 删除关键帧”将其删除。提示“修改会在此帧设置关键帧”表示该参数已有关键帧，任何修改都会立即成为关键帧。关键帧之间数值平滑变化，与变换相同。
+Text effects are grouped: Appear (Typewriter (by letter), Character randomizer), Numbers and time (Counter / timecode), Motion (Shake), Shape and path (Text on a path and contour), Font weight (Font weight). Tapping a card turns the effect on; its parameters are under the card. Effects combine: for example, a typewriter on a path.|“文字效果”按组排列：“出现”（“打字机（逐字）”、“字符随机”）、“数字与时间”（“计数器 / 时间码”）、“运动”（“抖动”）、“形状与路径”（“沿路径和轮廓排列文字”）、“字重”（“字重”）。点按卡片开启效果，参数在卡片下方。效果可以叠加：例如沿路径的打字机。
+On the Text tab expand Font library and tap Import font (TTF, OTF). The font is stored in the app: it is available at once to all texts and other projects. A .tsproj file carries the text fonts with the project; on another device they appear after the file is opened.|在“文本”选项卡展开“字体库”并点按“导入字体（TTF、OTF）”。字体保存在应用中：所有文字和其他项目都能立即使用。.tsproj 文件会随项目带上文字字体，在其他设备上打开文件后即可使用。
+Long text on a large path makes a heavy image: on a weak device reduce the font size or the path shape.|大路径上的长文字会生成很大的图像：在性能较弱的设备上请减小字号或路径形状。
+Warp, Mesh and layer effects (Properties → Effects) also work on text: they bend the finished image of the text.|网格变形（Warp）、Mesh 和图层效果（“属性”→“效果”）也适用于文字：它们弯曲已生成的文字图像。
+Effects: path, echo and groups|效果：路径、回声和组
+Move Along Path, Frame Echo and effect keys|“沿路径运动”、“帧回声”和效果关键帧
+Where the effects are|效果在哪里
+Select a layer, open Properties → Effects and add an effect from the Path and time group: Move Along Path, Frame Echo, Time Quantization. The effects work on images, drawings and frame-by-frame layers, text, PSD layers, groups and symbol instances.|选择图层，打开“属性”→“效果”，从“路径与时间”组添加效果：“沿路径运动”、“帧回声”、“时间量化”。效果适用于图片、绘画和逐帧图层、文字、PSD 图层、组以及元件实例。
+Shape is Circle, Oval, Rectangle, Straight line, Arc or Custom path. The layer moves along the shape from where it is; Position, % and Speed, %/s are animated with keys. The dashed line on the canvas shows the path; during Play it stays visible while the setting “Effect paths during playback” is on.|“形状”可选“圆形”、“椭圆”、“矩形”、“直线”、“弧形”或“自定义路径”。图层从当前位置沿形状移动，“位置，%”和“速度，%/秒”可用关键帧动画。画布上的虚线显示轨迹；开启“播放时显示效果轨迹”设置时，播放中也可见。
+The effect's custom path|效果的自定义路径
+Tap Draw path and draw on the canvas with a finger: a new path layer appears and the layer moves along it. While drawing, the canvas does not move or stretch the layer and does not select other layers; an accidental tap does not cancel drawing. Cancel drawing turns it off, Detach from path removes the attachment.|点按“绘制路径”并用手指在画布上画：会出现新的路径图层，图层沿它移动。绘制期间画布不会移动或拉伸图层，也不会选中其他图层；误点不会取消绘制。“取消绘制”关闭绘制，“从路径分离”解除附着。
+A semi-transparent trail of past frames: Repeats, Step, frames, Opacity, Damping and Tint. For a frame-by-frame layer each copy shows the drawing of its frame. For a group or PSD layer the whole content is copied (up to 96 layers in a group): bones, meshes and links inside also repeat the pose of the past frame.|过去帧的半透明拖尾：“重复次数”、“步长，帧”、“不透明度”、“阻尼”和“着色”。逐帧图层的副本显示其所在帧的画。组和 PSD 图层复制全部内容（组内最多 96 个图层）：内部的骨骼、网格和链接也重现过去帧的姿态。
+Effect keys|效果关键帧
+Put the playhead on a frame, tap ◆ Add Key on the timeline and change the effect parameters: the values are written into that key. With the Auto-Add Keys setting a key is set automatically when you edit. Effect keys appear on the timeline as a star above the layer key.|把播放头放到某帧，点按时间轴上的“◆ Add Key”，然后修改效果参数：数值会写入该关键帧。开启“自动添加关键帧”设置时，修改会自动设置关键帧。效果关键帧在时间轴上显示为图层关键帧上方的星形。
+Layer type specifics|各类图层的特点
+Group: the effect moves the whole group, echoes copy its subtree. PSD layer: offsets are in the coordinates of the PSD fitted to the canvas. Symbol: the effect is on the instance, the form inside changes with its own animation. Text: Move Along Path carries the whole block; Text on a path and contour lays out the letters on the path. Hidden layers and mask layers produce no echoes.|组：效果移动整个组，回声复制其子树。PSD 图层：偏移使用适配到画布的 PSD 坐标。元件：效果作用于实例，内部形态按自身动画变化。文字：“沿路径运动”移动整个文本块，“沿路径和轮廓排列文字”把字母排在路径上。隐藏图层和蒙版图层不产生回声。
+Several effects combine in card order: for example, Move Along Path and then Frame Echo makes the trail follow the path.|多个效果按卡片顺序叠加：例如先“沿路径运动”再“帧回声”，拖尾会沿轨迹出现。
+On a weak device keep Repeats at 3-4 for large groups: each copy is one more drawing pass.|在性能较弱的设备上，大组的“重复次数”保持 3-4：每个副本都多一次绘制。
+Text layout block|“文字排列”区
+Text tab, right panel|“文本”选项卡，右侧面板
+in the Font library block|在“字体库”区块中
+Move Along Path card|“沿路径运动”卡片
+under the parameter on the Text tab|在“文本”选项卡的参数下方
+under the path shapes|在路径形状下方
+path shapes, Text layout block|路径形状，“文字排列”区
+path shapes|路径形状
+Text tab|“文字”选项卡
+Not possible: the Path layer is inside this group|不可行：路径图层位于此组内
+Clip speed: slower|剪辑速度：更慢
+Clip speed: faster|剪辑速度：更快
+Speed {}: the layer's keys and drawings were retimed, clip {} → {} frames, the project length is back to {} frames|速度 {}：图层的关键帧和绘画已重定时，片段 {} → {} 帧，项目长度恢复为 {} 帧
+The path shape is now the same on all frames: keys of this parameter were removed (Undo restores them)|路径形状现在在所有帧上相同：已移除该参数的关键帧（撤销可恢复）
+The "Properties" tab: position, scale, rotation, color, "Crop", "Clip" (speed) and "Effects": color, blur, glow, contour and line, repeat, path and time, Turbulent. Opacity "Opac." and the blend mode (Multiply, Screen…) are under the layer list for the selected layer.|“属性”选项卡：位置、缩放、旋转、颜色、“裁剪”、“片段”（速度）和“效果”：颜色、模糊、发光、轮廓与线条、重复、路径与时间、Turbulent。不透明度“不透明”和混合模式（Multiply、Screen…）位于所选图层的图层列表下方。
+Shape size and pivot point|形状大小与轴心
+"Width, px" and "Height, px" change the shape size, "Shape rotation, °" rotates it, "Corner rounding" rounds the corners. The layer's pivot point does not move: the path changes around it. "Shape" and "Along tangent" are the same on all frames: a new shape instantly replaces the old one on the canvas, in Play and in export. Size and rotation are shared too while "Auto-Add Keys" is off.|“宽度，px”和“高度，px”改变形状大小，“形状旋转，°”旋转形状，“圆角”使角变圆。图层的轴心不会移动：路径围绕它变化。“形状”和“沿切线”在所有帧上相同：新形状会立即在画布、播放和导出中替换旧形状。关闭“自动添加关键帧”时，大小和旋转也是共用的。
+"Along tangent" only rotates the layer along the line and does not move it off the path.|“沿切线”只会让图层沿线条旋转，不会使它偏离路径。
+"Frames per second" sets how many times per second the layer motion updates, "Phase shift" shifts the steps, "Nested layers" steps the group contents too. Transform, effect keys, mesh vertices and pins, and Turbulent all move in steps. While the mesh is being edited in "Mesh" mode, it is shown on the current frame, where the key will go.|“每秒帧数”决定图层运动每秒更新几次，“相位偏移”移动步进，“嵌套图层”让组内内容也按步进变化。变换、效果关键帧、网格顶点与图钉以及 Turbulent 都按步进运动。在“网格”模式下编辑网格时，网格显示在当前帧，也就是关键帧将要写入的位置。
+Contour, repeat and several effects|轮廓、重复与多个效果
+The "Contour and line" group ("Drawing Progress", "Contour Gradient", "Stroke Taper", "Edge Glow") and "Repeat" are drawn after bones and mesh: the effect takes the already bent layer image. Effects stack in card order; a still layer with static effects is computed once and is not recalculated in Play.|“轮廓与线条”组（“绘制进度”、“轮廓渐变”、“描边收尖”、“边缘发光”）和“重复”在骨骼和网格之后绘制：效果使用已经弯曲的图层画面。效果按卡片顺序叠加；带静态效果的静止图层只计算一次，播放时不会重新计算。
+Drag the yellow marker on the canvas; "Pivot to center" in the "Properties" tab puts the point in the center of the frame. The pivot is saved in the project and used in export. Effects, changing the path shape or size, and clip speed do not move the pivot point: it stays bound to the object.|拖动画布上的黄色标记；“属性”选项卡中的“轴心居中”把轴心放到边框中心。轴心保存在项目中，并在导出时生效。效果、更改路径形状或大小以及片段速度都不会移动轴心：它始终绑定在对象上。
+Clip speed|片段速度
+The "Clip" tab in "Properties": the "Speed" slider from 0.10x to 3.0x, the − / + buttons and quick values. For an animated layer the timing of all keys is recalculated, effect keys included: "Move Along Path" stays at its place on the path. The 1x value returns the keys exactly to their original frames, and so does "Undo".|“属性”中的“片段”选项卡：“速度”滑块范围 0.10x–3.0x，− / + 按钮和快速值。对动画图层，所有关键帧的时间都会重新计算，效果关键帧也一样：“沿路径运动”保持在路径上的原位置。1x 会把关键帧精确恢复到原来的帧，“撤销”也一样。
+Custom colors|自定义颜色
+Inside|内侧
+Outside|外侧
+Both|两侧
+As a wave|波浪
+One by one|依次
+Side|位置
+Custom colors: {} of {} - tap a circle to change the color|自定义颜色：{} / {} - 点按圆圈更改颜色
++ Color|+ 颜色
+Remove color|移除颜色
+Color flows along the drawing's edge: inside, outside or on both sides; “Custom colors” - up to 5 colors as a wave or one by one|颜色沿图形边缘流动：内侧、外侧或两侧；“自定义颜色”——最多 5 种颜色，以波浪或依次流动
+Contour layer|轮廓图层
+Contour: {}|轮廓：{}
+No other layers: add a line layer|没有其他图层：请添加线稿图层
+No contour layer|不使用轮廓图层
+Contour layer: “{}” - the fill goes onto the active layer, the contour stays unchanged|轮廓图层：“{}”——填充落在当前图层，轮廓保持不变
+The contour layer is gone: choose it again|轮廓图层已不存在：请重新选择
+The contour layer is still loading: tap again|轮廓图层仍在加载：请再点按一次
+The contour layer has no drawing on this frame|轮廓图层在此帧上没有绘图
+The contour layer is not on the canvas: fill is unavailable|轮廓图层不在画布上：无法填充
+Tap outside the contour layer: tap inside its drawing|点按位置在轮廓图层之外：请点按其绘图内部
+The fill reached the frame edges: the outline on the contour layer is not closed - increase “Gap”; “Undo” restores it|填充到达了画面边缘：轮廓图层上的轮廓未闭合——请增大“间隙”；“撤销”可恢复原状
+“Fill” paints a closed area with the brush color in one tap. “All layers” also takes the outline from visible layers in the same place, “Contour layer” takes it only from the chosen line layer: the color goes onto the active layer and the lines stay unchanged. The gap closes gaps. “Lasso fill” fills the shape you trace with your finger.|“填充”一次点按即可用画笔颜色填充封闭区域。“所有图层”还会从同一位置的可见图层获取轮廓，“轮廓图层”只从选定的线稿图层获取：颜色落在当前图层，线条保持不变。间隙用于闭合缝隙。“套索填充”填充你用手指描出的形状。
+Contour Gradient: side and custom colors|轮廓渐变：位置与自定义颜色
+“Side” chooses where the color flows: “Inside”, “Outside” (a band around the drawing) or “Both”. “Palette” - “Custom colors”: up to 5 colors, a circle changes its color, “+ Color” adds one. “As a wave” - all colors run along the contour, “One by one” - the whole contour changes colors in turn. “Speed, rev/s” moves them in Play and export.|“位置”选择颜色流动的地方：“内侧”、“外侧”（图形周围的一圈）或“两侧”。“调色板”——“自定义颜色”：最多 5 种颜色，点圆圈更改颜色，“+ 颜色”添加。“波浪”——所有颜色沿轮廓流动，“依次”——整个轮廓轮流变色。“速度，转/秒”在播放和导出中让它们移动。
+Color flow|颜色流动
+Fill color|填充颜色
+Effect visibility|效果可见性
+The effect is off: its settings and keys are kept - the eye icon turns it back on|效果已关闭：参数和关键帧都会保留——点眼睛图标即可重新开启
+Pause to change the effect: effects can't be changed during playback|请先暂停再修改效果：播放时无法更改效果
+Playing: pause to change effects|正在播放：暂停后才能修改效果
+Effect “{}” is on|效果“{}”已开启
+Effect “{}” is off: its settings and keys are kept|效果“{}”已关闭：参数和关键帧都会保留
+Effect eye|效果的眼睛图标
+“Effect visibility” is the eye in the card header: a disabled effect is not applied to the layer, group or symbol on the canvas, in Play or in export, while its settings and keys stay; tap again to turn it back on, and Undo restores the previous state. Effects can't be changed during Play: pause first.|“效果可见性”是卡片标题中的眼睛图标：关闭的效果不会作用于画布、播放和导出中的图层、组或元件，但参数和关键帧都会保留；再点一次即可重新开启，撤销可恢复原状。播放时无法修改效果：请先暂停。
+“Fill” paints a closed area with the brush color in one tap. “All layers” also takes the outline from visible layers in the same place, “Contour layer” takes it only from the chosen line layer: the color goes onto the active layer and the lines stay unchanged. The gap closes gaps. “Lasso fill” fills the shape you trace with your finger. “Fill color” - the circle at the start of the row - changes the color right away.|“填充”一次点击即可用画笔颜色填充封闭区域。“所有图层”也会从同一位置的可见图层获取轮廓，“轮廓图层”只从所选线稿图层获取：颜色落在当前图层上，线条保持不变。间隙用于封闭缝隙。“套索填充”填充你用手指圈出的形状。“填充颜色”（行首的圆圈）可直接更改颜色。
+effect card header|效果卡片标题
+effect card header, “Effects” tab|效果卡片标题，“效果”选项卡
+Asymmetric wave|不对称波
+Steps|阶梯
+Position X|位置 X
+Position Y|位置 Y
+All properties|所有属性
+Separate keys: an edit keys only the changed property|分离关键帧：编辑只为改动的属性设置关键帧
+Shared keys: a key sets all layer properties|共享关键帧：关键帧设置图层的所有属性
+A key must keep at least one property: to remove the whole key, delete it|关键帧至少要保留一个属性：要整个移除关键帧，请删除它
+Linked handles|联动手柄
+Flat|水平
+Balance|平衡
+Symmetric|对称
+Mirror shape|镜像形状
+Reset cycle settings|重置循环设置
+Balance 50 % is a symmetric wave; lower means a fast rise and a slow fall, higher means the opposite. Phase shift sets where in the cycle the motion starts.|平衡 50 % 为对称波；更小为快速上升、缓慢下降，更大则相反。相位偏移决定运动从循环的哪个位置开始。
+With a phase shift or reverse the motion does not start at the key value: there will be a jump at the key.|有相位偏移或反向时，运动不从关键帧的值开始：关键帧处会跳变。
+The cycle does not end at the next key's value: the value will jump there.|循环不在下一个关键帧的值结束：那里的值会跳变。
+Key properties|关键帧属性
+Separate keys|分离关键帧
+Reset property curves|重置属性曲线
+An edit keys only the changed property; “f(x)” means the property has its own curve (choose it in the “Graph…” window)|编辑只为改动的属性设置关键帧；“f(x)” 表示该属性有自己的曲线（在“图表…”窗口中选择它）
+Tap a property to add it to the key or remove it; “Separate keys” makes an edit key only the changed property|点按属性可将其加入或移出关键帧；“分离关键帧”使编辑只为改动的属性设置关键帧
+Linked handles and node shape|联动手柄与节点形状
+“Bezier” tab, under the X and Y fields. With “Linked handles” on, the second handle of a smooth node turns along with the first, as in Alight Motion: an S-curve without a kink. “Smooth” puts the node's handles on one straight line, “Corner” removes them - a sharp kink at the node, “Flat” lays them horizontally - the value pauses for a moment (a wave peak).|“贝塞尔”标签页，X 和 Y 输入框下方。开启“联动手柄”后，平滑节点的第二个手柄会跟随第一个转动，与 Alight Motion 相同：S 形曲线没有折角。“平滑”让节点的两个手柄处于一条直线上，“角点”去掉手柄——节点处出现急转折，“水平”把手柄放平——数值在这一刻短暂停住（波峰）。
+“Smooth” is available for inner nodes; the end nodes only move their handles.|“平滑”仅用于中间节点；两端节点只能拖动手柄。
+Cycle settings|循环设置
+Under the loop mode are fine settings. “Phase shift” starts the cycle from another point of the wave - identical motions on different layers stop matching. “Balance” 50 % is a symmetric wave; less - a fast rise and slow fall, more - the opposite. “Reverse” plays the cycle backwards, “Mirror shape” flips the wave. “Reset cycle settings” restores the default.|循环模式下方是细调。“相位偏移”让循环从波形的另一处开始——不同图层上相同的运动不再同步。“平衡” 50 % 是对称波形；更小——快速上升、缓慢下降，更大——相反。“倒放”让循环倒着播放，“镜像形状”翻转波形。“重置循环设置”恢复原样。
+If the motion starts or ends off the key value, the window warns about the jump.|如果运动不在关键帧的数值上开始或结束，窗口会提示跳变。
+A curve for each property|每个属性的曲线
+For a transform key, chips at the top of the window: “All properties”, “Position X”, “Position Y”, “Rotation”, “Scale”, “Opacity”. Pick a property: only its curve changes - X smooth, Y with a bounce, like separate graphs in Alight Motion. The f(x) mark means the property has its own curve. “All properties” edits the key's shared curve.|变换关键帧的窗口顶部有标签：“所有属性”、“位置 X”、“位置 Y”、“旋转”、“缩放”、“不透明度”。选择一个属性：只改变它的曲线——X 平滑、Y 带回弹，就像 Alight Motion 中的独立曲线图。f(x) 标记表示该属性有自己的曲线。“所有属性”编辑关键帧的共用曲线。
+graph window, above the overshoot line|曲线图窗口，过冲行上方
+In “Key properties” (“Properties” tab), “Separate keys” keys only the changed property; “Reset property curves” brings back the shared curve.|在“关键帧属性”（“属性”标签页）中，“分离关键帧”只为改动的属性设置关键帧；“重置属性曲线”恢复共用曲线。
+Deform|变形
+Push|推移
+Twirl|旋转扭曲
+Pen pressure|笔压
+Deform: stroke over the drawing - Pinch, Expand, Push or Twirl; lifting the pen is one Undo step|变形：在画面上涂抹——收缩、扩展、推移或旋转扭曲；抬笔即为一步撤销
+Selection frame|选区变换框
+Frame around the selection: inside moves, corners and sides resize, the circle above the frame rotates; “Apply” or “Cancel”. Touching far away starts a new selection|选区变换框：框内拖动为移动，角和边调整大小，拖动框上方的圆圈旋转；点“应用”或“取消”。在远处触摸开始新的选区
+The selection is empty: outline a slightly larger area or zoom in on the canvas|选区为空：请圈选稍大一些的区域，或放大画布
+Cursor circle follows pressure|光标圆圈随笔压变化
+Lighter pressure - smaller circle, harder - bigger (from 30 % to the full brush size). Turn off to keep the circle the same size|笔压越轻圆圈越小，越重越大（从笔刷大小的 30 % 到 100 %）。关闭后圆圈大小保持不变
+{} · layer clip: frames {}–{}|{} · 图层片段：第 {}–{} 帧
+Protect clips from accidental touches|防止误触改动片段
+Clip edges and clip moving respond only after a short hold of the finger in place (with a vibration); a quick swipe scrolls the timeline and does not change the length. Off - an edge follows a horizontal drag right away. Vertical scrolling never changes the length|图层片段的边缘和移动仅在手指原地短按住后生效（有振动反馈）；快速滑动只滚动时间轴，不改变长度。关闭时水平拖动边缘立即生效。两种情况下垂直滚动都不会改变长度
+Open “Actions” (or ⊕ above the layer list) and choose “Camera (Pan & Zoom)”. A project has one camera: it is a separate layer that draws nothing - the frame shows what the camera sees.|打开“操作”（或图层列表上方的 ⊕），选择“摄像机（平移和缩放）”。一个项目只有一台摄像机：它是单独的图层，本身不绘制任何内容——画面中显示的是摄像机看到的内容。
+The frame and its bounds|画面及其边界
+Frame bounds|画面边界
+Camera position|摄像机位置
+Select the camera layer in the list and change X and Y on the “Properties” tab. When the camera moves right, the scene in the frame moves left; when it moves up, the scene moves down. That is expected: the scene stays still, the view moves.|在列表中选择摄像机图层，在“属性”选项卡中修改 X 和 Y。摄像机向右移动时，画面中的场景向左移动；向上移动时，场景向下移动。这是正常的：场景不动，移动的是视角。
+Zoom and rotation|缩放和旋转
+Scale X is the camera zoom: 100% is the whole frame, 200% is twice as close, 50% is twice as far. Rotation tilts the camera: the scene in the frame turns the opposite way around the frame center.|Scale X 是摄像机的缩放：100% 为完整画面，200% 为拉近一倍，50% 为拉远一倍。Rotation 使摄像机倾斜：画面中的场景绕画面中心向相反方向旋转。
+Motion keys|运动关键帧
+Put the playhead at the start and tap “◆ Add Key”. Go to another frame and change X, Y, Scale X or Rotation - a second key appears and the camera glides between them. Camera key diamonds can be moved on its timeline row.|将播放头放在开头并点按“◆ Add Key”。转到另一帧，修改 X、Y、Scale X 或 Rotation——会出现第二个关键帧，摄像机会在两者之间平滑移动。摄像机关键帧的菱形可以在其时间轴行上拖动。
+Smooth motion|平滑运动
+Select a key diamond and tap “Curves (Easing)”: “Ease in”, “Ease out” or a custom curve. The camera speeds up and slows down softly, without jerks.|选择关键帧菱形并点按“曲线（缓动）”：“缓入”、“缓出”或自定义曲线。摄像机会柔和地加速和减速，没有顿挫。
+Parallax|视差
+Other layers have “Depth (parallax)” on the “Properties” tab: at 0 the layer follows the camera fully; the higher the value, the farther the layer and the less it shifts and zooms. This way the background lags behind the character.|其他图层在“属性”选项卡中有“深度（视差）”：0 表示图层完全随摄像机移动；数值越大，图层越远，移动和缩放就越少。这样背景就会落后于角色。
+To the music and checking|配合音乐与检查
+Place “Frame marker” flags on the music beats and put camera keys on the flags. Tap “Play”: the outlined frame is exactly what the export will contain.|在音乐节拍上放置“帧标记”旗标，并在旗标处设置摄像机关键帧。点按“播放”：边框内的画面正是导出的内容。
+The camera does not change the frame size: the export size is set by the project size.|摄像机不会改变画面尺寸：导出尺寸由项目尺寸决定。
+Flags, scissors and clips|旗标、剪刀和片段
+Marking up to music and editing several layers at once|按音乐标记并同时编辑多个图层
+Place flags|放置旗标
+Tap “Frame marker” - an orange flag appears at the playhead; tap again to remove it. “Previous marker” and “Next marker” move the playhead to the neighboring flag.|点按“帧标记”——播放头处会出现橙色旗标；再点一次即可移除。“上一个标记”和“下一个标记”会将播放头移到相邻的旗标。
+Label and move a flag|为旗标命名并移动
+Tapping a flag on the ruler moves the playhead to it; a second tap opens a menu: a label (for example, chorus or pose 2), “Go to”, “To playhead”, “Delete flag”. Hold a flag and slide along the ruler to move it. All flag edits can be undone with Undo and are saved in the project.|点按标尺上的旗标会将播放头移到该处，再点一次打开菜单：标签（例如副歌或姿势 2）、“转到”、“移到播放头”、“删除旗标”。按住旗标并沿标尺拖动即可移动。所有旗标编辑都可以用 Undo 撤销，并保存在项目中。
+A long press on the flag button opens the list of all flags in the project.|长按旗标按钮可打开项目中所有旗标的列表。
+Scissors on the selection|按选择剪切
+Select several layers (long press a timeline row) and tap “Split clip”: every clip the playhead is inside is split, as one Undo step. Layers where the playhead is outside the clip stay unchanged. If drawings of a frame-by-frame layer are selected, their exposures are split.|选择多个图层（长按时间轴行），然后点按“拆分片段”：播放头所在的所有片段都会被拆分，只占一个 Undo 步骤。播放头不在片段内的图层保持不变。如果选中了逐帧图层的画作，则拆分它们的曝光。
+Edges of all selected clips|所有选中片段的边缘
+With several layers selected, drag the edge of any of their clips: the same edge moves on all selected clips at once. No clip gets shorter than one frame or goes past the project - when one hits a limit, all stop.|选中多个图层时，拖动其中任一片段的边缘：所有选中片段的同一边缘会同时移动。任何片段都不会短于一帧，也不会超出项目范围——只要有一个到达极限，全部停止。
+Collapsing groups and names|折叠组与名称
+Tapping a group row collapses it both in the layer list and on the timeline - animation and visibility are not affected. A double tap on a layer or group name on the timeline opens “Layer name”.|点按组所在的行会在图层列表和时间轴中同时折叠该组——不影响动画和可见性。在时间轴上双击图层或组的名称会打开“图层名称”。
+Flags are handy on music beats: clip edges and keys snap to them while “Magnet” is on.|旗标适合放在音乐节拍上：开启“磁吸”时，片段边缘和关键帧会吸附到旗标。
+Flag {}|旗标 {}
+Flag removed|已移除旗标
+The playhead is outside the clips of the selected layers: place it inside a clip|播放头不在所选图层的片段内：请将其放在片段内
+The playhead is outside the selected drawings: place it inside a drawing's exposure|播放头不在所选画作内：请将其放在画作的曝光范围内
+Drawings split: {} (frame {})|已拆分画作：{}（第 {} 帧）
+Flag|旗标
+Flag label|旗标标签
+To playhead|移到播放头
+Delete flag|删除旗标
+Flags|旗标
+No flags yet: place one at the playhead with the flag button|暂无旗标：用旗标按钮在播放头处放置一个
+The photo has several QR codes: {}. Tap the code you need or draw a frame around it and press “Recognize”|照片中有多个二维码：{}。点按需要的二维码，或用框圈出它并点按“识别”
+Code {} · brush|二维码 {} · 画笔
+Code {} · other QR|二维码 {} · 其他二维码
+Code {} · not read|二维码 {} · 未读取
+The frame contains several QR codes: leave only one brush code in it|框内有多个二维码：请只保留一个画笔二维码
+None of the codes found looks like a VibeToon brush code|找到的二维码都不像 VibeToon 画笔二维码
+Smart length (visible window)|智能长度（按可见窗口）
+Only drawings of a frame-by-frame layer can be cycled|只能循环逐帧图层的绘画
+No room for repeats: the maximum project length has been reached|没有空间放置重复：已达到项目最大时长
+Cycle: {} repeats, drawings are linked to the originals|循环：重复 {} 次，绘画与原稿关联
+New layers: smart length - both clip edges are visible on the timeline|新图层：智能长度——片段两端都在时间轴上可见
+New layers: whole timeline|新图层：整条时间轴
+Dim outside camera|相机外变暗
+Make cycle|循环
+New layer: smart length (window)|新图层：智能长度（按窗口）
+New layer: whole timeline|新图层：整条时间轴
+Repeat once|重复 1 次
+Repeat 2 times|重复 2 次
+Repeat 3 times|重复 3 次
+The frame and dimming appear when the scene has a “Camera” layer|场景中有“相机”图层时才显示边框和变暗
+The frame is what goes into the export. With a camera it has a crisp outline and everything outside is evenly dimmed with gray - the artwork stays visible but muted. Without a camera the canvas is clean. “Frame bounds” and “Dim outside camera” in “Actions” turn the outline and the dimming on and off; the camera layer's eye hides both. Zooming and rotating the canvas only change your view in the editor; “Reset canvas view” restores the original.|画框就是导出的内容。有相机时，画框有清晰的边框，画框外的一切被均匀的灰色压暗——画面仍可见，但变得柔和。没有相机时画布是干净的。“操作”中的“画面边界”和“相机外变暗”分别开关边框和变暗；关闭相机图层的眼睛可同时隐藏两者。缩放和旋转画布只改变编辑器中的视角；“重置画布视图”可恢复原始视图。
+Camera zoom stays sharp: the frame is rendered at the full project size, without an intermediate downscaled image.|相机放大保持清晰：画框按项目的完整尺寸渲染，没有中间的缩小图像。
+Cycle drawings|循环绘画
+Select the drawings of a cycle (a walk step, a flicker) or put the playhead on one drawing and tap “Make cycle” → “Repeat 2 times”. The repeats go right after the originals and the following drawings shift. The repeats are linked to the originals: draw on any of them and all of them change, and the repeats take no disk space.|选中一个循环的绘画（走路的一步、闪烁），或把播放头放在一张绘画上，点按“循环”→“重复 2 次”。重复紧接在原稿之后，后面的绘画顺延。重复与原稿关联：在任何一张上绘画，所有重复都会改变，而且重复不占用磁盘空间。
+drawings row, after “Paste drawings”|绘画行，在“粘贴绘画”之后
+To turn a repeat into a separate drawing, use “Duplicate frame” on it and delete the repeat.|要让某个重复成为独立的绘画，在它上面使用“复制帧”，然后删除该重复。
+Frame durations|帧时长
+Following frames shift; drawings and other lengths are kept|后面的帧会顺延，绘画和其他时长保持不变
+All frames:|所有帧：
+The layer has no drawings of its own|该图层没有自己的绘画
+Frame {} · from {}|第 {} 帧 · 从 {} 开始
+All frames length: {}|所有帧时长：{}
+Length of each frame|每帧的时长
+Tap “Frame durations” in the drawings row: a list of the layer's drawings opens, each with its own “−” and “+”. The following drawings shift, their lengths and content stay the same; the “All frames” buttons set one length for all of them. You can drag the red handle on the edge of the drawing under the playhead with your finger - the layer clip edge follows.|点按绘画行中的“帧时长”：会打开该图层的绘画列表，每张都有自己的“−”和“+”。后面的绘画会顺延，它们的时长和内容不变；“所有帧”按钮为全部设置同一时长。播放头下绘画边缘的红色手柄可以用手指拖动——图层片段的边缘会随之移动。
+Each change is undone with a single “Undo”; the lengths are saved in .tsproj.|每次更改都可用一次“撤销”撤回，时长保存在 .tsproj 中。
+Maximum number of controllers reached|控制器数量已达上限
+Controller deleted|控制器已删除
+Two shape keys would land on the same node: delete the extra key or choose a different number of divisions|两个形状关键帧会落在同一节点上：请删除多余的关键帧或选择其他分段数
+The layer has no mesh: create one in Mesh mode (“Auto mesh”)|该图层没有网格：请在 Mesh 模式中创建（“自动网格”）
+Layer changed: shapes of the previous mesh were reset (Undo restores them)|已更换图层：之前网格的形状已重置（撤销可恢复）
+The layer mesh is on another drawing: go to it|该图层的网格在另一张绘画上：请前往该绘画
+Place the point on a controller node|请将点放在控制器的节点上
+The mesh changed: old shapes were reset, shape key added|网格已改变：旧形状已重置，已添加形状关键帧
+Node shape updated|节点形状已更新
+Shape key added|已添加形状关键帧
+This node has no shape key|该节点没有形状关键帧
+Shape key deleted|形状关键帧已删除
+No controllers: ≡ → “New controller”|没有控制器：≡ → “新建控制器”
+Choose a controller|请选择控制器
+Choose a mesh layer: ≡ → “Mesh layer”|请选择带网格的图层：≡ → “网格图层”
+The controller layer was deleted: the controller is inactive. ≡ → “Mesh layer”|控制器的图层已删除：控制器不起作用。≡ → “网格图层”
+The layer mesh changed: the shapes don't fit and are inactive. ADD KEY records new ones|图层网格已改变：形状不匹配且不起作用。ADD KEY 会记录新的形状
+Put the point on a node, edit the mesh with the Mesh tools, then ADD KEY|将点放在节点上，用 Mesh 工具编辑网格，然后点 ADD KEY
+2D Parameter Controller (Beta)|2D 参数控制器（测试版）
+Experimental: a panel with a 2D pad (like in Live2D) moves the Mesh by shape keys. Open it in Mesh mode with the “2D controller β” button. When off, everything works as before and the project's controllers are kept|实验功能：带 2D 面板的控制器（类似 Live2D）按形状关键帧移动 Mesh 网格。在 Mesh 模式中用“2D 控制器 β”按钮打开。关闭时一切照旧，项目中的控制器会保留
+2D controller β|2D 控制器 β
+Close the 2D controller|关闭 2D 控制器
+2D controller|2D 控制器
+New controller|新建控制器
+Axes linked: 2D pad|轴已关联：2D 面板
+Axes unlinked: two sliders|轴已解除关联：两个滑块
+Controller menu|控制器菜单
+Rename…|重命名…
+Axes and divisions…|轴与分段…
+Mesh layer…|网格图层…
+Delete controller|删除控制器
+between nodes|在节点之间
+◆ Frame|◆ 帧
+◇ Frame|◇ 帧
+Delete the controller?|删除控制器？
+The controller's shape keys and timeline keys will be deleted. You can revert this with Undo.|控制器的形状关键帧和时间轴关键帧将被删除。可用撤销恢复。
+Controller 2D pad|控制器 2D 面板
+Controller name|控制器名称
+Axes and divisions|轴与分段
+X axis (horizontal)|X 轴（水平）
+Y axis (vertical)|Y 轴（垂直）
+Shape keys stay at nodes with the same position. Node labels are, for example, “closed”, “half open”, “open”.|形状关键帧保留在位置相同的节点上。节点标签例如“闭合”“半开”“张开”。
+Axis name|轴名称
+Divisions|分段
+single axis|单轴
+Node|节点
+Mesh layer|网格图层
+The project has no mesh layers: select a layer, turn on Mesh mode and tap “Auto mesh” (or “Mesh brush”, “Points and lines”).|项目中没有带网格的图层：选择一个图层，打开 Mesh 模式并点按“自动网格”（或“网格画笔”“点与线”）。
+Changing the layer resets the shapes: they were recorded for the vertices of the previous mesh (Undo restores them).|更换图层会重置形状：它们是为之前网格的顶点记录的（撤销可恢复）。
+Mesh layers…|网格图层…
+Mesh layers|网格图层
+Check the layers this controller changes: one node key records the shapes of all checked layers.|勾选此控制器要改变的图层：一个节点关键帧会记录所有勾选图层的形状。
+Layer deleted|图层已删除
+inactive|不起作用
+Unchecking removes this layer’s shapes (Undo restores them). A new layer gets shapes on the next ADD KEY.|取消勾选会删除该图层的形状（可撤销恢复）。新图层会在下次 ADD KEY 时获得形状。
+Bind selected|绑定所选图层
+The controller already has the maximum number of layers|该控制器的图层数量已达上限
+Layer unbound: its shapes were removed (Undo restores them)|已解除图层绑定：其形状已删除（可撤销恢复）
+No new mesh layers among the selected ones|所选图层中没有新的网格图层
+Mesh layers bound: {}|已绑定网格图层：{}
+Mesh changed on layers: {} - their old shapes were reset, key recorded|网格已改变的图层：{} - 其旧形状已重置，关键帧已记录
+Node key updated: {} layers|节点关键帧已更新：{} 个图层
+Shape key added: {} layers|已添加形状关键帧：{} 个图层
+Bind mesh layers: ≡ → “Mesh layers”|请绑定网格图层：≡ → “网格图层”
+The controller’s layers were deleted: the controller is inactive. ≡ → “Mesh layers”|控制器的图层已删除：控制器不起作用。≡ → “网格图层”
+The bound layers have no mesh: create one in Mesh mode (“Auto mesh”)|绑定的图层没有网格：请在 Mesh 模式中创建（“自动网格”）
+Mesh changed on layers: {} - their old shapes are inactive. ADD KEY records new ones|网格已改变的图层：{} - 其旧形状不起作用。ADD KEY 会记录新形状
+Mesh layers: {} of {}. Put the point on a node, edit the meshes with Mesh tools, then ADD KEY|网格图层：{}/{}。将点放到节点上，用 Mesh 工具编辑网格，然后点 ADD KEY
+Mesh edit not recorded: ADD KEY will record it into this node (or Undo)|网格修改尚未记录：ADD KEY 会把它记录到此节点（或撤销）
+There is an unrecorded mesh or pin edit: ADD KEY records it into the point’s node|有未记录的网格或图钉修改：ADD KEY 会把它记录到当前点所在的节点
+Node key recorded only for layer “{}”|节点关键帧仅为图层“{}”记录
+New controller…|新建控制器…
+Node label…|节点标签…
+Node label|节点标签
+ADD KEY only for layer|仅为图层 ADD KEY
+Edit layer:|编辑图层：
+Selected mesh layers will be bound to the controller. Axis and node names can be changed later.|选中的网格图层将绑定到控制器。轴和节点的名称以后可以修改。
+Custom 2D (X × Y)|自定义 2D（X × Y）
+Mouth: Mouth Form × Mouth Open|嘴：Mouth Form × Mouth Open
+Vowels: MOUTH A I U E O|元音：MOUTH A I U E O
+Eye: Eyeball X × Eyeball Y|眼睛：Eyeball X × Eyeball Y
+Slider: one axis 0..1|滑块：单轴 0..1
+Mouth|嘴
+Vowels|元音
+Eye|眼睛
+Slider|滑块
+Custom 2D|自定义 2D
+Key recorded into a new node between nodes: {}|关键帧已记录到节点之间的新节点：{}
+Key recorded into the nearest node: {}|关键帧已记录到最近的节点：{}
+Edited layers bound to the controller: {}|已编辑的图层已绑定到控制器：{}
+Edits on unbound layers: {}. ADD KEY binds them and records the shape|未绑定图层有编辑：{}。ADD KEY 会绑定它们并记录形状
+ADD KEY adds a node|ADD KEY 将添加节点
+Previous 2D controller key|上一个 2D 控制器关键帧
+Next 2D controller key|下一个 2D 控制器关键帧
+Collapse controller|折叠控制器
+Expand controller|展开控制器
+Collapse others|折叠其他
+2D controller: edits wait for ADD KEY, no timeline keys are written|2D 控制器：编辑等待 ADD KEY，不写入时间轴关键帧
+transform only|仅变换
+Moving, scaling and rotating a layer with the Transform tool while the controller is open is also recorded into the key (the layer binds itself, no mesh needed).|控制器打开时，用“变换”工具对图层的移动、缩放和旋转也会记录到关键帧中（图层会自动绑定，无需网格）。
+Transform recorded into the node key: layers {}|变换已记录到节点关键帧：图层 {}
+Unrecorded layer transform: {}. ADD KEY records it into the point's node|未记录的图层变换：{}。ADD KEY 会将其记录到该点的节点
+Ease in and out|缓入缓出
+2D keys deleted: {}|已删除 2D 关键帧：{}
+2D key transition|2D 关键帧过渡
+Select 2D keys on the timeline|请在时间轴上选择 2D 关键帧
+2D key curve|2D 关键帧曲线
+How the axis value moves to the next key. The value stays within the axis range 0..1.|轴值向下一个关键帧的过渡方式。数值不会超出轴的范围 0..1。
+There is already a key on this frame|此帧已有关键帧
+Maximum number of folders reached|文件夹数量已达上限
+Folder {}|文件夹 {}
+2D keys|2D 关键帧
+All controller keys|控制器的全部关键帧
+Show axis rows|显示轴行
+Hide axis rows|隐藏轴行
+Controller key on the current frame|在当前帧添加控制器关键帧
+Axis key on the current frame|在当前帧添加轴关键帧
+Show the 2D controller window|显示 2D 控制器窗口
+Expand the 2D controller window|展开 2D 控制器窗口
+Collapse the 2D controller window to its title bar|将 2D 控制器窗口折叠为标题栏
+New folder…|新建文件夹…
+Hide at the edge|隐藏到边缘
+Color and folder…|颜色和文件夹…
+Remove the frame key|移除此帧关键帧
+Expand folder|展开文件夹
+Collapse folder|折叠文件夹
+Label color|标签颜色
+Controller|控制器
+Label color: the controller's keys on the timeline|标签颜色：时间轴上控制器关键帧的颜色
+Folder name|文件夹名称
+Color label|颜色标签
+Delete folder (controllers are kept)|删除文件夹（控制器会保留）
+Axis slider|轴滑块
+Axis key on this frame: tap to update, long press to remove|此帧的轴关键帧：点按更新，长按移除
+Set an axis key on this frame|在此帧设置轴关键帧
+2D key transition: {}|2D 关键帧过渡：{}
+2D key curve: {}|2D 关键帧曲线：{}
+Window size|窗口大小
+Transition presets|过渡预设
+Transition: Graph…|过渡：曲线图…
+Centred slider: −1..0..1|居中滑块：−1..0..1
+Centred slider|居中滑块
+Neutral in the centre, shapes to the left (−1) and right (+1) - like HEART_EYES or brows in Live2D|中间为中性，形态向左（−1）和向右（+1）——如 Live2D 中的 HEART_EYES 或眉毛
+Splatter|飞溅
+Select 2 or more keys on the timeline|在时间轴上选择 2 个或更多关键帧
+There are already 60 brush groups: delete the ones you don't need|画笔分组已达 60 个：请删除不需要的分组
+Gouache|水粉
+Ribbon|丝带
+Chalk|粉笔
+Soft Glow|柔光
+Outline: brush colour inside, a darker rim of the same hue along the edge; a stroke that overlaps itself keeps a single contour|描边：内部为画笔颜色，边缘为同色相的较深轮廓；自身重叠的笔画仍只有一条外轮廓
+Cross-Hatching|交叉排线
+Dry Marker|干马克笔
+Tempo of selected keys|所选关键帧的节奏
+Charcoal|炭笔
+Hold still in Transform mode or with the brush and eraser (also in full-screen drawing): the dot under your finger is undone and the Color Picker appears. Disabled while selecting or deforming|在变换模式下或使用画笔和橡皮擦时（包括全屏绘画）保持不动：手指下的点会被撤销并出现取色器。选择和变形时禁用
+No brushes in this group yet: tap the folder icon on a brush → choose a group|此分组中还没有画笔：点击画笔旁的文件夹图标 → 选择分组
+All brushes|全部画笔
+Brush group|画笔分组
+Group name|分组名称
+For example: Lineart, Textures, Backgrounds|例如：线稿、纹理、背景
+Recently used|最近使用
+New brush group|新建画笔分组
+New group…|新建分组…
+Rename group|重命名分组
+Remove from group|移出分组
+Delete group (brushes are kept)|删除分组（画笔保留）
+2D controller: a living eye|2D 控制器：灵动的眼睛
+2D pad|2D 面板
+“Box-select keys”: draw around the key diamonds and an action row appears. “Copy” remembers the keys, “Cut” remembers and removes them, “Paste” places them starting at the playhead frame, “Duplicate” (two sheets) right after the selected ones. “Curves (Easing)” opens the smoothness graph: drag a node and its handles. Details are in the lesson on keys and graphs.|“框选关键帧”：圈住关键帧菱形，会出现操作栏。“复制”记住关键帧，“剪切”记住并移除，“粘贴”从播放头所在帧开始放置，“复制一份”（两张纸图标）放在所选关键帧之后。“曲线（缓动）”打开缓动图：拖动节点及其手柄。详见关键帧与图表课程。
+“Duplicate” (the two-sheets icon) places a copy of the selected keys right after the last selected frame, handy for repeating a motion. Whatever you copied before stays: “Paste” still inserts the earlier keys. “Reverse” (circular arrow) flips the order of the selected keys, “Delete keys” (trash can) removes them.|“复制一份”（两张纸图标）把所选关键帧的副本放在最后一个所选帧之后，便于重复动作。之前复制的内容仍保留：“粘贴”仍会插入原来的关键帧。“倒放”（环形箭头）反转所选关键帧的顺序，“删除关键帧”（垃圾桶）将其删除。
+“Properties” → “Clip” → “Tempo of selected keys”|“属性”→“片段”→“所选关键帧的节奏”
+Animate on the timeline|在时间轴上制作动画
+Gaze and blink from four mesh layers|用四个网格图层制作视线与眨眼
+Turn on the 2D controller|开启 2D 控制器
+Select 2 or more keys on the timeline and open “Properties” → “Clip”: in “Tempo of selected keys”, “Stretch ×2” slows the motion down (keys spread twice as far apart) and “Compress ÷2” speeds it up. The speed of the whole clip is right next to it.|在时间轴上选择 2 个或更多关键帧，打开“属性”→“片段”：在“所选关键帧的节奏”中，“拉伸 ×2”让动作变慢（关键帧间距加倍），“压缩 ÷2”让动作变快。旁边是整个片段的速度。
+Select the eyelid and eye-white layers, then “New controller…” → “Slider: one axis 0..1” and rename it “Blink”. Set the slider to 1, move the upper-eyelid vertices down to the lower lid (squeeze the eye white under the lids) and tap “ADD KEY”. Position 0 is the open eye.|选择眼睑和眼白图层，“新建控制器…”→“滑块：单轴 0..1”，重命名为“眨眼”。把滑块设为 1，将上眼睑的顶点拉到下眼睑处（把眼白压到眼睑下），然后点“ADD KEY”。位置 0 为睁眼。
+Select the iris layer and both eyelid layers and tap “2D controller β”. In the controller window open the menu and choose “New controller…” → “Eye: Eyeball X × Eyeball Y”. The selected mesh layers are bound right away; you can change them later via “Mesh layers…”.|选择虹膜图层和两个眼睑图层，点“2D 控制器 β”。在控制器窗口中打开菜单，选择“新建控制器…”→“眼睛：Eyeball X × Eyeball Y”。所选的网格图层会立即绑定，之后可通过“网格图层…”更改。
+Each part of the eye goes on its own layer, otherwise it can't move separately. Tap “Add layer” four times and draw from bottom to top: the eye white, the iris with the pupil, the lower lid with lashes, the upper lid with lashes. Naming the layers keeps things clear.|眼睛的每个部分都放在单独的图层上，否则无法单独移动。点四次“添加图层”，从下到上依次绘制：眼白、带瞳孔的虹膜、带睫毛的下眼睑、带睫毛的上眼睑。给图层命名可以避免混淆。
+A shape key is set for all bound layers at once; “ADD KEY only for layer” in the menu sets it for one.|形状关键帧会同时设置给所有绑定的图层；菜单中的“仅为图层 ADD KEY”只设置一个图层。
+Gaze keys: ADD KEY|视线关键帧：ADD KEY
+The “Gaze” controller|“视线”控制器
+The “Blink” controller|“眨眼”控制器
+Tap “Box-select keys” next to “◆ Add Key”, draw a box around keys and drag - they move together. An action row appears: “Copy”, “Paste” and the icons “Shared curve” (graph), “Reverse” (circular arrow), “Duplicate” (two sheets) and “Delete keys” (trash can). Tempo (“Stretch ×2”, “Compress ÷2”) is in “Properties” → “Clip”.|点“◆ Add Key”旁的“框选关键帧”，圈住关键帧并拖动，它们会一起移动。会出现操作栏：“复制”、“粘贴”以及图标“共享曲线”（图表）、“倒放”（环形箭头）、“复制一份”（两张纸）和“删除关键帧”（垃圾桶）。节奏（“拉伸 ×2”、“压缩 ÷2”）在“属性”→“片段”中。
+Switch to “Mesh” mode, select a layer and tap “Auto mesh”. Repeat for all four layers: “Standard” is enough for the iris, the lashed eyelids are better with “High” - the lid bends more smoothly.|切换到“网格”模式，选择图层并点“自动网格”。对四个图层都重复一遍：虹膜用“标准”就够了，带睫毛的眼睑最好用“高”——眼睑弯曲更平滑。
+Drag the point on the 2D pad to the right edge, move the iris mesh vertices to the right (you can nudge the lids along) and tap “ADD KEY”. Do the same for left, up and down. Between nodes the shapes blend on their own: a point in between gives a diagonal glance.|把 2D 面板上的点拖到右边缘，将虹膜网格的顶点向右移动（眼睑也可以稍微跟着拉），然后点“ADD KEY”。左、上、下也同样操作。节点之间的形状会自动混合：中间的点就是斜视。
+While the window is open, mesh edits wait for ADD KEY and don't write timeline keys.|窗口打开时，网格编辑会等待 ADD KEY，不会写入时间轴关键帧。
+Try it right here in the app: draw an eye on four layers (upper lashes, iris with pupil, eye white, lower lashes), put a Mesh on each layer and experiment with the 2D controller keys: glancing sideways, blinking, squinting.|现在就在应用里试试：在四个图层上画一只眼睛（上睫毛、带瞳孔的虹膜、眼白、下睫毛），给每个图层加上网格，然后尝试 2D 控制器的关键帧：左右看、眨眼、眯眼。
+Try it yourself|自己试试
+Workflow: layers → a mesh on each layer → controller and keys. That way the key shapes sit on a finished mesh.|工作顺序：图层 → 每个图层的网格 → 控制器和关键帧。这样关键帧形状会建立在完成的网格上。
+Put the playhead on a frame, move the controller point and tap “◆ Frame” - a key in the controller's colour appears in the “2D” group on the timeline. “Blink” keyed 0 → 1 → 0 over 3-4 frames makes a lively blink; the gaze follows a curve between keys.|把播放头放在某一帧，移动控制器的点并点“◆ 帧”——时间轴的“2D”组中会出现控制器颜色的关键帧。“眨眼”在 3-4 帧内设为 0 → 1 → 0 就是生动的眨眼；视线在关键帧之间沿曲线变化。
+A mesh on every layer|每个图层一个网格
+Key tempo|关键帧节奏
+Four eye layers|眼睛的四个图层
+This is a beta feature: “Settings” → “2D Parameter Controller (Beta)”. After that the “2D controller β” button appears in “Mesh” mode.|这是测试版功能：“设置”→“2D 参数控制器（测试版）”。之后在“网格”模式中会出现“2D 控制器 β”按钮。
+“Properties” tabs|“属性”选项卡
+2D controller window|2D 控制器窗口
+2D controller window, at the bottom|2D 控制器窗口底部
+key action row (graph icon)|关键帧操作栏（图表图标）
+key action row (icon)|关键帧操作栏（图标）
+2D controller window header|2D 控制器窗口标题栏
+G-Pen|G笔
+Fibers|纤维
+Pastel|粉彩
+Highlighter|荧光笔
+Not a single cycle repeat fits before the end of the project|到项目结尾放不下任何一次循环重复
+What works with the 2D controller|哪些工具适用于 2D 控制器
+2D controller keys record only the deformation of layers with a mesh. These work: in “Mesh” mode the deforming “Brush” (pushes mesh vertices), dragging vertices and “Pin”, a mesh built with “Points and lines”, plus “Warp”, “Perspective” and “Transform”. “Deform” in drawing mode is a different tool: it changes the pixels of the drawing and cannot create 2D controller keys.|2D 控制器的关键帧只记录带网格图层的变形。可用的有：“网格”模式中的变形“画笔”（推动网格顶点）、拖动顶点和“图钉”、用“点和线”构建的网格，以及“网格变形”、“透视”和“变换”。绘画模式中的“变形”是另一种工具：它修改绘画的像素，无法创建 2D 控制器关键帧。
+left panel in “Mesh” mode (mesh deform brush)|“网格”模式下的左侧面板（网格变形画笔）
+left tool panel (not for the 2D controller)|左侧工具面板（不用于 2D 控制器）
+The “Deform” brush edits the drawing itself - for the 2D controller use the “Brush” in “Mesh” mode.|“变形”画笔修改的是绘画本身——2D 控制器请使用“网格”模式中的“画笔”。
+Custom cycle length…|自定义循环长度…
+To the end of the project|直到项目结尾
+Cycle: {} frames ×{}|循环：{} 帧 ×{}
+Custom cycle length|自定义循环长度
+Select the cycle drawings on a frame-by-frame layer or put the playhead on a drawing|在逐帧图层上选中循环的绘画，或将播放头放在一幅绘画上
+One cycle: {} frames ({} s)|一个循环：{} 帧（{} 秒）
+Cycle length, seconds|循环长度（秒）
+Cycle length, frames|循环长度（帧）
+Repeats: {} · total {} frames ({} s)|重复：{} · 共 {} 帧（{} 秒）
+The length is rounded to whole cycles: the end meets the start seamlessly|长度取整到完整循环：结尾与开头无缝衔接
+Enter a length greater than zero (at most {} cycles)|请输入大于零的长度（不超过 {} 个循环）
+Texture volume|纹理体积
+Pressure → grain|压力 → 颗粒
+Works with grainy brushes: pencil, charcoal, pastel, dry marker, gouache|仅对带颗粒的画笔有效：铅笔、炭笔、粉彩、干马克笔、水粉
+Pressure → transparency: {}%|压力 → 透明度：{}%
+Pressure → transparency|压力 → 透明度
+With «Pressure → grain»: how much texture stays at firm pressure («Pastel»). Without it: texture valleys are darker than the brush color («Gouache»)|开启「压力 → 颗粒」时：用力按压时保留多少纹理（「粉彩」）。未开启时：纹理凹处比画笔颜色更深（「水粉」）
+Pen only: the lighter the pressure, the more transparent the stroke. 0 is off (the brushes keep their own values from the Brush Studio), 100 makes the lightest touch almost invisible. The brush sets thickness by pressure; this setting controls only transparency. The marker, Outline and eraser are not affected|仅限手写笔：压力越轻，笔触越透明。0 为关闭（保留「画笔工作室」中各画笔自己的数值），100 时最轻的触碰几乎看不见。粗细由画笔按压力决定，此设置只控制透明度。马克笔、「描边」和橡皮擦不受影响
+To window|到窗口
+Long hold|长按
+Slide to edge|收到边缘
+Close color window|关闭颜色窗口
+Palm rejection|防误触（手掌）
+Like Krita's «Touch painting: auto»: after the first pen touch, fingers and the palm no longer draw - fingers only pan, zoom and rotate the canvas, a two-finger tap is «Undo». Turn off if you draw with both a finger and a pen|类似 Krita 的「触摸绘画：自动」：手写笔第一次触碰后，手指和手掌不再绘画——手指只用于平移、缩放和旋转画布，双指轻点为「撤销」。如果你同时用手指和手写笔绘画，请关闭此项
+How the pen behaves on the «Size» and «Opac.» fields and panel sliders. «After hold» (default): a pen swipe scrolls the row; the value changes only if you hold the pen on the field and then drag. «Long hold» is even safer. «Immediately» works as before. The brush row can also be scrolled by the grip strip on the left|手写笔在「大小」「不透明」字段和面板滑块上的行为。「按住后」（默认）：用笔滑动会滚动该行，只有在字段上按住笔再拖动时数值才会改变。「长按」更可靠。「立即」与以前相同。画笔行也可以通过左侧的拖动条滚动
+A large touch area counts as a palm: the stroke it started is canceled and the touch does not trigger «Undo». Works on screens that report touch size|较大的触摸面积视为手掌：由它开始的笔触会被取消，该触摸不会触发「撤销」。适用于能报告触摸大小的屏幕
+Palm by touch size|按触摸大小识别手掌
+Stroke at the canvas edge: the layer is getting a margin beyond the edge, please wait|画布边缘的笔触：图层正在扩展到边缘之外，请稍候
+Pen response on panels|手写笔在面板上的响应
+No finger drawing after pen|使用手写笔后手指不绘画
+Show color window|显示颜色窗口
+After hold|按住后
+Drag to scroll the panel|拖动以滚动面板
+Expanding layer|正在扩展图层
+Immediately|立即
 """
 
 ZH_BY_RU = r"""

@@ -25,7 +25,12 @@ data class ProjectMeta(
     /** Магнит таймлайна: плейхед при перетаскивании прилипает к ключам, маркерам и границам клипов. */
     val magnet: Boolean = false,
     /** Папка менеджера проектов (пусто - в корне). */
-    val folder: String = ""
+    val folder: String = "",
+    /**
+     * 0.8.6: начальная длина новых слоёв-рисунков ([com.vibetoon.domain.anim.NewLayerLength.Mode.key]: "smart" / "full");
+     * пусто - значение по умолчанию приложения (старые проекты).
+     */
+    val layerLength: String = ""
 )
 
 /** Ссылка на PSD внутри папки проекта (файл копируется в проект при импорте). */
@@ -175,7 +180,18 @@ data class Clip(
      * Спринт 54: скорость, уже применённая к ключам и рисункам анимированного слоя ([com.vibetoon.domain.anim.ClipSpeed]).
      * Только для показа и следующего пересчёта: [animFrame] её НЕ использует (время ключей уже пересчитано).
      */
-    val keySpeed: Float = 1f
+    val keySpeed: Float = 1f,
+    /**
+     * 0.6.9: множитель, уже применённый к параметрам-скоростям эффектов слоя и потомков («Скорость» пути, Spin, частота
+     * Swing - [com.vibetoon.domain.anim.ClipRetime]). До 0.6.9 их не меняли - у старых проектов 1.
+     */
+    val rateSpeed: Float = 1f,
+    /**
+     * 0.8.6: плашка поставлена «Умной длиной» нового слоя (NewLayerLength), а не пользователем. Такой слой остаётся
+     * обычным слоем: «+ Кадр» добавляет кадр в него, а не новый слой-рисунок (FrameMath.layerMode), кальки слоёв-рисунков
+     * его не считают. В .tsproj - ключ "auto" (старые версии его не читают и видят обычную плашку).
+     */
+    val auto: Boolean = false
 ) {
     val length get() = end - start
 
@@ -186,11 +202,18 @@ data class Clip(
      * или null - клип молчит (до начала, после конца без цикла, стоп-кадр). Цикл повторяет клип с его начала
      * (как ключи анимации в [animFrame]); реверс - с конца отрезка источника.
      */
-    fun sourceAt(time: Double): Double? {
-        if (freeze || length <= 0) return null
+    fun sourceAt(time: Double): Double? = sourceAtOrNaN(time).takeUnless { it.isNaN() }
+
+    /**
+     * 0.7.7: то же, что [sourceAt], но без упаковки: [Double.NaN] - клип молчит. Для циклов по сэмплам (воспроизведение,
+     * скраббинг, сведение экспорта): `Double?` создавал объект на КАЖДЫЙ сэмпл - минута звука при экспорте давала
+     * миллионы мелких объектов и паузы сборщика мусора на слабых телефонах.
+     */
+    fun sourceAtOrNaN(time: Double): Double {
+        if (freeze || length <= 0) return Double.NaN
         var rel = time - start
-        if (rel < 0) return null
-        if (loop) rel %= length.toDouble() else if (rel >= length) return null
+        if (rel < 0) return Double.NaN
+        if (loop) rel %= length.toDouble() else if (rel >= length) return Double.NaN
         return if (!reverse) offset + rel * speed else offset + length * speed - rel * speed
     }
 
@@ -278,7 +301,20 @@ data class ProjectData(
     /** Сцены: именованные части таймлайна (пакет 9). */
     val scenes: List<com.vibetoon.domain.anim.SceneRange> = emptyList(),
     /** Пакет 25: явный порядок детей групп (id родителя, -1 - корень -> дети снизу вверх) - смешанный порядок PSD и медиа. */
-    val stackOrder: Map<Int, List<Int>> = emptyMap()
+    val stackOrder: Map<Int, List<Int>> = emptyMap(),
+    /** 0.5.9: рисунок-хозяин сетки покадрового слоя (id слоя -> файл рисунка, см. [MeshScope]); хранится в «meshes» как «cell». */
+    val meshCells: Map<Int, String> = emptyMap(),
+    /**
+     * 0.6.1: начатые черновики ручной сетки (точки и линии, ещё не заполненные «Автозаполнением»): id слоя -> черновик.
+     * Хранятся в «meshDrafts»; старые версии приложения это поле пропускают, их сетки читаются как раньше.
+     */
+    val meshDrafts: Map<Int, com.vibetoon.domain.anim.MeshDraft> = emptyMap(),
+    /** 0.8.4: подписи флажков таймлайна (кадр -> подпись, см. TimelineFlags); в файле - «markerNames». */
+    val markerNames: Map<Int, String> = emptyMap(),
+    /** 0.8.8 (Бета): 2D-контроллеры параметров (оси, связь, слой с сеткой, ключи и формы); в файле - «paramPads». */
+    val paramPads: List<com.vibetoon.domain.anim.ParamPad> = emptyList(),
+    /** 0.8.15 (Бета): папки 2D-контроллеров (имя, цветная метка); в файле - «paramFolders». */
+    val paramFolders: List<com.vibetoon.domain.anim.ParamFolder> = emptyList()
 ) {
     fun animation() = Animation(ProjectSettings(meta.fps, meta.durationFrames), tracks)
 }
