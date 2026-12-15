@@ -88,21 +88,10 @@ jobs:
                      test -f /tmp/restore/brain/brain.py && test -f /tmp/restore/ops/notify.py && echo "RESTORE_FILES_OK"
                      if [ -f /tmp/restore/kb/index.json.gz ]; then SHAKHBAT_HOME=/tmp/restore BRAIN_KEY=x python3 /tmp/restore/brain/brain.py selftest "منظور" && echo "RESTORE_KB_OK"; fi ;;
             bench)   $S 'python3 /root/bench.py' ;;
-            speed)   # the app's real path: internet -> 3448 -> gateway (books) -> model; neutral test text only
+            speed)   # the app's real path: internet -> 3448 -> gateway (books) -> model, app instructions, streamed
                      echo | timeout 20 openssl s_client -connect "$H:$PUBPORT" 2>/dev/null | openssl x509 > /tmp/srv.pem
-                     for q in "هلو شخبط، شلونك؟" "شلون أرسم عيون كرتونية معبرة؟ باختصار" "ارسملي قطة كرتونية قاعدة، شنو الخطوات؟"; do
-                       for n in 1 2; do
-                         body=$(python3 -c 'import json,sys; print(json.dumps({"model":"shakhbat","max_tokens":300,"messages":[{"role":"user","content":sys.argv[1]}]}))' "$q")
-                         curl -s -m 600 --cacert /tmp/srv.pem -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d "$body" -w '\n%{time_total}' "https://$H:$PUBPORT/v1/chat/completions" > /tmp/r.txt
-                         python3 - "$q" <<'PY'
-          import json, sys
-          raw = open("/tmp/r.txt").read().rsplit("\n", 1); t = float(raw[1]); d = json.loads(raw[0]); tm = d.get("timings", {})
-          print(f"{sys.argv[1][:30]:30} | total {t:5.1f}s | prompt {tm.get('prompt_n')} tok @ {tm.get('prompt_per_second',0):.0f}/s | reply {tm.get('predicted_n')} tok @ {tm.get('predicted_per_second',0):.1f}/s")
-          PY
-                       done
-                     done
-                     $S 'cat /proc/loadavg; grep -E "^cpu " /proc/stat' ;;
-            status)  $S 'systemctl --no-pager status shakhbat-a shakhbat-brain shakhbat-bot shakhbat-tunnel | grep -E "●|Active|Memory"; journalctl -u shakhbat-tunnel --no-pager -n 30 | sed -E "s/[a-z0-9-]+\\.trycloudflare\\.com/<host>.trycloudflare.com/g" | cut -c1-220; h=$(cat /opt/shakhbat/host.txt); getent hosts $h | head -1 | sed "s/ .*//;s/^/dns: /"; curl -sv -m 20 https://$h/health 2>&1 | grep -E "^< HTTP|Connected|Could not|error" | head -5; free -m' ;;
+                     KEY="$KEY" python3 server/eval/appspeed.py "https://$H:$PUBPORT/v1" /tmp/srv.pem
+                     $S 'cat /proc/loadavg' ;;
             diag)    $S 'bash /root/diag.sh' ;;
             llamalog) $S 'journalctl -u shakhbat-a --no-pager --since "-90 min" | grep -E "eval time|total time|n_prompt_tokens|new prompt|cache|context|slot (launch|release)|truncat" | tail -60 | cut -c1-230; echo ---; top -bn1 | head -15; nproc; cat /proc/loadavg; systemctl show shakhbat-a -p ExecStart | tr " " "\n" | grep -E "^-|^[0-9]" | tr "\n" " "' ;;
             telegram) printf '%s' "$TG" | $S 'bash /root/tg_status.sh' ;;
