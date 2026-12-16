@@ -1,0 +1,18 @@
+name: hf-probe
+# Lists GGUF repos on Hugging Face for candidate small models (read only).
+on:
+  workflow_dispatch:
+    inputs:
+      q:
+        description: space separated search terms
+        default: "Qwen3.5-2B Qwen3.5-4B granite-4.2 LFM3 Qwen3.5-0.8B gemma-4-E2B"
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for t in ${{ inputs.q }}; do
+            echo "== $t"
+            curl -s "https://huggingface.co/api/models?search=$t&filter=gguf&sort=downloads&limit=8" | python3 -c 'import sys,json
+          for m in json.load(sys.stdin): print("  ", m["id"], m.get("downloads"))'
+          done
