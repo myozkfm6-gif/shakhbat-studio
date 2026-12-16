@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: probe | deploy | kb | opstest | backuptest | status | telegram | diag | bench | bot
+        description: probe | deploy | kb | opstest | backuptest | status | telegram | diag | bench | bot | apk
         required: true
         default: probe
       model_a:
@@ -24,6 +24,9 @@ on:
       model_b:
         description: second brain (hf repo:quant)
         default: Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M
+permissions:
+  contents: read
+  actions: read
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -99,5 +102,12 @@ jobs:
             bot)     # البوت الجديد + قناة بهاء + مفتاح بندق (إذا موجود كسر)؛ بدون تنصيب نموذج من جديد
                      if [ -n "$JARVIS" ]; then printf '%s' "$JARVIS" | $S 'umask 077; mkdir -p /opt/shakhbat; cat > /opt/shakhbat/jarvis.key'; echo "jarvis key: set"; else echo "jarvis key: (no secret)"; fi
                      $S 'bash /root/bot_setup.sh' ;;
+            apk)     # آخر ملف تثبيت نجح بالفحص يوصل لصاحب البوت بتيليجرام (خاص، مو رابط عام)
+                     R=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/shakhbat.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
+                     gh run download "$R" -R "$GITHUB_REPOSITORY" -n shakhbat-apk -D apk
+                     V=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$R" --jq '.head_sha[0:7]'); ls -la apk
+                     $S 'cp -f /root/up/ops/tg.py /opt/shakhbat/ops/'
+                     sshpass -e scp -q -P "$P" apk/shakhbat-studio.apk "$U@$H:/opt/shakhbat/shakhbat-studio.apk"
+                     $S "cd /opt/shakhbat/ops && python3 -c 'import tg; t,c=tg.creds(); print(\"sent:\", tg.send_file(c, \"/opt/shakhbat/shakhbat-studio.apk\", \"document\", \"📦 شخبط ستوديو — نسخة $V (نجحت بالفحص على المحاكي). نزّلها وثبتها فوق القديمة.\"))'" ;;
             *) echo "unknown action"; exit 1 ;;
           esac
