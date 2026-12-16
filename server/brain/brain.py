@@ -215,6 +215,16 @@ class H(BaseHTTPRequestHandler):
         self._send(404, {"error": "not found"})
     def do_POST(self):
         u = urlparse(self.path)
+        if u.path == "/pair":
+            # التطبيق يبدل رمز الربط (من بوت تيليجرام، 15 دقيقة، مرة وحدة) بالمفاتيح؛ بدون مفتاح لأن هذا هو الغرض
+            n = min(int(self.headers.get("Content-Length", "0") or 0), 4096)
+            try: code = json.loads(self.rfile.read(n) or b"{}").get("code", "")
+            except Exception: return self._send(400, {"error": "bad json"})
+            time.sleep(1.0)   # يبطئ التخمين
+            keys = ops().redeem_pair(code)
+            if not keys: return self._send(403, {"error": "الرمز غلط أو انتهى؛ اطلب رمز جديد بأمر /app بالبوت"})
+            log_event({"type": "drawing", "title": "ربط التطبيق بالسيرفر"})
+            return self._send(200, keys)
         if not self._auth(): return
         n = int(self.headers.get("Content-Length", "0") or 0)
         if n > 70 * 1024 * 1024: return self._send(413, {"error": "too large"})

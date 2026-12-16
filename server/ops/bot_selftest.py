@@ -39,3 +39,15 @@ for mid, label in bot.models():
 local = next(m for m, _ in bot.models() if m.startswith("local:"))
 bot.handle({"callback_query": {"id": "0", "data": "m|" + local[:60], "message": {"chat": {"id": int(chat)}, "message_id": 0}}}, tok, chat)
 print("default now:", bot.selected())
+
+# ربط التطبيق: رمز من /app يتبدل بالمفاتيح مرة وحدة، والرمز الغلط ينرفض
+code = tg.new_pair_code()
+def pair(c):
+    req = urllib.request.Request("http://127.0.0.1:8090/pair", json.dumps({"code": c}).encode(), {"Content-Type": "application/json"})
+    try: return urllib.request.urlopen(req, timeout=20).status, json.load(urllib.request.urlopen(req, timeout=20)) if False else None
+    except urllib.error.HTTPError as e: return e.code, None
+print("pair wrong code:", pair("WRONG123")[0])
+req = urllib.request.Request("http://127.0.0.1:8090/pair", json.dumps({"code": code}).encode(), {"Content-Type": "application/json"})
+d = json.load(urllib.request.urlopen(req, timeout=20))
+print("pair ok: brain_key", bool(d.get("brain_key")), "bunduq_key", bool(d.get("bunduq_key")))
+print("pair reuse:", pair(code)[0])

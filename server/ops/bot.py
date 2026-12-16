@@ -10,9 +10,10 @@ Commands
 Finished drawings and videos are posted to the channel by the gateway (/publish)."""
 import base64, json, os, sys, time, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tg import D, creds, send, sh, status_text, events_since, api, enqueue
+from tg import D, creds, send, sh, status_text, events_since, api, enqueue, new_pair_code, app_link
 
 HELP = ("أوامر شخبط:\n"
+        "/app ربط التطبيق تلقائياً (سيرفرك + بندق + المجاني)\n"
         "/m عرض كل النماذج واختيار الافتراضي\n"
         ".نص  محادثة ويا النموذج المختار (مثال: .كيف الحال يا شخبط)\n"
         "/draw فكرة  شخبط يرسمها بالتطبيق وتنزل بالقناة\n"
@@ -193,6 +194,16 @@ def handle(x, tok, chat):
         idea = t[5:].strip()
         if not idea: send("اكتب الفكرة ويا الأمر، مثال: /draw قطة تقرأ كتاب")
         else: enqueue({"type": "draw", "text": idea}); send("🎨 انضاف للطابور. شخبط يرسمه بالتطبيق والنتيجة تنزل بالقناة.")
+    elif t == "/app":
+        link = app_link()
+        if not link: send("⚠️ رابط السيرفر مو جاهز بعد.")
+        else:
+            code = new_pair_code()
+            blob = base64.urlsafe_b64encode(json.dumps({"u": link, "c": code}).encode()).decode().rstrip("=")
+            pair = "shakhbat-pair:" + blob
+            api("sendMessage", {"chat_id": chat, "parse_mode": "HTML", "text":
+                "🔗 <b>ربط التطبيق تلقائياً</b>\n\n1. المس الرمز الجاي حتى ينسخ.\n2. افتح شخبط ← «النماذج والاتصال» ← «اربط تلقائياً».\n\n"
+                f"<code>{pair}</code>\n\n⏳ يشتغل 15 دقيقة ولمرة وحدة. يربط سيرفرك وبندق والمجاني."})
     elif t == "/status": send(status_text("📊 حالة سيرفر شخبط"))
     elif t == "/today":
         c = events_since(86400); send(f"🎨 رسومات: {c['drawing']}\n🎬 فيديوهات: {c['video']}\n⚠️ فشل: {c['task_failed']}")

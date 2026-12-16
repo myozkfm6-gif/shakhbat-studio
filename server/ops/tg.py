@@ -98,3 +98,40 @@ def pending():
 def ack(ids):
     q = [c for c in _load_q() if c.get("id") not in set(ids)]
     tmp = QUEUE + ".tmp"; json.dump(q, open(tmp, "w", encoding="utf-8"), ensure_ascii=False); os.replace(tmp, QUEUE)
+
+
+# ---- ربط التطبيق تلقائياً: رمز قصير العمر من البوت، والتطبيق يبدله بالمفاتيح عبر الاتصال المشفر
+PAIR = f"{D}/pair.json"
+
+
+def new_pair_code(minutes=15):
+    import secrets
+    code = "".join(secrets.choice("23456789ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(8))
+    umask_write(PAIR, json.dumps({"code": code, "exp": time.time() + minutes * 60, "tries": 0}))
+    return code
+
+
+def umask_write(path, text):
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f: f.write(text)
+
+
+def redeem_pair(code):
+    """Returns the keys for a valid one-time code, else None. Five wrong tries burn the code."""
+    try: p = json.load(open(PAIR))
+    except Exception: return None
+    if time.time() > p.get("exp", 0): return None
+    if str(code).strip().upper() != p.get("code"):
+        p["tries"] = p.get("tries", 0) + 1
+        if p["tries"] >= 5: p["exp"] = 0
+        umask_write(PAIR, json.dumps(p)); return None
+    os.remove(PAIR)
+    def rd(n):
+        try: return open(f"{D}/{n}").read().strip()
+        except Exception: return ""
+    return {"brain_key": rd("api.key"), "bunduq_key": rd("jarvis.key")}
+
+
+def app_link():
+    try: return open(f"{D}/link.txt").read().strip()
+    except Exception: return ""
