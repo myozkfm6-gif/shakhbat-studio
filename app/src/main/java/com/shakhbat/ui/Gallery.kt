@@ -144,8 +144,8 @@ fun GalleryScreen(go: (Page) -> Unit) {
                     Box(Modifier.fillMaxWidth().aspectRatio(1f).background(p.surface2), contentAlignment = Alignment.Center) {
                         val thumb = w.thumb?.let { File(it) }?.takeIf { it.isFile }
                         if (thumb != null) FileImage(thumb, Modifier.fillMaxSize()) else LIcon(if (w.kind == "video") "film" else "image", p.text2, 30.dp)
-                        if (w.state == "drawing") Text("قيد الرسم", color = Mersam.Ink, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(8.dp)).background(p.accent).padding(horizontal = 6.dp, vertical = 2.dp))
-                        if (sel) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(RoundedCornerShape(11.dp)).background(p.accent), contentAlignment = Alignment.Center) { LIcon("check", Mersam.Ink, 14.dp) }
+                        if (w.state == "drawing") Text("قيد الرسم", color = LocalPal.current.onAccent, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(8.dp)).background(p.accent).padding(horizontal = 6.dp, vertical = 2.dp))
+                        if (sel) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(RoundedCornerShape(11.dp)).background(p.accent), contentAlignment = Alignment.Center) { LIcon("check", LocalPal.current.onAccent, 14.dp) }
                     }
                     Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
                         Text(w.name, color = p.text, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
@@ -227,9 +227,9 @@ fun GalleryScreen(go: (Page) -> Unit) {
 private fun FolderChip(name: String, count: Int?, on: Boolean, onClick: () -> Unit) {
     val p = LocalPal.current
     Row(Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) p.accent else p.surface2).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        LIcon("folder", if (on) Mersam.Ink else p.text2, 14.dp)
+        LIcon("folder", if (on) LocalPal.current.onAccent else p.text2, 14.dp)
         Spacer(Modifier.width(4.dp))
-        Text(name + (count?.let { " ($it)" } ?: ""), color = if (on) Mersam.Ink else p.text, fontSize = 13.sp)
+        Text(name + (count?.let { " ($it)" } ?: ""), color = if (on) LocalPal.current.onAccent else p.text, fontSize = 13.sp)
     }
 }
 

@@ -74,7 +74,7 @@ fun ToggleRow(title: String, sub: String? = null, value: Boolean, onChange: (Boo
     val p = LocalPal.current
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(title, color = p.text); sub?.let { Text(it, color = p.text2, fontSize = 12.sp) } }
-        Switch(value, onChange, colors = SwitchDefaults.colors(checkedThumbColor = Mersam.Ink, checkedTrackColor = p.accent))
+        Switch(value, onChange, colors = SwitchDefaults.colors(checkedThumbColor = LocalPal.current.onAccent, checkedTrackColor = p.accent))
     }
 }
 
@@ -116,7 +116,7 @@ fun ProvidersScreen() {
                             Text(pr.name, color = p.text, fontWeight = FontWeight.Bold)
                             Text(pr.info.ar + " • " + pr.model.ifBlank { "(يختار أول نموذج مجاني)" }, color = p.text2, fontSize = 12.sp)
                         }
-                        Switch(pr.enabled, { store.setProviderEnabled(pr.id, it); tick++ }, colors = SwitchDefaults.colors(checkedThumbColor = Mersam.Ink, checkedTrackColor = p.accent))
+                        Switch(pr.enabled, { store.setProviderEnabled(pr.id, it); tick++ }, colors = SwitchDefaults.colors(checkedThumbColor = LocalPal.current.onAccent, checkedTrackColor = p.accent))
                     }
                     Text("المفتاح: ${store.masked(pr)}", color = p.text2, fontSize = 12.sp)
                     Text("الحالة: ${if (testing == pr.id) "يختبر…" else pr.status}", color = if (s.lastTestOk == false) p.bad else if (s.lastTestOk == true) p.ok else p.text2, fontSize = 12.sp)
@@ -190,7 +190,6 @@ private fun ProviderEditor(old: Provider?, onDone: () -> Unit) {
                     val site = preset.keyUrl.takeIf { ' ' !in it && '.' in it }
                     Column {
                         Text("المفتاح تجيبه من: ${preset.keyUrl}", color = p.text2, fontSize = 12.sp)
-                        if (preset.id == "groq") Text("سجّل دخول بحساب Google مالتك بالموقع، اضغط Create API Key، انسخه والصقه بحقل المفتاح هنا. مرة وحدة بس.", color = p.text2, fontSize = 12.sp)
                         if (site != null) androidx.compose.material3.TextButton({
                             runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://$site")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         }) { Text("افتح موقع المفتاح", color = p.accent) }
@@ -260,7 +259,7 @@ fun SettingsScreen(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit, onTabs: (List<Pa
     val s = mgr.settings
     val p = LocalPal.current
     val ux = LocalUx.current
-    var look by remember { mutableStateOf(runCatching { Look.valueOf(s.look) }.getOrDefault(Look.B)) }
+    var look by remember { mutableStateOf(runCatching { Look.valueOf(s.look) }.getOrDefault(Look.L)) }
     var confirm by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {

@@ -215,7 +215,7 @@ class ProviderStore private constructor(private val context: Context) {
                 val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image,
                     readTimeoutMs = if (p.preset == "brain") 300_000 else 90_000,
                     // سيرفرك: الرد يتدفق ويبين أول بأول (باقي المزودين سريعين وما يحتاجون)
-                    onDelta = if (p.preset == "brain" || p.preset == "groq") onDelta else null)
+                    onDelta = if (p.preset == "brain") onDelta else null)
                 android.util.Log.i("MERSAM", "llm ok provider=${p.preset} ms=${r.latencyMs} chars=${r.text.length} out=${r.outTokens}")
                 lastSources = r.sources
                 record(p, true, r, false); return r.text
@@ -239,14 +239,13 @@ class ProviderStore private constructor(private val context: Context) {
      * دور عقل الفنان. إذا أكو صورة (مرجع رفعه المستخدم، أو لقطة لوحة بموافقته) نجرب نموذج «فهم الصور» أول؛
      * إذا ماكو نموذج يقبل صور، نرسل بدون الصورة ونكول للنموذج بصراحة إنه ما شافها. يرجع (الرد، هل انرسلت الصورة).
      */
-    /** مزود سريع مفعّل بمفتاح (Groq أول) للرسم. */
-    fun fastDrawer(): Provider? = providers.filter { it.enabled && it.hasKey && it.preset != "brain" }
-        .sortedBy { if (it.preset == "groq") 0 else 1 }.firstOrNull { it.preset == "groq" }
+    /** مكان مزود سريع للرسم (فارغ حالياً: كروك انشال بطلب المستخدم؛ المزود الجديد «لوز» ينضاف لما يتقرر). */
+    fun fastDrawer(): Provider? = null
     /** سيرفر المستخدم (عقل شخبط) إذا مفعّل. */
     fun ownBrain(): Provider? = providers.firstOrNull { it.enabled && it.preset == "brain" && it.hasKey }
 
     /**
-     * دور عقل الفنان. [drawing]: الطلب رسم (أوامر ضربات طويلة) فيروح لـGroq السريع إذا مفعّل؛
+     * دور عقل الفنان. [drawing]: الطلب رسم (أوامر ضربات طويلة) فيروح للمزود السريع إذا موجود؛
      * السوالف والأسئلة تروح لسيرفرك. إذا واحد فشل نجرب الثاني.
      */
     fun agentTurn(system: String, msgs: List<Pair<String, String>>, image: ByteArray?, onDelta: ((String) -> Unit)? = null, drawing: Boolean = false): Pair<String, Boolean> {
@@ -318,7 +317,7 @@ class ProviderStore private constructor(private val context: Context) {
 
     companion object {
         private const val ALIAS = "mersam_provider_keys"
-        val REMOVED = setOf("horde", "keylessai", "visco", "ovh")
+        val REMOVED = setOf("horde", "keylessai", "visco", "ovh", "groq")
         @Volatile private var inst: ProviderStore? = null
         fun get(context: Context): ProviderStore = inst ?: synchronized(this) { inst ?: ProviderStore(context.applicationContext).also { inst = it } }
     }

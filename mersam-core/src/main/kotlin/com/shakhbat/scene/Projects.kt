@@ -31,9 +31,9 @@ object Projects {
     fun sunMoon() = SceneB("sun_moon", "الشمس النعسانة والقمر", "شمس نعسانة تتثاوب وتغيب بعد 5 ثواني، ويطلع قمر سعيد ومبتسم ونشيط، ويصير ليل.", "hills", 1280f, 20f).apply {
         sky = mutableListOf(SkyKey(0f, "sunset"), SkyKey(4.5f, "sunset"), SkyKey(6.5f, "night"))
         bed("birds", 0f, 5f); bed("crickets", 6f, 20f); bed("music_calm", 0f, 20f); hit(5.2f, "whistle_down"); hit(7.2f, "chime"); hit(8.3f, "sparkle")
-        val sun = actor("sun", "shamsa", 640f, 0.3f, view = "front", sky = true, y = 330f)
+        val sun = actor("sun", "shamsa", 640f, 0.3f, sky = true, y = 330f)
         sun.expr("sleepy").idle(2f).stretch(0.9f).expr("sleep").idle(1.6f).move(640f, 120f, 1.6f).hide(0.4f)
-        val moon = actor("moon", "qamar", 760f, 0.26f, view = "front", sky = true, y = 420f)
+        val moon = actor("moon", "qamar", 760f, 0.26f, sky = true, y = 420f)
         moon.hide(0.01f).at(6.6f).appear(0.5f).expr("laugh").bounce(3).move(640f, 400f, 2f).expr("smile").bounce(2).idle(1f).stretch(0.8f).bounce(2)
         val z = item("zzz", BLUE, 22f); z.key(2.8f, 720f, 400f); z.hideAt(5f)
     }.build()
@@ -58,7 +58,7 @@ object Projects {
         b.walk(1600f, 130f).look(1, 0.8f).expr("smile").idle(1f).walk(3000f, 130f).jump(1, 3120f).walk(3900f, 130f).wave(2).idle(2f)
         l.walk(1460f, 130f).idle(1.2f).walk(2860f, 130f).expr("laugh").walk(3760f, 130f).idle(2f)
         for ((i, cx) in listOf(500f, 1500f, 2500f, 3500f).withIndex()) {
-            val c = actor("cloud$i", "ghayma", cx, 0.2f, view = "front", sky = true, y = 470f)
+            val c = actor("cloud$i", "ghayma", cx, 0.2f, sky = true, y = 470f)
             c.expr(if (i % 2 == 0) "laugh" else "smile").wait(3f + i).bounce(2).move(cx + 300f, 480f, 14f).bounce(2).move(cx + 450f, 470f, 10f)
         }
         hit(20f, "splash")
@@ -67,7 +67,7 @@ object Projects {
     fun parkMorning() = SceneB("park_morning", "صباح الحديقة", "الشمس تطلع والعصافير تزقزق، وبندق يركض ويلوح للوز.", "park", 2600f, 30f).apply {
         camera = "follow:bunduq"; sky = mutableListOf(SkyKey(0f, "dawn"), SkyKey(6f, "day"))
         bed("birds", 0f, 30f); bed("park", 0f, 30f); bed("music_happy", 3f, 30f); sounds += "footsteps"
-        val sun = actor("sun", "shamsa", 900f, 0.22f, view = "front", sky = true, y = 80f)
+        val sun = actor("sun", "shamsa", 900f, 0.22f, sky = true, y = 80f)
         sun.expr("sleepy").move(900f, 430f, 5f).expr("laugh").bounce(3).idle(20f)
         val b = actor("bunduq", "bunduq", 200f, 0.32f)
         b.wait(3f).stretch(1f).walk(900f).jump(2, 1300f).run(2000f).face(1).wave(3).idle(2f).walk(2300f)
@@ -147,7 +147,7 @@ object Projects {
     fun storm() = SceneB("storm", "العاصفة", "عاصفة ورعد؛ غيوم يزعل ويبچي، والكل يرتجف، وبعدين تطلع الشمس.", "hills", 1600f, 30f).apply {
         weather = "heavy_rain"; sky = mutableListOf(SkyKey(0f, "dawn"))
         bed("heavy_rain", 0f, 30f); bed("wind", 0f, 30f); hit(4f, "thunder"); hit(12f, "thunder"); hit(20f, "thunder")
-        val c = actor("cloud", "ghaym", 640f, 0.24f, view = "front", sky = true, y = 440f); c.expr("sad").shiver(3f).idle(8f).expr("angry").bounce(3).idle(8f).expr("smile")
+        val c = actor("cloud", "ghaym", 640f, 0.24f, sky = true, y = 440f); c.expr("sad").shiver(3f).idle(8f).expr("angry").bounce(3).idle(8f).expr("smile")
         val k = actor("kubba", "kubba", 400f, 0.3f); k.tremble(3f).idle(1f).tremble(3f).run(200f).tremble(3f).idle(10f)
         val t = actor("tamata", "tamata", 900f, 0.27f, facing = -1); t.expr("angry").idle(4f).bounce(3).expr("sad").tremble(3f).idle(10f)
     }.build()
@@ -196,14 +196,14 @@ object Projects {
     fun sunriseStreet() = SceneB("sunrise_street", "شروق على الشارع", "الشمس تطلع على الشارع والضوايات تنطفي والمدينة تصحى.", "street", 2600f, 25f).apply {
         camera = "pan:0:1300"; sky = mutableListOf(SkyKey(0f, "night"), SkyKey(5f, "dawn"), SkyKey(13f, "day"))
         bed("crickets", 0f, 7f); bed("birds", 6f, 25f); bed("city", 10f, 25f); hit(6f, "chime")
-        val s = actor("sun", "shamsa", 1100f, 0.22f, view = "front", sky = true, y = 40f)
+        val s = actor("sun", "shamsa", 1100f, 0.22f, sky = true, y = 40f)
         s.expr("sleepy").at(4f).move(1500f, 420f, 8f).expr("laugh").bounce(3)
         val b = actor("bunduq", "bunduq", 1300f, 0.3f); b.at(14f).stretch(1f).wave(3).walk(1900f)
     }.build()
 
     fun cloudCryLaugh() = SceneB("cloud_cry_laugh", "الغيمة الي تبچي وتضحك", "غيمة حزينة تبچي مطر، وليمون يضحكها، فتضحك وتطلع الشمس.", "hills", 1280f, 25f).apply {
         sky = mutableListOf(SkyKey(0f, "dawn"), SkyKey(12f, "day")); bed("rain", 0f, 12f); bed("birds", 12f, 25f); bed("music_calm", 12f, 25f)
-        val c = actor("cloud", "ghayma", 640f, 0.24f, view = "front", sky = true, y = 420f)
+        val c = actor("cloud", "ghayma", 640f, 0.24f, sky = true, y = 420f)
         c.expr("sad").shiver(2f).idle(8f).expr("laugh").bounce(4).idle(6f)
         for (k in 0 until 24) { val d = item("drop", BLUE, 16f); val t0 = k * 0.45f; val x = 560f + (k * 37 % 160); d.key(t0, x, 400f); d.key(t0 + 0.8f, x, 0f, ease = "fall"); d.hideAt(t0 + 0.81f) }
         val l = actor("laymoon", "laymoon", 300f, 0.28f); l.wait(4f).walk(560f).look(1, 0.8f).bounce(3).spin(1, 0.6f).wave(3).expr("laugh").idle(4f)

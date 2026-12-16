@@ -27,7 +27,8 @@ class ScenePlayer(val p: SceneProject, private val showText: Boolean = !p.noText
         val mascot = Mascots.byId(a.who)
         val design = if (mascot == null) com.shakhbat.rig.Cast.ALL.firstOrNull { it.id == a.who } ?: com.shakhbat.rig.Cast.BUNDUQ else null
         val view = when (a.view) { "front" -> View.FRONT; "three_q" -> View.THREE_Q; else -> View.SIDE }
-        val data: SkeletonData = mascot?.let { MascotBuilder.build(it) } ?: CharacterBuilder.build(design!!, view)
+        // الشخصيات المرحة: أمامي بس إذا انطلب صراحة، وغير ذلك ثلاثة أرباع (الجانبي القديم يصير ثلاثة أرباع إلها)
+        val data: SkeletonData = mascot?.let { MascotBuilder.build(it, if (a.view == "front") 0f else 1f) } ?: CharacterBuilder.build(design!!, view)
         val unitH = mascot?.height ?: design!!.height
         val zoom = H * a.size / unitH
         val hidden: Set<String> = if (a.sky) setOf("legL", "legR", "footL", "footR", "armL", "armR", "handL", "handR", "shadow") else emptySet()

@@ -161,7 +161,7 @@ fun MakariScreen(go: (Page) -> Unit) {
                 Text("شخبط", color = p.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Text(when { thinking -> "يفكر…"; live.running -> "يشتغل: ${live.stage?.ar ?: ""}"; else -> "جاهز" }, color = if (live.running) p.accent else p.text2, fontSize = 12.sp)
             }
-            SpinButton("activity", spin = false, bg = if (showPanel) p.accent else p.surface2, tint = if (showPanel) Mersam.Ink else p.text, size = 38.dp) { showPanel = !showPanel }
+            SpinButton("activity", spin = false, bg = if (showPanel) p.accent else p.surface2, tint = if (showPanel) LocalPal.current.onAccent else p.text, size = 38.dp) { showPanel = !showPanel }
             Spacer(Modifier.width(6.dp))
             SpinButton("refresh-cw", size = 38.dp) { mgr.clearChat() }
         }
@@ -186,7 +186,7 @@ fun MakariScreen(go: (Page) -> Unit) {
                 }.onFailure { com.mersam.android.diag.ErrorCenter.report("شخبط", "الإدخال الصوتي غير متوفر على هذا الجهاز", it, com.mersam.android.diag.ErrorCenter.Severity.WARNING) }
             }
             Spacer(Modifier.width(6.dp))
-            SpinButton("send", tint = Mersam.Ink, bg = p.accent, size = 48.dp) { if (input.isNotBlank()) { mgr.send(input); input = "" } }
+            SpinButton("send", tint = LocalPal.current.onAccent, bg = p.accent, size = 48.dp) { if (input.isNotBlank()) { mgr.send(input); input = "" } }
         }
         Spacer(Modifier.height(6.dp))
     }
@@ -197,7 +197,7 @@ private fun Bubble(user: Boolean, text: String) {
     val p = LocalPal.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (user) Arrangement.Start else Arrangement.End) {
         SelectionContainer {
-            Text(text, color = if (user) Mersam.Ink else p.text, fontSize = 14.sp, lineHeight = 21.sp,
+            Text(text, color = if (user) LocalPal.current.onAccent else p.text, fontSize = 14.sp, lineHeight = 21.sp,
                 modifier = Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(16.dp)).background(if (user) p.accent else p.surface).padding(12.dp))
         }
     }

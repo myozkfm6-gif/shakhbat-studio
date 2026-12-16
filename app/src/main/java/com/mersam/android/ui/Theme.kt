@@ -65,7 +65,19 @@ object Mersam {
     val Paper = Color(0xFFF8F4EE); val PaperSurface = Color(0xFFFFFFFF); val PaperSurface2 = Color(0xFFF0EAE2); val PaperLine = Color(0xFFE0D8CD); val InkText = Color(0xFF221F29); val InkText2 = Color(0xFF6E6775)
 }
 
-class Palette(val bg: Color, val surface: Color, val surface2: Color, val line: Color, val text: Color, val text2: Color, val accent: Color = Mersam.Amber, val ok: Color = Mersam.Teal, val bad: Color = Mersam.Coral)
+/**
+ * ألوان الواجهة. [accent] للأزرار الرئيسية، [ai] لكل ما يخص المساعد الذكي، [ok] للنجاح والحفظ، [warn] للتنبيهات،
+ * [soft] خلفية ناعمة للبطاقات الثانوية، [onAccent] لون النص فوق الزر الرئيسي.
+ */
+class Palette(val bg: Color, val surface: Color, val surface2: Color, val line: Color, val text: Color, val text2: Color, val accent: Color = Mersam.Amber, val ok: Color = Mersam.Teal, val bad: Color = Mersam.Coral,
+              val ai: Color = Color(0xFF9B9DF0), val warn: Color = Color(0xFFF2B66D), val soft: Color = surface2, val onAccent: Color = Mersam.Ink, val dark: Boolean = true)
+
+/** هوية شخبط الفاتحة (التكليف الشامل): قماش دافئ، حبر أسود، مرجاني للأفعال، لافندر للذكاء، نعناعي للنجاح، كهرماني للتنبيه. */
+object Light {
+    val Canvas = Color(0xFFF7F5F0); val White = Color(0xFFFFFFFF); val Ink = Color(0xFF202630); val Slate = Color(0xFF78818D)
+    val Border = Color(0xFFE5E7EB); val Coral = Color(0xFFFF805D); val Amber = Color(0xFFF2B66D); val Mint = Color(0xFF63C7B2)
+    val Lavender = Color(0xFF8F91E8); val SoftBlue = Color(0xFFEDF2F7)
+}
 
 val LocalPal = staticCompositionLocalOf { Palette(Mersam.Ink, Mersam.Surface, Mersam.Surface2, Mersam.Line, Mersam.Text, Mersam.Text2) }
 val LocalUx = staticCompositionLocalOf { Ux(true, false) }
@@ -79,18 +91,20 @@ data class Ux(val haptics: Boolean, val reduceMotion: Boolean) { fun ms(base: In
  *  B «استوديو الليل»: داكن هادئ بلون تأكيد واحد (برتقالي)، مريح للسهر.
  *  C «محايد»: رمادي محايد بلا صبغة، حتى ألوان الرسم على اللوحة تنقرا صح (Canvas-first).
  */
-enum class Look(val ar: String, val dark: Boolean) { A("ورق وفحم", false), B("استوديو الليل", true), C("محايد للوحة", true) }
+enum class Look(val ar: String, val dark: Boolean) { L("شخبط الفاتح", false), A("ورق وفحم", false), B("استوديو الليل", true), C("محايد للوحة", true) }
 
 fun paletteOf(look: Look): Palette = when (look) {
-    Look.A -> Palette(Color(0xFFF6F1E8), Color(0xFFFFFCF7), Color(0xFFEDE6DA), Color(0xFFD9CFBF), Color(0xFF26231F), Color(0xFF6B645A), accent = Color(0xFFB8621F), ok = Color(0xFF2F7D6B), bad = Color(0xFFB23B3B))
+    Look.L -> Palette(Light.Canvas, Light.White, Light.SoftBlue, Light.Border, Light.Ink, Light.Slate, accent = Light.Coral, ok = Light.Mint, bad = Color(0xFFE5484D),
+        ai = Light.Lavender, warn = Light.Amber, soft = Light.SoftBlue, onAccent = Color.White, dark = false)
+    Look.A -> Palette(Color(0xFFF6F1E8), Color(0xFFFFFCF7), Color(0xFFEDE6DA), Color(0xFFD9CFBF), Color(0xFF26231F), Color(0xFF6B645A), accent = Color(0xFFB8621F), ok = Color(0xFF2F7D6B), bad = Color(0xFFB23B3B), onAccent = Color.White, dark = false)
     Look.B -> Palette(Mersam.Ink, Mersam.Surface, Mersam.Surface2, Mersam.Line, Mersam.Text, Mersam.Text2)
-    Look.C -> Palette(Color(0xFF1E1E1F), Color(0xFF282829), Color(0xFF323234), Color(0xFF444446), Color(0xFFECECEC), Color(0xFFA3A3A6), accent = Color(0xFFE0E0E0), ok = Color(0xFF7FBF9A), bad = Color(0xFFE07A7A))
+    Look.C -> Palette(Color(0xFF1E1E1F), Color(0xFF282829), Color(0xFF323234), Color(0xFF444446), Color(0xFFECECEC), Color(0xFFA3A3A6), accent = Color(0xFFE0E0E0), ok = Color(0xFF7FBF9A), bad = Color(0xFFE07A7A), onAccent = Color(0xFF1E1E1F))
 }
 
 @Composable
 fun MersamTheme(look: Look, ux: Ux, content: @Composable () -> Unit) {
     val pal = paletteOf(look)
-    val onAccent = if (look == Look.C) Color(0xFF1E1E1F) else if (look.dark) Mersam.Ink else Color.White
+    val onAccent = pal.onAccent
     val scheme = if (look.dark) darkColorScheme(primary = pal.accent, onPrimary = onAccent, secondary = pal.ok, background = pal.bg, surface = pal.surface, onSurface = pal.text, onBackground = pal.text, surfaceVariant = pal.surface2, outline = pal.line, error = pal.bad)
     else lightColorScheme(primary = pal.accent, onPrimary = onAccent, secondary = pal.ok, background = pal.bg, surface = pal.surface, onSurface = pal.text, onBackground = pal.text, surfaceVariant = pal.surface2, outline = pal.line, error = pal.bad)
     MaterialTheme(colorScheme = scheme) {
@@ -143,8 +157,8 @@ fun PrimaryButton(text: String, icon: String? = null, modifier: Modifier = Modif
     val haptic = rememberHaptic()
     Row(modifier.scale(scale).clip(RoundedCornerShape(14.dp)).background(if (enabled) color else LocalPal.current.line).clickable(src, ripple(), enabled = enabled) { haptic(); onClick() }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        if (icon != null) { LIcon(icon, Mersam.Ink, 18.dp); Spacer(Modifier.width(8.dp)) }
-        Text(text, color = Mersam.Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        if (icon != null) { LIcon(icon, LocalPal.current.onAccent, 18.dp); Spacer(Modifier.width(8.dp)) }
+        Text(text, color = LocalPal.current.onAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }
 
@@ -166,5 +180,5 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: 
 @Composable fun Chip(text: String, selected: Boolean = false, onClick: () -> Unit) {
     val p = LocalPal.current
     val haptic = rememberHaptic()
-    Text(text, color = if (selected) Mersam.Ink else p.text, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) p.accent else p.surface2).clickable { haptic(); onClick() }.padding(horizontal = 12.dp, vertical = 7.dp))
+    Text(text, color = if (selected) p.onAccent else p.text, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) p.accent else p.surface2).clickable { haptic(); onClick() }.padding(horizontal = 12.dp, vertical = 7.dp))
 }

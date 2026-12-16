@@ -277,7 +277,7 @@ object Tools {
         },
         Tool("create_animation", "إنشاء حركة إطارية", "غرفة شخبط / استوديو التحريك", "ينشئ مشروع حركة إطاراً بإطار لشخصية.",
             listOf(Param("character", "الشخصية", required = true), Param("motion", "الحركة", required = true), Param("seconds", "المدة", "number")), "المشروع وعدد الإطارات.",
-            "Makari.start بوضع ANIMATE.", "حركة غير موجودة.", "«حرك».", "صورة ثابتة.", listOf("حرك بندق يمشي")) { ctx, a ->
+            "تشغيل وضع التحريك ANIMATE.", "حركة غير موجودة.", "«حرك».", "صورة ثابتة.", listOf("حرك بندق يمشي")) { ctx, a ->
             val c = ctx.spec(a.str("character")); val m = Poses.motion(a.str("motion")) ?: throw ToolError("الحركة غير موجودة")
             val text = "حرك ${c.nameAr} ${m.ar}" + (a.numOrNull("seconds")?.let { " مدته ${it.toInt()} ثانية" } ?: "")
             val i = Understand.parse(text).copy(mode = Mode.ANIMATE, characters = listOf(c.id), motion = m.id, start = true, frameByFrame = true)

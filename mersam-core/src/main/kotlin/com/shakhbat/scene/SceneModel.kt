@@ -35,7 +35,7 @@ data class SActor(
     val size: Float = 0.3f,
     val facing: Int = 1,
     /** front | side | three_q (لبندق ولوز). */
-    val view: String = "side",
+    val view: String = "three_q",
     /** umbrella, cup */
     val props: List<String> = emptyList(),
     /** شخصية سماء: بلا أطراف ولا ظل. */
@@ -107,7 +107,7 @@ data class SceneProject(
                 items = o.objs("items").map { i -> SItem(i.str("id"), i.str("kind"), i.strOrNull("color")?.toLongOrNull(16)?.toInt() ?: 0xFFE8504A.toInt(), i.float("size", 40f), i.objs("keys").map { k ->
                     IKey(k.float("at"), k.float("x"), k.float("y"), k.float("rot"), k.float("scale", 1f), k.bool("visible", true), k.str("ease", "smooth")) }, i.bool("front", true)) },
                 actors = o.objs("actors").map { a ->
-                    SActor(a.str("id"), a.str("who"), a.float("x"), a.float("y"), a.float("size", 0.3f), a.int("facing", 1), a.str("view", "side"), a.strs("props"), a.bool("sky"),
+                    SActor(a.str("id"), a.str("who"), a.float("x"), a.float("y"), a.float("size", 0.3f), a.int("facing", 1), a.str("view", "three_q"), a.strs("props"), a.bool("sky"),
                         a.strOrNull("propColor")?.toLongOrNull(16)?.toInt() ?: 0xFFE8504A.toInt(),
                         a.objs("actions").map { c -> SAction(c.str("type"), c.float("at"), c.float("dur"), c.float("x"), c.float("y"), c.int("n", 1), c.str("name")) })
                 },

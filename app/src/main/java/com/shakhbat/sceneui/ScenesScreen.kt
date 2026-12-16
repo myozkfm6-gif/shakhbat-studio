@@ -134,6 +134,7 @@ fun ScenesScreen(go: (Page) -> Unit) {
             text = { Text(if (d.id in store.builtinIds) "تكدر ترجعه بعدين من «رجّع الأصلية»." else "هذي نسختك، تنحذف نهائياً.") })
     }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column {
@@ -147,7 +148,6 @@ fun ScenesScreen(go: (Page) -> Unit) {
                 Chip("رجّع الأصلية") { store.restoreAll(); refresh++; toast("رجعت كل المشاريع الأصلية (نسخك باقية)") }
             }
         }
-        busy?.let { b -> item { Card { Column { Text(b, color = p.text, fontSize = 13.sp); Spacer(Modifier.height(6.dp)); LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth()) } } } }
         val l = list
         if (l == null) item { Text("أجهّز المشاريع…", color = p.text2) }
         else {
@@ -179,6 +179,9 @@ fun ScenesScreen(go: (Page) -> Unit) {
             }
         }
         item { Spacer(Modifier.height(90.dp)) }
+    }
+    // العداد عائم بأسفل الشاشة، يبين وين ما كنت بالقائمة
+    busy?.let { b -> Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)) { ExportProgressCard(b, progress) } }
     }
 }
 
@@ -268,11 +271,35 @@ fun exportSceneBlocking(ctx: android.content.Context, sp: SceneProject, progress
     val pl = ScenePlayer(sp)
     val pcm = Sfx.render(pl.soundPlan())
     val out = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "scene_${sp.id}_${System.currentTimeMillis()}.mp4")
-    val rep = AndroidRig.exportVideo(out, VideoFormat.MP4, sp.width, sp.height, sp.fps, sp.frames, progress, audio = pcm) { i, c, _ ->
-        c.drawColor(android.graphics.Color.WHITE); drawLayers(c, pl.frame(i), c.width / sp.width.toFloat())
-    }
+    // تسريع: خيط ثاني يحسب الإطارات الجاية (العظام والطبقات) بينما المشفّر يشتغل على الحالي. نفس المشغّل يستخدمه خيط واحد بس.
+    val pool = java.util.concurrent.Executors.newSingleThreadExecutor()
+    val ahead = java.util.ArrayDeque<java.util.concurrent.Future<List<Layer>>>()
+    var next = 0
+    fun fill() { while (ahead.size < 4 && next < sp.frames) { val k = next++; ahead.add(pool.submit<List<Layer>> { pl.frame(k) }) } }
+    val rep = try {
+        AndroidRig.exportVideo(out, VideoFormat.MP4, sp.width, sp.height, sp.fps, sp.frames, progress, audio = pcm) { _, c, _ ->
+            fill(); val layers = ahead.poll()!!.get(); fill()
+            c.drawColor(android.graphics.Color.WHITE); drawLayers(c, layers, c.width / sp.width.toFloat())
+        }
+    } finally { pool.shutdownNow() }
     Works.get(ctx).addFile(sp.title, "video", "المشاريع الجاهزة", out, durationMs = (sp.seconds * 1000).toLong(), frames = sp.frames)
-    return "$rep\nانحفظ «${sp.title}» بمعرض الشخابيط."
+    val phone = publishToPhoneGallery(ctx, out)
+    return "$rep\nانحفظ «${sp.title}» بمعرض الشخابيط" + if (phone) " وبمعرض الهاتف (Movies/ShakhbatStudio)." else "."
+}
+
+/** نسخة بمعرض الهاتف (Movies/ShakhbatStudio) عبر MediaStore: ما تحتاج صلاحية تخزين على أندرويد 10 وأحدث. */
+fun publishToPhoneGallery(ctx: android.content.Context, f: File, mime: String = "video/mp4"): Boolean {
+    if (android.os.Build.VERSION.SDK_INT < 29) return false
+    return runCatching {
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, f.name); put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime)
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_MOVIES + "/ShakhbatStudio"); put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = ctx.contentResolver.insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+        ctx.contentResolver.openOutputStream(uri)?.use { o -> f.inputStream().use { it.copyTo(o) } }
+        values.clear(); values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0); ctx.contentResolver.update(uri, values, null, null)
+        true
+    }.getOrElse { ErrorCenter.report("المشاريع الجاهزة", "الحفظ بمعرض الهاتف", it, ErrorCenter.Severity.WARNING); false }
 }
 
 private fun exportScene(ctx: android.content.Context, sp: SceneProject, onBusy: (String?) -> Unit, onProgress: (Int) -> Unit, done: (String) -> Unit) {
@@ -438,5 +465,23 @@ private fun ActionRow(c: SAction, seconds: Float, length: Float, onChange: (SAct
 private fun ChipRow(options: Map<String, String>, selected: String, onPick: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp)) {
         for ((id, ar) in options) Chip(ar, id == selected) { onPick(id) }
+    }
+}
+
+/** عداد التصدير: نسبة كبيرة واضحة + شريط يتحرك بنعومة. */
+@Composable
+fun ExportProgressCard(title: String, percent: Int) {
+    val p = LocalPal.current
+    val k by androidx.compose.animation.core.animateFloatAsState(percent / 100f, androidx.compose.animation.core.tween(250), label = "exp")
+    Card {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("$percent%", color = p.accent, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = p.text, fontSize = 13.sp)
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(progress = { k }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = p.accent, trackColor = p.soft)
+            }
+        }
     }
 }

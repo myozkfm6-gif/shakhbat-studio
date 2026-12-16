@@ -27,6 +27,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -58,11 +63,11 @@ enum class Page(val ar: String, val icon: String) {
 
     /** القسم الأب بشريط التنقل . */
     val section: Page get() = when (this) {
-        HOME, LUZ, DRAW, PRODUCTION, CENTER, HARRIKHA, GALLERY -> this
+        HOME, LUZ, DRAW, PRODUCTION, CENTER, HARRIKHA, GALLERY, PROJECTS -> this
         CHAR_STUDIO -> LUZ
         RIG -> HARRIKHA
         KNOWLEDGE -> HARRIKHA
-        PROJECTS, ANIMATE -> DRAW
+        ANIMATE -> DRAW
         VIDEO, CHARACTERS, BACKGROUNDS, SOUNDS, TEMPLATES, SCENES -> PRODUCTION
         PROVIDERS, SETTINGS, HELP, ERRORS, ABOUT -> CENTER
     }
@@ -86,7 +91,7 @@ class MersamActivity : ComponentActivity() {
             }, android.content.IntentFilter("com.shakhbat.SMOKE"), androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
         }
         setContent {
-            var look by remember { mutableStateOf(runCatching { Look.valueOf(mgr.settings.look) }.getOrDefault(Look.B)) }
+            var look by remember { mutableStateOf(runCatching { Look.valueOf(mgr.settings.look) }.getOrDefault(Look.L)) }
             var ux by remember { mutableStateOf(Ux(mgr.settings.haptics, mgr.settings.reduceMotion)) }
             MersamTheme(look, ux) {
                 Shell(onTheme = { look = it; mgr.settings.look = it.name; mgr.settings.darkTheme = it.dark }, onUx = { ux = it; mgr.settings.haptics = it.haptics; mgr.settings.reduceMotion = it.reduceMotion })
@@ -165,9 +170,10 @@ class MersamActivity : ComponentActivity() {
 }
 
 private fun navPrefs(c: Context) = c.getSharedPreferences("shakhbat_nav", Context.MODE_PRIVATE)
-fun navTabs(c: Context): List<Page> = navPrefs(c).getString("tabs", null)?.split(',')?.mapNotNull { runCatching { Page.valueOf(it) }.getOrNull() }?.takeIf { it.isNotEmpty() }
-    ?: listOf(Page.HOME, Page.LUZ, Page.HARRIKHA, Page.GALLERY, Page.CENTER)
-fun setNavTabs(c: Context, tabs: List<Page>) = navPrefs(c).edit().putString("tabs", tabs.joinToString(",") { it.name }).apply()
+/** التنقل الهجين: 5 أزرار سفلية ثابتة (الرئيسية، المشاريع، الاستوديو، شخبط، المعرض) + قائمة جانبية لكل الأقسام. */
+fun navTabs(c: Context): List<Page> = navPrefs(c).getString("tabs2", null)?.split(',')?.mapNotNull { runCatching { Page.valueOf(it) }.getOrNull() }?.takeIf { it.isNotEmpty() }
+    ?: listOf(Page.HOME, Page.PROJECTS, Page.DRAW, Page.LUZ, Page.GALLERY)
+fun setNavTabs(c: Context, tabs: List<Page>) = navPrefs(c).edit().putString("tabs2", tabs.joinToString(",") { it.name }).apply()
 
 @Composable
 private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
@@ -194,7 +200,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
                     Text(if (page == Page.HOME) "فنان رقمي يرسم وياك ضربة ضربة" else "شخبط • ${page.section.ar}", color = p.text2, fontSize = 12.sp)
                 }
                 if (page == Page.HOME && com.shakhbat.ui.decorOn(androidx.compose.ui.platform.LocalContext.current)) { com.shakhbat.ui.SwordMark(Modifier.size(34.dp)); Spacer(Modifier.padding(start = 6.dp)) }
-                SpinButton("layers", size = 38.dp) { menu = !menu }
+                SpinButton("menu", spin = false, size = 38.dp) { menu = !menu }
             }
             Box(Modifier.weight(1f)) {
                 AnimatedContent(page, transitionSpec = {
@@ -237,17 +243,46 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
     }
 }
 
+/** مجموعات القائمة الجانبية (كل الأقسام بدون استثناء، حتى ما تضيع أي ميزة). */
+private val DRAWER_GROUPS: List<Pair<String, List<Page>>> = listOf(
+    "الإبداع" to listOf(Page.HOME, Page.LUZ, Page.DRAW, Page.CHAR_STUDIO, Page.HARRIKHA),
+    "التحريك والإنتاج" to listOf(Page.ANIMATE, Page.RIG, Page.VIDEO, Page.SCENES, Page.PRODUCTION),
+    "الأصول" to listOf(Page.PROJECTS, Page.GALLERY, Page.CHARACTERS, Page.BACKGROUNDS, Page.SOUNDS, Page.TEMPLATES, Page.KNOWLEDGE),
+    "النظام" to listOf(Page.CENTER, Page.PROVIDERS, Page.SETTINGS, Page.ERRORS, Page.HELP, Page.ABOUT),
+)
+
+/** القائمة الجانبية: تنزلق من جهة البداية (اليمين بالعربي) وتغطي 82% من العرض، والباقي ظل يسدها عند اللمس. */
 @Composable
 private fun AllPagesMenu(current: Page, go: (Page) -> Unit, close: () -> Unit) {
     val p = LocalPal.current
-    Box(Modifier.fillMaxSize().background(p.bg.copy(alpha = 0.92f)).clickable { close() }) {
-        Column(Modifier.padding(16.dp)) {
-            Text("كل الأقسام", color = p.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(10.dp))
-            Page.entries.chunked(4).forEach { row ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    row.forEach { pg -> SpinButton(pg.icon, pg.ar, tint = if (pg == current) Mersam.Ink else p.text, bg = if (pg == current) p.accent else p.surface2, size = 52.dp, modifier = Modifier.weight(1f)) { go(pg) } }
-                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+    val ux = LocalUx.current
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val k by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, tween(ux.ms(220)), label = "drawer")
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.28f * k)).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { close() }) {
+        Column(
+            Modifier.fillMaxHeight().fillMaxWidth(0.82f)
+                .graphicsLayer { translationX = (1f - k) * size.width * 1.05f; alpha = 0.4f + 0.6f * k }
+                .clip(RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)).background(p.surface)
+                .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { }
+                .verticalScroll(rememberScrollState()).padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(p.accent), contentAlignment = Alignment.Center) { LIcon("pen-tool", p.onAccent, 20.dp) }
+                Spacer(Modifier.width(10.dp))
+                Column { Text("شخبط", color = p.text, fontSize = 18.sp, fontWeight = FontWeight.Bold); Text("كل الأقسام", color = p.text2, fontSize = 12.sp) }
+            }
+            for ((title, pages) in DRAWER_GROUPS) {
+                Text(title, color = p.text2, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                for (pg in pages) {
+                    val sel = pg == current
+                    val tint = if (pg == Page.LUZ) p.ai else p.accent
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (sel) tint.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent)
+                        .clickable { go(pg) }.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        LIcon(pg.icon, if (sel) tint else p.text2, 20.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(pg.ar, color = if (sel) tint else p.text, fontSize = 15.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
+                    }
                 }
             }
         }
@@ -256,4 +291,4 @@ private fun AllPagesMenu(current: Page, go: (Page) -> Unit, close: () -> Unit) {
 
 @Composable fun SectionHeader(text: String) { Text(text, color = LocalPal.current.text2, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) }
 
-@Composable fun Pill(text: String, color: androidx.compose.ui.graphics.Color) { Text(text, color = Mersam.Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(color).padding(horizontal = 8.dp, vertical = 3.dp)) }
+@Composable fun Pill(text: String, color: androidx.compose.ui.graphics.Color) { Text(text, color = LocalPal.current.onAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(color).padding(horizontal = 8.dp, vertical = 3.dp)) }

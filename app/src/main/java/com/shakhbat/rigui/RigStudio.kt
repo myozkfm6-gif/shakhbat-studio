@@ -202,10 +202,7 @@ fun RigStudioScreen(go: (Page) -> Unit) {
                         })
                 }
                 busy?.let { b ->
-                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCC000000)).padding(8.dp)) {
-                        Text(b, color = Color.White, fontSize = 12.sp)
-                        if (progress > 0) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
-                    }
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)) { com.shakhbat.sceneui.ExportProgressCard(b, progress) }
                 }
             }
         }
@@ -552,7 +549,8 @@ private fun FormatPicker() {
 
 private fun saveVideo(ctx: android.content.Context, f: File, name: String, seconds: Float, frames: Int, report: String): String {
     Works.get(ctx).addFile(name, if (f.extension == "zip") "frames" else "video", "استوديو العظام", f, durationMs = (seconds * 1000).toLong(), frames = frames)
-    return "$report\nحُفظ «$name» في معرض الشخابيط."
+    val phone = f.extension in setOf("mp4", "webm") && com.shakhbat.sceneui.publishToPhoneGallery(ctx, f, if (f.extension == "mp4") "video/mp4" else "video/webm")
+    return "$report\nحُفظ «$name» في معرض الشخابيط" + if (phone) " وبمعرض الهاتف (Movies/ShakhbatStudio)." else "."
 }
 
 private fun exportRig(ctx: android.content.Context, r: Stage.Rig, a: Animation, onBusy: (String?) -> Unit, onProgress: (Int) -> Unit, done: (String) -> Unit) {

@@ -53,7 +53,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         text
     }, if (key == "harrikha") ArtistAgent.Mode.ANIMATE else ArtistAgent.Mode.STUDIO)
     @Volatile private var imageSent = false
-    /** الدور الحالي رسم؟ (يروح لـGroq السريع إذا مفعّل، والسوالف لسيرفرك) */
+    /** الدور الحالي رسم؟ (يروح للمزود السريع إذا موجود، والسوالف لسيرفرك) */
     @Volatile private var drawingTurn = false
     private val file = File(c.filesDir, "shakhbat/chat_$key.json").also { it.parentFile?.mkdirs() }
     private val bookFile = File(c.filesDir, "shakhbat/agent_$key.json")
@@ -239,6 +239,16 @@ class ArtistSession private constructor(private val c: Context, val key: String)
 /** ملفات هوية الشخصيات (Character Bible): كل ملف JSON ببصمة تكشف التلف. */
 class Bibles private constructor(c: Context) {
     private val dir = File(c.filesDir, "shakhbat/bibles").also { it.mkdirs() }
+
+    init {
+        // بطلب المستخدم: شخصيات أدومي ومكاري تنشال من الاستوديو. ما نحذفها نهائياً (ملفات المستخدم): تنتقل لمجلد نسخة احتياطية مخفي.
+        val gone = Regex("أدومي|ادومي|آدومي|مكاري|adomi|makari", RegexOption.IGNORE_CASE)
+        val bak = File(c.filesDir, "shakhbat/bibles_removed")
+        dir.listFiles { f -> f.extension == "json" }.orEmpty().forEach { f ->
+            val name = runCatching { Bible.parse(f.readText()).spec.let { it.nameAr + " " + it.nameEn + " " + it.id } }.getOrNull() ?: ""
+            if (gone.containsMatchIn(name) || gone.containsMatchIn(f.nameWithoutExtension)) { bak.mkdirs(); f.renameTo(File(bak, f.name)) }
+        }
+    }
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version
 

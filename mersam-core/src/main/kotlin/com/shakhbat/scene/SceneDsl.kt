@@ -18,7 +18,7 @@ class SceneB(val id: String, val title: String, val description: String, val set
     var noText = false
     private var itemSeq = 0
 
-    fun actor(id: String, who: String, x: Float, size: Float = 0.3f, facing: Int = 1, view: String = "side", props: List<String> = emptyList(), sky: Boolean = false, y: Float = 0f, propColor: Int = 0xFFE8504A.toInt()) =
+    fun actor(id: String, who: String, x: Float, size: Float = 0.3f, facing: Int = 1, view: String = "three_q", props: List<String> = emptyList(), sky: Boolean = false, y: Float = 0f, propColor: Int = 0xFFE8504A.toInt()) =
         ActB(this, id, who, x, y, size, facing, view, props, sky, propColor).also { actors[id] = it }
 
     fun item(kind: String, color: Int = 0xFFE8504A.toInt(), size: Float = 40f, front: Boolean = true) = ItemB("i${itemSeq++}_$kind", kind, color, size, front).also { items += it }

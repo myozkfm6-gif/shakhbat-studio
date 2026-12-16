@@ -67,8 +67,7 @@ class LlmTest {
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(Llm.PRESETS.filter { it.defaultOn }.all { it.keyless && it.trust != "low" })
         // المزودات المجهولة أو الي ما تشتغل انشالت من القائمة
-        for (gone in listOf("keylessai", "visco", "horde", "ovh")) assertTrue(gone, Llm.preset(gone) == null)
-        assertTrue(Llm.preset("groq")!!.keyUrl.contains("console.groq.com"))
+        for (gone in listOf("keylessai", "visco", "horde", "ovh", "groq")) assertTrue(gone, Llm.preset(gone) == null)
         assertEquals("aion-labs/aion-rp-llama-3.1-8b", Llm.preset("openrouter")!!.model)
     }
 

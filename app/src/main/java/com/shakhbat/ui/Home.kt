@@ -38,6 +38,8 @@ import com.mersam.android.ui.LocalPal
 import com.mersam.android.ui.Mersam
 import com.mersam.android.ui.MersamActivity
 import com.mersam.android.ui.Page
+import androidx.compose.foundation.border
+import androidx.compose.runtime.collectAsState
 import com.mersam.android.ui.PrimaryButton
 import com.mersam.android.ui.SectionHeader
 import com.shakhbat.data.Works
@@ -60,7 +62,7 @@ fun ShakhbatHome(go: (Page) -> Unit) {
                     // الزخارف (الدمية) مطفية افتراضياً: الواجهة استوديو هادئ بدون شخصيات زخرفية
                     if (com.shakhbat.ui.decorOn(ctx)) WelcomeMascot(Modifier.size(110.dp))
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text("هلا، آني شخبط", color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(greeting(), color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text("فنان ذكاء اصطناعي: احچيلي فكرتك، وأرسمها قدامك باللوحة خط خط، وبعدين عدّلها وياي بالكلام.", color = p.text2, fontSize = 13.sp, lineHeight = 19.sp)
                         Spacer(Modifier.height(10.dp))
                         PrimaryButton("كلّم شخبط", "message-circle") { go(Page.LUZ) }
@@ -68,6 +70,7 @@ fun ShakhbatHome(go: (Page) -> Unit) {
                 }
             }
         }
+        item { StatusBoard(recent.firstOrNull(), go) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -119,5 +122,63 @@ private fun Action(icon: String, title: String, sub: String, modifier: Modifier,
         Spacer(Modifier.height(8.dp))
         Text(title, color = p.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Text(sub, color = p.text2, fontSize = 11.sp, maxLines = 2)
+    }
+}
+
+/** تحية حسب وقت الجهاز. */
+private fun greeting(): String = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
+    in 5..11 -> "صباح الخير، آني شخبط"
+    in 12..17 -> "مساء النور، آني شخبط"
+    else -> "مساء الخير، آني شخبط"
+}
+
+/**
+ * لوحة الحالة: كلها بيانات حقيقية من التطبيق — آخر عمل (يكمل عليه)، المهام الشغالة، حالة المساعد، وحالة السيرفر
+ * حسب آخر طلب فعلي (ما نسوي طلب شبكة بس حتى نعرض الحالة).
+ */
+@Composable
+private fun StatusBoard(last: Works.Work?, go: (Page) -> Unit) {
+    val ctx = LocalContext.current
+    val p = LocalPal.current
+    val session = remember { com.shakhbat.app.ArtistSession.get(ctx) }
+    val thinking by session.thinking.collectAsState()
+    val jobs by com.shakhbat.app.ImageJobs.get(ctx).items.collectAsState()
+    val running = jobs.count { it.state == "running" || it.state == "queued" }
+    val store = remember { com.mersam.android.ai.ProviderStore.get(ctx) }
+    val brain = store.ownBrain()
+    val brainOk = brain?.stats?.let { st -> if (st.requests == 0 && st.lastTestOk == null) null else (st.lastTestOk ?: (st.failures < st.requests)) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surface).border(1.dp, p.line, RoundedCornerShape(20.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatusChip("sparkles", if (thinking) "شخبط يشتغل هسه" else if (store.canAgent()) "شخبط جاهز" else "ماكو نموذج مفعّل", if (store.canAgent()) p.ai else p.warn, Modifier.weight(1f)) { go(Page.LUZ) }
+            StatusChip("wifi", when { brain == null -> "السيرفر غير مربوط"; brainOk == null -> "السيرفر: ما انفحص بعد"; brainOk -> "السيرفر شغال (${brain.stats.lastLatencyMs / 1000} ث)"; else -> "السيرفر: آخر طلب فشل" },
+                when { brain == null || brainOk == null -> p.text2; brainOk -> p.ok; else -> p.warn }, Modifier.weight(1f)) { go(Page.PROVIDERS) }
+        }
+        if (running > 0) StatusChip("activity", "$running مهمة رسم شغالة", p.accent, Modifier.fillMaxWidth()) { go(Page.GALLERY) }
+        if (last != null) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.soft).clickable {
+            if (last.projectId != null && Works.get(ctx).projectExists(last.projectId)) MersamActivity.openEditor(ctx, last.projectId) else go(Page.GALLERY)
+        }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(p.surface2), contentAlignment = Alignment.Center) {
+                val f = last.thumb?.let { File(it) }?.takeIf { it.isFile }
+                if (f != null) FileImage(f, Modifier.fillMaxSize()) else LIcon("image", p.text2, 20.dp)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("كمّل آخر عمل", color = p.text2, fontSize = 11.sp)
+                Text(last.name, color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            LIcon("chevron-left", p.text2, 18.dp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) { PrimaryButton("مشروع جديد", "plus") { MersamActivity.openEditor(ctx) } }
+        }
+    }
+}
+
+@Composable
+private fun StatusChip(icon: String, text: String, tint: androidx.compose.ui.graphics.Color, modifier: Modifier, onClick: () -> Unit) {
+    val p = LocalPal.current
+    Row(modifier.clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.12f)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        LIcon(icon, tint, 16.dp); Spacer(Modifier.width(6.dp))
+        Text(text, color = p.text, fontSize = 12.sp, maxLines = 1)
     }
 }

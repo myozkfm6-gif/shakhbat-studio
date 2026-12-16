@@ -121,7 +121,12 @@ object MascotBuilder {
         return hypot(x - (a.x + vx * t), y - (a.y + vy * t))
     }
 
-    fun build(m: Mascot): SkeletonData {
+    /**
+     * [turn]: 0 = أمامي، 1 = ثلاثة أرباع (الوجه يتجه لجهة +x، والعين البعيدة تصغر وتقرب، والأنف يطلع لجهة الحركة).
+     * الاتجاه الفعلي (يمين/يسار) يجي من قلب الجذر بالمشهد، فنفس البناء يخدم الجهتين.
+     */
+    fun build(m: Mascot, turn: Float = 0f): SkeletonData {
+        val tq = turn.coerceIn(0f, 1f); val fd = tq * m.w * 0.30f
         val bones = mutableListOf<BoneData>()
         fun bone(n: String, p: String?, x: Float, y: Float, rot: Float, len: Float, label: String, lim: JointLimit? = null) { bones += BoneData(n, p, x, y, rot, length = len, label = label, limit = lim) }
         val cy = m.legLen + m.h * 0.92f
@@ -131,14 +136,15 @@ object MascotBuilder {
         bone("head", "body", cy - m.legLen, 0f, 0f, m.h, "الوجه والجسم", JointLimit(-30f, 30f))
         bone("face", "head", 0f, 0f, -90f, 0f, "الوجه")
         val ex = m.w * m.eyeGap; val ey = m.h * m.eyeY
-        bone("eyeL", "face", -ex, ey, 0f, 0f, "العين اليسرى")
-        bone("eyeR", "face", ex, ey, 0f, 0f, "العين اليمنى")
+        val exL = -ex * (1f - 0.5f * tq) + fd; val exR = ex * (1f - 0.12f * tq) + fd
+        bone("eyeL", "face", exL, ey, 0f, 0f, "العين اليسرى")
+        bone("eyeR", "face", exR, ey, 0f, 0f, "العين اليمنى")
         bone("pupilL", "eyeL", 0f, 0f, 0f, 0f, "بؤبؤ يسار")
         bone("pupilR", "eyeR", 0f, 0f, 0f, 0f, "بؤبؤ يمين")
-        bone("browL", "face", -ex, ey + m.eyeR * 1.55f, 0f, 0f, "الحاجب الأيسر", JointLimit(-35f, 35f))
-        bone("browR", "face", ex, ey + m.eyeR * 1.55f, 0f, 0f, "الحاجب الأيمن", JointLimit(-35f, 35f))
-        bone("nose", "face", 0f, ey - m.eyeR * 0.9f, 0f, 0f, "الأنف")
-        bone("jaw", "face", 0f, ey - m.eyeR * 1.9f, 0f, 0f, "الفك")
+        bone("browL", "face", exL, ey + m.eyeR * 1.55f, 0f, 0f, "الحاجب الأيسر", JointLimit(-35f, 35f))
+        bone("browR", "face", exR, ey + m.eyeR * 1.55f, 0f, 0f, "الحاجب الأيمن", JointLimit(-35f, 35f))
+        bone("nose", "face", fd * 1.25f, ey - m.eyeR * 0.9f, 0f, 0f, "الأنف")
+        bone("jaw", "face", fd * 1.1f, ey - m.eyeR * 1.9f, 0f, 0f, "الفك")
         bone("mouth", "jaw", 0f, 0f, 0f, 0f, "الفم")
         bone("hair", "head", m.h * 0.95f, 0f, 0f, m.h * 0.4f, "زينة الراس", JointLimit(-40f, 40f))
         val shoulderY = cy - m.h * 0.12f
@@ -149,7 +155,8 @@ object MascotBuilder {
             bone("upperArm$side", "body", shoulderY - m.legLen, -edge, armWorld - 90f, m.armLen * 0.52f, if (side == "L") "العضد الأيسر" else "العضد الأيمن")
             bone("foreArm$side", "upperArm$side", m.armLen * 0.52f, 0f, -8f * sg, m.armLen * 0.48f, if (side == "L") "الساعد الأيسر" else "الساعد الأيمن", JointLimit(-150f, 150f))
             bone("hand$side", "foreArm$side", m.armLen * 0.48f, 0f, 0f, m.handR * 2f, if (side == "L") "اليد اليسرى" else "اليد اليمنى", JointLimit(-70f, 70f))
-            val hx = m.w * 0.36f * sg
+            // ثلاثة أرباع: الرجل البعيدة (اليسرى) تقرب للنص، والرجلين تميل شوية لجهة الحركة
+            val hx = m.w * 0.36f * sg * (if (side == "L") 1f - 0.4f * tq else 1f) + fd * 0.25f
             bone("thigh$side", "hips", hx, 2f, -90f, m.legLen * 0.52f, if (side == "L") "الفخذ الأيسر" else "الفخذ الأيمن")
             bone("shin$side", "thigh$side", m.legLen * 0.52f, 0f, 0f, m.legLen * 0.48f, if (side == "L") "الساق اليسرى" else "الساق اليمنى")
             bone("foot$side", "shin$side", m.legLen * 0.48f, 0f, 90f, m.handR * 1.8f, if (side == "L") "القدم اليسرى" else "القدم اليمنى", JointLimit(60f, 120f))
@@ -254,7 +261,8 @@ object MascotBuilder {
         for (side in listOf("L", "R")) {
             if ("oneEye" in m.extras && side == "R") continue
             val ox = if ("oneEye" in m.extras) ex else 0f // عين وحدة بالنص
-            val rx = if ("oneEye" in m.extras) r * 1.5f else r * 0.86f; val ry = if ("oneEye" in m.extras) r * 1.5f else r
+            val far = if (side == "L" && "oneEye" !in m.extras) 1f - 0.28f * tq else 1f
+            val rx = (if ("oneEye" in m.extras) r * 1.5f else r * 0.86f) * far; val ry = if ("oneEye" in m.extras) r * 1.5f else r
             val big = m.eyes == "big"
             val fillE = if (big) WHITE else BLACK
             put("eye$side", "eye$side", vec("open", Organic.closedSmooth(Organic.ellipse(ox, 0f, rx * (if (big) 1f else 0.55f), ry * (if (big) 1f else 0.62f), 12)), fillE, if (big) m.outline else null, m.lineW * 0.9f))

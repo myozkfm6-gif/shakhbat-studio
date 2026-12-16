@@ -99,11 +99,11 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
                 }, color = if (paint?.finished == false) p.accent else p.text2, fontSize = 12.sp)
             }
             // إرسال لقطة اللوحة للنموذج حتى يراجع رسمه: قرار المستخدم (مطفي افتراضياً)
-            SpinButton(if (snap) "eye" else "eye-off", spin = false, bg = if (snap) p.accent else p.surface2, tint = if (snap) Mersam.Ink else p.text, size = 38.dp) {
+            SpinButton(if (snap) "eye" else "eye-off", spin = false, bg = if (snap) p.accent else p.surface2, tint = if (snap) LocalPal.current.onAccent else p.text, size = 38.dp) {
                 snap = !snap; ArtistSession.setSnapshotAllowed(ctx, snap)
             }
             Spacer(Modifier.width(6.dp))
-            SpinButton("list", spin = false, bg = if (showIdeas) p.accent else p.surface2, tint = if (showIdeas) Mersam.Ink else p.text, size = 38.dp) { showIdeas = !showIdeas }
+            SpinButton("list", spin = false, bg = if (showIdeas) p.accent else p.surface2, tint = if (showIdeas) LocalPal.current.onAccent else p.text, size = 38.dp) { showIdeas = !showIdeas }
             Spacer(Modifier.width(6.dp))
             SpinButton("refresh-cw", size = 38.dp) { s.clear() }
         }
@@ -175,7 +175,7 @@ fun ArtistChatScreen(key: String, ideas: List<String>, go: (Page) -> Unit) {
                 }.onFailure { com.mersam.android.diag.ErrorCenter.report("شخبط", "الإدخال الصوتي غير متوفر على هذا الجهاز", it, com.mersam.android.diag.ErrorCenter.Severity.WARNING) }
             }
             Spacer(Modifier.width(6.dp))
-            SpinButton("send", spin = false, tint = Mersam.Ink, bg = p.accent, size = 48.dp) { if (input.isNotBlank()) { s.send(input); input = "" } }
+            SpinButton("send", spin = false, tint = LocalPal.current.onAccent, bg = p.accent, size = 48.dp) { if (input.isNotBlank()) { s.send(input); input = "" } }
         }
         Spacer(Modifier.height(6.dp))
     }
@@ -198,7 +198,7 @@ fun Bubble(user: Boolean, text: String) {
     val p = LocalPal.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (user) Arrangement.Start else Arrangement.End) {
         SelectionContainer {
-            Text(text, color = if (user) Mersam.Ink else p.text, fontSize = 14.sp, lineHeight = 21.sp,
+            Text(text, color = if (user) LocalPal.current.onAccent else p.text, fontSize = 14.sp, lineHeight = 21.sp,
                 modifier = Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(16.dp)).background(if (user) p.accent else p.surface).padding(horizontal = 12.dp, vertical = 9.dp))
         }
     }

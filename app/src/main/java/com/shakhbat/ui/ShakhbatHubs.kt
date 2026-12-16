@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -71,17 +72,21 @@ fun FloatingNav(tabs: List<Page>, current: Page, go: (Page) -> Unit) {
             for (t in tabs) {
                 val sel = t == current
                 val haptic = rememberHaptic()
-                val bg by animateColorAsState(if (sel) p.accent else Color.Transparent, tween(ux.ms(200)), label = "nav")
+                // شخبط (المساعد الذكي) لونه لافندر حسب الهوية، والباقي مرجاني
+                val tint = if (t == Page.LUZ) p.ai else p.accent
+                val bg by animateColorAsState(if (sel) tint else Color.Transparent, tween(ux.ms(200)), label = "nav")
+                // نطة خفيفة للزر المختار (حركة مرحة وخفيفة على الهاتف)
+                val bump by androidx.compose.animation.core.animateFloatAsState(if (sel) 1f else 0.94f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "bump")
                 // كل زر له حصة ثابتة من العرض (المختار أعرض): ما ينضغط أي زر حتى على الشاشات الضيقة
                 Row(
-                    Modifier.weight(if (sel) 2f else 1f).clip(RoundedCornerShape(20.dp)).background(bg)
+                    Modifier.weight(if (sel) 2f else 1f).graphicsLayer { scaleX = bump; scaleY = bump }.clip(RoundedCornerShape(20.dp)).background(bg)
                         .clickable(remember { MutableInteractionSource() }, null) { haptic(); go(t) }
                         .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
                 ) {
-                    LIcon(t.icon, if (sel) com.mersam.android.ui.Mersam.Ink else p.text2, 20.dp)
+                    LIcon(t.icon, if (sel) p.onAccent else p.text2, 20.dp)
                     AnimatedVisibility(sel, enter = fadeIn(tween(ux.ms(160))) + expandHorizontally(spring(stiffness = Spring.StiffnessMediumLow)), exit = fadeOut(tween(90)) + shrinkHorizontally(tween(ux.ms(140)))) {
-                        Row { Spacer(Modifier.width(6.dp)); Text(t.ar, color = com.mersam.android.ui.Mersam.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
+                        Row { Spacer(Modifier.width(6.dp)); Text(t.ar, color = p.onAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
                     }
                 }
             }
