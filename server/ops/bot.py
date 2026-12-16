@@ -45,7 +45,6 @@ def models():
     if key("jarvis.key"):
         for m in ("gpt-6.1-sol", "gpt-6-astra"):
             out.append(("bunduq:" + m, "🌰 بندق: " + m))
-    out.append(("pollinations:openai", "🌐 Pollinations (مجاني، بطيء)"))
     return out
 
 

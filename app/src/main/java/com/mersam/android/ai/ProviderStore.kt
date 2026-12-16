@@ -72,13 +72,15 @@ class ProviderStore private constructor(private val context: Context) {
             pr.preset == "pollinations" && pr.model in setOf("", "openai") -> pr.copy(model = Llm.preset("pollinations")!!.model)
             pr.preset == "kilo" && pr.model !in KILO_OK -> pr.copy(model = Llm.preset("kilo")!!.model)
             else -> pr } }
+        // نسخة 3: Pollinations صار يرفض كل الأسماء عند المزود (مقاس 16-12): نطفيه مرة وحدة، والمستخدم يكدر يرجعه
+        if (o.int("v") < 3) providers = providers.map { if (it.preset == "pollinations") it.copy(enabled = false, status = "معطّل: المزود يرفض الطلبات حالياً") else it }
         roles = o.obj("roles")?.m?.mapNotNull { (k, v) -> runCatching { Role.valueOf(k) to (v as String) }.getOrNull() }?.toMap() ?: emptyMap()
     }
 
     @Synchronized private fun save() {
         file.parentFile?.mkdirs()
         val tmp = File(file.path + ".tmp")
-        tmp.writeText(Json.write(mapOf("v" to 2, "enabled" to enabled, "keyless" to keylessChain,
+        tmp.writeText(Json.write(mapOf("v" to 3, "enabled" to enabled, "keyless" to keylessChain,
             "providers" to providers.map {
                 mapOf("id" to it.id, "preset" to it.preset, "name" to it.name, "baseUrl" to it.baseUrl, "model" to it.model, "caps" to it.caps.toList(), "key" to it.keyEnc,
                     "status" to it.status, "enabled" to it.enabled,
@@ -128,6 +130,7 @@ class ProviderStore private constructor(private val context: Context) {
     fun byRole(r: Role): Provider? = (roles[r] ?: roles[Role.DEFAULT])?.let { id -> providers.firstOrNull { it.id == id && it.enabled } }
     private fun fallback(): Provider? = roles[Role.FALLBACK]?.let { id -> providers.firstOrNull { it.id == id && it.enabled } }
     private val lastCallAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val benched = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** السلسلة المجانية بترتيب الجودة المقاسة (Pollinations أول، بعدين OVH، بعدين Kilo). */
     private fun chain(): List<Provider> = if (!keylessChain) emptyList() else
@@ -367,12 +370,16 @@ class ProviderStore private constructor(private val context: Context) {
 
     /** الأساسي، بعدين الاحتياطي، بعدين السلسلة المجانية (إذا مفعلة). كل فشل ينسجل بمركز الأخطاء بدون المفتاح. */
     private fun <T> withFallback(r: Role, prefer: List<Provider> = emptyList(), f: (Provider) -> T): T {
-        val order = (prefer + listOfNotNull(byRole(r), fallback()) + chain()).distinctBy { it.id }
-        if (order.isEmpty()) throw ApiError("لا يوجد مزود لدور «${r.ar}»")
+        val all = (prefer + listOfNotNull(byRole(r), fallback()) + chain()).distinctBy { it.id }
+        if (all.isEmpty()) throw ApiError("لا يوجد مزود لدور «${r.ar}»")
+        // المزود الي رجع خطأ دائم (اسم نموذج مرفوض، مفتاح غلط) نتخطاه 10 دقايق حتى ما يضيع وقت كل طلب
+        val now = System.currentTimeMillis()
+        val order = all.filter { (benched[it.id] ?: 0L) < now }.ifEmpty { all }
         var last: Exception? = null
         for ((i, p) in order.withIndex()) {
             try { return f(p) } catch (e: Exception) {
                 last = e
+                if (e is Llm.LlmError && e.status in PERMANENT) benched[p.id] = System.currentTimeMillis() + 10 * 60_000L
                 if (i < order.size - 1) ErrorCenter.report("المزودون", "فشل «${p.name}»، أجرب «${order[i + 1].name}»", e, ErrorCenter.Severity.WARNING)
             }
         }
@@ -381,6 +388,8 @@ class ProviderStore private constructor(private val context: Context) {
 
     companion object {
         private const val ALIAS = "mersam_provider_keys"
+        /** أخطاء ما تنحل بالإعادة: طلب مرفوض، مفتاح، صلاحية، نموذج غير موجود. */
+        private val PERMANENT = setOf(400, 401, 403, 404)
         /** نماذج Kilo المجانية الي ترد بنص فعلي (مقاسة)؛ غيرها ينرجع للافتراضي. */
         val KILO_OK = setOf("nvidia/nemotron-3-ultra-550b-a55b:free", "upstage/solar-mini-4-5-free", "kilo-auto/free")
         val REMOVED = setOf("horde", "keylessai", "visco", "ovh", "groq")
