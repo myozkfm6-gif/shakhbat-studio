@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: probe | deploy | kb | opstest | backuptest | status | telegram | diag | bench
+        description: probe | deploy | kb | opstest | backuptest | status | telegram | diag | bench | bot
         required: true
         default: probe
       model_a:
@@ -47,6 +47,7 @@ jobs:
           U: ${{ secrets.SERVER_USER }}
           KEY: ${{ secrets.BRAIN_API_KEY }}
           TG: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          JARVIS: ${{ secrets.JARVIS_API_KEY }}
           ACTION: ${{ inputs.action }}
           MA: ${{ inputs.model_a }}
           MB: ${{ inputs.model_b }}
@@ -95,5 +96,8 @@ jobs:
             diag)    $S 'bash /root/diag.sh' ;;
             llamalog) $S 'journalctl -u shakhbat-a --no-pager --since "-90 min" | grep -E "eval time|total time|n_prompt_tokens|new prompt|cache|context|slot (launch|release)|truncat" | tail -60 | cut -c1-230; echo ---; top -bn1 | head -15; nproc; cat /proc/loadavg; systemctl show shakhbat-a -p ExecStart | tr " " "\n" | grep -E "^-|^[0-9]" | tr "\n" " "' ;;
             telegram) printf '%s' "$TG" | $S 'bash /root/tg_status.sh' ;;
+            bot)     # البوت الجديد + قناة بهاء + مفتاح بندق (إذا موجود كسر)؛ بدون تنصيب نموذج من جديد
+                     if [ -n "$JARVIS" ]; then printf '%s' "$JARVIS" | $S 'umask 077; mkdir -p /opt/shakhbat; cat > /opt/shakhbat/jarvis.key'; echo "jarvis key: set"; else echo "jarvis key: (no secret)"; fi
+                     $S 'bash /root/bot_setup.sh' ;;
             *) echo "unknown action"; exit 1 ;;
           esac

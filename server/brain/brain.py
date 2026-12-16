@@ -8,7 +8,7 @@
  - /events (POST)       : the app reports finished drawings/videos (for Telegram counts/alerts).
  - /health              : model + index state.
 Auth: Bearer key from /opt/shakhbat/api.key. The model itself listens on 127.0.0.1 only."""
-import gzip, json, math, os, re, sys, threading, time, urllib.request
+import base64, gzip, json, math, os, re, sys, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -165,6 +165,13 @@ def with_rag(body):
     body["messages"] = msgs
     return body, hits
 
+def ops():
+    """Telegram helpers (channel, queue) from $D/ops/tg.py, loaded on first use."""
+    if f"{D}/ops" not in sys.path: sys.path.insert(0, f"{D}/ops")
+    import tg
+    return tg
+
+
 def log_event(e):
     e["at"] = int(time.time())
     with open(EVENTS, "a", encoding="utf-8") as f: f.write(json.dumps(e, ensure_ascii=False) + "\n")
@@ -198,6 +205,10 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/v1/models":
             try: return self._send(200, json.load(self._model("/v1/models")))
             except Exception as e: return self._send(502, {"error": str(e)})
+        if u.path == "/commands":
+            # أوامر الرسم الجاية من بوت تيليجرام (التطبيق يسحبها وهو مفتوح)
+            try: return self._send(200, {"commands": ops().pending()})
+            except Exception as e: return self._send(500, {"error": type(e).__name__})
         if u.path == "/rag/search":
             p = parse_qs(u.query); q = p.get("q", [""])[0]
             return self._send(200, {"query": q, "results": IDX.search(q, int(p.get("k", ["5"])[0]), p.get("topic", [None])[0])})
@@ -206,6 +217,7 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         if not self._auth(): return
         n = int(self.headers.get("Content-Length", "0") or 0)
+        if n > 70 * 1024 * 1024: return self._send(413, {"error": "too large"})
         raw = self.rfile.read(n) if n else b"{}"
         try: body = json.loads(raw or b"{}")
         except Exception: return self._send(400, {"error": "bad json"})
@@ -213,6 +225,25 @@ class H(BaseHTTPRequestHandler):
             if body.get("type") not in ("drawing", "video", "task_failed"): return self._send(400, {"error": "type"})
             log_event({k: body[k] for k in ("type", "title", "seconds", "width", "height", "frames", "error") if k in body})
             return self._send(200, {"ok": True})
+        if u.path == "/commands/ack":
+            ops().ack([str(i) for i in body.get("ids", [])][:100]); return self._send(200, {"ok": True})
+        if u.path == "/publish":
+            # عمل خلص بالتطبيق (رسمة أو فيديو) → ينزل بقناة بهاء + نسخة لصاحب البوت
+            kind = "video" if body.get("kind") == "video" else "photo"
+            try: data = base64.b64decode(body.get("data_b64", ""), validate=True)
+            except Exception: return self._send(400, {"error": "data"})
+            if not data: return self._send(400, {"error": "empty"})
+            ext = {"video": ".mp4"}.get(kind, ".png")
+            tmp = f"{D}/tmp_publish_{int(time.time() * 1000)}{ext}"
+            open(tmp, "wb").write(data)
+            try:
+                t = ops(); cap = str(body.get("caption", ""))[:900]
+                ch = t.channel(); ok_ch = bool(ch) and t.send_file(ch, tmp, kind, cap)
+                log_event({"type": kind == "video" and "video" or "drawing", "title": cap[:80]})
+                return self._send(200, {"ok": True, "channel": ok_ch})
+            finally:
+                try: os.remove(tmp)
+                except OSError: pass
         if u.path != "/v1/chat/completions": return self._send(404, {"error": "not found"})
         body, hits = with_rag(body)
         src = "; ".join(f"{h['title']} p{h['page']}" for h in hits)

@@ -49,3 +49,52 @@ def events_since(sec):
     except FileNotFoundError:
         pass
     return out
+
+
+def api(method, params):
+    """Small Bot API call (form-encoded). Returns the parsed reply or {} on failure."""
+    tok, _ = creds()
+    try:
+        return json.load(urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/{method}", urllib.parse.urlencode(params).encode(), timeout=30))
+    except Exception:
+        return {}
+
+
+def channel():
+    """The channel finished works go to (from /opt/shakhbat/tg.channel), or "" if not set."""
+    p = f"{D}/tg.channel"
+    return open(p).read().strip() if os.path.exists(p) else ""
+
+
+def send_file(chat, path, kind, caption=""):
+    """Upload a photo or a video to [chat] (owner or channel). Bot API upload limit is 50 MB."""
+    tok, _ = creds()
+    method, field = ("sendVideo", "video") if kind == "video" else ("sendPhoto", "photo")
+    args = ["curl", "-s", "-m", "300", "-F", f"chat_id={chat}", "-F", f"caption={caption[:1000]}", "-F", f"{field}=@{path}"]
+    if kind == "video": args += ["-F", "supports_streaming=true"]
+    r = subprocess.run(args + [f"https://api.telegram.org/bot{tok}/{method}"], capture_output=True, text=True)
+    return '"ok":true' in r.stdout
+
+
+QUEUE = f"{D}/cmds.json"
+
+
+def _load_q():
+    try: return json.load(open(QUEUE, encoding="utf-8"))
+    except Exception: return []
+
+
+def enqueue(cmd):
+    """Commands for the app (drawings asked from Telegram). The app polls /commands and acks them."""
+    q = _load_q(); cmd = dict(cmd, id=f"c{int(time.time() * 1000)}", at=time.time()); q.append(cmd)
+    tmp = QUEUE + ".tmp"; json.dump(q[-50:], open(tmp, "w", encoding="utf-8"), ensure_ascii=False); os.replace(tmp, QUEUE)
+    return cmd["id"]
+
+
+def pending():
+    return [c for c in _load_q() if time.time() - c.get("at", 0) < 86400]
+
+
+def ack(ids):
+    q = [c for c in _load_q() if c.get("id") not in set(ids)]
+    tmp = QUEUE + ".tmp"; json.dump(q, open(tmp, "w", encoding="utf-8"), ensure_ascii=False); os.replace(tmp, QUEUE)
