@@ -55,7 +55,7 @@ import com.mersam.android.prod.ProductionManager
 
 /** أقسام التطبيق. */
 enum class Page(val ar: String, val icon: String) {
-    HOME("الرئيسية", "house"), LUZ("شخبط", "message-circle"), HARRIKHA("حَرِّكها", "circle-play"), GALLERY("المعرض", "images"),
+    HOME("الرئيسية", "house"), LUZ("شخبط", "message-circle"), HARRIKHA("حَرِّكها", "circle-play"), CALL("مكالمة صوتية", "mic"), GALLERY("المعرض", "images"),
     CHAR_STUDIO("رسم شخصية", "user-round-pen"), KNOWLEDGE("المعرفة الفنية", "book-open"), DRAW("الاستوديو", "pen-tool"), PRODUCTION("الإنتاج", "film"), CENTER("المركز", "layers"),
     PROJECTS("المشاريع", "folder-open"), SCENES("المشاريع الجاهزة", "clapperboard"), ANIMATE("استوديو التحريك", "bone"), RIG("استوديو العظام", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
     SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("النماذج والاتصال", "plug"), SETTINGS("الإعدادات", "settings"),
@@ -64,7 +64,7 @@ enum class Page(val ar: String, val icon: String) {
     /** القسم الأب بشريط التنقل . */
     val section: Page get() = when (this) {
         HOME, LUZ, DRAW, PRODUCTION, CENTER, HARRIKHA, GALLERY, PROJECTS -> this
-        CHAR_STUDIO -> LUZ
+        CHAR_STUDIO, CALL -> LUZ
         RIG -> HARRIKHA
         KNOWLEDGE -> HARRIKHA
         ANIMATE -> DRAW
@@ -224,6 +224,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
                                 Page.HOME -> com.shakhbat.ui.ShakhbatHome(go)
                                 Page.LUZ -> com.shakhbat.ui.ArtistChatScreen("studio", com.shakhbat.ui.STUDIO_IDEAS, go)
                                 Page.HARRIKHA -> com.shakhbat.ui.HarrikhaScreen(go)
+                                Page.CALL -> com.shakhbat.ui.VoiceCallScreen()
                                 Page.RIG -> com.shakhbat.rigui.RigStudioScreen(go)
                                 Page.GALLERY -> com.shakhbat.ui.GalleryScreen(go)
                                 Page.CHAR_STUDIO -> com.shakhbat.ui.CharacterStudioScreen(go)
@@ -257,7 +258,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
 
 /** مجموعات القائمة الجانبية (كل الأقسام بدون استثناء، حتى ما تضيع أي ميزة). */
 private val DRAWER_GROUPS: List<Pair<String, List<Page>>> = listOf(
-    "الإبداع" to listOf(Page.HOME, Page.LUZ, Page.DRAW, Page.CHAR_STUDIO, Page.HARRIKHA),
+    "الإبداع" to listOf(Page.HOME, Page.LUZ, Page.CALL, Page.DRAW, Page.CHAR_STUDIO, Page.HARRIKHA),
     "التحريك والإنتاج" to listOf(Page.ANIMATE, Page.RIG, Page.VIDEO, Page.SCENES, Page.PRODUCTION),
     "الأصول" to listOf(Page.PROJECTS, Page.GALLERY, Page.CHARACTERS, Page.BACKGROUNDS, Page.SOUNDS, Page.TEMPLATES, Page.KNOWLEDGE),
     "النظام" to listOf(Page.CENTER, Page.PROVIDERS, Page.SETTINGS, Page.ERRORS, Page.HELP, Page.ABOUT),

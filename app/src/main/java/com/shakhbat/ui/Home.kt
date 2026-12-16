@@ -73,6 +73,7 @@ fun ShakhbatHome(go: (Page) -> Unit) {
         item { StatusBoard(recent.firstOrNull(), go) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Action("mic", "مكالمة صوتية ويا شخبط", "احچي ويرد عليك بصوت، ويرسم بأوامرك", Modifier.fillMaxWidth()) { go(Page.CALL) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Action("user-round-pen", "رسم شخصية", "ملف هوية ثابت وزوايا وتعابير", Modifier.weight(1f)) { go(Page.CHAR_STUDIO) }
                     Action("circle-play", "حَرِّكها", "تحريك، دروس، صور مرجعية", Modifier.weight(1f)) { go(Page.HARRIKHA) }

@@ -13,9 +13,16 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- مرسام: الاتصال الاختياري بمزودي الذكاء (لا يستخدم إلا إذا فعّله المستخدم) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- المكالمة الصوتية ويا شخبط فقط: يُطلب عند الضغط على زر المايك -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- спринт 66: холст - OpenGL ES 3.0 (шейдеры 300 es, glTexStorage2D, PBO, fence, GL_MAX); магазины не предложат APK устройствам без неё -->
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
 
     <application
         android:allowBackup="false"
