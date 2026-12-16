@@ -79,7 +79,8 @@ def chat_bunduq(model, text, on=None):
     """jarvisai.to speaks the Responses API in streaming mode only."""
     body = {"model": model, "stream": True, "max_output_tokens": 600, "instructions": SYSTEM, "input": [{"role": "user", "content": text}]}
     req = urllib.request.Request("https://jarvisai.to/v1/responses", json.dumps(body).encode(),
-                                 {"Content-Type": "application/json", "Authorization": "Bearer " + key("jarvis.key")})
+                                 {"Content-Type": "application/json", "Authorization": "Bearer " + key("jarvis.key"),
+                                  "User-Agent": "ShakhbatStudio/1.0", "Accept": "text/event-stream"})
     out = []
     with urllib.request.urlopen(req, timeout=300) as r:
         for raw in r:
