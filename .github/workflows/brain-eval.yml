@@ -55,7 +55,7 @@ jobs:
           done
           echo "===== SUMMARY"; grep -h "^EVAL_JSON" out/*.log | python3 -c 'import sys,json
           for l in sys.stdin:
-              d=json.loads(l[10:]); print(d["model"], "passed", d["passed"], "/", d["total"], "avg", d["avg_sec"], "s", "gen", d.get("gen_tps"), "tok/s", "prompt", d.get("prompt_tps"), "tok/s", [t["kind"] for t in d["tests"] if not t["ok"]])'
+              d=json.loads(l[10:]); print(d["model"], "ttft", d.get("ttft"), "s", "passed", d["passed"], "/", d["total"], "avg", d["avg_sec"], "s", "gen", d.get("gen_tps"), "tok/s", "prompt", d.get("prompt_tps"), "tok/s", [t["kind"] for t in d["tests"] if not t["ok"]])'
           cat out/rss.txt out/hashes.txt 2>/dev/null
       - uses: actions/upload-artifact@v4
         if: always()

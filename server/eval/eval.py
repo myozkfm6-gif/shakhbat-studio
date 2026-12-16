@@ -98,8 +98,35 @@ for kind, data, q, want in [
         rec(kind, q, a, s, any(w in a for w in want))
     except Exception as e:
         rec(kind, q, f"ERROR {e}", 0, False, "vision not available")
+# 6) router agent: classify the request fast (short JSON)
+ROUTE = {"type": "object", "required": ["route"], "properties": {"route": {"enum": ["chat", "draw", "animate", "plan", "edit"]}}}
+rsys = {"role": "system", "content": "صنّف طلب المستخدم: chat سوالف، draw رسم صورة، animate تحريك أو فيديو، plan قصة أو حلقة طويلة، edit تعديل على رسم موجود."}
+for q, want in [("هلو شلونك اليوم", "chat"), ("ارسم قنفذ يضحك", "draw"), ("خلي القطة تمشي وتقفز", "animate"),
+                ("اكتبلي حلقة كاملة عن برق وليمون بالسوق", "plan"), ("كبر عيونه وغير لون القميص للأحمر", "edit")]:
+    a, s, *_ = call([rsys, {"role": "user", "content": q}], schema=ROUTE, max_tokens=20)
+    j = jload(a); rec("route", q, a, s, bool(j and j.get("route") == want))
+# 7) time to first token for a short streamed chat (what the user feels)
+def ttft(q):
+    body = {"messages": [sysm, {"role": "user", "content": q}], "max_tokens": 60, "stream": True, "chat_template_kwargs": {"enable_thinking": False}}
+    h = {"Content-Type": "application/json"}
+    if KEY: h["Authorization"] = "Bearer " + KEY
+    t = time.time(); first = None; txt = ""
+    with urllib.request.urlopen(urllib.request.Request(URL + "/v1/chat/completions", json.dumps(body).encode(), h), timeout=600) as r:
+        for line in r:
+            line = line.decode("utf-8", "ignore").strip()
+            if not line.startswith("data:") or line.endswith("[DONE]"): continue
+            try: d = json.loads(line[5:]).get("choices", [{}])[0].get("delta", {}).get("content")
+            except Exception: d = None
+            if d:
+                txt += d
+                if first is None: first = time.time() - t
+    return first or 0, time.time() - t, txt
+TTFT = []
+for q in ["هلو", "شنو أحسن لون لسما الغروب؟", "شلونك شخبط"]:
+    f, tot, a = ttft(q); TTFT.append(f)
+    rec("ttft", q, a, tot, f < 10, f"first_token={f:.1f}s")
 passed = sum(t["ok"] for t in tests)
 gen = sorted(x[1] for x in SPEED); pp = sorted(x[0] for x in SPEED)
 print("EVAL_JSON " + json.dumps({"model": NAME, "passed": passed, "total": len(tests),
                                  "gen_tps": round(gen[len(gen)//2], 1) if gen else 0, "prompt_tps": round(pp[len(pp)//2], 1) if pp else 0,
-      "avg_sec": round(sum(t["sec"] for t in tests) / len(tests), 1), "tests": tests}, ensure_ascii=False))
+      "ttft": round(sorted(TTFT)[len(TTFT)//2], 1) if TTFT else None, "avg_sec": round(sum(t["sec"] for t in tests) / len(tests), 1), "tests": tests}, ensure_ascii=False))
