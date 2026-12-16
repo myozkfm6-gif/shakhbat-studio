@@ -1,0 +1,31 @@
+name: free-probe
+# Which keyless models answer with real text right now (Pollinations names, Kilo free models). Read only.
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json, time, urllib.request
+          def post(url, body, t=90):
+              req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "ShakhbatStudio/1.0"})
+              t0 = time.time()
+              try:
+                  d = json.load(urllib.request.urlopen(req, timeout=t)); c = (d.get("choices") or [{}])[0].get("message", {})
+                  return f"{time.time()-t0:.0f}s content={len(c.get('content') or '')} reasoning={len(c.get('reasoning') or c.get('reasoning_content') or '')} model={d.get('model')}"
+              except urllib.error.HTTPError as e: return f"HTTP {e.code} {e.read()[:160]}"
+              except Exception as e: return f"ERR {type(e).__name__}"
+          msg = [{"role": "user", "content": "قل مرحبا بكلمة وحدة"}]
+          print("== pollinations models list")
+          try: print(urllib.request.urlopen(urllib.request.Request("https://text.pollinations.ai/models", headers={"User-Agent": "ShakhbatStudio/1.0"}), timeout=30).read()[:1500])
+          except Exception as e: print("ERR", e)
+          for m in ["openai", "openai-fast", "openai-large", "mistral", "qwen-coder", "deepseek", "gemini", "llama"]:
+              print("pollinations", m, post("https://text.pollinations.ai/openai", {"model": m, "messages": msg, "max_tokens": 60})); time.sleep(16)
+          print("== kilo free models")
+          d = json.load(urllib.request.urlopen(urllib.request.Request("https://ai-gateway.kilo.ai/api/v1/models", headers={"User-Agent": "ShakhbatStudio/1.0"}), timeout=30))
+          free = [m["id"] for m in d.get("data", []) if m["id"].endswith(":free") or (m.get("pricing", {}).get("prompt") == "0" and m.get("pricing", {}).get("completion") == "0")]
+          print(free)
+          for m in free[:12]:
+              print("kilo", m, post("https://ai-gateway.kilo.ai/api/v1/chat/completions", {"model": m, "messages": msg, "max_tokens": 300})); time.sleep(3)
+          PY
