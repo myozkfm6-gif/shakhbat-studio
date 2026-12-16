@@ -143,7 +143,8 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         if (image != null) imageSent = false
         for (round in 0 until 7) {
             val history = _chat.value.dropLast(if (round == 0) 1 else 0).takeLast(12).map { (if (it.fromUser) "user" else "assistant") to it.text }
-            drawingTurn = round > 0 || com.shakhbat.agent.ArtistAgent.looksLikeDrawing(text)
+            // الموجّه قرر إنه شغل رسم (السوالف راحت لوكيل السوالف)، فيروح للرسام الذكي (بندق) أول وسيرفرك احتياط
+            drawingTurn = true
             val res = agent.respond(book, history, userMsg, img, knowledge)
             if (image != null && round == 0) android.util.Log.i("MERSAM", "agent image sent=$imageSent")
             if (img != null && round == 0 && image != null && !imageSent) add(Msg(false, "(الصورة ما انرسلت: النموذج المتصل ما يدعم الصور. فعّل نموذج «فهم الصور» إذا تريدني أشوفها.)"))

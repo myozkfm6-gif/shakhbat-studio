@@ -97,6 +97,7 @@ fun ProvidersScreen() {
     val capResults = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     val list = remember(tick) { store.providers }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { PairCard { tick++ } }
         item {
             Card {
                 Column {
@@ -448,5 +449,48 @@ private fun LookSample(l: Look, selected: Boolean, modifier: Modifier, onClick: 
             Spacer(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(q.accent))
         }
         Text(l.ar, color = q.text, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+
+/**
+ * ربط تلقائي بلمسة: المستخدم يكتب /app ببوت تيليجرام، ينسخ الرمز، والتطبيق يلگاه بالحافظة ويربط
+ * سيرفره (سوالف)، وبندق (رسم وتخطيط)، والمجاني (احتياط) بدون ما يكتب عنوان أو مفتاح.
+ */
+@Composable
+fun PairCard(done: () -> Unit) {
+    val ctx = LocalContext.current
+    val p = LocalPal.current
+    val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+    val store = remember { ProviderStore.get(ctx) }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(false) }
+    val inClip = remember(busy) { runCatching { clip.getText()?.text.orEmpty() }.getOrDefault("").takeIf { "shakhbat-pair:" in it } }
+    fun pair(text: String) {
+        busy = true; msg = "يربط…"
+        Thread {
+            val r = runCatching { store.pairFrom(text) }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                busy = false; ok = r.isSuccess
+                msg = r.getOrElse { it.message ?: "فشل الربط" }
+                if (r.isSuccess) { runCatching { clip.setText(androidx.compose.ui.text.AnnotatedString("")) }; done() }
+            }
+        }.start()
+    }
+    Card {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("🔗 اربط تلقائياً", color = p.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("اكتب /app ببوت تيليجرام، المس الرمز حتى ينسخ، وارجع هنا. يربط سيرفرك للسوالف، وبندق للرسم والتخطيط، والمجاني كاحتياط.", color = p.text2, fontSize = 12.sp)
+            if (inClip != null && !busy && !ok) Text("لگيت رمز ربط بالحافظة ✅", color = p.ok, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PrimaryButton(if (busy) "يربط…" else if (inClip != null) "اربط هسه" else "الصق الرمز واربط", "plug") {
+                    if (busy) return@PrimaryButton
+                    val t = inClip ?: runCatching { clip.getText()?.text.orEmpty() }.getOrDefault("")
+                    if ("shakhbat-pair:" !in t) msg = "ما لگيت رمز بالحافظة. اكتب /app بالبوت وانسخ الرمز" else pair(t)
+                }
+            }
+            if (msg.isNotBlank()) Text(msg, color = if (ok) p.ok else if (busy) p.text2 else p.bad, fontSize = 13.sp)
+        }
     }
 }

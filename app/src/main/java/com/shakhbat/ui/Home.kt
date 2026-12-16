@@ -151,7 +151,7 @@ private fun StatusBoard(last: Works.Work?, go: (Page) -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surface).border(1.dp, p.line, RoundedCornerShape(20.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusChip("sparkles", if (thinking) "شخبط يشتغل هسه" else if (store.canAgent()) "شخبط جاهز" else "ماكو نموذج مفعّل", if (store.canAgent()) p.ai else p.warn, Modifier.weight(1f)) { go(Page.LUZ) }
-            StatusChip("wifi", when { brain == null -> "السيرفر غير مربوط"; brainOk == null -> "السيرفر: ما انفحص بعد"; brainOk -> "السيرفر شغال (${brain.stats.lastLatencyMs / 1000} ث)"; else -> "السيرفر: آخر طلب فشل" },
+            StatusChip("wifi", when { brain == null -> "اربط سيرفرك بلمسة"; brainOk == null -> "السيرفر: ما انفحص بعد"; brainOk -> "السيرفر شغال (${brain.stats.lastLatencyMs / 1000} ث)"; else -> "السيرفر: آخر طلب فشل" },
                 when { brain == null || brainOk == null -> p.text2; brainOk -> p.ok; else -> p.warn }, Modifier.weight(1f)) { go(Page.PROVIDERS) }
         }
         if (running > 0) StatusChip("activity", "$running مهمة رسم شغالة", p.accent, Modifier.fillMaxWidth()) { go(Page.GALLERY) }

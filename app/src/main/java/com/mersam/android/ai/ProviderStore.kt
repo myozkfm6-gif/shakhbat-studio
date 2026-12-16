@@ -224,9 +224,9 @@ class ProviderStore private constructor(private val context: Context) {
             try {
                 // سيرفرك الخاص معالجه بطيء (نواتين مشتركتين): ننطيه وقت أطول بدل ما نقطع الرد بنصه
                 val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image,
-                    readTimeoutMs = if (p.preset == "brain") 300_000 else 90_000,
-                    // سيرفرك: الرد يتدفق ويبين أول بأول (باقي المزودين سريعين وما يحتاجون)
-                    onDelta = if (p.preset == "brain") onDelta else null,
+                    readTimeoutMs = when (p.preset) { "brain" -> 600_000; "bunduq" -> 300_000; else -> 90_000 },
+                    // سيرفرك وبندق: الرد يتدفق ويبين أول بأول
+                    onDelta = if (p.preset == "brain" || p.preset == "bunduq") onDelta else null,
                     extra = if (p.preset == "brain") extra else emptyMap())
                 android.util.Log.i("MERSAM", "llm ok provider=${p.preset} ms=${r.latencyMs} chars=${r.text.length} out=${r.outTokens}")
                 lastSources = r.sources
@@ -261,7 +261,45 @@ class ProviderStore private constructor(private val context: Context) {
      * إذا ماكو نموذج يقبل صور، نرسل بدون الصورة ونكول للنموذج بصراحة إنه ما شافها. يرجع (الرد، هل انرسلت الصورة).
      */
     /** مكان مزود سريع للرسم (فارغ حالياً: كروك انشال بطلب المستخدم؛ المزود الجديد «لوز» ينضاف لما يتقرر). */
-    fun fastDrawer(): Provider? = null
+    fun fastDrawer(): Provider? = providers.firstOrNull { it.enabled && it.preset == "bunduq" && it.hasKey }
+
+    /**
+     * ربط تلقائي من رمز البوت (/app): «shakhbat-pair:» + base64 لـ{u: رابط السيرفر ويا البصمة، c: رمز لمرة وحدة}.
+     * التطبيق يبدل الرمز بالمفاتيح عبر اتصال مثبّت بالبصمة، ويضيف: سيرفرك (سوالف)، بندق (رسم وتخطيط)، والمجاني (احتياط).
+     * يرجع وصف عربي للي انضاف.
+     */
+    fun pairFrom(text: String): String {
+        val blob = Regex("shakhbat-pair:([A-Za-z0-9_-]+)").find(text)?.groupValues?.get(1) ?: throw ApiError("ما لگيت رمز ربط. اكتب /app بالبوت وانسخ الرمز كامل")
+        val json = String(android.util.Base64.decode(blob, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP))
+        @Suppress("UNCHECKED_CAST") val o = com.mersam.util.JObj(com.mersam.util.Json.parse(json) as Map<String, Any?>)
+        val link = o.str("u"); val code = o.str("c")
+        if (!link.startsWith("https://") || code.isBlank()) throw ApiError("رمز الربط ناقص")
+        val base = try { Llm.cleanBase(link) } catch (e: Llm.LlmError) { throw ApiError(e.message ?: "رابط غلط") }
+        val root = base.removeSuffix("/v1")
+        val (c, _, t) = try { Llm.urlHttp.send("POST", "$root/pair", mapOf("Content-Type" to "application/json"), com.mersam.util.Json.write(mapOf("code" to code)), 30_000) }
+            catch (e: Llm.LlmError) { throw ApiError(e.message ?: "ما وصلت للسيرفر") }
+        @Suppress("UNCHECKED_CAST") val r = runCatching { com.mersam.util.JObj(com.mersam.util.Json.parse(t) as Map<String, Any?>) }.getOrNull()
+        if (c != 200 || r == null) throw ApiError(r?.str("error")?.takeIf { it.isNotBlank() } ?: "السيرفر رفض الرمز ($c)")
+        val added = mutableListOf<String>()
+        val brainKey = r.str("brain_key")
+        if (brainKey.isNotBlank()) {
+            val old = providers.firstOrNull { it.preset == "brain" }
+            upsert((old ?: Provider("brain", "brain", "عقل شخبط (سيرفرك)", link, "shakhbat", setOf("text", "vision"), null)).copy(baseUrl = link, enabled = true), brainKey)
+            val id = providers.first { it.preset == "brain" }.id
+            roles = roles + (Role.DEFAULT to id) + (Role.TEXT to id); added += "سيرفرك للسوالف"
+        }
+        val bk = r.str("bunduq_key")
+        if (bk.isNotBlank()) {
+            val pr = Llm.preset("bunduq")!!
+            val old = providers.firstOrNull { it.preset == "bunduq" }
+            upsert((old ?: Provider("bunduq", "bunduq", pr.ar, pr.base, pr.model, setOf("text"), null)).copy(enabled = true), bk)
+            val id = providers.first { it.preset == "bunduq" }.id
+            roles = roles + (Role.PLANNING to id) + (Role.TOOLS to id); added += "بندق للرسم والتخطيط"
+        }
+        setKeylessChain(true); added += "المجاني كاحتياط"
+        enabled = true; save()
+        return "انربط: " + added.joinToString("، ")
+    }
     /** سيرفر المستخدم (عقل شخبط) إذا مفعّل. */
     fun ownBrain(): Provider? = providers.firstOrNull { it.enabled && it.preset == "brain" && it.hasKey }
 
