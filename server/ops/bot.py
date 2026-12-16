@@ -51,13 +51,31 @@ def selected():
     return s if s in ids else ids[0]
 
 
-def chat_local(model, text):
-    body = {"model": model, "max_tokens": 400, "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": text}]}
+def sse_lines(req, timeout=300):
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        for raw in r:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data:") or line.endswith("[DONE]"): continue
+            try: yield json.loads(line[5:].strip())
+            except Exception: continue
+
+
+def chat_local(model, text, on=None):
+    """Streams from the gateway without book excerpts (short chat must be fast)."""
+    body = {"model": model, "max_tokens": 220, "stream": True, "rag": False, "temperature": 0.6,
+            "chat_template_kwargs": {"enable_thinking": False},
+            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": text}]}
     req = urllib.request.Request(LOCAL_URL, json.dumps(body).encode(), {"Content-Type": "application/json", "Authorization": "Bearer " + key("api.key")})
-    return json.load(urllib.request.urlopen(req, timeout=300))["choices"][0]["message"]["content"]
+    out = []
+    for e in sse_lines(req):
+        d = (e.get("choices") or [{}])[0].get("delta", {}).get("content")
+        if d:
+            out.append(d)
+            if on: on("".join(out))
+    return "".join(out)
 
 
-def chat_bunduq(model, text):
+def chat_bunduq(model, text, on=None):
     """jarvisai.to speaks the Responses API in streaming mode only."""
     body = {"model": model, "stream": True, "max_output_tokens": 600, "instructions": SYSTEM, "input": [{"role": "user", "content": text}]}
     req = urllib.request.Request("https://jarvisai.to/v1/responses", json.dumps(body).encode(),
@@ -69,7 +87,9 @@ def chat_bunduq(model, text):
             if not line.startswith("data:"): continue
             try: e = json.loads(line[5:].strip())
             except Exception: continue
-            if e.get("type") == "response.output_text.delta": out.append(e.get("delta", ""))
+            if e.get("type") == "response.output_text.delta":
+                out.append(e.get("delta", ""))
+                if on: on("".join(out))
             elif e.get("type") == "error": raise RuntimeError(str(e.get("message") or e)[:200])
     return "".join(out)
 
@@ -80,16 +100,29 @@ def chat_pollinations(model, text):
     return json.load(urllib.request.urlopen(req, timeout=120))["choices"][0]["message"]["content"]
 
 
-def answer(text):
+def answer(text, chat):
+    """Sends a placeholder at once, then edits it as the words arrive (what the user feels is the first word, not the whole reply)."""
     mid = selected(); kind, model = mid.split(":", 1)
-    t0 = time.time()
+    label = dict(models()).get(mid, mid)
+    wait = "🧠 بندق يفكر… (بطيء، ممكن دقيقة)" if kind == "bunduq" else "✍️ …"
+    msg = api("sendMessage", {"chat_id": chat, "text": wait}).get("result", {}).get("message_id")
+    t0 = time.time(); last = [0.0]; first = [None]
+
+    def on(partial):
+        if first[0] is None: first[0] = time.time() - t0
+        if msg and time.time() - last[0] > 1.2:
+            last[0] = time.time(); api("editMessageText", {"chat_id": chat, "message_id": msg, "text": partial[:4000] + " ▌"})
     try:
-        if kind == "local": r = chat_local(model, text)
-        elif kind == "bunduq": r = chat_bunduq(model, text)
+        if kind == "local": r = chat_local(model, text, on)
+        elif kind == "bunduq": r = chat_bunduq(model, text, on)
         else: r = chat_pollinations(model, text)
+        f = f" • أول كلمة {first[0]:.1f} ث" if first[0] is not None else ""
+        final = f"{r.strip()}\n\n— {label} • {time.time() - t0:.1f} ث{f}"
     except Exception as e:
-        return f"⚠️ النموذج ما رد ({type(e).__name__}). جرب /m وبدّل النموذج."
-    return f"{r.strip()}\n\n— {dict(models()).get(mid, mid)} • {time.time() - t0:.1f} ث"
+        final = f"⚠️ النموذج ما رد ({type(e).__name__}). جرب /m وبدّل النموذج."
+    if msg: api("editMessageText", {"chat_id": chat, "message_id": msg, "text": final[:4000]})
+    else: send(final)
+    return final
 
 
 def model_keyboard():
@@ -141,7 +174,7 @@ def handle(x, tok, chat):
     t = raw.split("@")[0] if raw.startswith("/") and " " not in raw else raw
     if t.startswith("."):
         q = t[1:].strip()
-        if q: api("sendChatAction", {"chat_id": chat, "action": "typing"}); send(answer(q))
+        if q: api("sendChatAction", {"chat_id": chat, "action": "typing"}); answer(q, chat)
     elif t in ("/start", "/help"): send(HELP)
     elif t == "/m":
         api("sendMessage", {"chat_id": chat, "text": "اختار النموذج (يبقى الافتراضي):", "reply_markup": json.dumps(model_keyboard())})

@@ -24,7 +24,9 @@ for mid, label in bot.models():
     if kind == "pollinations": continue
     import time; t0 = time.time()
     try:
-        r = bot.chat_local(model, "قل هلا بكلمتين") if kind == "local" else bot.chat_bunduq(model, "قل هلا بكلمتين")
-        print(f"chat {label}: {time.time() - t0:.1f}s ok={bool(r.strip())}")
+        first = []
+        on = lambda p: first.append(time.time() - t0) if not first else None
+        r = bot.chat_local(model, "قل هلا بكلمتين", on) if kind == "local" else bot.chat_bunduq(model, "قل هلا بكلمتين", on)
+        print(f"chat {label}: first word {first[0] if first else -1:.1f}s, full {time.time() - t0:.1f}s ok={bool(r.strip())}")
     except Exception as e:
         print(f"chat {label}: FAIL {type(e).__name__}")
