@@ -67,6 +67,11 @@ class ProviderStore private constructor(private val context: Context) {
         }
         // مزودات انشالت لأنها ما تشتغل أو مجهولة المصدر
         providers = providers.filter { it.preset !in REMOVED }
+        // أسماء النماذج المجانية الي خربت عند المزودين (مقاسة): Pollinations «openai» صار مرفوض، وبعض نماذج Kilo ترجع رد فارغ
+        providers = providers.map { pr -> when {
+            pr.preset == "pollinations" && pr.model in setOf("", "openai") -> pr.copy(model = Llm.preset("pollinations")!!.model)
+            pr.preset == "kilo" && pr.model !in KILO_OK -> pr.copy(model = Llm.preset("kilo")!!.model)
+            else -> pr } }
         roles = o.obj("roles")?.m?.mapNotNull { (k, v) -> runCatching { Role.valueOf(k) to (v as String) }.getOrNull() }?.toMap() ?: emptyMap()
     }
 
@@ -376,6 +381,8 @@ class ProviderStore private constructor(private val context: Context) {
 
     companion object {
         private const val ALIAS = "mersam_provider_keys"
+        /** نماذج Kilo المجانية الي ترد بنص فعلي (مقاسة)؛ غيرها ينرجع للافتراضي. */
+        val KILO_OK = setOf("nvidia/nemotron-3-ultra-550b-a55b:free", "upstage/solar-mini-4-5-free", "kilo-auto/free")
         val REMOVED = setOf("horde", "keylessai", "visco", "ovh", "groq")
         @Volatile private var inst: ProviderStore? = null
         fun get(context: Context): ProviderStore = inst ?: synchronized(this) { inst ?: ProviderStore(context.applicationContext).also { inst = it } }

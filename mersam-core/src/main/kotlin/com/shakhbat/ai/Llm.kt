@@ -32,9 +32,9 @@ object Llm {
             limitNote = "حصة مجانية يومية حسب النموذج (تتغير)", privacy = "بالخطة المجانية Google ممكن تستخدم المحتوى لتحسين خدماتها", keyUrl = "aistudio.google.com"),
         Preset("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "openai", "aion-labs/aion-rp-llama-3.1-8b", true,
             limitNote = "النماذج :free بحد يومي؛ الباقي برصيد", privacy = "يمرر الطلب لمزود النموذج؛ بعض النماذج المجانية تسجل الطلبات", keyUrl = "openrouter.ai/keys"),
-        Preset("pollinations", "Pollinations (نص)", "https://text.pollinations.ai/openai", "openai-direct", "openai", false, keyless = true, trust = "medium", defaultOn = true,
+        Preset("pollinations", "Pollinations (نص)", "https://text.pollinations.ai/openai", "openai-direct", "openai-fast", false, keyless = true, trust = "medium", defaultOn = true,
             limitNote = "بدون مفتاح: رد واحد كل 45 ثانية لكل IP (مقاس فعلياً)؛ التطبيق ينتظر تلقائياً", privacy = "خدمة مجتمعية: نص طلبك يروح لها؛ لا ترسل بيانات خاصة", keyUrl = "enter.pollinations.ai"),
-        Preset("kilo", "Kilo Gateway", "https://ai-gateway.kilo.ai/api/v1", "openai", "", false, keyless = true, trust = "medium", defaultOn = true,
+        Preset("kilo", "Kilo Gateway", "https://ai-gateway.kilo.ai/api/v1", "openai", "nvidia/nemotron-3-ultra-550b-a55b:free", false, keyless = true, trust = "medium", defaultOn = true,
             limitNote = "نماذج مجانية بدون تسجيل بحد بالساعة (غير موثق رسمياً)", privacy = "ممكن تُسجل الطلبات"),
         Preset("cloudflare", "Cloudflare Workers AI", "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1", "openai", "@cf/meta/llama-3.1-8b-instruct", true,
             limitNote = "حد يومي مجاني (Neurons)", keyUrl = "dash.cloudflare.com (ويحتاج رقم الحساب بالعنوان)"),
@@ -276,7 +276,9 @@ object Llm {
                 }
                 val (c, h, t) = http.send("POST", url, jsonH + auth(), Json.write(body), readTimeoutMs)
                 val o = json(c, t)
-                val text = o.objs("choices").firstOrNull()?.obj("message")?.str("content") ?: throw LlmError("رد فارغ من المزود")
+                val text = o.objs("choices").firstOrNull()?.obj("message")?.str("content")
+                // نماذج التفكير ممكن تصرف كل الكلمات بالتفكير وترجع جواب فارغ: هذا فشل، مو نجاح، حتى ننتقل للي بعده
+                if (text.isNullOrBlank()) throw LlmError("رد فارغ من المزود (النموذج صرف الرد بالتفكير)")
                 Reply(text, System.currentTimeMillis() - t0, o.obj("usage")?.numOrNull("prompt_tokens")?.toInt(), o.obj("usage")?.numOrNull("completion_tokens")?.toInt(), remaining(h), sourcesNote(o))
             }
             "responses" -> {
