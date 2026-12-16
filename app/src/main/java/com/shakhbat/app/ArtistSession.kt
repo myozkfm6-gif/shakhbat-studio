@@ -278,14 +278,33 @@ class Bibles private constructor(c: Context) {
 }
 
 /** شخصية شخبط للمزود الخارجي (للسوالف فقط). */
-/** الموجّه بين الوكلاء: سريع وبالجهاز (بلا نموذج)، حتى ما نضيع ثواني بطلب إضافي. */
+/**
+ * الموجّه بين الوكلاء: سريع وبالجهاز (بلا نموذج). الافتراضي هو الرسام؛ وكيل السوالف ياخذ بس
+ * الكلام الواضح إنه سوالف (تحية، شكر، سؤال عام قصير) وما بيه أي طلب أو شي للوحة.
+ */
 object Router {
     enum class Route { CHAT, ARTIST }
-    private val canvasWords = Regex("(اللوحة|الرسمة|رسمتك|الطبقة|الطبقات|الفرشاة|الضربة|ظل|ظلل|حبر|تلوين|عيون|عيونه|راس|إيد|ايد|كمل|كمّل|وكف|تراجع|الغي|تحريك|فريم|حركة|حلقة|مشهد|قصة|خطة)")
-    fun route(text: String, hasImage: Boolean, sessionKey: String): Route = when {
-        hasImage || sessionKey == "harrikha" -> Route.ARTIST
-        com.shakhbat.agent.ArtistAgent.looksLikeDrawing(text) || canvasWords.containsMatchIn(text) -> Route.ARTIST
-        else -> Route.CHAT
+    /** بدايات كلمات الطلب (تنطابق ويا بداية الكلمة، بعد ما نشيل و/ف/ب/ال، حتى «شلونك» ما تنحسب «لون»). */
+    private val request = listOf("أريد", "اريد", "أبي", "ابي", "ابغى", "بدي", "عايز", "حاب", "سوي", "سوّ", "سوو", "اعمل", "إعمل", "خلي", "خلّي",
+        "ممكن", "تكدر", "تگدر", "ارسم", "أرسم", "ارسملي", "لوّن", "ضيف", "زيد", "كبّر", "كبر", "صغّر", "صغر", "غيّر", "امسح",
+        "شيل", "حرك", "حرّك", "ابدأ", "ابدا", "بلش", "كمل", "كمّل", "وكف", "تراجع", "الغي", "لوحة", "لوحت", "رسمة", "رسمت", "طبقة", "فريم",
+        "اسكتش", "سكتش")
+    /** كلمات عامة: طلب إذا الجملة مو سؤال («لون أزرق للسما» طلب، «شنو أحسن لون؟» سؤال). */
+    private val weak = listOf("رسم", "لون", "غير", "حركة", "حلقة", "مشهد", "قصة", "خطة", "شخصية", "صورة")
+    private val question = Regex("^(شنو|شلون|ليش|منو|وين|شكد|متى|هل|كيف|ما هو|ما هي|ماذا|لماذا)|[؟?]\\s*$")
+    private fun words(t: String) = t.split(Regex("[^\\p{L}\\p{M}]+")).filter { it.isNotBlank() }.map { w ->
+        var x = w; if (x.length > 3 && (x[0] == 'و' || x[0] == 'ف')) x = x.drop(1); if (x.length > 4 && x.startsWith("ال")) x = x.drop(2); x }
+    private fun hasRequest(t: String): Boolean {
+        val ws = words(t)
+        if (ws.any { w -> request.any { r -> w.startsWith(r) } }) return true
+        return !question.containsMatchIn(t.trim()) && ws.any { w -> weak.any { r -> w.startsWith(r) } }
+    }
+    private val smallTalk = Regex("^(هلا|هلو|هاي|مرحبا|مرحباً|السلام|سلام|شلونك|شلونكم|شخبارك|كيفك|صباح|مساء|شكرا|شكراً|مشكور|تسلم|يسلمو|منو انت|منو أنت|شنو اسمك|شسمك|باي|تصبح|اوك|أوك|تمام|زين|شنو|شلون|ليش|منو|وين|شكد|متى|هل)")
+    fun route(text: String, hasImage: Boolean, sessionKey: String): Route {
+        val t = text.trim()
+        if (hasImage || sessionKey == "harrikha") return Route.ARTIST
+        if (hasRequest(t)) return Route.ARTIST
+        return if (t.length <= 160 && smallTalk.containsMatchIn(t)) Route.CHAT else Route.ARTIST
     }
 }
 
