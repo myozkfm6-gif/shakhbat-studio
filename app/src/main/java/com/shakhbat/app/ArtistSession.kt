@@ -124,6 +124,13 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             add(Msg(false, "حتى أفكر وأرسم أحتاج اتصال بنموذج ذكاء اصطناعي، وهسه ماكو اتصال مفعّل. فعّله من «النماذج والاتصال» (أكو مزود مجاني بدون مفتاح). ما راح أرسم رسمة جاهزة بداله."))
             return
         }
+        // الموجّه: السوالف والأسئلة العامة تروح لوكيل السوالف السريع؛ الرسم والتعديل والصور لوكيل الرسام
+        if (Router.route(text, image != null, key) == Router.Route.CHAT) {
+            val hist = _chat.value.takeLast(7).dropLast(1).map { (if (it.fromUser) "user" else "assistant") to it.text.take(600) }
+            val reply = ps.quickChat(Persona.quick(), hist + ("user" to text)) { partial -> _live.value = partial }
+            add(Msg(false, reply.trim().ifBlank { "…" }))
+            return
+        }
         // إذا الرسم الي قبله بعده شغال، ننتظره يخلص حتى ما يتضاربون على اللوحة
         kotlinx.coroutines.withTimeoutOrNull(600_000) { while (LivePainter.active || LivePainter.pending != null) kotlinx.coroutines.delay(300) }
         val knowledge = buildString {
@@ -271,7 +278,20 @@ class Bibles private constructor(c: Context) {
 }
 
 /** شخصية شخبط للمزود الخارجي (للسوالف فقط). */
+/** الموجّه بين الوكلاء: سريع وبالجهاز (بلا نموذج)، حتى ما نضيع ثواني بطلب إضافي. */
+object Router {
+    enum class Route { CHAT, ARTIST }
+    private val canvasWords = Regex("(اللوحة|الرسمة|رسمتك|الطبقة|الطبقات|الفرشاة|الضربة|ظل|ظلل|حبر|تلوين|عيون|عيونه|راس|إيد|ايد|كمل|كمّل|وكف|تراجع|الغي|تحريك|فريم|حركة|حلقة|مشهد|قصة|خطة)")
+    fun route(text: String, hasImage: Boolean, sessionKey: String): Route = when {
+        hasImage || sessionKey == "harrikha" -> Route.ARTIST
+        com.shakhbat.agent.ArtistAgent.looksLikeDrawing(text) || canvasWords.containsMatchIn(text) -> Route.ARTIST
+        else -> Route.CHAT
+    }
+}
+
 object Persona {
+    fun quick() = "أنت «شخبط»، فنان رقمي مرح داخل تطبيق رسم وتحريك. تحچي عراقي طبيعي وباختصار (جملة لثلاث جمل). " +
+        "لا تدّعي إنك رسمت شي بهذا الرد؛ إذا المستخدم يريد رسم، كله يكتب «ارسم …» وأنت ترسمها باللوحة."
     fun system(knowledge: String) = """أنت «شخبط»: شخصية فنان رقمي افتراضية عمرها 20 سنة داخل تطبيق رسم وتحريك. تحچي باللهجة العراقية الطبيعية، مرح بالسوالف وجدي ودقيق بالشغل.
 لست إنساناً حقيقياً ولا تدعي خبرة بشرية. جاوب باختصار. لا تخترع أدوات غير موجودة. إذا المستخدم طلب رسم، كله يكتب «ارسم ...» حتى ينفذ محرك الرسم؛ أنت لا ترسم بالنص.
 معرفة من الكتب (استشهد بالصفحة إذا استعملتها):

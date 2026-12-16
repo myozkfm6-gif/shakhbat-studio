@@ -212,7 +212,7 @@ class ProviderStore private constructor(private val context: Context) {
     @Volatile var lastSources: String = ""
 
     private fun complete(p: Provider, system: String, msgs: List<Pair<String, String>>, maxTokens: Int, image: ByteArray? = null,
-                         onDelta: ((String) -> Unit)? = null): String {
+                         onDelta: ((String) -> Unit)? = null, extra: Map<String, Any?> = emptyMap()): String {
         val key = keyOf(p)
         if (p.info.needsKey && key.isNullOrBlank()) throw ApiError("ما مدخل مفتاح لـ«${p.name}»")
         var tries = 0
@@ -226,7 +226,8 @@ class ProviderStore private constructor(private val context: Context) {
                 val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image,
                     readTimeoutMs = if (p.preset == "brain") 300_000 else 90_000,
                     // سيرفرك: الرد يتدفق ويبين أول بأول (باقي المزودين سريعين وما يحتاجون)
-                    onDelta = if (p.preset == "brain") onDelta else null)
+                    onDelta = if (p.preset == "brain") onDelta else null,
+                    extra = if (p.preset == "brain") extra else emptyMap())
                 android.util.Log.i("MERSAM", "llm ok provider=${p.preset} ms=${r.latencyMs} chars=${r.text.length} out=${r.outTokens}")
                 lastSources = r.sources
                 record(p, true, r, false); return r.text
@@ -241,6 +242,15 @@ class ProviderStore private constructor(private val context: Context) {
                 throw ApiError(e.message ?: "فشل")
             }
         }
+    }
+
+    /**
+     * وكيل السوالف السريع: تعليمات قصيرة، رد قصير، وبدون مقاطع الكتب، فأول كلمة توصل بثانيتين تقريباً على سيرفرك
+     * (مقاس: البوت 1.9 ث لأول كلمة و3.8 ث للرد كامل). الرسم والتعديل يروحون لوكيل الرسام الكامل.
+     */
+    fun quickChat(system: String, msgs: List<Pair<String, String>>, onDelta: ((String) -> Unit)?): String {
+        val fast = mapOf("rag" to false, "temperature" to 0.6, "chat_template_kwargs" to mapOf("enable_thinking" to false))
+        return withFallback(Role.TEXT, listOfNotNull(ownBrain())) { complete(it, system, msgs, 260, onDelta = onDelta, extra = fast) }
     }
 
     /** هل أكو نموذج يكدر يشغّل عقل الفنان (التخطيط وأوامر الرسم). */

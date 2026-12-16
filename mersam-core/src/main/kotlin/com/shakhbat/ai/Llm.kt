@@ -233,7 +233,8 @@ object Llm {
      * محادثة. [image] (PNG) إذا موجودة تنلصك بآخر رسالة مستخدم فقط، وتنرسل بس إذا المستخدم وافق (القرار بالتطبيق).
      */
     fun chat(protocol: String, base0: String, model: String, key: String?, system: String, msgs: List<Pair<String, String>>, maxTokens: Int,
-             http: Http = urlHttp, image: ByteArray? = null, readTimeoutMs: Int = 90_000, onDelta: ((String) -> Unit)? = null): Reply {
+             http: Http = urlHttp, image: ByteArray? = null, readTimeoutMs: Int = 90_000, extra: Map<String, Any?> = emptyMap(),
+             onDelta: ((String) -> Unit)? = null): Reply {
         val base = cleanBase(base0); checkBase(base)
         val b64 = image?.let { java.util.Base64.getEncoder().encodeToString(it) }
         val lastUser = msgs.indexOfLast { it.first == "user" }
@@ -268,7 +269,7 @@ object Llm {
                 val body = mapOf("model" to model, "max_tokens" to maxTokens, "messages" to listOf(mapOf("role" to "system", "content" to system)) + msgs.mapIndexed { i, m ->
                     mapOf("role" to m.first, "content" to if (b64 != null && i == lastUser) listOf(
                         mapOf("type" to "text", "text" to m.second),
-                        mapOf("type" to "image_url", "image_url" to mapOf("url" to "data:image/png;base64,$b64"))) else m.second) })
+                        mapOf("type" to "image_url", "image_url" to mapOf("url" to "data:image/png;base64,$b64"))) else m.second) }) + extra
                 if (onDelta != null && protocol == "openai") {
                     val (txt, out, note) = stream(url, jsonH + auth(), Json.write(body + ("stream" to true)), readTimeoutMs, onDelta)
                     return Reply(txt, System.currentTimeMillis() - t0, null, out, null, note)
