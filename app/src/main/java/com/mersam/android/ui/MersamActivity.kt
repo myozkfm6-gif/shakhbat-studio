@@ -137,6 +137,17 @@ class MersamActivity : ComponentActivity() {
             val rep = runCatching { val sp = (com.shakhbat.scene.Projects.ALL + com.shakhbat.scene.Episodes.ALL).first { it.id == id }; com.shakhbat.sceneui.exportSceneBlocking(c, sp) }.getOrElse { "ERR " + it }
             android.util.Log.i("MERSAM", "scene export $id in ${(System.currentTimeMillis() - t0) / 1000}s -> ${rep.replace('\n', ' ')}")
         }.start() }
+        i.getStringExtra("mersam.sceneproj")?.let { id -> Thread {
+            val t0 = System.currentTimeMillis()
+            val rep = runCatching {
+                val sp = (com.shakhbat.scene.Projects.ALL + com.shakhbat.scene.Episodes.ALL).first { it.id == id }
+                val r = com.shakhbat.sceneui.SceneToProject.convert(c, sp, 8)
+                val d = com.vibetoon.data.ProjectRepository(c).load(r.projectId).getOrThrow()
+                val img = d.media.filter { it.kind == com.vibetoon.domain.project.MediaKind.IMAGE }
+                "OK layers=${img.size} names=${img.joinToString("|") { it.name }} cells=${img.sumOf { it.cells.size }} files=${r.files} mb=${r.bytes / 1048576} frames=${d.meta.durationFrames} audio=${d.media.any { it.kind == com.vibetoon.domain.project.MediaKind.AUDIO }}"
+            }.getOrElse { "ERR " + it }
+            android.util.Log.i("MERSAM", "sceneproj $id in ${(System.currentTimeMillis() - t0) / 1000}s -> $rep")
+        }.start() }
         if (i.hasExtra("mersam.exportfmt")) Thread {
             // تصدير صناعي (دائرة تتحرك) بكل صيغة، ثم فحص الملف الناتج فعلياً
             for (f in com.shakhbat.rigui.VideoFormat.entries) {

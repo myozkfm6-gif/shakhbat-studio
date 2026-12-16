@@ -119,6 +119,7 @@ fun ScenesScreen(go: (Page) -> Unit) {
     var playing by remember { mutableStateOf<SceneProject?>(null) }
     var editing by remember { mutableStateOf<SceneProject?>(null) }
     var confirmDelete by remember { mutableStateOf<SceneProject?>(null) }
+    var toStudio by remember { mutableStateOf<SceneProject?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableIntStateOf(0) }
     var filter by remember { mutableIntStateOf(0) }
@@ -128,6 +129,31 @@ fun ScenesScreen(go: (Page) -> Unit) {
     editing?.let { e -> SceneEditor(e, onCancel = { editing = null }) { saved -> store.save(saved); editing = null; refresh++; toast("انحفظ «${saved.title}»") }; return }
     playing?.let { pl -> ScenePlayerView(pl, onClose = { playing = null }, onEdit = { playing = null; editing = pl }); return }
 
+    toStudio?.let { d ->
+        var fps by remember { mutableIntStateOf(12) }
+        AlertDialog(onDismissRequest = { toStudio = null },
+            title = { Text("افتح «${d.title}» بالاستوديو") },
+            text = { Column {
+                Text("يتحول لمشروع بمحرك الرسم: كل شخصية بطبقة، والخلفية والسماء والأشياء والطقس طبقات منفصلة، إطار بإطار، ويا الصوت. بعدها تعدل أي إطار، تمسح أو ترسم فوقه، تحذف حركة أو تخفي شخصية.", fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (f in listOf(8, 12, 24)) Chip("$f إطار/ث", fps == f) { fps = f } }
+                Spacer(Modifier.height(6.dp))
+                Text(SceneToProject.estimate(d, fps), color = p.text2, fontSize = 12.sp)
+            } },
+            confirmButton = { TextButton({
+                val sp = d; val f = fps; toStudio = null
+                busy = "أحوّل «${sp.title}» لمشروع بطبقات…"
+                Thread {
+                    val res = runCatching { SceneToProject.convert(ctx, sp, f) { v -> onProgressPost({ progress = it }, v) } }
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        busy = null; progress = 0
+                        res.onSuccess { r -> toast("صار مشروع: ${r.layers} طبقة، ${r.frames} إطار (${r.files} رسمة، ${r.bytes / 1048576} م.ب)"); com.mersam.android.ui.MersamActivity.openEditor(ctx, r.projectId) }
+                            .onFailure { e -> ErrorCenter.report("المشاريع الجاهزة", "تحويل مشهد لمشروع", e); toast("⚠ ما تحول: ${e.message}") }
+                    }
+                }.start()
+            }) { Text("حوّل وافتح") } },
+            dismissButton = { TextButton({ toStudio = null }) { Text("إلغاء") } })
+    }
     confirmDelete?.let { d ->
         AlertDialog(onDismissRequest = { confirmDelete = null }, confirmButton = { TextButton({ store.delete(d.id); confirmDelete = null; refresh++ }) { Text("احذف") } },
             dismissButton = { TextButton({ confirmDelete = null }) { Text("لا") } }, title = { Text("حذف «${d.title}»؟") },
@@ -165,6 +191,7 @@ fun ScenesScreen(go: (Page) -> Unit) {
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                             Chip("▶ تشغيل") { playing = sp }
+                            Chip("افتح بالاستوديو") { if (busy != null) toast("فد عملية شغالة، انتظر تخلص") else toStudio = sp }
                             Chip("تعديل") { editing = sp }
                             Chip("تصدير MP4") {
                                 if (busy != null) toast("فد تصدير شغال، انتظر يخلص") else

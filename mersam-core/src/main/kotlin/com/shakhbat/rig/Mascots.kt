@@ -155,8 +155,8 @@ object MascotBuilder {
             bone("upperArm$side", "body", shoulderY - m.legLen, -edge, armWorld - 90f, m.armLen * 0.52f, if (side == "L") "العضد الأيسر" else "العضد الأيمن")
             bone("foreArm$side", "upperArm$side", m.armLen * 0.52f, 0f, -8f * sg, m.armLen * 0.48f, if (side == "L") "الساعد الأيسر" else "الساعد الأيمن", JointLimit(-150f, 150f))
             bone("hand$side", "foreArm$side", m.armLen * 0.48f, 0f, 0f, m.handR * 2f, if (side == "L") "اليد اليسرى" else "اليد اليمنى", JointLimit(-70f, 70f))
-            // ثلاثة أرباع: الرجل البعيدة (اليسرى) تقرب للنص، والرجلين تميل شوية لجهة الحركة
-            val hx = m.w * 0.36f * sg * (if (side == "L") 1f - 0.4f * tq else 1f) + fd * 0.25f
+            // ثلاثة أرباع (الوجه لجهة +x): الجهة البعيدة عن الكاميرا هي اليمنى +x، فالرجل اليمنى تقرب للنص، والرجلين تميل شوية لجهة الحركة
+            val hx = m.w * 0.36f * sg * (if (side == "R") 1f - 0.4f * tq else 1f) + fd * 0.25f
             bone("thigh$side", "hips", hx, 2f, -90f, m.legLen * 0.52f, if (side == "L") "الفخذ الأيسر" else "الفخذ الأيمن")
             bone("shin$side", "thigh$side", m.legLen * 0.52f, 0f, 0f, m.legLen * 0.48f, if (side == "L") "الساق اليسرى" else "الساق اليمنى")
             bone("foot$side", "shin$side", m.legLen * 0.48f, 0f, 90f, m.handR * 1.8f, if (side == "L") "القدم اليسرى" else "القدم اليمنى", JointLimit(60f, 120f))
@@ -261,7 +261,8 @@ object MascotBuilder {
         for (side in listOf("L", "R")) {
             if ("oneEye" in m.extras && side == "R") continue
             val ox = if ("oneEye" in m.extras) ex else 0f // عين وحدة بالنص
-            val far = if (side == "L" && "oneEye" !in m.extras) 1f - 0.28f * tq else 1f
+            // العين البعيدة (جهة الالتفات +x) تنضغط وتقرب لحافة الشكل، والقريبة تبقى كاملة
+            val far = if (side == "R" && "oneEye" !in m.extras) 1f - 0.28f * tq else 1f
             val rx = (if ("oneEye" in m.extras) r * 1.5f else r * 0.86f) * far; val ry = if ("oneEye" in m.extras) r * 1.5f else r
             val big = m.eyes == "big"
             val fillE = if (big) WHITE else BLACK
@@ -313,12 +314,15 @@ object MascotBuilder {
         if ("teeth" in m.extras) { put("teeth", "mouth", vec("teeth", Organic.polyline(listOf(Pt(-mw * 0.5f, 4f), Pt(-mw * 0.3f, -4f), Pt(-mw * 0.1f, 4f), Pt(mw * 0.1f, -4f), Pt(mw * 0.3f, 4f), Pt(mw * 0.5f, -4f)), false), null, WHITE, 3f), default = false); faceSlots += "teeth" }
         check(tongue != 0)
 
-        val order = mutableListOf("shadow", "legL", "legR", "footL", "footR", "armL", "handL")
+        // ترتيب الذراعين يتبع الاتجاه: بالأمامي اليسرى ورا واليمنى كدام؛ بثلاثة أرباع اليمنى (البعيدة) تروح ورا الجسم
+        // واليسرى (القريبة من الكاميرا) تصير كدامه، حتى الإيدين تمشي ويا الاتجاه مثل المنظر الجانبي الحقيقي
+        val backArm = if (tq > 0.5f) "R" else "L"; val frontArm = if (backArm == "R") "L" else "R"
+        val order = mutableListOf("shadow", "legL", "legR", "footL", "footR", "arm$backArm", "hand$backArm")
         order += atts.keys.filter { it.startsWith("hair") && "broccoli" !in m.extras }
         order += listOf("torso", "torsoShade", "accent")
         order += atts.keys.filter { it.startsWith("hair") && "broccoli" in m.extras }
         order += faceSlots
-        order += listOf("armR", "handR")
+        order += listOf("arm$frontArm", "hand$frontArm")
         val finalSlots = order.distinct().mapNotNull { n -> slots.firstOrNull { it.name == n } }
         val missing = slots.filter { it.name !in order }
         return SkeletonData(

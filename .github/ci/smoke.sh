@@ -113,6 +113,11 @@ bc "--ez mersam.exportfmt true"; sleep 25
 bc "--es mersam.scene sun_moon"
 t=0; while [ "$(cnt 'scene export sun_moon')" -lt 1 ] && [ $t -lt 600 ]; do sleep 10; t=$((t+10)); alive || die "the app closed during the scene export"; done
 echo "scene: $(last 'scene export')" | tee -a smoke/results.txt
+# المشهد يتحول لمشروع بطبقات بمحرك الرسم ويتحمّل منه
+bc "--es mersam.sceneproj sun_moon"
+t=0; while [ "$(cnt 'sceneproj sun_moon')" -lt 1 ] && [ $t -lt 600 ]; do sleep 10; t=$((t+10)); alive || die "the app closed during the scene to project conversion"; done
+sp=$(last 'sceneproj sun_moon'); echo "sceneproj: $sp" | tee -a smoke/results.txt
+echo "$sp" | grep -q "OK layers=" || die "scene to project conversion failed"
 log | grep "export \(MP4\|WEBM\|PNG\)" | sed 's/^.*MERSAM *: /export: /' | tee -a smoke/results.txt
 bc "--ez mersam.probe true"
 t=0; while [ "$(cnt 'probe end')" -lt 1 ] && [ $t -lt 300 ]; do sleep 10; t=$((t+10)); done

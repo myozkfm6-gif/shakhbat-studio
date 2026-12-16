@@ -66,4 +66,23 @@ class MascotTest {
         }
         AwtInk.save(Picture(hw, hh, 0xFFF4EFE6.toInt(), hinks, emptyList()), "mascot_hands")
     }
+
+    /** ثلاثة أرباع وهو يمشي: الذراع البعيدة ورا الجسم، والوجه والإيدين ويا الاتجاه (يمين وقلب لليسار). */
+    @Test fun threeQuarterWalkPreview() {
+        val ids = listOf("barq", "waheed", "shabhoon", "laymoon", "qunfud", "ziryab").mapNotNull { Mascots.byId(it) }.ifEmpty { Mascots.ALL.take(6) }
+        val cw = 260; val ch = 300; val w = cw * ids.size; val h = ch * 2
+        val inks = ArrayList<com.mersam.art.Ink>()
+        ids.forEachIndexed { i, m ->
+            for (row in 0..1) {
+                val d = MascotBuilder.build(m, 1f)
+                assertTrue(d.validate().toString(), d.validate().isEmpty())
+                val sk = Skeleton(d)
+                val walk = Motion.walk(0f, 200f).toAnimation("w"); walk.apply(sk, walk.duration * 0.3f, loop = true)
+                sk.bone("root").scaleX = if (row == 0) 1f else -1f
+                sk.updateWorld()
+                inks += RigRender.items(sk, Camera(w, h, originX = i * cw + cw / 2f, originY = row * ch + ch - 50f, zoom = 1.15f)).filterIsInstance<DrawItem.Vec>().map { it.ink }
+            }
+        }
+        AwtInk.save(Picture(w, h, 0xFFF4EFE6.toInt(), inks, emptyList()), "mascots_threeq_walk")
+    }
 }

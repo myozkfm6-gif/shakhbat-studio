@@ -46,6 +46,9 @@ class ScenePlayer(val p: SceneProject, private val showText: Boolean = !p.noText
             player = Player(skeleton).apply { set(0, Track(clip.toAnimation("scene", maxOf(clip.length, p.seconds)), false)) }
         }
 
+        /** الشخصية المرحة بثلاثة أرباع: اليد اليسرى (المحلية) هي القريبة من الكاميرا دائماً، لأن الجذر ينقلب ويا الاتجاه. */
+        val turned get() = mascot != null && a.view != "front"
+        fun nearSide(t: Float): String = if (turned) "L" else if (facingAt(t) > 0) "R" else "L"
         fun facingAt(t: Float): Int = facingKeys.lastOrNull { it.first <= t }?.second ?: a.facing
 
         private fun hold(x: Float, y: Float, d: Float) = Clip().apply { key("root", Prop.TRANSLATE, 0f, x, y); key("root", Prop.TRANSLATE, d.coerceAtLeast(0.01f), x, y) }
@@ -103,7 +106,7 @@ class ScenePlayer(val p: SceneProject, private val showText: Boolean = !p.noText
                         x = tx; y = ty
                     }
                     "idle" -> main = main then hold(x, y, c.dur.coerceAtLeast(0.1f))
-                    "wave" -> overlays += shifted(Motion.wave(if (facingAt(start) > 0) "R" else "L", c.n.coerceAtLeast(1)), start)
+                    "wave" -> overlays += shifted(Motion.wave(nearSide(start), c.n.coerceAtLeast(1)), start)
                     "drink" -> overlays += shifted(Gags.drink(c.n.coerceAtLeast(1)), start)
                     "expr" -> overlays += shifted(Motion.expression(c.name.ifBlank { "smile" }), start)
                     "dizzy" -> overlays += shifted(Gags.dizzy(c.dur.coerceAtLeast(1f)), start)
@@ -217,7 +220,7 @@ class ScenePlayer(val p: SceneProject, private val showText: Boolean = !p.noText
         var minY = Float.MAX_VALUE; var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
         for (d in items) for (c in d.ink.cmds) { val q = when (c) { is Cmd.Move -> c.p; is Cmd.Line -> c.p; is Cmd.Cubic -> c.p; else -> null } ?: continue; if (q.y < minY) minY = q.y; if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x }
         if (minY == Float.MAX_VALUE) return emptyList()
-        val hand = ar.skeleton.bone(if (ar.facingAt(0f) > 0) "handR" else "handL").world
+        val hand = ar.skeleton.bone("hand" + ar.nearSide(0f)).world
         val hx = cam.sx(hand.tx); val hy = cam.sy(hand.ty)
         val cx = (minX + maxX) / 2; val r = (maxX - minX) * 0.85f + H * 0.05f; val cy = minY - H * 0.04f
         val out = ArrayList<Ink>()
@@ -234,7 +237,7 @@ class ScenePlayer(val p: SceneProject, private val showText: Boolean = !p.noText
     }
 
     private fun cup(ar: ActorRt, cam: Camera): List<Ink> {
-        val hand = ar.skeleton.bone(if (ar.facingAt(0f) > 0) "handR" else "handL").world
+        val hand = ar.skeleton.bone("hand" + ar.nearSide(0f)).world
         val x = cam.sx(hand.tx); val y = cam.sy(hand.ty)
         val s = H * 0.03f
         return listOf(
@@ -244,25 +247,33 @@ class ScenePlayer(val p: SceneProject, private val showText: Boolean = !p.noText
     }
 
     /** الإطار رقم [i] كطبقات. */
-    fun frame(i: Int): List<Layer> {
+    /** اسم الشخصية للطبقة بمشروع الاستوديو. */
+    fun actorName(ar: ActorRt): String = ar.mascot?.nameAr ?: ar.design?.nameAr ?: ar.a.id
+
+    /**
+     * نفس الإطار مقسوم لطبقات بأسماء (لتحويل المشهد لمشروع بمحرك الرسم): السماء، الخلفية، الأشياء الخلفية،
+     * كل شخصية بطبقة، الأشياء الأمامية، المقدمة والطقس. الترتيب نفسه بالضبط، فالدمج يطلع نفس [frame].
+     */
+    fun frameParts(i: Int): List<Pair<String, List<Layer>>> {
         val t = i / p.fps.toFloat()
         val look = lookAt(t)
         val camX = cameraX(t)
-        val out = ArrayList<Layer>()
-        out += skyLayer(t, look)
-        out += Layer(set.far, emptyList(), -camX * 0.45f)
-        out += Layer(set.near, if (showText) set.labels else emptyList(), -camX)
-        if (look.dark > 0.01f) out += Layer(listOf(Ink(Sets.rect(-10f, -10f, W + 20f, H + 20f), alpha(0xFF101A3C.toInt(), look.dark), null, 0f, "ظلام")))
+        val parts = ArrayList<Pair<String, List<Layer>>>()
+        parts += "السماء" to listOf(skyLayer(t, look))
+        val bg = ArrayList<Layer>()
+        bg += Layer(set.far, emptyList(), -camX * 0.45f)
+        bg += Layer(set.near, if (showText) set.labels else emptyList(), -camX)
+        if (look.dark > 0.01f) bg += Layer(listOf(Ink(Sets.rect(-10f, -10f, W + 20f, H + 20f), alpha(0xFF101A3C.toInt(), look.dark), null, 0f, "ظلام")))
         if (look.night > 0.05f) {
-            out += Layer(set.lights.filter { it.part.startsWith("far:") }.map { it.copy(fill = it.fill?.let { c -> alpha(c, look.night) }) }, emptyList(), -camX * 0.45f)
-            out += Layer(set.lights.filter { !it.part.startsWith("far:") }.map { it.copy(fill = it.fill?.let { c -> alpha(c, look.night) }) }, emptyList(), -camX)
+            bg += Layer(set.lights.filter { it.part.startsWith("far:") }.map { it.copy(fill = it.fill?.let { c -> alpha(c, look.night) }) }, emptyList(), -camX * 0.45f)
+            bg += Layer(set.lights.filter { !it.part.startsWith("far:") }.map { it.copy(fill = it.fill?.let { c -> alpha(c, look.night) }) }, emptyList(), -camX)
         }
-        // الأغراض الخلفية ثم الشخصيات ثم الأمامية
-        val inks = ArrayList<Ink>()
-        fun itemInks(front: Boolean) { for (it in p.items) if (it.front == front) { val st = Items.stateAt(it, t) ?: continue; inks += Items.draw(it.kind, st.x - camX, ground - st.y, it.size, it.color, st.rot, st.scale, t) } }
-        itemInks(false)
+        parts += "الخلفية" to bg
+        fun itemInks(front: Boolean): List<Ink> { val inks = ArrayList<Ink>(); for (it in p.items) if (it.front == front) { val st = Items.stateAt(it, t) ?: continue; inks += Items.draw(it.kind, st.x - camX, ground - st.y, it.size, it.color, st.rot, st.scale, t) }; return inks }
+        parts += "أشياء خلف" to listOf(Layer(itemInks(false)))
         for (ar in actors.sortedBy { if (it.a.sky) 0 else 1 }) {
             ar.pose(t)
+            val inks = ArrayList<Ink>()
             val cam = ar.camera(camX).let { c -> if (ar.a.sky || ar.a.y != 0f) c.copy(originY = ground - 0f) else c }
             val items = RigRender.items(ar.skeleton, cam, ar.hidden).filterIsInstance<DrawItem.Vec>()
             val umb = "umbrella" in ar.a.props
@@ -270,14 +281,18 @@ class ScenePlayer(val p: SceneProject, private val showText: Boolean = !p.noText
             inks += items.map { it.ink }
             if (umb) inks += umbrella(ar, cam, items, ar.a.propColor).drop(1)
             if ("cup" in ar.a.props) inks += cup(ar, cam)
+            parts += actorName(ar) to listOf(Layer(inks))
         }
-        itemInks(true)
-        out += Layer(inks)
-        if (set.front.isNotEmpty()) out += Layer(set.front, emptyList(), -camX)
-        if (look.dark > 0.01f) out += Layer(listOf(Ink(Sets.rect(-10f, -10f, W + 20f, H + 20f), alpha(0xFF101A3C.toInt(), look.dark * 0.35f), null, 0f, "ظلام")))
-        if (p.weather == "rain" || p.weather == "heavy_rain") out += rainLayer(t, p.weather == "heavy_rain")
-        return out
+        parts += "أشياء كدام" to listOf(Layer(itemInks(true)))
+        val fr = ArrayList<Layer>()
+        if (set.front.isNotEmpty()) fr += Layer(set.front, emptyList(), -camX)
+        if (look.dark > 0.01f) fr += Layer(listOf(Ink(Sets.rect(-10f, -10f, W + 20f, H + 20f), alpha(0xFF101A3C.toInt(), look.dark * 0.35f), null, 0f, "ظلام")))
+        if (p.weather == "rain" || p.weather == "heavy_rain") fr += rainLayer(t, p.weather == "heavy_rain")
+        parts += "المقدمة والطقس" to fr
+        return parts
     }
+
+    fun frame(i: Int): List<Layer> = frameParts(i).flatMap { it.second }
 
     /** نفس الإطار كصورة واحدة (للفحص والمعاينة على JVM). */
     fun picture(i: Int): com.mersam.art.Picture {
