@@ -30,3 +30,12 @@ for mid, label in bot.models():
         print(f"chat {label}: first word {first[0] if first else -1:.1f}s, full {time.time() - t0:.1f}s ok={bool(r.strip())}")
     except Exception as e:
         print(f"chat {label}: FAIL {type(e).__name__}")
+
+# زر اختيار النموذج: نضغط كل زر برمجياً ونتأكد إنه انحفظ، وبالأخير نرجع لنموذج السيرفر
+tok, chat = tg.creds()
+for mid, label in bot.models():
+    bot.handle({"callback_query": {"id": "0", "data": "m|" + mid[:60], "message": {"chat": {"id": int(chat)}, "message_id": 0}}}, tok, chat)
+    print(f"pick {label}: saved={bot.selected() == mid}")
+local = next(m for m, _ in bot.models() if m.startswith("local:"))
+bot.handle({"callback_query": {"id": "0", "data": "m|" + local[:60], "message": {"chat": {"id": int(chat)}, "message_id": 0}}}, tok, chat)
+print("default now:", bot.selected())

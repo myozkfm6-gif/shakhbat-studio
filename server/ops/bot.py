@@ -35,8 +35,11 @@ def models():
         req = urllib.request.Request("http://127.0.0.1:8090/v1/models", headers={"Authorization": "Bearer " + key("api.key")})
         for m in json.load(urllib.request.urlopen(req, timeout=10)).get("data", []):
             out.append(("local:" + m["id"], "🖥️ سيرفرك: " + m["id"].split("/")[-1][:30]))
+        if out: open(f"{D}/bot_local_models.json", "w").write(json.dumps(out, ensure_ascii=False))
     except Exception:
-        pass
+        # السيرفر مشغول بالرد: نستخدم آخر قائمة نجحت بدل ما تتغير الأسماء ويضيع الاختيار
+        try: out = [tuple(x) for x in json.load(open(f"{D}/bot_local_models.json", encoding="utf-8"))]
+        except Exception: pass
     if not out: out.append(("local:default", "🖥️ سيرفرك"))
     if key("jarvis.key"):
         for m in ("gpt-6.1-sol", "gpt-6-astra"):
@@ -156,10 +159,17 @@ def handle(x, tok, chat):
     if cb:
         if str(cb.get("message", {}).get("chat", {}).get("id")) != chat: return
         mid = cb.get("data", "")[2:]; names = dict(models())
+        # زر قديم أو اسم مقطوع: نطابق بالبداية، والنموذج المحلي ينقبل دائماً
+        if mid not in names:
+            mid = next((k for k in names if k.startswith(mid) or (mid.startswith("local:") and k.startswith("local:"))), mid)
         if mid in names:
             open(f"{D}/bot_model.txt", "w").write(mid)
-            api("answerCallbackQuery", {"callback_query_id": cb["id"], "text": "صار الافتراضي"})
+            api("answerCallbackQuery", {"callback_query_id": cb["id"], "text": "✅ صار الافتراضي"})
+            msg = cb.get("message", {})
+            api("editMessageReplyMarkup", {"chat_id": chat, "message_id": msg.get("message_id"), "reply_markup": json.dumps(model_keyboard())})
             send("✅ النموذج الافتراضي هسه: " + names[mid])
+        else:
+            api("answerCallbackQuery", {"callback_query_id": cb["id"], "text": "هذا النموذج ما متوفر هسه، اكتب /m من جديد", "show_alert": "true"})
         return
     m = x.get("message") or {}
     if str(m.get("chat", {}).get("id")) != chat: return   # not the owner: ignore silently
