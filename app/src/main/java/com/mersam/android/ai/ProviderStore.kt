@@ -98,7 +98,9 @@ class ProviderStore private constructor(private val context: Context) {
         val enc = when { plainKey == null -> p.keyEnc; plainKey.isBlank() -> null; else -> encrypt(plainKey.trim()) }
         val np = p.copy(keyEnc = enc)
         providers = providers.filter { it.id != p.id } + np
-        if (roles[Role.DEFAULT] == null) roles = roles + (Role.DEFAULT to p.id)
+        // بندق بطيء: ينحط للتخطيط بس، وما يصير الافتراضي للسوالف
+        if (p.preset == "bunduq") { if (roles[Role.PLANNING] == null) roles = roles + (Role.PLANNING to p.id) }
+        else if (roles[Role.DEFAULT] == null) roles = roles + (Role.DEFAULT to p.id)
         save()
     }
 

@@ -43,6 +43,11 @@ object Llm {
         Preset("nvidia", "NVIDIA NIM", "https://integrate.api.nvidia.com/v1", "openai", "meta/llama-3.3-70b-instruct", true, limitNote = "رصيد تجريبي", keyUrl = "build.nvidia.com"),
         Preset("openai", "OpenAI", "https://api.openai.com/v1", "openai", "gpt-4o-mini", true, keyUrl = "platform.openai.com"),
         Preset("anthropic", "Anthropic", "https://api.anthropic.com/v1", "anthropic", "claude-haiku-4-5", true, keyUrl = "console.anthropic.com"),
+        Preset("bunduq", "بندق (jarvisai)", "https://jarvisai.to/v1", "responses", "gpt-6.1-sol", true, trust = "experimental",
+            limitNote = "واجهة Responses بالتدفق فقط. بطيء (أول كلمة بعد 40 إلى 100 ثانية، مقاس فعلياً)، فينفع للتخطيط الثقيل مو للسوالف",
+            privacy = "وسيط طرف ثالث: نص طلبك يمر عليه؛ لا ترسل صورك أو بيانات خاصة", keyUrl = "jarvisai.to/keys"),
+        Preset("genspark", "Genspark", "https://www.genspark.ai/api/llm_proxy/v1", "openai", "", true, trust = "experimental",
+            limitNote = "يحتاج مفتاح gsk_ من حسابك؛ الحدود حسب اشتراكك", privacy = "طلباتك تروح لـGenspark", keyUrl = "genspark.ai"),
         Preset("compat", "متوافق مع OpenAI (مخصص)", "", "openai", "", true),
     )
 
@@ -119,6 +124,28 @@ object Llm {
      * رد متدفق (OpenAI SSE): الكلمات توصل أول بأول وتنعرض للمستخدم بدل ما ينتظر الرد كله.
      * [onDelta] ينادى بالنص المتجمع لحد هسه (على الأكثر كل ربع ثانية).
      */
+    /** يطلع قطعة النص من حدث بث واحد. OpenAI: choices[0].delta.content. Responses: response.output_text.delta. */
+    internal fun deltaOf(o: JObj): String? = when (val t = o.str("type")) {
+        "response.output_text.delta" -> o.str("delta")
+        "error", "response.failed" -> throw LlmError("خطأ من المزود: " + mask(o.obj("error")?.str("message") ?: o.obj("response")?.obj("error")?.str("message") ?: o.str("message", t)))
+        "" -> o.objs("choices").firstOrNull()?.obj("delta")?.str("content")
+        else -> null
+    }
+
+    /** يجمع رد Responses المتدفق من نص SSE كامل (للمسار البلا عرض حي، وللاختبارات). */
+    @Suppress("UNCHECKED_CAST")
+    internal fun collectSse(text: String): String {
+        val sb = StringBuilder()
+        for (line in text.lineSequence()) {
+            if (!line.startsWith("data:")) continue
+            val d = line.removePrefix("data:").trim()
+            if (d == "[DONE]") break
+            val o = runCatching { JObj(Json.parse(d) as Map<String, Any?>) }.getOrNull() ?: continue
+            deltaOf(o)?.let { sb.append(it) }
+        }
+        return sb.toString()
+    }
+
     private fun stream(url: String, headers: Map<String, String>, body: String, timeout: Int, onDelta: (String) -> Unit): Triple<String, Int?, String> {
         val (c, pin) = open(url)
         try {
@@ -137,7 +164,7 @@ object Llm {
                     if (d == "[DONE]") break
                     @Suppress("UNCHECKED_CAST")
                     val o = runCatching { JObj(Json.parse(d) as Map<String, Any?>) }.getOrNull() ?: continue
-                    o.objs("choices").firstOrNull()?.obj("delta")?.str("content")?.let { sb.append(it) }
+                    deltaOf(o)?.let { sb.append(it) }
                     o.obj("usage")?.numOrNull("completion_tokens")?.let { out = it.toInt() }
                     val now = System.currentTimeMillis()
                     if (now - last > 250) { last = now; runCatching { onDelta(sb.toString()) } }
@@ -251,6 +278,24 @@ object Llm {
                 val text = o.objs("choices").firstOrNull()?.obj("message")?.str("content") ?: throw LlmError("رد فارغ من المزود")
                 Reply(text, System.currentTimeMillis() - t0, o.obj("usage")?.numOrNull("prompt_tokens")?.toInt(), o.obj("usage")?.numOrNull("completion_tokens")?.toInt(), remaining(h), sourcesNote(o))
             }
+            "responses" -> {
+                if (key.isNullOrBlank()) throw LlmError("هذا المزود يحتاج مفتاح")
+                val body = mapOf("model" to model, "instructions" to system, "max_output_tokens" to maxTokens, "stream" to true,
+                    "input" to msgs.mapIndexed { i, m ->
+                        mapOf("role" to m.first, "content" to if (b64 != null && i == lastUser) listOf(
+                            mapOf("type" to "input_text", "text" to m.second),
+                            mapOf("type" to "input_image", "image_url" to "data:image/png;base64,$b64")) else m.second) })
+                val timeout = maxOf(readTimeoutMs, 180_000)
+                if (onDelta != null) {
+                    val (txt, out, _) = stream("$base/responses", jsonH + auth(), Json.write(body), timeout, onDelta)
+                    return Reply(txt, System.currentTimeMillis() - t0, null, out, null)
+                }
+                val (c, h, t) = http.send("POST", "$base/responses", jsonH + auth() + mapOf("Accept" to "text/event-stream"), Json.write(body), timeout)
+                if (c !in 200..299) json(c, t)
+                val txt = collectSse(t)
+                if (txt.isBlank()) throw LlmError("رد فارغ من المزود")
+                Reply(txt, System.currentTimeMillis() - t0, null, null, remaining(h))
+            }
             "visco" -> {
                 // واجهة بسيطة: نص واحد ونموذج، بلا أدوار. نجمع التعليمات والمحادثة بنص واحد (POST حتى النص الطويل ما ينقطع)
                 val text = buildString {
@@ -286,7 +331,7 @@ object Llm {
                 val (c, _, t) = http.send("GET", "$base/models", mapOf("x-api-key" to key, "anthropic-version" to "2023-06-01"), null, 30_000)
                 json(c, t).objs("data").map { Model(it.str("id"), it.str("display_name"), setOf("text", "vision", "tools"), false) }
             }
-            "openai" -> {
+            "openai", "responses" -> {
                 val (c, _, t) = http.send("GET", "$base/models", if (key.isNullOrBlank()) emptyMap() else mapOf("Authorization" to "Bearer $key"), null, 30_000)
                 json(c, t).objs("data").map { m ->
                     val inputs = m.obj("architecture")?.strs("input_modalities").orEmpty()

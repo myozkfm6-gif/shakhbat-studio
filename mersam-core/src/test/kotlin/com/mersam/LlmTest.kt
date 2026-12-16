@@ -86,4 +86,31 @@ class LlmTest {
         val e = runCatching { Llm.chat("visco", "https://viscodev.x10.mx/F-v4", "gen-ai", null, "s", listOf("user" to "hi"), 50, http) }.exceptionOrNull()
         assertTrue(e is Llm.LlmError)
     }
+
+    @Test fun responses_sse_bunduq() {
+        val sse = "event: response.created\ndata: {\"type\":\"response.created\"}\n\n: PING\n\n" +
+            "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"delta\":\"مرح\"}\n\n" +
+            "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"delta\":\"با\"}\n\n" +
+            "event: response.completed\ndata: {\"type\":\"response.completed\"}\n\n"
+        val f = Fake(200, sse)
+        val r = Llm.chat("responses", "https://jarvisai.to/v1", "gpt-6.1-sol", "sk-abcdefghijklmnop", "تعليمات", listOf("user" to "قل مرحبا"), 30, f)
+        assertEquals("https://jarvisai.to/v1/responses", f.url)
+        assertEquals("مرحبا", r.text)
+        assertTrue(f.payload!!.contains("\"stream\":true")); assertTrue(f.payload!!.contains("\"instructions\""))
+        assertTrue(f.payload!!.contains("\"input\"")); assertTrue(f.payload!!.contains("max_output_tokens"))
+        // خطأ داخل البث يطلع كخطأ مفهوم ويخفي المفتاح
+        val bad = Fake(200, "data: {\"type\":\"error\",\"message\":\"bad key sk-abcdefghijklmnop\"}\n\n")
+        val e = fails { Llm.chat("responses", "https://jarvisai.to/v1", "gpt-6.1-sol", "sk-abcdefghijklmnop", "s", listOf("user" to "x"), 10, bad) }
+        assertTrue(e.message!!.contains("••••")); assertTrue(!e.message!!.contains("abcdefghijklmnop"))
+        // بدون مفتاح ما يرسل
+        fails { Llm.chat("responses", "https://jarvisai.to/v1", "gpt-6.1-sol", null, "s", listOf("user" to "x"), 10, f) }
+        assertEquals("responses", Llm.preset("bunduq")!!.protocol)
+        assertEquals("https://www.genspark.ai/api/llm_proxy/v1", Llm.preset("genspark")!!.base)
+    }
+
+    @Test fun responses_models_list() {
+        val f = Fake(200, """{"data":[{"id":"gpt-6.1-sol","display_name":"GPT-6.1 Sol"},{"id":"gpt-6-astra"}]}""")
+        val m = Llm.models("responses", "https://jarvisai.to/v1", "sk-abcdefghijklmnop", f)
+        assertEquals(listOf("gpt-6.1-sol", "gpt-6-astra"), m.map { it.id }); assertEquals("https://jarvisai.to/v1/models", f.url)
+    }
 }
