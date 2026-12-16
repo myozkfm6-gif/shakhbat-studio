@@ -20,8 +20,8 @@ jobs:
           print("== pollinations models list")
           try: print(urllib.request.urlopen(urllib.request.Request("https://text.pollinations.ai/models", headers={"User-Agent": "ShakhbatStudio/1.0"}), timeout=30).read()[:1500])
           except Exception as e: print("ERR", e)
-          for m in ["openai", "openai-fast", "openai-large", "mistral", "qwen-coder", "deepseek", "gemini", "llama"]:
-              print("pollinations", m, post("https://text.pollinations.ai/openai", {"model": m, "messages": msg, "max_tokens": 60})); time.sleep(16)
+          for m in ["openai-fast", "openai-large", "qwen-coder", "deepseek", "llama"]:
+              print("pollinations", m, post("https://text.pollinations.ai/openai", {"model": m, "messages": msg, "max_tokens": 60})); time.sleep(50)
           print("== kilo free models")
           d = json.load(urllib.request.urlopen(urllib.request.Request("https://ai-gateway.kilo.ai/api/v1/models", headers={"User-Agent": "ShakhbatStudio/1.0"}), timeout=30))
           free = [m["id"] for m in d.get("data", []) if m["id"].endswith(":free") or (m.get("pricing", {}).get("prompt") == "0" and m.get("pricing", {}).get("completion") == "0")]
