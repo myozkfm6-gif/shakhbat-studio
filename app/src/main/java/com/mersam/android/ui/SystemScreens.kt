@@ -101,7 +101,12 @@ fun ProvidersScreen() {
             Card {
                 Column {
                     ToggleRow("الاتصال بالنماذج", "اختياري. بدونه شخبط يرسم ويشتغل كامل بمعرفته المحلية. لما يتفعل، المحادثة والقصص تنرسل للمزود الي تختاره.", store.enabled) { store.setEnabled(it); tick++ }
-                    ToggleRow("السلسلة المجانية بدون مفتاح", "تضيف تلقائياً OVHcloud ثم Kilo. إذا فشل مزودك يجربهم بالترتيب.", store.keylessChain) { store.setKeylessChain(it); tick++ }
+                    ToggleRow("السلسلة المجانية بدون مفتاح", "تضيف تلقائياً المزودين المجانيين (Pollinations ثم Kilo). إذا فشل مزودك يجربهم بالترتيب.", store.keylessChain) { store.setKeylessChain(it); tick++ }
+                    run {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        var pub by remember { mutableStateOf(com.shakhbat.app.BotLink.publishOn(ctx)) }
+                        ToggleRow("انشر أعمالي بقناة «بهاء» بتيليجرام", "كل رسمة أو فيديو يكمل ينرسل للقناة عن طريق سيرفرك (يحتاج «عقل شخبط» مفعّل). أوامر البوت (/draw والصور) يرسمها شخبط هنا.", pub) { pub = it; com.shakhbat.app.BotLink.setPublish(ctx, it) }
+                    }
                     if (store.keylessChain) Text("تنبيه خصوصية: الرسائل تنرسل لخوادم مجانية خارجية وبعضها ممكن يسجلها. صورك وذاكرتك ما تنرسل إلا بموافقتك.", color = p.bad, fontSize = 12.sp)
                     Text("المفاتيح تنشفر داخل Android Keystore، ما تنعرض كاملة، وما تنكتب بالسجلات ولا تطلع وية التطبيق.", color = p.text2, fontSize = 12.sp)
                 }

@@ -197,6 +197,15 @@ class ProviderStore private constructor(private val context: Context) {
         }.start()
     }
 
+    /** عنوان بوابة سيرفرك (بدون /v1) ومفتاحها، إذا مزود «عقل شخبط» مفعّل. */
+    fun brainGateway(): Pair<String, String>? {
+        val p = providers.firstOrNull { it.preset == "brain" && it.enabled } ?: return null
+        val key = keyOf(p) ?: return null
+        val url = (runCatching { Llm.cleanBase(p.baseUrl) }.getOrNull() ?: return null).removeSuffix("/v1")
+        if (!url.startsWith("https://") || "://SERVER" in url) return null
+        return url to key
+    }
+
     /** مصادر الكتب لآخر رد (من عقل شخبط فقط؛ فارغة لباقي المزودين). */
     @Volatile var lastSources: String = ""
 

@@ -81,6 +81,7 @@ class MersamActivity : ComponentActivity() {
         ErrorCenter.trace("فتح التطبيق")
         enableEdgeToEdge()
         val mgr = ProductionManager.get(this)
+        com.shakhbat.app.BotLink.start(this)
         if (savedInstanceState == null) smokeHook(intent)
         if (com.vibetoon.BuildConfig.SMOKE && !smokeRx) {
             // اختبار المحاكي: بث يوصل حتى لو المحرر فوق الدردشة (am start ما يوصل لنشاط تحت نشاط singleTask)

@@ -99,6 +99,8 @@ class Works private constructor(private val c: Context) : SQLiteOpenHelper(c, "s
             put("review", review); thumb?.let { put("thumb", it) }
         }
         com.mersam.android.ai.ProviderStore.get(c).reportEvent(if (failed > 0 && shot == null) "task_failed" else "drawing", w.name)
+        // الرسمة الكاملة تنزل بقناة بهاء (بطلب المستخدم)
+        if (shot != null && failed == 0) thumb?.let { com.shakhbat.app.BotLink.publish(c, File(it), "photo", "🎨 ${w.name}") }
     }
 
     /** صورة أو فيديو أو ملف منتج (تصدير، صورة مرجعية من FreeImgGen...). */
@@ -111,6 +113,10 @@ class Works private constructor(private val c: Context) : SQLiteOpenHelper(c, "s
         })
         if (kind == "video" || kind == "frames")
             com.mersam.android.ai.ProviderStore.get(c).reportEvent("video", name, mapOf("seconds" to durationMs / 1000.0, "frames" to frames))
+        when {
+            kind == "video" && file.extension.lowercase() == "mp4" -> com.shakhbat.app.BotLink.publish(c, file, "video", "🎬 $name")
+            file.extension.lowercase() in setOf("png", "jpg", "jpeg") -> com.shakhbat.app.BotLink.publish(c, file, "photo", "🖼️ $name")
+        }
         return get(id)!!
     }
 
