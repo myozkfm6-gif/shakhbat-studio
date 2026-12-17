@@ -26,6 +26,12 @@ import logging
 from app.config import read_secret, settings
 
 log = logging.getLogger("shakhbat.agents")
+# نماذج «تفكر» مخفي: بدون هذي الإعدادات تصرف كل التوكنات بالتفكير وترجع رد فاضي (مقاس بـkilo-probe)
+MODEL_EXTRA = {
+    "nvidia/nemotron-3.5-super-vl:free": {"reasoning": {"enabled": False}},   # 14 ث فاضي ← 3 ث JSON
+    "z-ai/glm-5.3:free": {"reasoning": {"max_tokens": 200}},                   # التفكير إجباري؛ نحدده ← 4.5 ث
+    "nvidia/nemotron-3-ultra-550b-a55b:free": {"reasoning": {"max_tokens": 300}},
+}
 UA = "ShakhbatStudio/1.0 (agents)"   # Cloudflare عند بندق يرفض عميل بايثون الافتراضي
 
 
@@ -59,7 +65,7 @@ def build_providers() -> list[Provider]:
     known = {
         "bunduq": lambda: Provider("bunduq", "https://jarvisai.to/v1", settings.agent_model_bunduq, "responses", read_secret("jarvis.key")),
         "kilo": lambda: [Provider("kilo" if i == 0 else f"kilo{i + 1}", "https://ai-gateway.kilo.ai/api/v1", m, "chat", "",
-                                  group="kilo", timeout=settings.kilo_timeout_seconds)
+                                  group="kilo", timeout=settings.kilo_timeout_seconds, extra=dict(MODEL_EXTRA.get(m, {})))
                          for i, m in enumerate(dict.fromkeys([settings.agent_model_kilo] + [x.strip() for x in settings.agent_models_kilo.split(",") if x.strip()]))],
         "local": lambda: Provider("local", settings.gateway_url + "/v1", settings.agent_model_local, "chat", read_secret("api.key"),
                                   extra={"rag": False, "enable_thinking": False}),

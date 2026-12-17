@@ -26,15 +26,15 @@ class Settings(BaseSettings):
     model_name: str = ""
     # تغيير النموذج بدون تعديل كود: AGENT_MODEL_<PROVIDER>=اسم
     agent_model_bunduq: str = "gpt-6.1-sol"
-    agent_model_kilo: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
+    agent_model_kilo: str = "nvidia/nemotron-3.5-super-vl:free"
     # مجموعة نماذج Kilo المجانية: الطلبات تتوزع عليها بالتناوب حتى ما يوصل نموذج واحد لحد المعدل،
     # والي يرد 429 أو يتأخر ينركن دقيقة ويروح الطلب فوراً للي بعده (بدل انتظار أو مزود بطيء)
-    agent_models_kilo: str = ("nvidia/nemotron-3-ultra-550b-a55b:free,z-ai/glm-5.3:free,"
-                              "nvidia/nemotron-3.5-super-vl:free,upstage/solar-mini-4-5-free")
+    agent_models_kilo: str = ("nvidia/nemotron-3.5-super-vl:free,z-ai/glm-5.3:free,"
+                              "nvidia/nemotron-3-ultra-550b-a55b:free,upstage/solar-mini-4-5-free")
     # نماذج خفيفة سريعة بس ضعيفة بالرسم: ما تستلم شغل الوكلاء الثقيلين (heavy_agents)
     light_models: str = "upstage/solar-mini-4-5-free"
     heavy_agents: str = "drawing,animator,planner,code_engineer"
-    kilo_timeout_seconds: int = 60
+    kilo_timeout_seconds: int = 45
     cooldown_seconds: int = 60
     agent_model_local: str = "shakhbat"
     max_concurrent_jobs: int = 2          # مهام فريق بنفس الوقت (2 vCPU)
