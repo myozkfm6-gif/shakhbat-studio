@@ -46,7 +46,10 @@ echo "SCENARIO6 PASS" | tee -a smoke/results.txt
 # غرفة الاجتماعات: الوكلاء تكلموا ويا بعض أثناء الرسم
 log | grep "meeting end" | tail -1 | sed 's/^.*MERSAM *: /  /' | tee -a smoke/results.txt
 ml=$(log | grep "meeting end" | tail -1 | sed -E 's/.*lines=([0-9]+).*/\1/')
+adb shell input keyevent KEYCODE_BACK; sleep 3   # نطلع من شاشة الرسم (فوق الشاشة الرئيسية)
 adb shell "am broadcast -a com.shakhbat.SMOKE -p $pkg --es mersam.page MEETING" >/dev/null; sleep 4; shot u-meeting
+adb shell input swipe 540 1600 540 600 300; sleep 2; shot u-meeting-2
+adb shell am start -n $act >/dev/null; sleep 2
 [ "${ml:-0}" -ge 2 ] && echo "MEETING PASS lines=$ml" | tee -a smoke/results.txt || echo "MEETING FAIL lines=${ml:-0}" | tee -a smoke/results.txt
 
 # يكمل بالخلفية: نطلب رسم ونطلع من التطبيق فوراً
@@ -61,7 +64,7 @@ log | grep -E "team result key=studio|agent work end|agent exec waits|agent work
 alive || die "background: the app process died while outside"
 sleep 2; nn=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -cE "shakhbat_replies|shakhbat_work")
 echo "  shakhbat notifications: $nn" | tee -a smoke/results.txt
-adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2; shot v-notification; adb shell cmd statusbar collapse >/dev/null 2>&1
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || adb shell service call statusbar 1 >/dev/null 2>&1; sleep 3; adb exec-out screencap -p > smoke/v-notification.png; adb shell cmd statusbar collapse >/dev/null 2>&1
 [ "${nn:-0}" -ge 1 ] || die "background: no notification while outside the app"
 adb shell am start -n $act >/dev/null; echo "  back in the app" | tee -a smoke/results.txt
 t=0; until [ "$(cnt 'agent result key=studio .*state=DONE')" -gt "$dn" ]; do sleep 5; t=$((t+5)); [ $t -ge 600 ] && die "background: the drawing did not finish after returning"; done
