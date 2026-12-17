@@ -27,7 +27,7 @@ jobs:
           for i in 1 2 3; do command -v sshpass >/dev/null && break; sudo apt-get install -y -qq sshpass >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null 2>&1; sleep 5; }; done; command -v sshpass >/dev/null || { echo "sshpass install failed"; exit 1; }
           echo "::add-mask::$H"
           mkdir -p ~/.ssh
-          for i in 1 2 3 4 5; do ssh-keyscan -T 20 -p "$P" "$H" > ~/.ssh/known_hosts 2>/dev/null; test -s ~/.ssh/known_hosts && break; echo "keyscan retry $i"; sleep 15; done
+          for i in 1 2 3 4 5; do ssh-keyscan -T 30 -p "$P" "$H" > ~/.ssh/known_hosts 2>/dev/null || true; test -s ~/.ssh/known_hosts && break; echo "keyscan retry $i"; sleep 15; done
           test -s ~/.ssh/known_hosts || { echo "server not reachable over ssh"; exit 1; }
           B=""; for i in 1 2 3; do B=$(sshpass -e ssh -o ConnectTimeout=30 -p "$P" "$U@$H" "cd /opt/shakhbat/ops && python3 -c 'import base64,json;from tg import new_pair_code,app_link;l=app_link();assert l;print(base64.urlsafe_b64encode(json.dumps({\"u\":l,\"c\":new_pair_code(20)}).encode()).decode().rstrip(\"=\"))'") && [ -n "$B" ] && break; echo "pair retry $i"; sleep 15; done
           test -n "$B" || { echo "no pairing code"; exit 1; }
