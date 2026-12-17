@@ -78,6 +78,14 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // ROBO_DIR: مجلد فيه android-all-instrumented (بيئة بدون إنترنت كامل)، SHOT_DIR: وين تنحفظ لقطات الشاشات
+        unitTests.all { t ->
+            System.getenv("ROBO_DIR")?.let { t.systemProperty("robolectric.offline", "true"); t.systemProperty("robolectric.dependency.dir", it) }
+            System.getenv("SHOT_DIR")?.let { t.systemProperty("shot.dir", it) }
+        }
+    }
 }
 
 dependencies {
@@ -94,6 +102,8 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
 
     testImplementation("junit:junit:4.13.2")
+    // لقطات شاشات Compose على الجهاز الافتراضي (Robolectric) بدون محاكي: نشوف الشاشة صورة حقيقية
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }
 
 // По запросу (задача exportDebugApk) debug-APK копируется в Downloads\VibeToon\apk с именем VibeToon-<дата-время>-debug.apk,
