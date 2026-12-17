@@ -20,3 +20,10 @@ echo "== failed ssh attempts (24h)"; journalctl -u ssh --since "24 hours ago" --
 echo "== suspicious names"; ps -eo pid,comm,args | grep -iE "xmrig|kdevtmpfs|kinsing|minerd|cryptonight|\.x86_64|/tmp/|/dev/shm/" | grep -v grep | head
 ls -la /tmp /dev/shm 2>/dev/null | head -20
 echo "== systemd services enabled"; systemctl list-unit-files --state=enabled --no-pager | head -40
+echo "== uptime / boots"; uptime; who -b; journalctl --list-boots --no-pager 2>/dev/null | tail -3
+echo "== OOM / hung (this and previous boot)"; journalctl -k -b 0 --no-pager 2>/dev/null | grep -iE "out of memory|oom-kill|killed process|hung task|soft lockup" | tail -8
+journalctl -k -b -1 --no-pager 2>/dev/null | grep -iE "out of memory|oom-kill|killed process|hung task|soft lockup" | tail -8
+echo "== memory + swap"; free -m; swapon --show
+echo "== heaviest memory"; ps -eo pid,pcpu,pmem,rss,etime,comm --sort=-rss | head -8
+echo "== shakhbat services cpu time"; for u in shakhbat-a shakhbat-brain shakhbat-agents shakhbat-bot; do systemctl show $u -p CPUUsageNSec -p MemoryCurrent -p NRestarts -p ActiveEnterTimestamp 2>/dev/null | tr '\n' ' '; echo " <- $u"; done
+echo "== pressure"; cat /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io 2>/dev/null
