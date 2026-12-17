@@ -53,13 +53,18 @@ adb shell "am broadcast -a com.shakhbat.SMOKE -p $pkg --es mersam.page MEETING" 
 before=$(cnt "agent work end"); dn=$(cnt "agent result key=studio .*state=DONE")
 bc "--es mersam.session studio --es mersam.say 'ارسم قطة صغيرة قاعدة'"
 sleep 2; adb shell input keyevent KEYCODE_HOME; echo "== 02-background: left the app" | tee -a smoke/results.txt
-t=0; until [ "$(cnt 'agent work end')" -gt "$before" ]; do sleep 10; t=$((t+10)); [ $t -ge 1500 ] && die "background: no reply while outside the app"; done
-log | grep -E "agent work end|agent exec waits|agent work service" | tail -3 | sed 's/^.*MERSAM *: /  /' | tee -a smoke/results.txt
+# برا التطبيق: الفريق يكمل ويرد، والرسم ينتظرك (أندرويد يمنع فتح شاشة من الخلفية) ويطلع إشعار «جاهز»
+w0=$(cnt "agent exec waits"); tr0=$(cnt "team result key=studio")
+t=0; until [ "$(cnt 'agent exec waits')" -gt "$w0" ] || [ "$(cnt 'agent work end')" -gt "$before" ]; do sleep 10; t=$((t+10)); [ $t -ge 1500 ] && die "background: no reply while outside the app"; done
+[ "$(cnt 'team result key=studio')" -gt "$tr0" ] || die "background: the team did not finish while outside the app"
+log | grep -E "team result key=studio|agent work end|agent exec waits|agent work service" | tail -3 | sed 's/^.*MERSAM *: /  /' | tee -a smoke/results.txt
 alive || die "background: the app process died while outside"
-adb shell dumpsys notification --noredact 2>/dev/null | grep -c "shakhbat_replies" | sed 's/^/  reply notifications: /' | tee -a smoke/results.txt
-shot v-notification-home
-[ "$(cnt 'agent work end visible=false')" -ge 1 ] || die "background: the reply did not finish while outside the app"
+sleep 2; nn=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -cE "shakhbat_replies|shakhbat_work")
+echo "  shakhbat notifications: $nn" | tee -a smoke/results.txt
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2; shot v-notification; adb shell cmd statusbar collapse >/dev/null 2>&1
+[ "${nn:-0}" -ge 1 ] || die "background: no notification while outside the app"
 adb shell am start -n $act >/dev/null; echo "  back in the app" | tee -a smoke/results.txt
-t=0; until [ "$(cnt 'agent result key=studio .*state=DONE')" -gt "$dn" ] || [ "$(cnt 'agent exec waits')" -eq 0 -a $t -ge 30 ]; do sleep 5; t=$((t+5)); [ $t -ge 600 ] && break; done
+t=0; until [ "$(cnt 'agent result key=studio .*state=DONE')" -gt "$dn" ]; do sleep 5; t=$((t+5)); [ $t -ge 600 ] && die "background: the drawing did not finish after returning"; done
+log | grep "agent result key=studio" | tail -1 | sed 's/^.*MERSAM *: /  /' | tee -a smoke/results.txt
 sleep 3; shot w-background-done
 echo "BACKGROUND PASS" | tee -a smoke/results.txt
