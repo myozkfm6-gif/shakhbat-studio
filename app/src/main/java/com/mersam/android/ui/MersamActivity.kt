@@ -82,6 +82,7 @@ class MersamActivity : ComponentActivity() {
         enableEdgeToEdge()
         val mgr = ProductionManager.get(this)
         com.shakhbat.app.BotLink.start(this)
+        com.shakhbat.app.AgentWork.init(this)   // قبل onStart حتى يحسب هاي الشاشة ظاهرة
         // مرة وحدة: صلاحية الإشعارات حتى يوصلك رد شخبط إذا طلعت من التطبيق وهو يفكر أو يرسم
         val np = getSharedPreferences("shakhbat_ui", MODE_PRIVATE)
         if (android.os.Build.VERSION.SDK_INT >= 33 && !np.getBoolean("asked_notif", false) &&

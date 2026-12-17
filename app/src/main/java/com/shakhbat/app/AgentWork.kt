@@ -30,7 +30,15 @@ object AgentWork {
     private var hooked = false
     @Volatile var lastStatus = "شخبط يفكر…"; private set
 
-    val appVisible: Boolean get() = started > 0
+    /** التطبيق ظاهر للمستخدم؟ العدّاد يبدأ من أول ما ينادى init، فإذا انفتحت شاشة قبله نسأل النظام مباشرة
+     *  (هذا كان يخلي الرسم ينتظر والتطبيق مفتوح). */
+    val appVisible: Boolean get() = started > 0 || processForeground()
+
+    private fun processForeground(): Boolean = runCatching {
+        val st = android.app.ActivityManager.RunningAppProcessInfo()
+        android.app.ActivityManager.getMyMemoryState(st)
+        st.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND   // مو FOREGROUND_SERVICE: خدمتنا الأمامية ما تحسب ظهور
+    }.getOrDefault(false)
 
     /** يتسجل مرة وحدة: يعدّ الشاشات الظاهرة حتى نعرف إذا المستخدم برا التطبيق. */
     fun init(c: Context) {
