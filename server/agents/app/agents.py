@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from app import protocol, tools
+from app import dialect, protocol, tools
 from app.config import settings
 from app.model_client import ModelClient
 
@@ -154,6 +154,9 @@ def build_context(spec: AgentSpec, st: dict) -> str:
         "drawing_report": st.get("drawing_report"), "result": st.get("result_text"),
     }
     ctx = {k: src.get(k) for k in spec.inputs if src.get(k) not in (None, [], {}, "")}
+    g = dialect.gloss(str(p.get("message", "")))
+    if g:
+        ctx["dialect_words"] = g
     talk = [f"{m['name_ar']}: {m['text']}" for m in (st.get("meeting") or [])[-8:]]
     if talk:
         ctx["meeting"] = talk
@@ -165,6 +168,8 @@ def build_context(spec: AgentSpec, st: dict) -> str:
         brief = {k: v for k, v in ctx.items() if k not in ("message", "canvas", "engine_capabilities")}
         if brief:
             lines.insert(0, "خطة الفريق (التزم بيها):\n" + json.dumps(brief, ensure_ascii=False)[:5000])
+        if g:
+            lines.append(g)
         if p.get("knowledge"):
             lines.insert(0, "ملاحظات فنية من مراجع شخبط:\n" + str(p["knowledge"])[:1500])
         return "\n\n".join(lines)

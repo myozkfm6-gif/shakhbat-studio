@@ -154,7 +154,7 @@ class Renderer:
         elif t == "ellipse":
             self._stroke(ellipse_pts(a["cx"], a["cy"], a["rx"], a["ry"], a.get("rot", 0)), False)
         elif t == "fill":
-            self._fill(smooth(a["pts"], True), a["color"], a.get("opacity", 1))
+            self._fill([tuple(q) for q in a["pts"]], a["color"], a.get("opacity", 1))   # مثل fill.lasso: النقاط كما هي
         elif t == "fill_ellipse":
             self._fill(ellipse_pts(a["cx"], a["cy"], a["rx"], a["ry"], a.get("rot", 0)), a["color"], a.get("opacity", 1))
         elif t == "frame_new":

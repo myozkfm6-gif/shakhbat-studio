@@ -299,3 +299,14 @@ def test_drawing_continues_over_turns_and_animation_needs_frames():
                                                                                    {"t": "line", "pts": [[0, 400], [1000, 400]]}]})
     probs = protocol.structure_problems(ok, "animation")
     assert not any("إطارات" in p or "مرتين" in p for p in probs), probs
+
+
+def test_iraqi_words_reach_the_drawer():
+    from app import dialect
+    from app.agents import AGENTS, build_context
+    g = dialect.gloss("ارسم بزونة نايمة على الكنبة، وجهال يلعبون")
+    for w in ("بزونة = قطة", "كنبة = أريكة", "جهال = أطفال", "نايمة"):
+        assert w in g, g
+    st = {"payload": {"message": "ارسم بزونة نايمة"}, "outputs": {}}
+    assert "بزونة = قطة" in build_context(AGENTS["drawing"], st)
+    assert dialect.gloss("ارسم قطة") == ""
