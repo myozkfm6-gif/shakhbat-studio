@@ -77,6 +77,7 @@ jobs:
                      echo "== live test on this server (real KB, real models)"
                      cd $D/agents-src && SHAKHBAT_HOME=$D DATA_DIR=/tmp/agents-livetest timeout 3000 $D/venv-agents/bin/python live_test.py --providers "$(sed -n "s/^AGENT_PROVIDERS=//p" $D/agents.env)" --out /tmp/agents_live.json 2>&1 | grep -v -i warning
                      echo "REPORT_JSON $(python3 -c "import json;print(json.dumps(json.load(open(\"/tmp/agents_live.json\")),ensure_ascii=False))" 2>/dev/null | head -c 60000)"
+                     echo "== model failures by provider/status (last 60 min)"; journalctl -u shakhbat-agents --no-pager --since "-60 min" | grep -o "model fail .*" | sed -E "s/agent=[a-z_]+ //; s/(status=[0-9]+).*/\\1/" | sort | uniq -c | sort -rn | head -20
                      echo "== resources"; free -m | head -2; cat /proc/loadavg; systemctl show shakhbat-agents -p MemoryCurrent -p NRestarts; journalctl -u shakhbat-agents --no-pager --since "-60 min" | grep -ci "error\|traceback"; rm -rf /tmp/agents-livetest' ;;
             kb)      git fetch -q --depth 1 origin claude/kb-private && git show FETCH_HEAD:index.enc > /tmp/index.enc
                      printf '%s' "$KB_PASS" > /tmp/kbp; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/index.enc -out /tmp/index.json.gz -pass file:/tmp/kbp; rm -f /tmp/kbp

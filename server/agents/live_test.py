@@ -113,6 +113,11 @@ SCENARIOS = [
 ]
 
 
+import logging
+logging.basicConfig(level=logging.INFO, format="%(levelname).1s %(message)s")
+for _n in ("httpx", "httpcore"): logging.getLogger(_n).setLevel(logging.WARNING)
+
+
 async def main():
     client = ModelClient()
     print("providers:", [p["id"] + ":" + p["model"] for p in client.describe()], flush=True)

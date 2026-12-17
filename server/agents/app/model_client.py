@@ -21,9 +21,11 @@ from dataclasses import dataclass, field
 from typing import Awaitable, Callable
 
 import httpx
+import logging
 
 from app.config import read_secret, settings
 
+log = logging.getLogger("shakhbat.agents")
 UA = "ShakhbatStudio/1.0 (agents)"   # Cloudflare عند بندق يرفض عميل بايثون الافتراضي
 
 
@@ -134,6 +136,9 @@ class ModelClient:
         if not self.providers:
             raise ModelError("ماكو مزود نموذج مضبوط على السيرفر (agents.env)")
         order = self._order()
+        if agent in {a.strip() for a in settings.heavy_agents.split(",")}:
+            light = {m.strip() for m in settings.light_models.split(",") if m.strip()}
+            order = [p for p in order if p.model not in light] or order
         last: Exception | None = None
         for idx, p in enumerate(order):
             final = idx == len(order) - 1
@@ -157,6 +162,8 @@ class ModelClient:
                     last = e
                     u.failures += 1; self.provider_usage[p.id].failures += 1
                     status = getattr(e, "status", 0)
+                    log.warning("model fail agent=%s provider=%s model=%s status=%s %s", agent, p.id, p.model, status,
+                                mask(f"{type(e).__name__}: {e}")[:220])
                     if status in (400, 401, 403, 404):
                         self.benched[p.id] = time.time() + 600
                         break

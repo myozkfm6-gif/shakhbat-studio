@@ -192,5 +192,7 @@ async def usage():
 
 
 if __name__ == "__main__":
+    import logging
+    logging.basicConfig(level=logging.INFO, format="%(levelname).1s %(name)s %(message)s")
     import uvicorn
     uvicorn.run(app, host=settings.host, port=settings.port, workers=1, log_level="warning")
