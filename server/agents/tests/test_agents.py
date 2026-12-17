@@ -255,3 +255,47 @@ def test_meeting_room_lines_flow_between_agents():
     assert "chat" not in (r["outputs"].get("planner") or {})          # الدردشة مو جزء من مخرجات الوكيل
     # الرسام شاف كلام الفريق
     assert "خلي الألوان دافية" in [c for a, c in fake.calls if a == "drawing"][0]
+
+
+def test_drawing_continues_over_turns_and_animation_needs_frames():
+    """الرسام يقول next=continue: السيرفر يعطيه دور ثاني ويدمج الأفعال (مثل التطبيق). والتحريك بدون إطارات يتعلّم مشكلة."""
+    import asyncio, json as _j
+    from app import protocol
+    from app.graph import run_workflow
+
+    turn1 = {"say": "أبدي بالسما والشارع", "plan": "sky top, street bottom", "next": "continue", "actions": [
+        {"t": "part", "name": "sky"}, {"t": "fill", "pts": [[0, 0], [1000, 0], [1000, 500], [0, 500]], "color": "#FF9A8B"},
+        {"t": "line", "pts": [[0, 500], [1000, 500]]},
+        {"t": "part", "name": "street"}, {"t": "fill", "pts": [[0, 800], [1000, 800], [1000, 1000], [0, 1000]], "color": "#8B7355"},
+        {"t": "line", "pts": [[0, 800], [1000, 800]]}]}
+    turn2 = {"say": "كملت البيوت والنخلة", "next": "wait", "actions": [
+        {"t": "part", "name": "house"}, {"t": "fill", "pts": [[100, 500], [450, 500], [450, 800], [100, 800]], "color": "#D2B48C"},
+        {"t": "line", "pts": [[100, 500], [450, 500], [450, 800]]},
+        {"t": "part", "name": "palm_trunk"}, {"t": "line", "pts": [[750, 800], [760, 450]]},
+        {"t": "part", "name": "palm_leaves"}, {"t": "ellipse", "cx": 760, "cy": 430, "rx": 90, "ry": 40},
+        {"t": "part", "name": "sun"}, {"t": "fill_ellipse", "cx": 500, "cy": 420, "rx": 60, "ry": 60, "color": "#FFC145"}]}
+    seen = []
+
+    class Two:
+        usage = {}; provider_usage = {}
+        async def complete(self, agent, system, msgs, max_tokens, temperature, on_delta=None):
+            if agent == "drawing":
+                seen.append(msgs[-1]["content"])
+                return _j.dumps(turn1 if len(seen) == 1 else turn2, ensure_ascii=False), "mock"
+            if agent == "critic":
+                return '{"verdict":"ok","score":8,"issues":[]}', "mock"
+            return '{"goal":"x","steps":[],"agents":[],"palette":["#fff"],"style":"x","shots":[],"setting":"x","elements":[],"layers":[]}', "mock"
+        def describe(self): return []
+
+    r = asyncio.run(run_workflow({"message": "ارسم مشهد كامل: شارع بغدادي وقت الغروب ويا بيوت ونخلة", "source": "test"}, Two()))
+    assert len(seen) == 2 and "الطبقات المرسومة: sky، street" in seen[1]
+    parts = r["drawing_report"]["stats"]["parts"]
+    assert parts == ["sky", "street", "house", "palm_trunk", "palm_leaves", "sun"], parts
+    assert not r["drawing_report"]["problems"]
+
+    anim = protocol.check({"say": "", "next": "wait", "actions": turn1["actions"]})
+    assert any("إطارات" in p for p in protocol.structure_problems(anim, "animation"))
+    ok = protocol.check({"say": "", "next": "wait", "actions": turn1["actions"] + [{"t": "frame_new"}, {"t": "part", "name": "sky"},
+                                                                                   {"t": "line", "pts": [[0, 400], [1000, 400]]}]})
+    probs = protocol.structure_problems(ok, "animation")
+    assert not any("إطارات" in p or "مرتين" in p for p in probs), probs

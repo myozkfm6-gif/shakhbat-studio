@@ -33,6 +33,8 @@ class State(TypedDict, total=False):
     drawing_report: dict
     result_text: str
     fixes_left: int
+    continues_left: int
+    continue_draw: dict
     executed: int
     character_saved: dict
     status: str
@@ -68,7 +70,7 @@ async def node_supervisor(st: State, config: RunnableConfig) -> State:
                "text": f"هلا شباب، عدنا طلب جديد: «{str(p.get('message', ''))[:90]}». " + (f"نبدي بـ{who}، وكل واحد يحجي رأيه للي بعده." if who else "")}
     _emit(config)({"type": "chat", **opening})
     return {"kind": kind, "dialect": dia, "stages": stages, "idx": 0, "steps": [], "outputs": {}, "stored_characters": stored,
-            "fixes_left": 1, "executed": 0, "status": "running", "meeting": [opening]}
+            "fixes_left": 1, "continues_left": 3, "executed": 0, "status": "running", "meeting": [opening]}
 
 
 def run_checks(st: dict) -> list[dict]:
@@ -182,6 +184,18 @@ async def node_stage(st: State, config: RunnableConfig) -> State:
         except (ValueError, OSError) as e:
             emit({"type": "warning", "message": f"ما انحفظ ملف الشخصية: {e}"})
     fix_reason = None
+    if group == ["drawing"] or "drawing" in group:
+        st["continue_draw"] = None; upd["continue_draw"] = None
+        d = st["outputs"].get("drawing") or {}
+        if d.get("next") == "continue" and st.get("continues_left", 0) > 0 and st["executed"] + len(group) < settings.max_agent_steps:
+            # الرسام قال «باقي أجزاء»: دور ثاني يكمل نفس الرسمة (مثل التطبيق)، قبل الفحص والنقد
+            st["continue_draw"] = d; upd["continue_draw"] = d; upd["continues_left"] = st["continues_left"] - 1
+            stages = (upd.get("stages") or stages)
+            stages = stages[:idx + 1] + [["drawing"]] + stages[idx + 1:]
+            upd["stages"] = stages
+            emit({"type": "continue", "agent": "drawing", "parts": ((st.get("drawing_report") or {}).get("stats") or {}).get("parts", [])})
+            upd["meeting"] = meeting
+            return upd
     if "drawing" in group:
         rep = st.get("drawing_report") or {}
         if not rep.get("ok") or rep.get("problems"):

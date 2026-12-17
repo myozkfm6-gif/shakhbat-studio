@@ -249,7 +249,14 @@ def structure_problems(c: Checked, kind: str | None = None) -> list[str]:
     if c.rejected:
         p.append(f"{len(c.rejected)} فعل مرفوض: {c.rejected[0]}")
     names = [a["name"] for a in c.actions if a["t"] == "part"]
-    dup = {n for n in names if names.count(n) > 1}
+    seg, dup = [], set()   # نفس الجزء مرتين بنفس الإطار = غلط؛ بإطار جديد = طبيعي (التحريك)
+    for a in c.actions:
+        if a["t"] in ("frame_new", "frame_go"):
+            seg = []
+        elif a["t"] == "part":
+            if a["name"] in seg: dup.add(a["name"])
+            seg.append(a["name"])
+    names = list(dict.fromkeys(names))
     if dup:
         p.append("نفس الجزء انفتح مرتين بنفس الدور (الثاني يمسح الأول): " + ", ".join(sorted(dup)))
     need = MIN_LAYERS.get(kind or "", 0)
@@ -258,6 +265,8 @@ def structure_problems(c: Checked, kind: str | None = None) -> list[str]:
     layers = len(set(names) | {a["name"] for a in c.actions if a["t"] == "use"})
     if need and layers < need:
         p.append(f"الرسمة بطبقات قليلة ({layers}): كل جزء لازم بطبقته (body، head، eyes، mouth، arm_r، arm_l، leg_r، leg_l، ملابس، عناصر الخلفية) — المطلوب {need} طبقات على الأقل")
+    if kind == "animation" and s["frames"] == 0:
+        p.append("التحريك بدون إطارات: بعد الإطار الأول سوّي frame_new لكل إطار وارسم بيه الجزء المتحرك (part بنفس الاسم) بوضعيته الجديدة")
     if kind == "character":
         low = {n.lower() for n in names}
         has = lambda *ks: any(k in n for n in low for k in ks)

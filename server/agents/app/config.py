@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     max_concurrent_jobs: int = 2          # مهام فريق بنفس الوقت (2 vCPU)
     max_model_concurrency: int = 4        # طلبات نموذج بنفس الوقت (نماذج بعيدة: ما تاكل معالج السيرفر)
     max_queue: int = 20                   # مهام تنتظر بالطابور
-    max_agent_steps: int = 9              # حد خطوات الوكلاء بالمهمة الواحدة
+    max_agent_steps: int = 12             # حد خطوات الوكلاء بالمهمة الواحدة
     model_timeout_seconds: int = 150
     model_retries: int = 2
     job_timeout_seconds: int = 720

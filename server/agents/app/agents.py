@@ -183,6 +183,15 @@ async def run_agent(spec: AgentSpec, st: dict, client: ModelClient, emit: Callab
         system = drawing_system(p)
         hist = [{"role": r, "content": str(c)[:1200]} for r, c in (p.get("history") or [])[-10:] if r in ("user", "assistant")]
         msgs = hist + [{"role": "user", "content": build_context(spec, st)}]
+        prev = st.get("continue_draw")
+        if prev:   # تكملة نفس الرسمة (next=continue): نعطيه شنو رسم، ويكمل الناقص بس
+            parts = [a["name"] for a in prev.get("actions", []) if a.get("t") == "part"]
+            frames = sum(1 for a in prev.get("actions", []) if a.get("t") == "frame_new")
+            msgs = msgs + [{"role": "assistant", "content": json.dumps({"say": prev.get("say", ""), "plan": prev.get("plan", ""),
+                                                                         "actions": f"[{len(prev.get('actions', []))} فعل نُفذ]", "next": "continue"}, ensure_ascii=False)},
+                           {"role": "user", "content": "انفذ. الطبقات المرسومة: " + "، ".join(parts) + (f"؛ الإطارات الإضافية: {frames}" if frames else "") +
+                            ". كمل نفس الرسمة حسب خطتك: ارسم الأجزاء الناقصة بس (part بأسماء جديدة، أو use لجزء تكمل عليه)، لا تعيد الي انرسم. "
+                            "إذا الطلب تحريك: frame_new لكل إطار وارسم الجزء المتحرك بيه. say قصير جديد، وnext=wait إذا خلصت."}]
     else:
         system = spec.system + COMMON.format(dialect=dialect) + "\nالمفاتيح المطلوبة: " + ", ".join(spec.outputs) + \
             ("\nالشكل (أسماء المفاتيح بالإنكليزي حرفياً مثل هنا، والقيم بالعربي):\n" + EXAMPLES[spec.id] if spec.id in EXAMPLES else "") + MEET
@@ -206,8 +215,14 @@ async def run_agent(spec: AgentSpec, st: dict, client: ModelClient, emit: Callab
                 c: protocol.Checked = v.pop("checked")
                 if not c.actions and not c.say:
                     raise ValueError("ماكو كلام ولا أفعال")
+                if prev:   # ندمج التكملة ويا الي قبلها ونعيد الفحص على الرسمة كلها
+                    merged = {**c.to_json(), "actions": list(prev.get("actions", [])) + c.actions,
+                              "say": (str(prev.get("say", "")) + "\n" + c.say).strip(), "plan": prev.get("plan") or c.plan}
+                    v = tools.tool_validate_actions(merged, None if p.get("mode") == "animate" else st.get("kind"))
+                    c = v.pop("checked")
+                    step["continued"] = True
                 step["output"] = c.to_json(); step["report"] = {k: v[k] for k in ("ok", "stats", "rejected", "problems")}
-                step["chat"] = (c.say or "")[:400]
+                step["chat"] = (c.say.split("\n")[-1] if prev else c.say or "")[:400]
             else:
                 o = _jsonish(raw)
                 chat = o.pop("chat", None) if isinstance(o, dict) else None
