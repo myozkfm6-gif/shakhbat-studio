@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: probe | deploy | kb | opstest | backuptest | status | telegram | diag | bench | bot | apk
+        description: probe | deploy | agentstest | kb | opstest | backuptest | status | telegram | diag | bench | bot | apk
         required: true
         default: probe
       model_a:
@@ -64,11 +64,20 @@ jobs:
           sshpass -e scp -q -P "$P" server/*.sh server/*.py "$U@$H:/root/"
           $S 'rm -rf /root/up && mkdir -p /root/up'
           sshpass -e scp -q -r -P "$P" server/brain server/ops "$U@$H:/root/up/"
+          tar -C server --exclude=__pycache__ --exclude=.pytest_cache -czf /tmp/agents.tgz agents && sshpass -e scp -q -P "$P" /tmp/agents.tgz "$U@$H:/root/up/" && $S "tar -xzf /root/up/agents.tgz -C /root/up && rm /root/up/agents.tgz"
           case "$ACTION" in
             probe)   $S 'bash /root/probe.sh' ;;
             install) test -n "$KEY" || { echo "BRAIN_API_KEY secret missing"; exit 1; }
                      printf '%s' "$KEY" | $S "BRAIN_API_KEY=\$(cat) MODEL_A='$MA' MODEL_B='$MB' bash /root/install.sh" ;;
             deploy)  printf '%s' "$KEY" | $S "BRAIN_API_KEY=\$(cat) MODEL='$MODEL' SSH_PORT='$P' PUB_HOST='$H' PUB_PORT='$PUBPORT' bash /root/deploy.sh" ;;
+            agentstest) $S 'D=/opt/shakhbat; set +e
+                     echo "== health"; curl -s -m 10 http://127.0.0.1:8095/health; echo
+                     echo "== via gateway (auth)"; curl -s -m 10 -o /dev/null -w "no key: %{http_code}\n" http://127.0.0.1:8090/team/v1/agents
+                     curl -s -m 10 -H "Authorization: Bearer $(cat $D/api.key)" http://127.0.0.1:8090/team/v1/agents | python3 -c "import sys,json;print(\"agents:\",len(json.load(sys.stdin)[\"agents\"]))"
+                     echo "== live test on this server (real KB, real models)"
+                     cd $D/agents-src && SHAKHBAT_HOME=$D DATA_DIR=/tmp/agents-livetest timeout 3000 $D/venv-agents/bin/python live_test.py --providers "$(sed -n "s/^AGENT_PROVIDERS=//p" $D/agents.env)" --out /tmp/agents_live.json 2>&1 | grep -v -i warning
+                     echo "REPORT_JSON $(python3 -c "import json;print(json.dumps(json.load(open(\"/tmp/agents_live.json\")),ensure_ascii=False))" 2>/dev/null | head -c 60000)"
+                     echo "== resources"; free -m | head -2; cat /proc/loadavg; systemctl show shakhbat-agents -p MemoryCurrent -p NRestarts; journalctl -u shakhbat-agents --no-pager --since "-60 min" | grep -ci "error\|traceback"; rm -rf /tmp/agents-livetest' ;;
             kb)      git fetch -q --depth 1 origin claude/kb-private && git show FETCH_HEAD:index.enc > /tmp/index.enc
                      printf '%s' "$KB_PASS" > /tmp/kbp; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/index.enc -out /tmp/index.json.gz -pass file:/tmp/kbp; rm -f /tmp/kbp
                      ls -la /tmp/index.json.gz; sha256sum /tmp/index.json.gz

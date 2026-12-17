@@ -262,6 +262,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             }
             val names = r.steps.joinToString(" · ") { (if (it.ok) "✓" else "✗") + TeamPrefs.ar(it.agent) }
             addLog("فريق الوكلاء (${r.kind}، ${r.ms / 1000} ث): $names")
+            android.util.Log.i("MERSAM", "team result key=$key kind=${r.kind} status=${r.status} ms=${r.ms} agents=${r.steps.joinToString(",") { it.agent + (if (it.ok) "+" else "-") }} drawing=${r.drawingJson != null}")
             TeamPrefs.remember(c, r)
             val dj = r.drawingJson
             if (dj != null) {
@@ -278,6 +279,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             if (teamCancel) { add(Msg(false, "انلغت مهمة الفريق.")); return true }
             com.mersam.android.diag.ErrorCenter.report("فريق الوكلاء", "الفريق ما اشتغل، كملت بالعقل المباشر", e, com.mersam.android.diag.ErrorCenter.Severity.WARNING)
             addLog("فريق الوكلاء ما اشتغل: ${e.message}")
+            android.util.Log.i("MERSAM", "team failed key=$key why=${e.message?.take(120)}")
             return false
         } finally { teamRunning = false; _live.value = "" }
     }

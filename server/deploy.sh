@@ -107,6 +107,36 @@ RestartSec=15
 [Install]
 WantedBy=multi-user.target
 UNIT
+# فريق الوكلاء (13 وكيل + مشرف) على 127.0.0.1:8095، يوصله العالم فقط عبر البوابة /team بنفس المفتاح.
+# بيئة بايثون منفصلة حتى ما تخرب بايثون النظام. ترتيب المزودين يجي من agents.env (ما بيه أسرار).
+if [ -d /root/up/agents ]; then
+  apt-get install -y -qq python3-venv >/dev/null
+  rm -rf $D/agents-src && cp -r /root/up/agents $D/agents-src
+  [ -x $D/venv-agents/bin/pip ] || python3 -m venv $D/venv-agents
+  $D/venv-agents/bin/pip install -q --upgrade pip >/dev/null
+  $D/venv-agents/bin/pip install -q $D/agents-src >/dev/null
+  mkdir -p $D/agents-data; chmod 700 $D/agents-data
+  [ -f $D/agents.env ] || printf 'AGENT_PROVIDERS=%s\n' "${AGENT_PROVIDERS:-kilo,bunduq,local}" > $D/agents.env
+  [ -n "${AGENT_PROVIDERS:-}" ] && sed -i "s/^AGENT_PROVIDERS=.*/AGENT_PROVIDERS=$AGENT_PROVIDERS/" $D/agents.env
+  chmod 600 $D/agents.env
+  cat > /etc/systemd/system/shakhbat-agents.service <<UNIT
+[Unit]
+Description=Shakhbat agent team (13 agents, one shared model client)
+After=network-online.target shakhbat-brain.service
+[Service]
+Environment=SHAKHBAT_HOME=$D
+WorkingDirectory=$D
+ExecStart=$D/venv-agents/bin/python -m app.main
+Restart=always
+RestartSec=10
+MemoryMax=1536M
+CPUQuota=150%
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload; systemctl enable -q shakhbat-agents; systemctl restart shakhbat-agents
+  sleep 5; curl -s -m 10 http://127.0.0.1:8095/health | head -c 400; echo
+fi
 timer() { # name calendar command
 cat > /etc/systemd/system/shakhbat-$1.service <<UNIT
 [Unit]
@@ -174,7 +204,7 @@ if [ -n "$PUB_HOST" ] && [ -n "$PUB_PORT" ]; then
   echo "https://$PUB_HOST:$PUB_PORT/v1#sha256=$PIN" > $D/link.txt; chmod 600 $D/link.txt
 fi
 ( find $D/models -name "*.gguf" -exec sha256sum {} \; ) | tee $D/models.sha256
-systemctl --no-pager --lines=0 status shakhbat-a shakhbat-brain shakhbat-bot | grep -E "●|Active|Memory" || true
+systemctl --no-pager --lines=0 status shakhbat-a shakhbat-brain shakhbat-bot shakhbat-agents | grep -E "●|Active|Memory" || true
 systemctl list-timers 'shakhbat-*' --no-pager | head -8
 free -m; df -h / | tail -1
 [ $newkey = 1 ] && rm -f $D/.link_sent

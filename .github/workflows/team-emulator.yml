@@ -1,0 +1,50 @@
+name: agent team drawing on the emulator (scenario 6)
+# فريق الوكلاء الحقيقي على السيرفر يرسم شخصية، والتطبيق على محاكي أندرويد 13 ينفذها بمحرك الرسم.
+# الربط برمز لمرة وحدة (15 دقيقة) ينطلع من السيرفر عبر SSH؛ ما ينطبع ولا ينحفظ.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free runner disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules || true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '17', cache: gradle }
+      - run: chmod +x ./gradlew
+      - name: Test build for the emulator (adb hook on)
+        run: MERSAM_SMOKE=1 ./gradlew --no-daemon assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk smoke.apk && ./gradlew --stop
+      - name: One-time pairing code from the server
+        env:
+          SSHPASS: ${{ secrets.SERVER_PASS }}
+          H: ${{ secrets.SERVER_HOST }}
+          P: ${{ secrets.SERVER_PORT }}
+          U: ${{ secrets.SERVER_USER }}
+        run: |
+          sudo apt-get install -y -qq sshpass >/dev/null
+          echo "::add-mask::$H"
+          mkdir -p ~/.ssh && ssh-keyscan -p "$P" "$H" > ~/.ssh/known_hosts 2>/dev/null
+          B=$(sshpass -e ssh -p "$P" "$U@$H" "cd /opt/shakhbat/ops && python3 -c 'import base64,json;from tg import new_pair_code,app_link;l=app_link();assert l;print(base64.urlsafe_b64encode(json.dumps({\"u\":l,\"c\":new_pair_code(20)}).encode()).decode().rstrip(\"=\"))'")
+          test -n "$B" || { echo "no pairing code"; exit 1; }
+          echo "::add-mask::$B"; echo "PAIR_BLOB=$B" >> "$GITHUB_ENV"
+          sshpass -e ssh -p "$P" "$U@$H" "curl -s -m 10 http://127.0.0.1:8095/health | head -c 300"; echo
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Scenario 6 on Android 13
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/ci/team.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: team-emulator, path: smoke, if-no-files-found: ignore }

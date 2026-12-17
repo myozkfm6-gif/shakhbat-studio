@@ -118,6 +118,8 @@ class MersamActivity : ComponentActivity() {
             if (!com.vibetoon.BuildConfig.SMOKE) return
             android.util.Log.i("MERSAM", "smoke extras say=${i.getStringExtra("mersam.say")}")
         i.getStringExtra("mersam.say")?.let { com.shakhbat.app.ArtistSession.get(c, i.getStringExtra("mersam.session") ?: "studio").send(it) }
+        // ربط السيرفر برمز لمرة وحدة (نفس رمز /app بالبوت) حتى نفحص فريق الوكلاء الحقيقي
+        i.getStringExtra("mersam.pair")?.let { blob -> Thread { android.util.Log.i("MERSAM", "pair " + runCatching { com.mersam.android.ai.ProviderStore.get(c).pairFrom("shakhbat-pair:$blob") }.fold({ "ok $it" }, { "fail ${it.message?.take(120)}" })) }.start() }
         if (i.getBooleanExtra("mersam.keyless", false)) com.mersam.android.ai.ProviderStore.get(c).setKeylessChain(true)
         if (i.hasExtra("mersam.snap")) com.shakhbat.app.ArtistSession.setSnapshotAllowed(c, i.getBooleanExtra("mersam.snap", false))
         // صورة مرجعية صناعية (دائرة حمرة على أبيض) حتى نفحص مسار رفع الصور بدون صور المستخدم
