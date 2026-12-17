@@ -311,6 +311,13 @@ class ProviderStore private constructor(private val context: Context) {
     /** سيرفر المستخدم (عقل شخبط) إذا مفعّل. */
     fun ownBrain(): Provider? = providers.firstOrNull { it.enabled && it.preset == "brain" && it.hasKey }
 
+    /** عميل فريق الوكلاء على سيرفرك (نفس عنوان ومفتاح وبصمة «عقل شخبط»). null إذا السيرفر مو مربوط. */
+    fun teamClient(): com.shakhbat.team.TeamClient? {
+        val b = ownBrain() ?: return null
+        val k = keyOf(b) ?: return null
+        return runCatching { com.shakhbat.team.TeamClient(b.baseUrl, k) }.getOrNull()
+    }
+
     /**
      * دور عقل الفنان. [drawing]: الطلب رسم (أوامر ضربات طويلة) فيروح للمزود السريع إذا موجود؛
      * السوالف والأسئلة تروح لسيرفرك. إذا واحد فشل نجرب الثاني.

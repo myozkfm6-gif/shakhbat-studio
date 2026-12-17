@@ -18,6 +18,8 @@ import com.shakhbat.artist.Painter
 import com.shakhbat.dcp.Correction
 import com.shakhbat.paint.LivePaintStarter
 import com.shakhbat.paint.LivePainter
+import com.shakhbat.team.TeamClient
+import com.shakhbat.team.TeamPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +41,10 @@ class ArtistSession private constructor(private val c: Context, val key: String)
     /** العقل القديم: بس لكلمات التحكم السريعة بالرسم الجاري (وكف/كمل/تراجع/الغي). */
     private val artist = Artist()
     private val agent = ArtistAgent(Brain { system, msgs, image ->
+        // فريق الوكلاء جهّز أوامر هذا الدور مسبقاً (المخطط ← المخرج الفني ← ... ← الرسام ← الناقد)
+        teamPreloaded?.let { teamPreloaded = null; return@Brain it }
+        // باقي أدوار نفس الطلب (تكملة، تصحيح رفض المحرك) تروح لرسام الفريق نفسه
+        if (teamActive && image == null) teamContinue(system, msgs)?.let { return@Brain it }
         _live.value = ""
         val (text, sent) = ProviderStore.get(c).agentTurn(system, msgs, image, drawing = drawingTurn, onDelta = { partial ->
             // الرد دا ينكتب: نعرض كلام شخبط أول بأول، وكم ضربة جهزت لحد هسه
@@ -53,6 +59,12 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         text
     }, if (key == "harrikha") ArtistAgent.Mode.ANIMATE else ArtistAgent.Mode.STUDIO)
     @Volatile private var imageSent = false
+    /** أوامر رسم جاهزة من فريق الوكلاء للدور الجاي (تمر بنفس التحقق والتنفيذ بالمحرك). */
+    @Volatile private var teamPreloaded: String? = null
+    /** الطلب الحالي يشتغل عليه فريق الوكلاء. */
+    @Volatile private var teamActive = false
+    @Volatile private var teamCancel = false
+    @Volatile private var teamRunning = false
     /** الدور الحالي رسم؟ (يروح للمزود السريع إذا موجود، والسوالف لسيرفرك) */
     @Volatile private var drawingTurn = false
     private val file = File(c.filesDir, "shakhbat/chat_$key.json").also { it.parentFile?.mkdirs() }
@@ -89,6 +101,10 @@ class ArtistSession private constructor(private val c: Context, val key: String)
     fun send(text: String) {
         val t = text.trim(); if (t.isEmpty()) return
         add(Msg(true, t))
+        // إلغاء مهمة فريق الوكلاء وهي شغالة على السيرفر
+        if (teamRunning && Regex("^(الغي|إلغ|الغ|بطل|وكف|كافي|stop|cancel)").containsMatchIn(t)) {
+            teamCancel = true; add(Msg(false, "دا ألغي مهمة الفريق على السيرفر…")); save(); return
+        }
         // تحكم سريع بالرسم الجاري بدون ما ننتظر النموذج
         if (LivePainter.active) {
             val a = artist.respond(t, emptyList(), hasDrawing = true, newId = { "x" }).action
@@ -114,7 +130,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
                 val m = com.mersam.android.diag.ErrorCenter.mask(e.message ?: e.javaClass.simpleName)
                 add(Msg(false, if ("429" in m) "المزود وصل حد الطلبات (المزودات المجانية البلا مفتاح حدها قليل كلش). انتظر شوية وعيد، أو أضف مفتاحك من «النماذج والاتصال» (OpenRouter عنده نماذج مجانية بحد أعلى). الرسمة والمحادثة محفوظة."
                     else "صار خطأ: $m. الرسمة والمحادثة محفوظة؛ عيد الطلب أو كلي «كمل»."))
-            } finally { _thinking.value = false; _live.value = ""; save(); queue.unlock(); android.util.Log.i("MERSAM", "agent idle key=$key") }
+            } finally { teamActive = false; teamPreloaded = null; _thinking.value = false; _live.value = ""; save(); queue.unlock(); android.util.Log.i("MERSAM", "agent idle key=$key") }
         }
     }
 
@@ -137,6 +153,12 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             append(com.shakhbat.data.StyleBibles.get(c).promptAr())
             Bibles.get(c).all().filter { b -> b.name.length > 1 && text.contains(b.name) }.take(2).forEach { append("ملف الشخصية «${it.name}» (التزم بيه):\n").append(it.summaryAr()).append('\n') }
             com.shakhbat.knowledge.ArtKnowledge.search(text, 2).forEach { append(it.ar()).append('\n') }
+        }
+        // فريق الوكلاء على سيرفرك: المشرف يختار الوكلاء المناسبين ويرجع أوامر رسم بنفس بروتوكول المحرك
+        teamActive = false; teamPreloaded = null
+        if (image == null && TeamPrefs.enabled(c)) {
+            val done = runTeam(text, knowledge)
+            if (done) return
         }
         var userMsg = text
         var img = image
@@ -175,6 +197,76 @@ class ArtistSession private constructor(private val c: Context, val key: String)
                 (r.review?.let { " فحص تلقائي للرسمة: $it." } ?: "") +
                 if (t.next == "look") (if (canLook) " هاي لقطة اللوحة الحالية: راجعها ويا الطلب وصحح بس الي يحتاج." else " اللقطة ما انرسلت لأن المستخدم ما فعّل إرسال لقطة اللوحة؛ اعتمد على وصف اللوحة.") else " كمل الخطوة الجاية."
         }
+    }
+
+    private fun teamRequest(text: String, history: List<Pair<String, String>>, taskType: String, knowledge: String): Map<String, Any?> {
+        val mode = if (key == "harrikha") ArtistAgent.Mode.ANIMATE else ArtistAgent.Mode.STUDIO
+        val bible = Bibles.get(c).all().firstOrNull { b -> b.name.length > 1 && text.contains(b.name) }
+        return mapOf(
+            "message" to text.take(11000), "task_type" to taskType, "mode" to if (mode == ArtistAgent.Mode.ANIMATE) "animate" else "studio",
+            "history" to history.takeLast(10).map { listOf(it.first, it.second.take(1800)) },
+            "project_context" to mapOf("canvas" to book.describe().take(4000), "project" to lastProject),
+            "knowledge" to knowledge.take(3500), "drawing_system" to ArtistAgent.systemPrompt(mode),
+            "character_bible" to (bible?.let { mapOf("name" to it.name, "summary" to it.summaryAr()) } ?: emptyMap<String, Any?>()),
+            "source" to "app",
+        )
+    }
+
+    /**
+     * يشغّل فريق الوكلاء. يرجع true إذا الطلب خلص (رد بدون رسم: قصة، بحث، كود...)، وfalse إذا لازم نكمل بالرسم
+     * (أوامر الفريق تنتظر بـteamPreloaded وتمر بنفس التحقق والتنفيذ ضربة ضربة) أو إذا الفريق ما اشتغل (نكمل بالعقل المباشر).
+     */
+    private fun runTeam(text: String, knowledge: String): Boolean {
+        val tc = ProviderStore.get(c).teamClient() ?: return false
+        val hist = _chat.value.dropLast(1).takeLast(10).map { (if (it.fromUser) "user" else "assistant") to it.text }
+        val lines = LinkedHashMap<String, String>()
+        fun show(extra: String = "") { _live.value = "🤝 فريق الوكلاء يشتغل:\n" + lines.values.joinToString("\n") + (if (extra.isNotBlank()) "\n$extra" else "") }
+        teamRunning = true; teamCancel = false
+        try {
+            show("…المشرف يقرأ الطلب")
+            val r = tc.run(teamRequest(text, hist, "auto", knowledge), cancelled = { teamCancel }) { e ->
+                val a = e.agent
+                when (e.type) {
+                    "plan" -> lines["_plan"] = "📋 الخطة: " + e.o.list("stages").joinToString(" ← ") { st -> (st as? List<*>)?.joinToString("+") { TeamPrefs.ar(it.toString()) } ?: "" }
+                    "agent_start" -> if (a != null) lines[a] = "⏳ ${TeamPrefs.ar(a)}…"
+                    "agent_done" -> if (a != null) lines[a] = (if (e.o.bool("ok")) "✓ " else "✗ ") + TeamPrefs.ar(a) + " (${e.o.num("ms").toLong() / 1000} ث)" +
+                        e.o.str("summary").take(70).let { if (it.isBlank()) "" else ": $it" }
+                    "revise" -> lines["_rev"] = "↺ الرسام يعيد: " + e.o.str("reason").take(90)
+                    "character_saved" -> lines["_ch"] = "💾 انحفظ ملف الشخصية «${e.o.str("name")}» (نسخة ${e.o.int("version")})"
+                    "agent_progress" -> lines["drawing"] = "✏️ الرسام جهز ${e.o.int("acts")} ضربة…"
+                }
+                show()
+            }
+            val names = r.steps.joinToString(" · ") { (if (it.ok) "✓" else "✗") + TeamPrefs.ar(it.agent) }
+            addLog("فريق الوكلاء (${r.kind}، ${r.ms / 1000} ث): $names")
+            TeamPrefs.remember(c, r)
+            val dj = r.drawingJson
+            if (dj != null) {
+                // الكلام يطلع من دور الرسم نفسه؛ هنا نعرض شغل الفريق والملاحظات
+                val say = runCatching { com.shakhbat.agent.AgentProtocol.parse(dj).say }.getOrDefault("")
+                val extra = r.reply.removePrefix(say).trim()
+                add(Msg(false, "🤝 الفريق: $names" + (if (extra.isNotBlank()) "\n\n$extra" else ""), workId = "team"))
+                teamPreloaded = dj; teamActive = true
+                return false
+            }
+            add(Msg(false, r.reply.ifBlank { "الفريق خلص بدون رد." } + "\n\n🤝 $names", workId = "team"))
+            return true
+        } catch (e: TeamClient.TeamError) {
+            if (teamCancel) { add(Msg(false, "انلغت مهمة الفريق.")); return true }
+            com.mersam.android.diag.ErrorCenter.report("فريق الوكلاء", "الفريق ما اشتغل، كملت بالعقل المباشر", e, com.mersam.android.diag.ErrorCenter.Severity.WARNING)
+            addLog("فريق الوكلاء ما اشتغل: ${e.message}")
+            return false
+        } finally { teamRunning = false; _live.value = "" }
+    }
+
+    /** تكملة أو تصحيح بنفس الطلب: رسام الفريق بس (المشرف يشغّل «continue»)، ويا رسائل الدور كاملة. */
+    private fun teamContinue(system: String, msgs: List<Pair<String, String>>): String? {
+        val tc = ProviderStore.get(c).teamClient() ?: return null
+        return runCatching {
+            _live.value = "🤝 رسام الفريق يكمل…"
+            val req = teamRequest(msgs.last().second, msgs.dropLast(1), "continue", "") + mapOf("drawing_system" to system)
+            tc.run(req, cancelled = { teamCancel }) { e -> if (e.type == "agent_progress") _live.value = "🤝 رسام الفريق جهز ${e.o.int("acts")} ضربة…" }.drawingJson
+        }.onFailure { addLog("رسام الفريق ما رد بالتكملة (${it.message}); كملت بالعقل المباشر") }.getOrNull().also { _live.value = "" }
     }
 
     /** ينفذ مستند الدور باللوحة (نفس المشروع أو مشروع جديد) وينتظر النتيجة الحقيقية. */

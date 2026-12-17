@@ -58,7 +58,7 @@ enum class Page(val ar: String, val icon: String) {
     HOME("الرئيسية", "house"), LUZ("شخبط", "message-circle"), HARRIKHA("حَرِّكها", "circle-play"), CALL("مكالمة صوتية", "mic"), GALLERY("المعرض", "images"),
     CHAR_STUDIO("رسم شخصية", "user-round-pen"), KNOWLEDGE("المعرفة الفنية", "book-open"), DRAW("الاستوديو", "pen-tool"), PRODUCTION("الإنتاج", "film"), CENTER("المركز", "layers"),
     PROJECTS("المشاريع", "folder-open"), SCENES("المشاريع الجاهزة", "clapperboard"), ANIMATE("استوديو التحريك", "bone"), RIG("استوديو العظام", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
-    SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("النماذج والاتصال", "plug"), SETTINGS("الإعدادات", "settings"),
+    SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("النماذج والاتصال", "plug"), TEAM("فريق الوكلاء", "users"), SETTINGS("الإعدادات", "settings"),
     HELP("المساعدة", "circle-help"), ERRORS("مركز الأخطاء", "bug"), ABOUT("حول وحقوق", "info");
 
     /** القسم الأب بشريط التنقل . */
@@ -69,7 +69,7 @@ enum class Page(val ar: String, val icon: String) {
         KNOWLEDGE -> HARRIKHA
         ANIMATE -> DRAW
         VIDEO, CHARACTERS, BACKGROUNDS, SOUNDS, TEMPLATES, SCENES -> PRODUCTION
-        PROVIDERS, SETTINGS, HELP, ERRORS, ABOUT -> CENTER
+        PROVIDERS, TEAM, SETTINGS, HELP, ERRORS, ABOUT -> CENTER
     }
 }
 
@@ -241,6 +241,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
                                 Page.SOUNDS -> SoundsScreen()
                                 Page.TEMPLATES -> TemplatesScreen(go)
                                 Page.PROVIDERS -> ProvidersScreen()
+                                Page.TEAM -> com.shakhbat.team.TeamScreen()
                                 Page.SETTINGS -> SettingsScreen(onTheme, onUx, onTabs = { tabs = it; setNavTabs(ctx, it) }, tabs)
                                 Page.HELP -> HelpScreen()
                                 Page.ERRORS -> ErrorsScreen()
@@ -261,7 +262,7 @@ private val DRAWER_GROUPS: List<Pair<String, List<Page>>> = listOf(
     "الإبداع" to listOf(Page.HOME, Page.LUZ, Page.CALL, Page.DRAW, Page.CHAR_STUDIO, Page.HARRIKHA),
     "التحريك والإنتاج" to listOf(Page.ANIMATE, Page.RIG, Page.VIDEO, Page.SCENES, Page.PRODUCTION),
     "الأصول" to listOf(Page.PROJECTS, Page.GALLERY, Page.CHARACTERS, Page.BACKGROUNDS, Page.SOUNDS, Page.TEMPLATES, Page.KNOWLEDGE),
-    "النظام" to listOf(Page.CENTER, Page.PROVIDERS, Page.SETTINGS, Page.ERRORS, Page.HELP, Page.ABOUT),
+    "النظام" to listOf(Page.CENTER, Page.PROVIDERS, Page.TEAM, Page.SETTINGS, Page.ERRORS, Page.HELP, Page.ABOUT),
 )
 
 /** القائمة الجانبية: تنزلق من جهة البداية (اليمين بالعربي) وتغطي 82% من العرض، والباقي ظل يسدها عند اللمس. */

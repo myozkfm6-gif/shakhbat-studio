@@ -1,0 +1,101 @@
+package com.shakhbat.team
+
+import com.mersam.util.JObj
+import com.mersam.util.Json
+import com.shakhbat.ai.Llm
+
+/**
+ * عميل فريق الوكلاء على سيرفر شخبط (server/agents، عبر البوابة /team/...).
+ * نقطة الاتصال الوحيدة بين التطبيق والفريق: تشغيل مهمة، متابعة تقدمها مباشرة (SSE)، استرجاع حالتها، إلغاؤها،
+ * قائمة الوكلاء، وذاكرة الشخصيات. العنوان والمفتاح وبصمة الشهادة نفسها مال «عقل شخبط (سيرفرك)»؛ ماكو مفاتيح بالكود.
+ */
+class TeamClient(baseUrl: String, private val key: String, private val transport: Transport = Transport.Default) {
+    /** النقل قابل للاستبدال بالاختبارات. */
+    interface Transport {
+        fun send(method: String, url: String, headers: Map<String, String>, body: String?, timeoutMs: Int): Pair<Int, String>
+        fun sse(url: String, headers: Map<String, String>, timeoutMs: Int, onData: (String) -> Boolean)
+        object Default : Transport {
+            override fun send(method: String, url: String, headers: Map<String, String>, body: String?, timeoutMs: Int): Pair<Int, String> =
+                Llm.urlHttp.send(method, url, headers, body, timeoutMs).let { it.first to it.third }
+            override fun sse(url: String, headers: Map<String, String>, timeoutMs: Int, onData: (String) -> Boolean) = Llm.sse(url, headers, timeoutMs, onData)
+        }
+    }
+
+    class TeamError(msg: String, val code: Int = 0) : Exception(msg)
+
+    /** حدث تقدم: نوعه، الوكيل، والكائن كامل. */
+    data class Event(val type: String, val agent: String?, val o: JObj)
+
+    data class Step(val agent: String, val nameAr: String, val ok: Boolean, val ms: Long, val provider: String, val error: String?)
+
+    /** نتيجة مهمة مكتملة. [drawingJson]: أوامر الرسم بنفس بروتوكول التطبيق (أو null إذا المهمة مو رسم). */
+    data class Result(
+        val jobId: String, val status: String, val kind: String, val reply: String, val steps: List<Step>,
+        val drawingJson: String?, val drawingOk: Boolean, val problems: List<String>, val characterSaved: String?, val ms: Long, val raw: JObj,
+    )
+
+    private val root = Llm.cleanBase(baseUrl).removeSuffix("/v1").trimEnd('/') + "/team"
+    private fun h() = mapOf("Authorization" to "Bearer $key", "Content-Type" to "application/json")
+
+    @Suppress("UNCHECKED_CAST")
+    private fun obj(t: String): JObj = runCatching { JObj(Json.parse(t) as Map<String, Any?>) }.getOrElse { throw TeamError("رد غير مقروء من خادم الوكلاء") }
+
+    private fun call(method: String, path: String, body: Any? = null, timeoutMs: Int = 30_000): JObj {
+        val (code, text) = try { transport.send(method, root + path, h(), body?.let { Json.write(it) }, timeoutMs) }
+            catch (e: Llm.LlmError) { throw TeamError(e.message ?: "تعذر الاتصال", e.status) }
+        if (code == 401) throw TeamError("المفتاح مرفوض من خادم الوكلاء؛ عيد الربط من البوت (/app)", 401)
+        if (code == 503) throw TeamError("خادم الوكلاء مو شغال على السيرفر", 503)
+        if (code !in 200..299) throw TeamError(runCatching { obj(text).str("detail") }.getOrNull()?.takeIf { it.isNotBlank() } ?: "خطأ من خادم الوكلاء ($code)", code)
+        return obj(text)
+    }
+
+    fun health(): JObj = call("GET", "/health")
+    fun agents(): List<JObj> = call("GET", "/v1/agents").objs("agents")
+    fun characters(): List<JObj> = call("GET", "/v1/characters").objs("characters")
+    fun usage(): JObj = call("GET", "/v1/usage")
+    fun status(jobId: String): JObj = call("GET", "/v1/jobs/$jobId")
+    fun cancel(jobId: String): Boolean = runCatching { call("DELETE", "/v1/jobs/$jobId") }.isSuccess
+    fun start(request: Map<String, Any?>): String = call("POST", "/v1/jobs", request).str("job_id").ifBlank { throw TeamError("ما رجع رقم مهمة") }
+
+    /**
+     * يشغّل مهمة ويتابعها لحد ما تخلص. [onEvent] ينادى بكل حدث (بدأ وكيل، خلص وكيل، تقدم الرسام...).
+     * [cancelled] إذا رجّع true المهمة تنلغى على السيرفر. إذا البث انقطع، يسأل عن الحالة لحد ما تخلص.
+     */
+    fun run(request: Map<String, Any?>, timeoutMs: Long = 720_000, cancelled: () -> Boolean = { false }, onEvent: (Event) -> Unit = {}): Result {
+        val id = start(request)
+        val t0 = System.currentTimeMillis()
+        var seen = 0; var final: JObj? = null
+        while (final == null) {
+            if (cancelled()) { cancel(id); throw TeamError("انلغت") }
+            if (System.currentTimeMillis() - t0 > timeoutMs) { cancel(id); throw TeamError("الفريق ما خلص بالوقت") }
+            runCatching {
+                transport.sse("$root/v1/jobs/$id/events?start=$seen", h(), 60_000) { data ->
+                    @Suppress("UNCHECKED_CAST") val o = runCatching { JObj(Json.parse(data) as Map<String, Any?>) }.getOrNull() ?: return@sse true
+                    val type = o.str("type")
+                    if (type == "result") { final = o; return@sse false }
+                    if (type != "ping") { if (type != "agent_progress") seen++; runCatching { onEvent(Event(type, o.strOrNull("agent"), o)) } }
+                    !cancelled()
+                }
+            }
+            if (final == null) {
+                if (cancelled()) continue
+                val st = runCatching { status(id) }.getOrNull()
+                if (st != null && st.str("status") !in setOf("queued", "running")) final = st else Thread.sleep(1500)
+            }
+        }
+        return parse(final!!)
+    }
+
+    companion object {
+        fun parse(v: JObj): Result {
+            val status = v.str("status")
+            val r = v.obj("result")
+            if (r == null) throw TeamError(v.strOrNull("error")?.let { "الفريق ما كمل: $it" } ?: "الفريق ما كمل ($status)")
+            val steps = r.objs("steps").map { Step(it.str("agent"), it.str("name_ar", it.str("agent")), it.bool("ok"), it.num("ms").toLong(), it.str("provider"), it.strOrNull("error")) }
+            val drawing = r.obj("drawing")
+            val rep = r.obj("drawing_report")
+            return Result(v.str("job_id"), status, r.str("kind"), r.str("reply"), steps, drawing?.let { Json.write(it.m) },
+                rep?.bool("ok") ?: false, rep?.strs("problems").orEmpty(), r.obj("character_saved")?.str("name"), r.num("ms").toLong(), r)
+        }
+    }
+}

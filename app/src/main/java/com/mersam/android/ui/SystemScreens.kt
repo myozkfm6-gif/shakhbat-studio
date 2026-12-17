@@ -102,7 +102,7 @@ fun ProvidersScreen() {
             Card {
                 Column {
                     ToggleRow("الاتصال بالنماذج", "اختياري. بدونه شخبط يرسم ويشتغل كامل بمعرفته المحلية. لما يتفعل، المحادثة والقصص تنرسل للمزود الي تختاره.", store.enabled) { store.setEnabled(it); tick++ }
-                    ToggleRow("السلسلة المجانية بدون مفتاح", "تضيف تلقائياً المزودين المجانيين (Pollinations ثم Kilo). إذا فشل مزودك يجربهم بالترتيب.", store.keylessChain) { store.setKeylessChain(it); tick++ }
+                    ToggleRow("السلسلة المجانية بدون مفتاح", "تضيف تلقائياً المزود المجاني (Kilo؛ Pollinations معطّل لأنه يرفض الطلبات حالياً). إذا فشل مزودك يجربهم بالترتيب.", store.keylessChain) { store.setKeylessChain(it); tick++ }
                     run {
                         val ctx = androidx.compose.ui.platform.LocalContext.current
                         var pub by remember { mutableStateOf(com.shakhbat.app.BotLink.publishOn(ctx)) }

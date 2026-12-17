@@ -146,6 +146,27 @@ object Llm {
         return sb.toString()
     }
 
+    /**
+     * بث أحداث عام (SSE) بنفس بصمة الشهادة: ينادي [onData] بكل سطر data. يرجّع false من onData حتى يوقف.
+     * يستخدمه عميل فريق الوكلاء لمتابعة تقدم المهمة أول بأول.
+     */
+    fun sse(url: String, headers: Map<String, String>, timeoutMs: Int, onData: (String) -> Boolean) {
+        val (c, pin) = open(url)
+        try {
+            c.requestMethod = "GET"; c.connectTimeout = 15_000; c.readTimeout = timeoutMs
+            headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
+            c.setRequestProperty("Accept", "text/event-stream")
+            val code = c.responseCode
+            if (code !in 200..299) throw LlmError(mask("خطأ من الخادم ($code): " + (c.errorStream?.bufferedReader()?.readText() ?: "").take(200)), code)
+            c.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                for (line in lines) {
+                    if (!line.startsWith("data:")) continue
+                    if (!onData(line.removePrefix("data:").trim())) break
+                }
+            }
+        } catch (e: java.io.IOException) { throw netError(e, pin) } finally { c.disconnect() }
+    }
+
     private fun stream(url: String, headers: Map<String, String>, body: String, timeout: Int, onDelta: (String) -> Unit): Triple<String, Int?, String> {
         val (c, pin) = open(url)
         try {
