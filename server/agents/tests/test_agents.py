@@ -183,6 +183,22 @@ def test_fallback_and_bench_on_permanent_error():
     assert (text, prov) == ("من b", "b") and c.benched.get("a", 0) > 0
 
 
+def test_group_rotation_and_instant_failover(monkeypatch):
+    slept = []
+    real = asyncio.sleep
+    monkeypatch.setattr("app.model_client.asyncio.sleep", lambda s: (slept.append(s), real(0))[1])
+    seen = []
+    def h(req):
+        seen.append(req.url.host)
+        return httpx.Response(429) if req.url.host == "k1" else _ok("تمام " + req.url.host)
+    ps = [Provider("kilo", "http://k1/v1", "m1", group="kilo"), Provider("kilo2", "http://k2/v1", "m2", group="kilo"),
+          Provider("slow", "http://s/v1", "m")]
+    c = _client_with(h, ps)
+    outs = [run(c.complete("qa", "s", [{"role": "user", "content": "x"}]))[1] for _ in range(3)]
+    # النموذج المزحوم ينركن وما ننتظر: الطلبات تروح لنموذج Kilo الثاني، مو للمزود البطيء
+    assert outs == ["kilo2"] * 3 and c.benched.get("kilo", 0) > 0 and not slept and seen.count("k1") == 1
+
+
 def test_responses_protocol_stream():
     sse = "".join("data: " + json.dumps(o) + "\n\n" for o in [{"type": "response.output_text.delta", "delta": "هلا"}, {"type": "response.output_text.delta", "delta": " بيك"},
                                                               {"type": "response.completed", "response": {"usage": {"input_tokens": 7, "output_tokens": 3}}}])

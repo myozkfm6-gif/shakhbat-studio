@@ -32,6 +32,7 @@ ask() { # $1 name, $2 text, $3 timeout
   log | grep -E "team (result|failed)|agent (round|exec|result)" | tail -6 | sed 's/^.*MERSAM *: /   /' | tee -a smoke/results.txt
 }
 ask 01-character "ارسملي شخصية كرتونية جديدة اسمها زوزو، بنت صغيرة شعرها أحمر وتلبس فستان أصفر" 1500
+T_TEAM=$(log | grep -m1 "team result key=studio" | sed -E "s/.*ms=([0-9]+).*/\1/"); echo "team time: $((${T_TEAM:-0} / 1000)) s" | tee -a smoke/results.txt
 [ "$(cnt 'team result key=studio .*drawing=true')" -ge 1 ] || die "the agent team did not return a drawing"
 [ "$(cnt 'agent result key=studio .*state=DONE')" -ge 1 ] || die "the engine did not finish the team drawing"
 e=$(log | grep "agent exec key=studio" | head -1)

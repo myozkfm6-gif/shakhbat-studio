@@ -18,15 +18,16 @@ PATTERNS = [
 ]
 
 # المراحل: كل عنصر قائمة وكلاء يشتغلون بالتوازي (محدود بحد التوازي بالعميل)
+# كل قائمة داخلية = مرحلة تشتغل بالتوازي. المخطط يشتغل ويا الي ما يحتاجون خطته (أسرع بمرحلة كاملة)
 TEAMS: dict[str, list[list[str]]] = {
-    "character": [["planner"], ["character_bible", "art_director"], ["drawing"], ["critic"]],
+    "character": [["planner", "character_bible", "art_director"], ["drawing"], ["critic"]],
     "draw": [["art_director"], ["drawing"], ["critic"]],
-    "animation": [["planner"], ["character_bible"], ["animator"], ["drawing"], ["qa"]],
-    "scene": [["planner"], ["storyboard", "background"], ["art_director"], ["drawing"], ["critic"]],
-    "story": [["planner"], ["storyboard"], ["dialogue"], ["critic"]],
+    "animation": [["planner", "character_bible"], ["animator"], ["drawing"], ["qa"]],
+    "scene": [["planner", "storyboard", "background"], ["art_director"], ["drawing"], ["critic"]],
+    "story": [["planner", "storyboard"], ["dialogue"], ["critic"]],
     "code": [["researcher"], ["code_engineer"], ["qa"]],
     "research": [["researcher"], ["qa"]],
-    "production": [["planner"], ["storyboard"], ["production"], ["qa"]],
+    "production": [["planner", "storyboard"], ["production"], ["qa"]],
     "continue": [["drawing"]],
 }
 # الوكلاء الي يكدر المخطط يضيفهم لكل نوع (مرحلة قبل الرسام)

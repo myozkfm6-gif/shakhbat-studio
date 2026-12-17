@@ -3,7 +3,8 @@
 ماكو نموذج لكل وكيل: كل وكيل يرسل طلبه لنفس العميل، والعميل يدير:
 - اتصالات مُعاد استخدامها (Connection Pool عبر httpx.AsyncClient واحد)
 - حد التوازي (Semaphore) وحد المعدل لكل مزود (فاصل أدنى بين الطلبات)
-- مهلة وإعادة محاولة بتباطؤ (429/5xx/انقطاع)، وتخطي مزود خطؤه دائم (400/401/403/404) 10 دقايق
+- مهلة وإعادة محاولة بتباطؤ (429/5xx/انقطاع) للمزود الأخير فقط؛ غيره يرتاح دقيقة والطلب يروح فوراً للبديل
+- نماذج Kilo المجانية تتناوب على الطلبات، وتخطي مزود خطؤه دائم (400/401/403/404) 10 دقايق
 - احتياط: إذا المزود الأول فشل، نفس الطلب يروح للي بعده (نفس الترتيب لكل الوكلاء)
 - حدود التوكنات وسجل استهلاك لكل وكيل (طلبات، زمن، توكنات، أخطاء)
 - الإلغاء: الطلب يمشي داخل مهمة asyncio؛ إلغاء المهمة يقطع الاتصال فوراً
@@ -35,6 +36,8 @@ class Provider:
     key: str = ""
     min_interval: float = 0.0
     extra: dict = field(default_factory=dict)
+    group: str = ""                 # نماذج نفس المزود تتناوب على الطلبات
+    timeout: float = 0.0            # 0 = model_timeout_seconds
 
 
 class ModelError(Exception):
@@ -53,13 +56,17 @@ def build_providers() -> list[Provider]:
         out.append(Provider("custom", settings.openai_base_url.rstrip("/"), settings.model_name, "chat", settings.openai_api_key))
     known = {
         "bunduq": lambda: Provider("bunduq", "https://jarvisai.to/v1", settings.agent_model_bunduq, "responses", read_secret("jarvis.key")),
-        "kilo": lambda: Provider("kilo", "https://ai-gateway.kilo.ai/api/v1", settings.agent_model_kilo, "chat", ""),
+        "kilo": lambda: [Provider("kilo" if i == 0 else f"kilo{i + 1}", "https://ai-gateway.kilo.ai/api/v1", m, "chat", "",
+                                  group="kilo", timeout=settings.kilo_timeout_seconds)
+                         for i, m in enumerate(dict.fromkeys([settings.agent_model_kilo] + [x.strip() for x in settings.agent_models_kilo.split(",") if x.strip()]))],
         "local": lambda: Provider("local", settings.gateway_url + "/v1", settings.agent_model_local, "chat", read_secret("api.key"),
                                   extra={"rag": False, "enable_thinking": False}),
     }
     for pid in [p.strip() for p in settings.agent_providers.split(",") if p.strip()]:
         if pid in known:
             p = known[pid]()
+            if isinstance(p, list):
+                out.extend(p); continue
             if pid == "bunduq" and not p.key:
                 continue   # بدون مفتاح ما يشتغل
             out.append(p)
@@ -91,6 +98,7 @@ class ModelClient:
         self.provider_usage: dict[str, Usage] = defaultdict(Usage)
         self.benched: dict[str, float] = {}
         self._last: dict[str, float] = {}
+        self._rr = 0
         self._locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._http: httpx.AsyncClient | None = None
 
@@ -125,10 +133,10 @@ class ModelClient:
             return text, "fake"
         if not self.providers:
             raise ModelError("ماكو مزود نموذج مضبوط على السيرفر (agents.env)")
-        now = time.time()
-        order = [p for p in self.providers if self.benched.get(p.id, 0) < now] or list(self.providers)
+        order = self._order()
         last: Exception | None = None
-        for p in order:
+        for idx, p in enumerate(order):
+            final = idx == len(order) - 1
             for attempt in range(settings.model_retries + 1):
                 try:
                     async with self.gate:
@@ -152,9 +160,30 @@ class ModelClient:
                     if status in (400, 401, 403, 404):
                         self.benched[p.id] = time.time() + 600
                         break
+                    if not final:
+                        # عندنا بديل: ما ننتظر. هذا النموذج يرتاح شوية والطلب يروح فوراً للي بعده
+                        self.benched[p.id] = time.time() + settings.cooldown_seconds
+                        break
                     if attempt < settings.model_retries:
                         await asyncio.sleep(min(20, 2 * (2 ** attempt)) if status == 429 else 1.5 * (attempt + 1))
         raise ModelError(mask(f"كل المزودات فشلت: {last}"), getattr(last, "status", 0))
+
+    def _order(self) -> list[Provider]:
+        """المزودات الجاهزة بالترتيب، ونماذج نفس المجموعة تتناوب (كل طلب يبدأ من نموذج غير)."""
+        now = time.time()
+        order = [p for p in self.providers if self.benched.get(p.id, 0) < now] or list(self.providers)
+        self._rr += 1
+        out: list[Provider] = []
+        for p in order:
+            if p.group and any(q.group == p.group for q in out):
+                continue
+            if p.group:
+                g = [q for q in order if q.group == p.group]
+                k = self._rr % len(g)
+                out.extend(g[k:] + g[:k])
+            else:
+                out.append(p)
+        return out
 
     async def _pace(self, p: Provider):
         if p.min_interval <= 0:
@@ -198,7 +227,8 @@ class ModelClient:
             return "".join(out), tin, tout
         body = {"model": p.model, "max_tokens": max_tokens, "temperature": temperature,
                 "messages": [{"role": "system", "content": system}] + messages, **p.extra}
-        r = await self.http.post(p.base + "/chat/completions", json=body, headers=h)
+        r = await self.http.post(p.base + "/chat/completions", json=body, headers=h,
+                                 timeout=httpx.Timeout(p.timeout or settings.model_timeout_seconds, connect=15))
         if r.status_code >= 400:
             raise ModelError(mask(f"{p.id} HTTP {r.status_code}: {r.text[:200]}"), r.status_code, p.id)
         o = r.json()

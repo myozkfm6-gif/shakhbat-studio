@@ -3,7 +3,7 @@ name: agent team drawing on the emulator (scenario 6)
 # الربط برمز لمرة وحدة (15 دقيقة) ينطلع من السيرفر عبر SSH؛ ما ينطبع ولا ينحفظ.
 on: workflow_dispatch
 permissions:
-  contents: read
+  contents: write
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -48,3 +48,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: team-emulator, path: smoke, if-no-files-found: ignore }
+      - name: Publish the drawing images to the private ci-team branch
+        if: always()
+        run: |
+          mkdir -p /tmp/r && cp smoke/*.png smoke/results.txt /tmp/r/ 2>/dev/null || true
+          cd /tmp/r && git init -q -b ci-team && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -q -m "team ${GITHUB_SHA::7}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-team && echo "pushed ci-team"
