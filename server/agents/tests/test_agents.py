@@ -1,6 +1,7 @@
 """اختبارات بنيوية بنموذج وهمي (Mock). تثبت التوجيه والتحقق والإلغاء وحفظ الشخصيات؛ ما تثبت الاتصال بنموذج حقيقي."""
 import asyncio
 import json
+import time
 import re
 from pathlib import Path
 
@@ -197,6 +198,18 @@ def test_group_rotation_and_instant_failover(monkeypatch):
     outs = [run(c.complete("qa", "s", [{"role": "user", "content": "x"}]))[1] for _ in range(3)]
     # النموذج المزحوم ينركن وما ننتظر: الطلبات تروح لنموذج Kilo الثاني، مو للمزود البطيء
     assert outs == ["kilo2"] * 3 and c.benched.get("kilo", 0) > 0 and not slept and seen.count("k1") == 1
+
+
+def test_anonymous_quota_benches_whole_group():
+    def h(req):
+        if req.url.host.startswith("k"):
+            return httpx.Response(429, json={"error": {"code": "PROMOTION_MODEL_LIMIT_REACHED"}})
+        return _ok("من الاحتياط")
+    ps = [Provider("kilo", "http://k1/v1", "m1", group="kilo"), Provider("kilo2", "http://k2/v1", "m2", group="kilo"),
+          Provider("b", "http://b/v1", "m")]
+    c = _client_with(h, ps)
+    assert run(c.complete("qa", "s", [{"role": "user", "content": "x"}]))[1] == "b"
+    assert c.benched["kilo"] > time.time() + 800 and c.benched["kilo2"] > time.time() + 800
 
 
 def test_responses_protocol_stream():

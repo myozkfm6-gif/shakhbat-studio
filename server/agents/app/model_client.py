@@ -64,7 +64,7 @@ def build_providers() -> list[Provider]:
         out.append(Provider("custom", settings.openai_base_url.rstrip("/"), settings.model_name, "chat", settings.openai_api_key))
     known = {
         "bunduq": lambda: Provider("bunduq", "https://jarvisai.to/v1", settings.agent_model_bunduq, "responses", read_secret("jarvis.key")),
-        "kilo": lambda: [Provider("kilo" if i == 0 else f"kilo{i + 1}", "https://ai-gateway.kilo.ai/api/v1", m, "chat", "",
+        "kilo": lambda: [Provider("kilo" if i == 0 else f"kilo{i + 1}", "https://ai-gateway.kilo.ai/api/v1", m, "chat", read_secret("kilo.key"),
                                   group="kilo", timeout=settings.kilo_timeout_seconds, extra=dict(MODEL_EXTRA.get(m, {})))
                          for i, m in enumerate(dict.fromkeys([settings.agent_model_kilo] + [x.strip() for x in settings.agent_models_kilo.split(",") if x.strip()]))],
         "local": lambda: Provider("local", settings.gateway_url + "/v1", settings.agent_model_local, "chat", read_secret("api.key"),
@@ -172,6 +172,12 @@ class ModelClient:
                                 mask(f"{type(e).__name__}: {e}")[:220])
                     if status in (400, 401, 403, 404):
                         self.benched[p.id] = time.time() + 600
+                        break
+                    if "PROMOTION_MODEL_LIMIT_REACHED" in str(e) and p.group:
+                        # حد الاستخدام بدون حساب خلص لكل نماذج المجموعة: نركنها كلها ربع ساعة بدل ما نجربها وحدة وحدة
+                        for q in self.providers:
+                            if q.group == p.group:
+                                self.benched[q.id] = time.time() + 900
                         break
                     if not final:
                         # عندنا بديل: ما ننتظر. هذا النموذج يرتاح شوية والطلب يروح فوراً للي بعده
