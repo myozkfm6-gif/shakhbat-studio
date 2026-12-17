@@ -37,7 +37,7 @@ jobs:
         env:
           SSHPASS: ${{ secrets.SERVER_PASS }}
         run: |
-          sudo apt-get install -y -qq sshpass >/dev/null
+          for i in 1 2 3; do command -v sshpass >/dev/null && break; sudo apt-get install -y -qq sshpass >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null 2>&1; sleep 5; }; done; command -v sshpass >/dev/null || { echo "sshpass install failed"; exit 1; }
           echo "::add-mask::${{ secrets.SERVER_HOST }}"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           ssh-keyscan -p "${{ secrets.SERVER_PORT }}" "${{ secrets.SERVER_HOST }}" > ~/.ssh/known_hosts 2>/dev/null
