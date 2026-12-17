@@ -7,9 +7,10 @@ act=$pkg/com.mersam.android.ui.MersamActivity
 mkdir -p smoke
 adb install -r smoke.apk || exit 1
 adb logcat -c
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1   # رسائل «Launcher isn't responding» مال المحاكي تغطي اللوحة
 adb shell am start -n $act >/dev/null; sleep 20
 alive() { adb shell pidof $pkg >/dev/null; }
-shot() { adb exec-out screencap -p > "smoke/$1.png"; }
+shot() { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; sleep 1; adb exec-out screencap -p > "smoke/$1.png"; }
 log() { adb logcat -d -s MERSAM:*; }
 cnt() { log | grep -cE "$1"; }
 die() { echo "FAIL: $1" | tee -a smoke/results.txt; shot zz-fail; log | tail -60; adb logcat -d | grep -E "AndroidRuntime|FATAL" | tail -30; exit 1; }
