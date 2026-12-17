@@ -258,4 +258,12 @@ def structure_problems(c: Checked, kind: str | None = None) -> list[str]:
     layers = len(set(names) | {a["name"] for a in c.actions if a["t"] == "use"})
     if need and layers < need:
         p.append(f"الرسمة بطبقات قليلة ({layers}): كل جزء لازم بطبقته (body، head، eyes، mouth، arm_r، arm_l، leg_r، leg_l، ملابس، عناصر الخلفية) — المطلوب {need} طبقات على الأقل")
+    if kind == "character":
+        low = {n.lower() for n in names}
+        has = lambda *ks: any(k in n for n in low for k in ks)
+        if has("head", "face", "راس", "وجه") and has("body", "torso", "dress", "shirt", "جسم"):
+            missing = [ar for ar, ks in (("إيدين (arm_r، arm_l)", ("arm", "hand", "يد")), ("رجلين (leg_r، leg_l)", ("leg", "foot", "feet", "رجل")))
+                       if not has(*ks)]
+            if missing:
+                p.append("الشخصية ناقصة: " + " و".join(missing) + " — كل طرف بطبقته حتى تنحرك")
     return p

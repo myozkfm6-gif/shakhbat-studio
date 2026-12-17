@@ -212,6 +212,16 @@ def test_anonymous_quota_benches_whole_group():
     assert c.benched["kilo"] > time.time() + 800 and c.benched["kilo2"] > time.time() + 800
 
 
+def test_character_without_limbs_is_flagged():
+    acts = [{"t": "part", "name": n} if i % 2 == 0 else {"t": "ellipse", "cx": 500, "cy": 300 + i * 20, "rx": 120, "ry": 140}
+            for i, n in enumerate(["head", "", "hair", "", "body", "", "dress", "", "eyes", "", "mouth", ""])]
+    c = protocol.check(json.dumps({"say": "", "actions": acts}))
+    assert any("ناقصة" in x for x in protocol.structure_problems(c, "character"))
+    acts += [{"t": "part", "name": n} for n in ("arm_r", "arm_l", "leg_r", "leg_l")]
+    c = protocol.check(json.dumps({"say": "", "actions": acts}))
+    assert not any("ناقصة" in x for x in protocol.structure_problems(c, "character"))
+
+
 def test_responses_protocol_stream():
     sse = "".join("data: " + json.dumps(o) + "\n\n" for o in [{"type": "response.output_text.delta", "delta": "هلا"}, {"type": "response.output_text.delta", "delta": " بيك"},
                                                               {"type": "response.completed", "response": {"usage": {"input_tokens": 7, "output_tokens": 3}}}])
