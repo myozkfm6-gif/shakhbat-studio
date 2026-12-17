@@ -1,0 +1,228 @@
+"""الوكلاء الـ13: اختصاصات ضمن خدمة واحدة وعقل مشترك واحد (model_client)، مو عمليات أو نماذج منفصلة.
+
+لكل وكيل: دوره، تعليماته، شنو يقرا من حالة المهمة (inputs)، شكل مخرجه (keys مطلوبة بالـJSON)،
+الأدوات المسموحة إله فقط (tools)، حد التوكنات. المشغّل (run_agent) يستدعي الأدوات، ويرسل للنموذج،
+ويتحقق من المخرج، ويعيد مرة وحدة إذا المخرج ما انقرى، ويسجل كل خطوة.
+"""
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+from app import protocol, tools
+from app.config import settings
+from app.model_client import ModelClient
+
+PROMPTS = Path(__file__).parent / "prompts"
+COMMON = ("\nقواعد عامة: أنت جزء من فريق استوديو شخبط للرسم والتحريك. ردك كائن JSON واحد بس بالمفاتيح المطلوبة، بدون أي كلام برّاه. "
+          "النصوص الي تنعرض للمستخدم بنفس لهجته ({dialect}). لا تدّعي تنفيذ شي أو رؤية ملفات ما انطت إلك. "
+          "لا تخترع أدوات أو قدرات مو موجودة بقائمة قدرات المحرك. كن مختصر ودقيق.")
+
+
+@dataclass
+class AgentSpec:
+    id: str
+    ar: str
+    role: str
+    system: str
+    outputs: list[str]
+    inputs: list[str] = field(default_factory=list)
+    tools: list[str] = field(default_factory=list)
+    max_tokens: int = 700
+    temperature: float = 0.3
+    # صلاحيات: هل يكدر يكتب بذاكرة الشخصيات؟ (ماكو وكيل يكتب بملفات المشروع أو ينفذ أوامر نظام)
+    may_write_characters: bool = False
+    example: str = ""   # قالب JSON بالمفاتيح الإنكليزية الحرفية
+
+    def public(self) -> dict:
+        return {"id": self.id, "name_ar": self.ar, "role": self.role, "inputs": self.inputs, "outputs": self.outputs,
+                "tools": self.tools, "permissions": {"write_characters": self.may_write_characters, "write_project_files": False, "run_commands": False}}
+
+
+AGENTS: dict[str, AgentSpec] = {a.id: a for a in [
+    AgentSpec("planner", "المخطط", "يحلل طلب المستخدم ويضع خطة تنفيذ بمراحل ووكلاء",
+              "أنت مخطط إنتاج فني بفريق شخبط. حوّل الطلب لخطة قصيرة قابلة للتحقق. اختار الوكلاء الي فعلاً يحتاجهم الطلب فقط من: "
+              "art_director, drawing, character_bible, animator, storyboard, background, dialogue, critic, researcher, production, code_engineer, qa.",
+              ["goal", "steps", "agents"], ["message", "canvas", "characters"], ["engine_capabilities"], 600),
+    AgentSpec("art_director", "المخرج الفني", "يحدد الأسلوب والألوان والتكوين والإضاءة",
+              "أنت مخرج فني كرتوني. حدد الأسلوب، ولوحة ألوان بأكواد hex (4-8 ألوان مسماة)، ولون وسماكة الخط الخارجي (الافتراضي أسود #1A1A1A حجم 8)، "
+              "والتكوين بالإحداثيات 0..1000 (وين الموضوع الرئيسي)، والإضاءة. احترم ألوان ملف الشخصية إذا موجود.",
+              ["style", "palette", "line", "composition", "lighting"], ["message", "plan", "character_bible", "background"], ["engine_capabilities"], 600),
+    AgentSpec("drawing", "الرسام", "يحول الخطة لأوامر رسم منظمة بمحرك شخبط (نفس بروتوكول التطبيق)",
+              "", ["say", "actions", "next"], ["message", "canvas", "plan", "art", "character_bible", "background", "storyboard", "animation", "critique"],
+              ["validate_actions", "engine_capabilities"], settings.max_tokens_drawing, 0.4),
+    AgentSpec("character_bible", "حارس الشخصيات", "يدير هوية الشخصية وثبات ملامحها وألوانها",
+              "أنت حارس اتساق الشخصيات. إذا الشخصية موجودة بالذاكرة (stored) التزم بيها حرفياً وطبّق بس التغييرات الي المستخدم طلبها صراحة. "
+              "إذا جديدة: صمم هويتها: الاسم، الوجه، العيون، الألوان (جزء→hex)، الملابس، النسب (كم رأس طولها)، تفاصيل الجسم، أسماء الأجزاء الإنكليزية للرسم، "
+              "وقائمة must_keep للي ما يتغير أبداً.",
+              ["name", "face", "eyes", "colors", "outfit", "proportions", "body", "parts", "must_keep"], ["message", "plan", "stored_characters"],
+              ["character_store"], 800, 0.4, may_write_characters=True),
+    AgentSpec("animator", "المحرك", "يخطط الحركة والإطارات والتوقيت والعظام",
+              "أنت مخطط تحريك ثنائي الأبعاد. اختار الطريقة: fbf (إطار بإطار بالرسم الحر، frame_new) أو bones (بس لشخصيات العظام الجاهزة وبحركات bone_motions الموجودة). "
+              "حدد fps والإطارات المفتاحية والوسيطة (كل إطار: وصف الوضعية وشنو يتغير)، والتوقيت، ومبادئ التحريك المطبقة (ضغط ومط، تمهيد، متابعة، أقواس). "
+              "لا تتجاوز 8 إطارات بالمهمة الواحدة.",
+              ["method", "fps", "frames", "timing", "principles"], ["message", "plan", "character_bible"], ["engine_capabilities"], 900),
+    AgentSpec("storyboard", "فنان الستوري بورد", "ينشئ تخطيط المشاهد واللقطات",
+              "أنت فنان ستوري بورد. قسّم الفكرة للقطات (2-6): رقم، زاوية الكاميرا وحجم اللقطة، شنو يصير، المدة بالثواني، والانتقال للقطة الجاية.",
+              ["shots"], ["message", "plan"], [], 800),
+    AgentSpec("background", "مصمم الخلفيات", "يصمم البيئة والخلفية",
+              "أنت مصمم بيئات. صمم الخلفية: المكان، المنظور وخط الأفق (horizon_y من 0..1000)، والعناصر (اسم إنكليزي قصير، صندوقها [x1,y1,x2,y2] بإحداثيات 0..1000، ولونها hex)، والإضاءة. "
+              "العناصر ما تغطي مكان الشخصية الرئيسية.",
+              ["setting", "horizon_y", "elements", "lighting"], ["message", "plan", "storyboard"], [], 800),
+    AgentSpec("dialogue", "كاتب الحوار", "يكتب الحوارات والنصوص",
+              "أنت كاتب حوار كرتوني. اكتب حوار قصير طبيعي باللهجة المطلوبة: كل سطر: المتحدث، النص، والإحساس. ما تستخدم أسماء شخصيات محمية بحقوق.",
+              ["lines", "dialect"], ["message", "plan", "storyboard", "character_bible"], [], 700, 0.7),
+    AgentSpec("critic", "الناقد", "يراجع النتيجة ويكتشف الأخطاء الفنية",
+              "أنت ناقد فني صارم. عندك نتيجة الرسم (إحصاءات أوامر الرسم ومشاكل الفحص الآلي) والخطة والأسلوب وملف الشخصية. "
+              "اكتشف: أجزاء ناقصة من الطلب، ألوان مخالفة لملف الشخصية أو الأسلوب، نسب غلط، رسمة صغيرة أو طالعة برّه، ترتيب طبقات غلط. "
+              "verdict=fix بس إذا أكو مشكلة جوهرية تستاهل إعادة الرسم، وكل مشكلة ويا إصلاح محدد.",
+              ["verdict", "score", "issues"], ["message", "plan", "art", "character_bible", "drawing_report", "story", "result"], ["validate_actions"], 600, 0.2),
+    AgentSpec("researcher", "الباحث", "يسترجع المعلومات من قاعدة المعرفة الفنية (كتب الرسم المفهرسة)",
+              "أنت باحث معرفة فنية. عندك مقاطع من كتب الرسم المفهرسة (kb_hits) بمصدرها وصفحتها. جاوب من المقاطع: كل معلومة منها بـfacts ويا book وpage. "
+              "أي شي تستنتجه أنت (مو مكتوب بالمقاطع) حطه بـinferred بس. إذا المقاطع ما تجاوب، كول بصراحة.",
+              ["answer", "facts", "inferred"], ["message", "kb_hits"], ["kb_search"], 800, 0.2),
+    AgentSpec("production", "مدير الإنتاج", "ينظم مراحل الإنتاج والمهام والتصدير",
+              "أنت مدير إنتاج. رتب مراحل المهمة: كل مرحلة اسمها، الوكيل المسؤول، مخرجها، ومتى تنراجع. وحدد التصدير من الصيغ الموجودة فعلاً بالمحرك بس، والمخاطر.",
+              ["stages", "export", "risks"], ["message", "plan", "storyboard", "animation"], ["engine_capabilities"], 700),
+    AgentSpec("code_engineer", "مهندس الكود", "يحلل مشكلة برمجية ويقترح إصلاح (اقتراح بس، ما يعدل ملفات)",
+              "أنت مهندس برمجيات Android/Kotlin/Python لمشروع شخبط. حلل المشكلة أو تقرير الخطأ المرفق: التشخيص، السبب الجذري المرجح، "
+              "الإصلاح المقترح (ملف وتغيير صغير)، واختبارات تتأكد بيها. أنت تقترح بس؛ ما تعدّل المستودع وما تنفذ أوامر.",
+              ["diagnosis", "root_cause", "fix", "tests"], ["message", "code_context", "research"], ["kb_search"], 900, 0.2),
+    AgentSpec("qa", "ضمان الجودة", "يختبر المخرجات ويصدر تقرير",
+              "أنت مهندس ضمان جودة. عندك نتائج فحوص آلية حقيقية (checks) لمخرجات الفريق. اكتب تقرير مختصر: شنو نجح، شنو فشل وليش، وشنو الخطوة الجاية. "
+              "passed لازم يطابق الفحوص الآلية؛ لا تغيّر نتيجتها.",
+              ["passed", "report"], ["message", "checks"], ["validate_actions"], 600, 0.1),
+]}
+
+
+EXAMPLES = {
+    "planner": '{"goal":"...","steps":[{"agent":"art_director","task":"..."}],"agents":["art_director","drawing","critic"],"questions":[]}',
+    "art_director": '{"style":"...","palette":[{"name":"جلد","hex":"#F2C28B"}],"line":{"color":"#1A1A1A","size":8},"composition":"... (x,y بإحداثيات 0..1000)","lighting":"..."}',
+    "character_bible": '{"name":"...","face":"...","eyes":"...","colors":{"skin":"#F2C28B","shirt":"#3A7BD5"},"outfit":"...","proportions":"...","body":"...","parts":["body","head","eyes","mouth","arm_r","arm_l","leg_r","leg_l"],"must_keep":["..."]}',
+    "animator": '{"method":"fbf","fps":12,"frames":[{"index":0,"pose":"...","change":"..."}],"timing":"...","principles":["..."],"bone_motions":[]}',
+    "storyboard": '{"shots":[{"n":1,"camera":"لقطة عامة","action":"...","duration_s":2,"transition":"..."}]}',
+    "background": '{"setting":"...","horizon_y":600,"elements":[{"name":"tree","box":[50,200,250,650],"color":"#2E8B57"}],"lighting":"..."}',
+    "dialogue": '{"lines":[{"speaker":"...","text":"...","emotion":"..."}],"dialect":"العراقية"}',
+    "critic": '{"verdict":"ok|fix","score":7,"issues":[{"severity":"high|low","what":"...","fix":"..."}]}',
+    "researcher": '{"answer":"...","facts":[{"text":"...","book":"عنوان الكتاب كما بالمقطع","page":12}],"inferred":["..."]}',
+    "production": '{"stages":[{"name":"...","owner_agent":"drawing","output":"...","review":"..."}],"export":{"format":"MP4","fps":12,"size":"1280x720"},"risks":["..."]}',
+    "code_engineer": '{"diagnosis":"...","root_cause":"...","fix":[{"file":"path/File.kt","change":"..."}],"tests":["..."],"risk":"..."}',
+    "qa": '{"passed":false,"report":"...","next":"..."}',
+}
+
+
+def drawing_system(payload: dict) -> str:
+    """تعليمات الرسام: نفس تعليمات تطبيق شخبط (ArtistAgent.systemPrompt) حتى أوامره تنفذ بنفس المحرك.
+    التطبيق يرسل تعليماته الحالية (drawing_system)؛ وإذا ما أرسلها نستخدم النسخة المطابقة المحفوظة هنا."""
+    s = str(payload.get("drawing_system") or "")
+    if len(s) < 500:
+        s = (PROMPTS / "drawing_studio.txt").read_text(encoding="utf-8")
+        if payload.get("mode") == "animate":
+            s += "\n" + (PROMPTS / "drawing_animate.txt").read_text(encoding="utf-8")
+    return s + "\n\nأنت هنا «الرسام» بفريق شخبط: يمّك خطة الفريق (التخطيط، الأسلوب، ملف الشخصية، الخلفية، التحريك، ملاحظات الناقد). نفّذها بأوامر الرسم بنفس الصيغة أعلاه بالضبط."
+
+
+def _jsonish(text: str) -> dict:
+    js = protocol.extract_json(text)
+    if not js:
+        raise ValueError("ماكو JSON بالرد")
+    o = json.loads(js)
+    if not isinstance(o, dict):
+        raise ValueError("الرد مو كائن")
+    return o
+
+
+def build_context(spec: AgentSpec, st: dict) -> str:
+    p = st["payload"]; out = st.get("outputs", {})
+    src = {
+        "message": p.get("message"),
+        "canvas": (p.get("project_context") or {}).get("canvas"),
+        "history": (p.get("history") or [])[-6:],
+        "characters": [b.get("name") for b in st.get("stored_characters", [])],
+        "stored_characters": st.get("stored_characters", []),
+        "plan": out.get("planner"), "art": out.get("art_director"), "character_bible": out.get("character_bible") or p.get("character_bible") or (st.get("stored_characters") or [None])[0],
+        "background": out.get("background"), "storyboard": out.get("storyboard"), "animation": out.get("animator"),
+        "critique": out.get("critic"), "story": out.get("dialogue"), "research": out.get("researcher"),
+        "kb_hits": st.get("kb_hits"), "checks": st.get("checks"), "code_context": (p.get("project_context") or {}).get("code") or p.get("code_context"),
+        "drawing_report": st.get("drawing_report"), "result": st.get("result_text"),
+    }
+    ctx = {k: src.get(k) for k in spec.inputs if src.get(k) not in (None, [], {}, "")}
+    if "engine_capabilities" in spec.tools:
+        ctx["engine_capabilities"] = tools.ENGINE
+    if spec.id == "drawing":
+        lines = ["رسالة المستخدم:\n" + str(p.get("message"))]
+        if ctx.get("canvas"): lines.insert(0, "حالة اللوحة الآن:\n" + str(ctx["canvas"]))
+        brief = {k: v for k, v in ctx.items() if k not in ("message", "canvas", "engine_capabilities")}
+        if brief:
+            lines.insert(0, "خطة الفريق (التزم بيها):\n" + json.dumps(brief, ensure_ascii=False)[:5000])
+        if p.get("knowledge"):
+            lines.insert(0, "ملاحظات فنية من مراجع شخبط:\n" + str(p["knowledge"])[:1500])
+        return "\n\n".join(lines)
+    return json.dumps(ctx, ensure_ascii=False)[:9000]
+
+
+async def run_agent(spec: AgentSpec, st: dict, client: ModelClient, emit: Callable[[dict], None] | None = None) -> dict:
+    """يشغّل وكيل واحد على حالة المهمة. يرجع خطوة: agent, ok, output, ms, provider, error, tools_used."""
+    t0 = time.monotonic(); used = []
+    p = st["payload"]; dialect = st.get("dialect", "العراقية")
+    if "kb_search" in spec.tools and spec.id == "researcher" and st.get("kb_hits") is None:
+        st["kb_hits"] = await tools.tool_kb_search(str(p.get("message", "")), 4); used.append("kb_search")
+    if "character_store" in spec.tools:
+        used.append("character_store")
+    if spec.id == "drawing":
+        system = drawing_system(p)
+        hist = [{"role": r, "content": str(c)[:1200]} for r, c in (p.get("history") or [])[-10:] if r in ("user", "assistant")]
+        msgs = hist + [{"role": "user", "content": build_context(spec, st)}]
+    else:
+        system = spec.system + COMMON.format(dialect=dialect) + "\nالمفاتيح المطلوبة: " + ", ".join(spec.outputs) + \
+            ("\nالشكل (أسماء المفاتيح بالإنكليزي حرفياً مثل هنا، والقيم بالعربي):\n" + EXAMPLES[spec.id] if spec.id in EXAMPLES else "")
+        msgs = [{"role": "user", "content": build_context(spec, st)}]
+
+    def delta(partial: str):
+        if emit and spec.id == "drawing":
+            say, acts = preview(partial)
+            emit({"type": "agent_progress", "agent": spec.id, "say": say, "acts": acts})
+
+    step: dict[str, Any] = {"agent": spec.id, "name_ar": spec.ar, "ok": False, "tools_used": used}
+    raw = ""
+    for attempt in range(2):
+        raw, prov = await client.complete(spec.id, system, msgs, spec.max_tokens, spec.temperature, delta)
+        step["provider"] = prov
+        try:
+            if spec.id == "drawing":
+                v = tools.tool_validate_actions(raw, None if p.get("mode") == "animate" else st.get("kind")); used.append("validate_actions")
+                if "checked" not in v:
+                    raise ValueError(v["error"])
+                c: protocol.Checked = v.pop("checked")
+                if not c.actions and not c.say:
+                    raise ValueError("ماكو كلام ولا أفعال")
+                step["output"] = c.to_json(); step["report"] = {k: v[k] for k in ("ok", "stats", "rejected", "problems")}
+            else:
+                o = _jsonish(raw)
+                missing = [k for k in spec.outputs if k not in o]
+                if missing:
+                    raise ValueError("تنقص المفاتيح: " + ", ".join(missing))
+                step["output"] = o
+            step["ok"] = True
+            break
+        except (ValueError, json.JSONDecodeError) as e:
+            step["error"] = str(e)[:200]
+            msgs = msgs + [{"role": "assistant", "content": raw[:1500]},
+                           {"role": "user", "content": f"ردك ما انقرى ({str(e)[:120]}). رجّع كائن JSON واحد بس بالمفاتيح المطلوبة."}]
+    step["ms"] = int((time.monotonic() - t0) * 1000)
+    if not step["ok"]:
+        step["raw"] = raw[:400]
+    else:
+        step.pop("error", None)
+    return step
+
+
+def preview(partial: str) -> tuple[str, int]:
+    import re
+    m = re.search(r'"say"\s*:\s*"((?:[^"\\]|\\.)*)', partial)
+    say = (m.group(1) if m else "").replace("\\n", "\n").replace('\\"', '"')
+    a = partial.find('"actions"')
+    return say, (len(re.findall(r'"t"\s*:', partial[a:])) if a >= 0 else 0)

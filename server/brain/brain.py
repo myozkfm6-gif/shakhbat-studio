@@ -7,6 +7,7 @@
  - /rag/search?q=..&k=5 : returns the passages and their sources.
  - /events (POST)       : the app reports finished drawings/videos (for Telegram counts/alerts).
  - /health              : model + index state.
+ - /team/...            : خادم وكلاء شخبط (13 وكيل، server/agents) على 127.0.0.1:8095، بنفس المفتاح.
 Auth: Bearer key from /opt/shakhbat/api.key. The model itself listens on 127.0.0.1 only."""
 import base64, gzip, json, math, os, re, sys, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -179,7 +180,55 @@ def log_event(e):
     if os.path.exists(hook):
         threading.Thread(target=lambda: os.system(f"python3 {hook} event >/dev/null 2>&1"), daemon=True).start()
 
+AGENTS_URL = os.environ.get("AGENTS_URL", "http://127.0.0.1:8095")
+
+
 class H(BaseHTTPRequestHandler):
+    def _team(self, method):
+        """/team/... → خادم الوكلاء الداخلي (127.0.0.1:8095) بنفس المفتاح؛ يمرر البث (SSE) أول بأول."""
+        u = urlparse(self.path)
+        path = u.path[len("/team"):] or "/"
+        if path != "/health" and not self._auth(): return
+        n = int(self.headers.get("Content-Length", "0") or 0)
+        if n > 512 * 1024: return self._send(413, {"error": "too large"})
+        data = self.rfile.read(n) if n else None
+        h = {"Content-Type": "application/json", "Authorization": "Bearer " + KEY,
+             "X-Forwarded-For": self.client_address[0]}
+        q = ("?" + u.query) if u.query else ""
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(AGENTS_URL + path + q, data, h, method=method), timeout=900)
+        except urllib.error.HTTPError as e:
+            body = e.read()[:4000]
+            self.send_response(e.code); self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
+        except Exception:
+            return self._send(503, {"error": "خادم الوكلاء مو شغال"})
+        ctype = r.headers.get("Content-Type", "application/json")
+        if "event-stream" in ctype:
+            self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "close"); self.end_headers()
+            try:
+                while True:
+                    line = r.readline()
+                    if not line: break
+                    self.wfile.write(line)
+                    if line in (b"\n", b"\r\n"): self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            self.close_connection = True
+            return
+        body = r.read()
+        self.send_response(r.status); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(body)))
+        self.end_headers(); self.wfile.write(body)
+
+    def do_DELETE(self):
+        if urlparse(self.path).path.startswith("/team/"): return self._team("DELETE")
+        self._send(404, {"error": "not found"})
+
+    def do_PUT(self):
+        if urlparse(self.path).path.startswith("/team/"): return self._team("PUT")
+        self._send(404, {"error": "not found"})
+
     protocol_version = "HTTP/1.1"
     def log_message(self, *a): pass
     def _send(self, code, obj, extra=None):
@@ -197,6 +246,7 @@ class H(BaseHTTPRequestHandler):
         return urllib.request.urlopen(urllib.request.Request(MODEL + path, data, h, method=method), timeout=1800)
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path.startswith("/team/"): return self._team("GET")
         if u.path == "/health":
             try: ok = self._model("/health").status == 200
             except Exception: ok = False
@@ -215,6 +265,7 @@ class H(BaseHTTPRequestHandler):
         self._send(404, {"error": "not found"})
     def do_POST(self):
         u = urlparse(self.path)
+        if u.path.startswith("/team/"): return self._team("POST")
         if u.path == "/pair":
             # التطبيق يبدل رمز الربط (من بوت تيليجرام، 15 دقيقة، مرة وحدة) بالمفاتيح؛ بدون مفتاح لأن هذا هو الغرض
             n = min(int(self.headers.get("Content-Length", "0") or 0), 4096)

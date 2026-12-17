@@ -1,0 +1,52 @@
+name: agents-team
+# خادم وكلاء شخبط (server/agents): اختبارات بنيوية (Mock) + اختبار حي بنموذج حقيقي لكل وكيل وسيناريوهات التعاون.
+# ما يلمس السيرفر الإنتاجي. المفاتيح من أسرار المستودع وما تنطبع.
+on:
+  workflow_dispatch:
+    inputs:
+      providers: { description: "ترتيب المزودات", default: "kilo,bunduq" }
+      only: { description: "agents | scenarios | فارغ للكل", default: "" }
+  push:
+    paths: ["server/agents/**", ".github/workflows/agents-team.yml"]
+permissions: { contents: read }
+jobs:
+  team:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.10" }   # نفس نسخة Ubuntu 22.04 على السيرفر
+      - name: install
+        working-directory: server/agents
+        run: pip install -q ".[dev]"
+      - name: structural tests (Mock — ما تثبت الاتصال بنموذج حقيقي)
+        working-directory: server/agents
+        run: python -m pytest -q
+      - name: live test with real models
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: server/agents
+        env:
+          JARVIS: ${{ secrets.JARVIS_API_KEY }}
+        run: |
+          H=$RUNNER_TEMP/shk; mkdir -p $H; umask 077
+          [ -n "$JARVIS" ] && printf '%s' "$JARVIS" > $H/jarvis.key
+          printf 'ci-token' > $H/api.key
+          SHAKHBAT_HOME=$H DATA_DIR=$H/data python live_test.py --providers "${{ inputs.providers }}" --only "${{ inputs.only }}" --out $H/live_report.json 2>&1 | grep -v -i warning
+          mkdir -p out; python - "$H/live_report.json" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          # أوامر رسم حقيقية من الاختبار → تنحفظ كملف حتى اختبار التطبيق يتأكد إن المحرك يقبلها
+          k = 0
+          for r in d["agents"] + d["scenarios"]:
+              dr = (r.get("actual") if r.get("agent") == "drawing" else r.get("drawing"))
+              if dr and dr.get("actions"):
+                  k += 1; open(f"out/real_drawing_{k}.json", "w").write(json.dumps(dr, ensure_ascii=False))
+          print("REPORT_JSON " + json.dumps({"agents": [(r["agent"], r["status"], r.get("ms"), r.get("provider"), r.get("error")) for r in d["agents"]],
+                 "scenarios": [(r["scenario"], r["status"], r.get("ms"), r.get("agents"), r.get("missing_agents"), r.get("error")) for r in d["scenarios"]],
+                 "usage": d["usage"]["providers"]}, ensure_ascii=False))
+          PY
+          cp $H/live_report.json out/
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with: { name: agents-live-report, path: server/agents/out/ }
