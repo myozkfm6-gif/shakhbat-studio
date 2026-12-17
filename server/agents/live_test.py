@@ -137,9 +137,23 @@ async def main():
                 row = {"scenario": name, "input": payload["message"], "status": "PASS" if ok else "FAIL", "ms": r["ms"], "kind": r["kind"],
                        "agents": r["selected_agents"], "missing_agents": sorted(must - sel), "steps": [(s["agent"], s.get("ok"), s.get("ms"), s.get("provider"), s.get("error")) for s in r["steps"]],
                        "drawing_report": r["drawing_report"], "reply": r["reply"][:1500], "checks": r["checks"], "character_saved": r["character_saved"],
-                       "drawing": r["drawing"]}
+                       "drawing": r["drawing"], "meeting": (r.get("meeting") or [])[:12]}
             except Exception as e:  # noqa: BLE001
                 row = {"scenario": name, "status": "FAIL", "error": str(e)[:300], "ms": int((time.monotonic() - t0) * 1000)}
+            if "drawing" in row:
+                for m in row.get("meeting", []):
+                    print(f"   💬 {m.get('name_ar')}: {str(m.get('text'))[:160]}", flush=True)
+                d = row.get("drawing") or {}
+                if d.get("actions"):
+                    try:   # محرك رسم البوت على نفس الأوامر
+                        from app import render
+                        res = render.render(d["actions"])
+                        base = os.path.join(os.path.dirname(os.path.abspath(args.out)), "render-" + name)
+                        row["render"] = {"files": render.save(res, base), "layers": res["layers"], "frames": len(res["frames"])}
+                        print(f"   🎨 render ok: {len(res['layers'])} layers, {len(res['frames'])} frames -> {base}.png", flush=True)
+                    except Exception as e:  # noqa: BLE001
+                        row["render"] = {"error": str(e)[:200]}
+                        print(f"   🎨 render FAIL {e}", flush=True)
             rep["scenarios"].append(row)
             print(f"{row['status']:5} {name:22} {row.get('ms', 0):>7} ms  {' → '.join(row.get('agents', []))} {row.get('missing_agents') or ''} {row.get('error') or ''}"[:300], flush=True)
     rep["usage"] = {"agents": {k: v.as_dict() for k, v in client.usage.items()}, "providers": {k: v.as_dict() for k, v in client.provider_usage.items()}}

@@ -36,6 +36,7 @@ class State(TypedDict, total=False):
     executed: int
     character_saved: dict
     status: str
+    meeting: list
 
 
 def _emit(config: RunnableConfig) -> Callable[[dict], None]:
@@ -61,8 +62,13 @@ async def node_supervisor(st: State, config: RunnableConfig) -> State:
         stages = [s for s in stages if s != ["character_bible"]]
     dia = supervisor.dialect(str(p.get("message", "")))
     _emit(config)({"type": "plan", "kind": kind, "dialect": dia, "stages": stages, "stored_characters": [s.get("name") for s in stored]})
+    # غرفة الاجتماعات: المشرف يفتح الجلسة ويوزع الشغل (جملة ثابتة بدون نموذج)
+    who = " و".join(AGENTS[a].ar for a in stages[0]) if stages else ""
+    opening = {"agent": "supervisor", "name_ar": "المشرف",
+               "text": f"هلا شباب، عدنا طلب جديد: «{str(p.get('message', ''))[:90]}». " + (f"نبدي بـ{who}، وكل واحد يحجي رأيه للي بعده." if who else "")}
+    _emit(config)({"type": "chat", **opening})
     return {"kind": kind, "dialect": dia, "stages": stages, "idx": 0, "steps": [], "outputs": {}, "stored_characters": stored,
-            "fixes_left": 1, "executed": 0, "status": "running"}
+            "fixes_left": 1, "executed": 0, "status": "running", "meeting": [opening]}
 
 
 def run_checks(st: dict) -> list[dict]:
@@ -135,12 +141,19 @@ async def node_stage(st: State, config: RunnableConfig) -> State:
                 "output": {"verdict": "ok", "score": None, "issues": [], "note": "فحص آلي فقط: الرسم بسيط والأوامر سليمة"}, "tools_used": ["validate_actions"]}
         st["steps"].append(step); st["outputs"]["critic"] = step["output"]
         emit({"type": "agent_done", "agent": "critic", "ok": True, "ms": 0, "provider": "rules"})
-        return {"idx": idx + 1, "steps": st["steps"], "outputs": st["outputs"], "executed": st["executed"]}
+        line = {"agent": "critic", "name_ar": AGENTS["critic"].ar, "text": "شفت الرسمة: الأوامر سليمة والطبقات مرتبة، ماكو شي يحتاج تعديل. عاشت إيدك يا رسام 👌"}
+        emit({"type": "chat", **line})
+        return {"idx": idx + 1, "steps": st["steps"], "outputs": st["outputs"], "executed": st["executed"],
+                "meeting": list(st.get("meeting") or []) + [line]}
     for a in group:
         emit({"type": "agent_start", "agent": a, "name_ar": AGENTS[a].ar})
     results = await asyncio.gather(*[run_agent(AGENTS[a], st, client, emit) for a in group])
     upd: State = {"steps": st["steps"], "outputs": st["outputs"], "executed": st["executed"] + len(group), "idx": idx + 1}
+    meeting = list(st.get("meeting") or [])
     for step in results:
+        if step.get("chat"):
+            line = {"agent": step["agent"], "name_ar": AGENTS[step["agent"]].ar, "text": step["chat"]}
+            meeting.append(line); emit({"type": "chat", **line})
         a = step["agent"]
         st["steps"].append(step)
         if step.get("ok"):
@@ -184,6 +197,7 @@ async def node_stage(st: State, config: RunnableConfig) -> State:
         stages = stages[:idx + 1] + [["drawing"]] + stages[idx + 1:]
         upd["stages"] = stages; upd["fixes_left"] = st["fixes_left"] - 1
         emit({"type": "revise", "agent": "drawing", "reason": fix_reason})
+    upd["meeting"] = meeting
     return upd
 
 
@@ -275,6 +289,6 @@ async def run_workflow(payload: dict, client: ModelClient, emit: Callable[[dict]
         "selected_agents": [s["agent"] for s in st.get("steps", [])],
         "steps": st.get("steps", []), "outputs": out,
         "drawing": out.get("drawing"), "drawing_report": st.get("drawing_report"),
-        "character_saved": st.get("character_saved"), "checks": st.get("checks"),
+        "character_saved": st.get("character_saved"), "checks": st.get("checks"), "meeting": st.get("meeting", []),
         "reply": st.get("result_text", ""), "ms": int((time.monotonic() - t0) * 1000),
     }

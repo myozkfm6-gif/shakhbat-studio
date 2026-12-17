@@ -70,6 +70,10 @@
                 android:resource="@xml/file_paths" />
         </provider>
         <service
+            android:name="com.shakhbat.app.ShakhbatWorkService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service
             android:name="com.shakhbat.device.FloatingShakhbat"
             android:exported="false"
             android:foregroundServiceType="specialUse">

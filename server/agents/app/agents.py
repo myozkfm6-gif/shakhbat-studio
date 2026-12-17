@@ -20,6 +20,10 @@ PROMPTS = Path(__file__).parent / "prompts"
 COMMON = ("\nقواعد عامة: أنت جزء من فريق استوديو شخبط للرسم والتحريك. ردك كائن JSON واحد بس بالمفاتيح المطلوبة، بدون أي كلام برّاه. "
           "النصوص الي تنعرض للمستخدم بنفس لهجته ({dialect}). لا تدّعي تنفيذ شي أو رؤية ملفات ما انطت إلك. "
           "لا تخترع أدوات أو قدرات مو موجودة بقائمة قدرات المحرك. كن مختصر ودقيق.")
+# غرفة الاجتماعات: كل وكيل يحجي ويا زملائه بجملة طبيعية (ينعرض للمستخدم كدردشة الفريق)
+MEET = ("\nوضيف مفتاح \"chat\": جملة أو جملتين طبيعيات كلش باللهجة العراقية تحجي بيها ويا زملائك بالفريق، "
+        "مثل زميل بغرفة اجتماعات: رد على آخر كلام بـ«meeting» إذا موجود (سمّي الزميل: المخطط، المخرج الفني، الرسام، الناقد...)، "
+        "وگول شنو تقترح أو شنو لاحظت وليش. بدون JSON داخلها وبدون تكرار مخرجاتك حرفياً.")
 
 
 @dataclass
@@ -150,6 +154,9 @@ def build_context(spec: AgentSpec, st: dict) -> str:
         "drawing_report": st.get("drawing_report"), "result": st.get("result_text"),
     }
     ctx = {k: src.get(k) for k in spec.inputs if src.get(k) not in (None, [], {}, "")}
+    talk = [f"{m['name_ar']}: {m['text']}" for m in (st.get("meeting") or [])[-8:]]
+    if talk:
+        ctx["meeting"] = talk
     if "engine_capabilities" in spec.tools:
         ctx["engine_capabilities"] = tools.ENGINE
     if spec.id == "drawing":
@@ -178,7 +185,7 @@ async def run_agent(spec: AgentSpec, st: dict, client: ModelClient, emit: Callab
         msgs = hist + [{"role": "user", "content": build_context(spec, st)}]
     else:
         system = spec.system + COMMON.format(dialect=dialect) + "\nالمفاتيح المطلوبة: " + ", ".join(spec.outputs) + \
-            ("\nالشكل (أسماء المفاتيح بالإنكليزي حرفياً مثل هنا، والقيم بالعربي):\n" + EXAMPLES[spec.id] if spec.id in EXAMPLES else "")
+            ("\nالشكل (أسماء المفاتيح بالإنكليزي حرفياً مثل هنا، والقيم بالعربي):\n" + EXAMPLES[spec.id] if spec.id in EXAMPLES else "") + MEET
         msgs = [{"role": "user", "content": build_context(spec, st)}]
 
     def delta(partial: str):
@@ -200,8 +207,12 @@ async def run_agent(spec: AgentSpec, st: dict, client: ModelClient, emit: Callab
                 if not c.actions and not c.say:
                     raise ValueError("ماكو كلام ولا أفعال")
                 step["output"] = c.to_json(); step["report"] = {k: v[k] for k in ("ok", "stats", "rejected", "problems")}
+                step["chat"] = (c.say or "")[:400]
             else:
                 o = _jsonish(raw)
+                chat = o.pop("chat", None) if isinstance(o, dict) else None
+                if isinstance(chat, str) and chat.strip():
+                    step["chat"] = chat.strip()[:400]
                 missing = [k for k in spec.outputs if k not in o]
                 if missing:
                     raise ValueError("تنقص المفاتيح: " + ", ".join(missing))

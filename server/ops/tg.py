@@ -69,7 +69,8 @@ def channel():
 def send_file(chat, path, kind, caption=""):
     """Upload a photo or a video to [chat] (owner or channel). Bot API upload limit is 50 MB."""
     tok, _ = creds()
-    method, field = {"video": ("sendVideo", "video"), "document": ("sendDocument", "document")}.get(kind, ("sendPhoto", "photo"))
+    method, field = {"video": ("sendVideo", "video"), "document": ("sendDocument", "document"),
+                     "animation": ("sendAnimation", "animation")}.get(kind, ("sendPhoto", "photo"))
     args = ["curl", "-s", "-m", "300", "-F", f"chat_id={chat}", "-F", f"caption={caption[:1000]}", "-F", f"{field}=@{path}"]
     if kind == "video": args += ["-F", "supports_streaming=true"]
     r = subprocess.run(args + [f"https://api.telegram.org/bot{tok}/{method}"], capture_output=True, text=True)

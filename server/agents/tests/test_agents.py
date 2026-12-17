@@ -241,3 +241,17 @@ def test_cancel_stops_model_call():
         with pytest.raises(asyncio.CancelledError):
             await t
     run(go())
+
+
+def test_meeting_room_lines_flow_between_agents():
+    over = {"planner": {**OUT["planner"], "chat": "يا مخرج، خلي الألوان دافية؛ ويا حارس الشخصيات ثبت الأسماء."},
+            "art_director": {**OUT["art_director"], "chat": "تمام يا مخطط، راح أخليها دافية وخط أسود عريض."}}
+    fake = fake_factory(override=over)
+    events = []
+    r = run(run_workflow({"message": "ارسملي شخصية كرتونية اسمها زرزور"}, ModelClient([], fake), events.append))
+    who = [m["agent"] for m in r["meeting"]]
+    assert who[0] == "supervisor" and "planner" in who and "art_director" in who and "drawing" in who
+    assert any(e["type"] == "chat" and e["agent"] == "planner" for e in events)
+    assert "chat" not in (r["outputs"].get("planner") or {})          # الدردشة مو جزء من مخرجات الوكيل
+    # الرسام شاف كلام الفريق
+    assert "خلي الألوان دافية" in [c for a, c in fake.calls if a == "drawing"][0]

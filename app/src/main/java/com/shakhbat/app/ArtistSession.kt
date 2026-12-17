@@ -146,12 +146,15 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         scope.launch {
             queue.lock()
             _thinking.value = true
+            AgentWork.begin(c, "شخبط يفكر بطلبك…")
             try { handle(t, image, pre) } catch (e: Throwable) {
                 com.mersam.android.diag.ErrorCenter.report("شخبط", "فشل تنفيذ الطلب", e)
                 val m = com.mersam.android.diag.ErrorCenter.mask(e.message ?: e.javaClass.simpleName)
                 add(Msg(false, if ("429" in m) "المزود وصل حد الطلبات (المزودات المجانية البلا مفتاح حدها قليل كلش). انتظر شوية وعيد، أو أضف مفتاحك من «النماذج والاتصال» (OpenRouter عنده نماذج مجانية بحد أعلى). الرسمة والمحادثة محفوظة."
                     else "صار خطأ: $m. الرسمة والمحادثة محفوظة؛ عيد الطلب أو كلي «كمل»."))
-            } finally { teamActive = false; teamPreloaded = null; _thinking.value = false; _live.value = ""; save(); queue.unlock(); android.util.Log.i("MERSAM", "agent idle key=$key") }
+            } finally { teamActive = false; teamPreloaded = null; _thinking.value = false; _live.value = ""; save(); queue.unlock()
+                AgentWork.end(c, _chat.value.lastOrNull { !it.fromUser }?.text)
+                android.util.Log.i("MERSAM", "agent idle key=$key") }
         }
     }
 
@@ -243,10 +246,14 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         val tc = ProviderStore.get(c).teamClient() ?: return false
         val hist = _chat.value.dropLast(1).takeLast(10).map { (if (it.fromUser) "user" else "assistant") to it.text }
         val lines = LinkedHashMap<String, String>()
-        fun show(extra: String = "") { _live.value = "🤝 فريق الوكلاء يشتغل:\n" + lines.values.joinToString("\n") + (if (extra.isNotBlank()) "\n$extra" else "") }
+        fun show(extra: String = "") {
+            _live.value = "🤝 فريق الوكلاء يشتغل:\n" + lines.values.joinToString("\n") + (if (extra.isNotBlank()) "\n$extra" else "")
+            AgentWork.update(c, lines.values.lastOrNull() ?: "فريق الوكلاء يشتغل…")
+        }
         teamRunning = true; teamCancel = false
         try {
             show("…المشرف يقرأ الطلب")
+            TeamPrefs.meetingStart(text)
             val r = tc.run(teamRequest(text, hist, "auto", knowledge), cancelled = { teamCancel }) { e ->
                 val a = e.agent
                 when (e.type) {
@@ -257,6 +264,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
                     "revise" -> lines["_rev"] = "↺ الرسام يعيد: " + e.o.str("reason").take(90)
                     "character_saved" -> lines["_ch"] = "💾 انحفظ ملف الشخصية «${e.o.str("name")}» (نسخة ${e.o.int("version")})"
                     "agent_progress" -> lines["drawing"] = "✏️ الرسام جهز ${e.o.int("acts")} ضربة…"
+                    "chat" -> TeamPrefs.meetingSay(e.o.str("agent"), e.o.str("name_ar", TeamPrefs.ar(e.o.str("agent"))), e.o.str("text"))
                 }
                 show()
             }
@@ -264,6 +272,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             addLog("فريق الوكلاء (${r.kind}، ${r.ms / 1000} ث): $names")
             android.util.Log.i("MERSAM", "team result key=$key kind=${r.kind} status=${r.status} ms=${r.ms} agents=${r.steps.joinToString(",") { it.agent + (if (it.ok) "+" else "-") }} drawing=${r.drawingJson != null}")
             TeamPrefs.remember(c, r)
+            TeamPrefs.meetingEnd(c, r.meeting)
             val dj = r.drawingJson
             if (dj != null) {
                 // الكلام يطلع من دور الرسم نفسه؛ هنا نعرض شغل الفريق والملاحظات
@@ -281,7 +290,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             addLog("فريق الوكلاء ما اشتغل: ${e.message}")
             android.util.Log.i("MERSAM", "team failed key=$key why=${e.message?.take(120)}")
             return false
-        } finally { teamRunning = false; _live.value = "" }
+        } finally { teamRunning = false; _live.value = ""; if (TeamPrefs.meetingLive.value) TeamPrefs.meetingEnd(c, null) }
     }
 
     /** تكملة أو تصحيح بنفس الطلب: رسام الفريق بس (المشرف يشغّل «continue»)، ويا رسائل الدور كاملة. */
@@ -302,6 +311,13 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         val title = request.lineSequence().first().take(28).ifBlank { "رسمة" }
         val kind = if (key == "harrikha") "animation" else "drawing"
         android.util.Log.i("MERSAM", "agent exec key=$key project=$pid knownLayers=${layers.size} ops=${doc.ops.size} newLayers=${doc.ops.count { it is com.shakhbat.dcp.Op.NewLayer }} clears=${doc.ops.count { it is com.shakhbat.dcp.Op.ClearLayer }} frames=${doc.ops.count { it is com.shakhbat.dcp.Op.Frame }} parts=${book.parts.keys}")
+        if (!AgentWork.appVisible) {
+            android.util.Log.i("MERSAM", "agent exec waits: app in background")
+            AgentWork.readyToDraw(c, title)
+            kotlinx.coroutines.withTimeoutOrNull(3 * 3_600_000L) { while (!AgentWork.appVisible) kotlinx.coroutines.delay(500) } ?: return null
+            kotlinx.coroutines.delay(800)
+            AgentWork.update(c, "شخبط يرسم «$title»…")
+        }
         LivePaintStarter.start(c, LivePainter.Pending(doc, title, kind, if (key == "harrikha") "harrikha" else "studio", pid, layers = layers, agent = true))
         kotlinx.coroutines.withTimeoutOrNull(900_000) { while (LivePainter.runs == before) kotlinx.coroutines.delay(250) } ?: return null
         val r = LivePainter.lastResult
@@ -350,7 +366,7 @@ class ArtistSession private constructor(private val c: Context, val key: String)
 
     companion object {
         private val all = HashMap<String, ArtistSession>()
-        fun get(c: Context, key: String = "studio"): ArtistSession = synchronized(all) { all.getOrPut(key) { ArtistSession(c.applicationContext, key) } }
+        fun get(c: Context, key: String = "studio"): ArtistSession = synchronized(all) { AgentWork.init(c); all.getOrPut(key) { ArtistSession(c.applicationContext, key) } }
         /** الجلسة الي ترسم على هذا المشروع (لشريط المحادثة داخل اللوحة). */
         fun forProject(pid: String): ArtistSession? = synchronized(all) { all.values.firstOrNull { it.lastProject == pid } }
 

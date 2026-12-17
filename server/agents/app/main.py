@@ -11,6 +11,8 @@
   GET  /v1/jobs                آخر المهام
   GET/PUT /v1/characters[/name] ذاكرة الشخصيات
   GET  /v1/usage               استهلاك كل وكيل وكل مزود
+  GET  /v1/jobs/{id}/render/{png|steps|anim}  رسم المهمة بمحرك البوت (بدون التطبيق)
+  POST /v1/render              نفس الشي لأوامر رسم مباشرة
 """
 from __future__ import annotations
 
@@ -22,7 +24,7 @@ from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from app import tools
 from app.agents import AGENTS
@@ -143,6 +145,55 @@ async def cancel_job(jid: str):
     if not jobs().cancel(jid):
         raise HTTPException(409, "المهمة مو شغالة")
     return {"job_id": jid, "status": "cancelling"}
+
+
+RENDER_TYPES = {"png": ("png", "image/png"), "steps": ("steps", "image/gif"), "anim": ("anim", "image/gif")}
+
+
+def _render_bytes(actions: list, kind: str) -> bytes | None:
+    import io
+    from app import render as rd
+    res = rd.render(actions)
+    buf = io.BytesIO()
+    if kind == "png":
+        res["image"].save(buf, "PNG", optimize=True)
+    elif kind == "steps" and len(res["steps"]) > 1:
+        st = res["steps"]; st[0].save(buf, "GIF", save_all=True, append_images=st[1:] + [st[-1]] * 6, duration=140, loop=0)
+    elif kind == "anim" and len(res["frames"]) > 1:
+        fr = [f.resize((480, 480)) for f in res["frames"]]; fr[0].save(buf, "GIF", save_all=True, append_images=fr[1:], duration=160, loop=0)
+    else:
+        return None
+    return buf.getvalue()
+
+
+async def _render_response(actions: list, kind: str) -> Response:
+    if kind not in RENDER_TYPES:
+        raise HTTPException(400, "النوع: png أو steps أو anim")
+    if not actions:
+        raise HTTPException(404, "ماكو أوامر رسم")
+    data = await asyncio.to_thread(_render_bytes, actions, kind)
+    if data is None:
+        raise HTTPException(404, "ماكو إطارات/خطوات كافية لهذا النوع")
+    return Response(data, media_type=RENDER_TYPES[kind][1])
+
+
+@app.get("/v1/jobs/{jid}/render/{kind}", dependencies=[Depends(auth)])
+async def job_render(jid: str, kind: str):
+    j = jobs().get(jid)
+    if not j:
+        raise HTTPException(404, "ما موجودة")
+    d = ((j.view().get("result") or {}).get("drawing") or {})
+    return await _render_response(d.get("actions") or [], kind)
+
+
+@app.post("/v1/render", dependencies=[Depends(auth)])
+async def render_direct(body: dict):
+    from app import protocol
+    try:
+        c = protocol.check(body)
+    except protocol.ProtocolError as e:
+        raise HTTPException(400, str(e))
+    return await _render_response(c.actions, str(body.get("kind", "png")))
 
 
 @app.get("/v1/jobs/{jid}/events", dependencies=[Depends(auth)])

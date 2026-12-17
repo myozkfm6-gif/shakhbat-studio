@@ -26,4 +26,25 @@ object TeamPrefs {
         ))).apply()
     }
     fun last(c: Context): String? = p(c).getString("last", null)
+
+    /** غرفة الاجتماعات: كلام الوكلاء الحي أثناء المهمة الحالية (وآخر مهمة بعدها). */
+    val meeting = kotlinx.coroutines.flow.MutableStateFlow<List<TeamClient.Line>>(emptyList())
+    val meetingLive = kotlinx.coroutines.flow.MutableStateFlow(false)
+    fun meetingStart(request: String) { meeting.value = emptyList(); meetingLive.value = true; meetingTopic.value = request }
+    val meetingTopic = kotlinx.coroutines.flow.MutableStateFlow("")
+    fun meetingSay(agent: String, nameAr: String, text: String) { if (text.isNotBlank()) meeting.value = (meeting.value + TeamClient.Line(agent, nameAr, text)).takeLast(60) }
+    fun meetingEnd(c: Context, lines: List<TeamClient.Line>?) {
+        if (!lines.isNullOrEmpty()) meeting.value = lines
+        meetingLive.value = false
+        p(c).edit().putString("meeting", Json.write(mapOf("topic" to meetingTopic.value,
+            "lines" to meeting.value.map { mapOf("agent" to it.agent, "name_ar" to it.nameAr, "text" to it.text) }))).apply()
+    }
+    /** آخر اجتماع محفوظ (إذا التطبيق انفتح من جديد). */
+    fun loadMeeting(c: Context) {
+        if (meeting.value.isNotEmpty() || meetingLive.value) return
+        val t = p(c).getString("meeting", null) ?: return
+        @Suppress("UNCHECKED_CAST") val o = runCatching { com.mersam.util.JObj(Json.parse(t) as Map<String, Any?>) }.getOrNull() ?: return
+        meetingTopic.value = o.str("topic")
+        meeting.value = o.objs("lines").map { TeamClient.Line(it.str("agent"), it.str("name_ar"), it.str("text")) }
+    }
 }

@@ -28,10 +28,14 @@ class TeamClient(baseUrl: String, private val key: String, private val transport
 
     data class Step(val agent: String, val nameAr: String, val ok: Boolean, val ms: Long, val provider: String, val error: String?)
 
+    /** سطر من غرفة اجتماعات الوكلاء: منو حجى وشنو گال. */
+    data class Line(val agent: String, val nameAr: String, val text: String)
+
     /** نتيجة مهمة مكتملة. [drawingJson]: أوامر الرسم بنفس بروتوكول التطبيق (أو null إذا المهمة مو رسم). */
     data class Result(
         val jobId: String, val status: String, val kind: String, val reply: String, val steps: List<Step>,
         val drawingJson: String?, val drawingOk: Boolean, val problems: List<String>, val characterSaved: String?, val ms: Long, val raw: JObj,
+        val meeting: List<Line> = emptyList(),
     )
 
     private val root = Llm.cleanBase(baseUrl).removeSuffix("/v1").trimEnd('/') + "/team"
@@ -95,7 +99,8 @@ class TeamClient(baseUrl: String, private val key: String, private val transport
             val drawing = r.obj("drawing")
             val rep = r.obj("drawing_report")
             return Result(v.str("job_id"), status, r.str("kind"), r.str("reply"), steps, drawing?.let { Json.write(it.m) },
-                rep?.bool("ok") ?: false, rep?.strs("problems").orEmpty(), r.obj("character_saved")?.str("name"), r.num("ms").toLong(), r)
+                rep?.bool("ok") ?: false, rep?.strs("problems").orEmpty(), r.obj("character_saved")?.str("name"), r.num("ms").toLong(), r,
+                r.objs("meeting").map { Line(it.str("agent"), it.str("name_ar", it.str("agent")), it.str("text")) }.filter { it.text.isNotBlank() })
         }
     }
 }

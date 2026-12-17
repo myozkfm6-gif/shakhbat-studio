@@ -4,7 +4,7 @@
 Commands
   /m              list every chat model (buttons); the pick stays the default
   .<text>         chat with the selected model (e.g. ".كيف الحال يا شخبط")
-  /draw <idea>    queue a drawing for the app (the app draws it live, then posts it to the channel)
+  /draw <idea>    the agent team draws it now; the server renders it and sends the picture (no app needed)
   /team <request> the 13-agent team on this server works on it (live progress); a drawing goes to the app
   /agents /jobs /cancel   the team, its last jobs, cancel the running one
   photo + caption queue a drawing from a reference photo (caption = what to draw)
@@ -18,7 +18,7 @@ HELP = ("أوامر شخبط:\n"
         "/app ربط التطبيق تلقائياً (سيرفرك + بندق + المجاني)\n"
         "/m عرض كل النماذج واختيار الافتراضي\n"
         ".نص  محادثة ويا النموذج المختار (مثال: .كيف الحال يا شخبط)\n"
-        "/draw فكرة  شخبط يرسمها بالتطبيق وتنزل بالقناة\n"
+        "/draw فكرة  الفريق يرسمها هسه ويدزلك الصورة والرسم ضربة ضربة (بدون التطبيق)\n"
         "/team طلب  فريق الوكلاء (13 وكيل) يشتغل عليه وتشوف التقدم، والرسم يتنفذ بالتطبيق\n"
         "/agents الوكلاء وحالتهم  /jobs آخر المهام  /cancel ألغي مهمة الفريق\n"
         "صورة + وصف  يرسم من الصورة المرجعية\n"
@@ -146,6 +146,11 @@ def team_api(method, path, body=None, timeout=30):
     return json.load(urllib.request.urlopen(urllib.request.Request(TEAM_URL + path, data, h, method=method), timeout=timeout))
 
 
+MEET_ICON = {"supervisor": "🧭", "planner": "📋", "art_director": "🎨", "drawing": "✏️", "critic": "🧐", "animator": "🎞",
+             "storyboard": "🎬", "background": "🏞", "dialogue": "💬", "character_bible": "📖", "researcher": "🔎",
+             "production": "📦", "code_engineer": "🛠", "qa": "✅"}
+
+
 def team(text, chat):
     """فريق الوكلاء: يبدأ مهمة، ويعدل رسالة وحدة بالتقدم (الخطة، كل وكيل وزمنه)، وبالأخير الرد.
     إذا بيها رسم: تنضاف للتطبيق (يجيب الأوامر من السيرفر وينفذها بالمحرك ضربة ضربة، وتنزل بالقناة)."""
@@ -173,6 +178,9 @@ def team(text, chat):
             elif t == "agent_progress": lines["drawing"] = f"✏️ الرسام جهز {e.get('acts', 0)} ضربة…"
             elif t == "revise": lines["_r"] = "↺ الرسام يعيد: " + str(e.get("reason", ""))[:100]
             elif t == "character_saved": lines["_c"] = f"💾 انحفظ ملف «{e.get('name')}» (نسخة {e.get('version')})"
+            elif t == "chat" and e.get("text"):
+                # غرفة الاجتماعات: كل كلمة وكيل رسالة وحدها، مثل كروب حقيقي
+                send(f"{MEET_ICON.get(a, '💬')} {e.get('name_ar') or TEAM_AR.get(a, a)}: {str(e['text'])[:500]}")
             elif t == "result": final = e; break
             show()
     except Exception as e:
@@ -187,11 +195,34 @@ def team(text, chat):
         send(f"⚠️ المهمة ما كملت: {final.get('status')} {final.get('error') or ''}"); return
     body = r.get("reply") or "خلص بدون رد."
     if r.get("drawing"):
+        team_render(jid, chat, text)
         enqueue({"type": "team_draw", "job": jid, "text": text})
         rep = r.get("drawing_report") or {}
         st = rep.get("stats") or {}
-        body += f"\n\n🎨 {st.get('acts', 0)} أمر رسم على {len(st.get('parts', []))} طبقة ({', '.join(st.get('parts', [])[:10])}). انضاف للتطبيق: شخبط ينفذه بالمحرك ضربة ضربة من يكون مفتوح، والنتيجة تنزل بالقناة."
+        body += f"\n\n🎨 {st.get('acts', 0)} أمر رسم على {len(st.get('parts', []))} طبقة ({', '.join(st.get('parts', [])[:10])}). الصورة فوك من محرك البوت (نفس الأوامر والطبقات). وانضاف للتطبيق هم: ينفذه بمحرك التطبيق من تفتحه."
     send(f"{body}\n\n— {r.get('kind')} • {final.get('status')} • {(r.get('ms') or 0) / 1000:.0f} ث"[:4000])
+
+
+def team_render(jid, chat, text):
+    """محرك رسم البوت: السيرفر ينفذ نفس أوامر الرسم ونفس الطبقات ويدز الصورة هنا، بدون ما تفتح التطبيق."""
+    import tempfile
+    from tg import send_file
+    sent = False
+    for kind, tg_kind, cap in (("png", "photo", "🎨 " + text[:200]), ("steps", "animation", "✏️ الرسم ضربة ضربة"), ("anim", "animation", "🎞 التحريك")):
+        try:
+            req = urllib.request.Request(f"{TEAM_URL}/v1/jobs/{jid}/render/{kind}", headers={"Authorization": "Bearer " + key("api.key")})
+            data = urllib.request.urlopen(req, timeout=120).read()
+        except urllib.error.HTTPError:
+            continue          # ماكو إطارات/خطوات لهذا النوع
+        except Exception as e:
+            send(f"⚠️ محرك رسم البوت ما اشتغل ({type(e).__name__})"); return False
+        with tempfile.NamedTemporaryFile(suffix=".png" if kind == "png" else ".gif", delete=False) as f:
+            f.write(data); path = f.name
+        try:
+            sent = send_file(chat, path, tg_kind, cap) or sent
+        finally:
+            os.remove(path)
+    return sent
 
 
 def team_status():
@@ -274,7 +305,11 @@ def handle(x, tok, chat):
     elif t.startswith("/draw"):
         idea = t[5:].strip()
         if not idea: send("اكتب الفكرة ويا الأمر، مثال: /draw قطة تقرأ كتاب")
-        else: enqueue({"type": "draw", "text": idea}); send("🎨 انضاف للطابور. شخبط يرسمه بالتطبيق والنتيجة تنزل بالقناة.")
+        else:
+            # الفريق يرسمه هسه، والسيرفر يدز الصورة هنا بدون التطبيق (ويضيفه للتطبيق هم)
+            import threading
+            q = idea if any(w in idea for w in ("ارسم", "رسم", "draw")) else "ارسم " + idea
+            threading.Thread(target=team, args=(q, chat), daemon=True).start()
     elif t.startswith("/team"):
         q = t[5:].strip()
         if not q: send("اكتب الطلب ويا الأمر، مثال: /team ارسملي شخصية كرتونية جديدة اسمها نونو")
