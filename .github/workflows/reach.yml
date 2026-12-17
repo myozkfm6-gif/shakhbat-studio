@@ -1,0 +1,20 @@
+name: reach
+# فحص قراءة فقط: هل السيرفر يرد؟ (منفذ SSH والمنفذ العام للتطبيق) بدون دخول
+on: workflow_dispatch
+jobs:
+  reach:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          H: ${{ secrets.SERVER_HOST }}
+          P: ${{ secrets.SERVER_PORT }}
+        run: |
+          echo "::add-mask::$H"
+          for i in 1 2 3; do
+            date -u +%T
+            timeout 15 bash -c "echo > /dev/tcp/$H/$P" 2>/dev/null && echo "ssh port: open" || echo "ssh port: no answer"
+            timeout 15 bash -c "head -c 40 < /dev/tcp/$H/$P" 2>/dev/null | head -c 40 | tr -dc '[:print:]'; echo " <- ssh banner"
+            curl -sk -m 20 -o /dev/null -w "app https 3448: %{http_code} in %{time_total}s\n" "https://$H:3448/health" || echo "app https 3448: no answer"
+            ping -c 2 -W 3 "$H" >/dev/null 2>&1 && echo "ping: ok" || echo "ping: no answer (may be blocked)"
+            sleep 20
+          done
