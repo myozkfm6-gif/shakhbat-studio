@@ -122,10 +122,31 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             save(); return
         }
         val image = _ref.value; _ref.value = null
+        launchTurn(t, image)
+    }
+
+    /**
+     * رسم جاهز من مهمة فريق انطلبت من بوت تيليجرام (/team): الأوامر تنجلب من السيرفر وتمر بنفس التحقق
+     * والتنفيذ بالمحرك ضربة ضربة، وتكملات نفس الطلب تروح لرسام الفريق.
+     */
+    fun sendTeamJob(jobId: String, text: String) {
+        val tc = ProviderStore.get(c).teamClient() ?: return
+        scope.launch {
+            val r = runCatching { TeamClient.parse(tc.status(jobId)) }.getOrElse {
+                add(Msg(false, "ما گدرت أجيب مهمة الفريق من السيرفر (${it.message})")); save(); return@launch
+            }
+            val dj = r.drawingJson ?: run { add(Msg(false, "مهمة الفريق ما بيها رسم.")); save(); return@launch }
+            add(Msg(true, "🤝 من تيليجرام: $text"))
+            add(Msg(false, "🤝 الفريق: " + r.steps.joinToString(" · ") { (if (it.ok) "✓" else "✗") + TeamPrefs.ar(it.agent) }, workId = "team"))
+            launchTurn(text, null, dj)
+        }
+    }
+
+    private fun launchTurn(t: String, image: ByteArray?, pre: String? = null) {
         scope.launch {
             queue.lock()
             _thinking.value = true
-            try { handle(t, image) } catch (e: Throwable) {
+            try { handle(t, image, pre) } catch (e: Throwable) {
                 com.mersam.android.diag.ErrorCenter.report("شخبط", "فشل تنفيذ الطلب", e)
                 val m = com.mersam.android.diag.ErrorCenter.mask(e.message ?: e.javaClass.simpleName)
                 add(Msg(false, if ("429" in m) "المزود وصل حد الطلبات (المزودات المجانية البلا مفتاح حدها قليل كلش). انتظر شوية وعيد، أو أضف مفتاحك من «النماذج والاتصال» (OpenRouter عنده نماذج مجانية بحد أعلى). الرسمة والمحادثة محفوظة."
@@ -134,14 +155,15 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         }
     }
 
-    private suspend fun handle(text: String, image: ByteArray?) {
+    /** [pre]: أوامر رسم جاهزة من مهمة فريق (من البوت)؛ تمر بنفس التحقق والتنفيذ. */
+    private suspend fun handle(text: String, image: ByteArray?, pre: String? = null) {
         val ps = com.mersam.android.ai.ProviderStore.get(c)
-        if (!ps.canAgent()) {
+        if (pre == null && !ps.canAgent()) {
             add(Msg(false, "حتى أفكر وأرسم أحتاج اتصال بنموذج ذكاء اصطناعي، وهسه ماكو اتصال مفعّل. فعّله من «النماذج والاتصال» (أكو مزود مجاني بدون مفتاح). ما راح أرسم رسمة جاهزة بداله."))
             return
         }
         // الموجّه: السوالف والأسئلة العامة تروح لوكيل السوالف السريع؛ الرسم والتعديل والصور لوكيل الرسام
-        if (Router.route(text, image != null, key) == Router.Route.CHAT) {
+        if (pre == null && Router.route(text, image != null, key) == Router.Route.CHAT) {
             val hist = _chat.value.takeLast(7).dropLast(1).map { (if (it.fromUser) "user" else "assistant") to it.text.take(600) }
             val reply = ps.quickChat(Persona.quick(), hist + ("user" to text)) { partial -> _live.value = partial }
             add(Msg(false, reply.trim().ifBlank { "…" }))
@@ -156,7 +178,8 @@ class ArtistSession private constructor(private val c: Context, val key: String)
         }
         // فريق الوكلاء على سيرفرك: المشرف يختار الوكلاء المناسبين ويرجع أوامر رسم بنفس بروتوكول المحرك
         teamActive = false; teamPreloaded = null
-        if (image == null && TeamPrefs.enabled(c)) {
+        if (pre != null) { teamPreloaded = pre; teamActive = true }
+        else if (image == null && TeamPrefs.enabled(c)) {
             val done = runTeam(text, knowledge)
             if (done) return
         }

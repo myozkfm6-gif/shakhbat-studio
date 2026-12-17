@@ -5,6 +5,8 @@ Commands
   /m              list every chat model (buttons); the pick stays the default
   .<text>         chat with the selected model (e.g. ".كيف الحال يا شخبط")
   /draw <idea>    queue a drawing for the app (the app draws it live, then posts it to the channel)
+  /team <request> the 13-agent team on this server works on it (live progress); a drawing goes to the app
+  /agents /jobs /cancel   the team, its last jobs, cancel the running one
   photo + caption queue a drawing from a reference photo (caption = what to draw)
   /status /today /clean /help
 Finished drawings and videos are posted to the channel by the gateway (/publish)."""
@@ -17,6 +19,8 @@ HELP = ("أوامر شخبط:\n"
         "/m عرض كل النماذج واختيار الافتراضي\n"
         ".نص  محادثة ويا النموذج المختار (مثال: .كيف الحال يا شخبط)\n"
         "/draw فكرة  شخبط يرسمها بالتطبيق وتنزل بالقناة\n"
+        "/team طلب  فريق الوكلاء (13 وكيل) يشتغل عليه وتشوف التقدم، والرسم يتنفذ بالتطبيق\n"
+        "/agents الوكلاء وحالتهم  /jobs آخر المهام  /cancel ألغي مهمة الفريق\n"
         "صورة + وصف  يرسم من الصورة المرجعية\n"
         "/status حالة السيرفر  /today إحصائية اليوم  /clean تجربة تنظيف")
 
@@ -129,6 +133,84 @@ def answer(text, chat):
     return final
 
 
+TEAM_URL = os.environ.get("AGENTS_URL", "http://127.0.0.1:8095")
+TEAM_AR = {"planner": "المخطط", "art_director": "المخرج الفني", "drawing": "الرسام", "character_bible": "حارس الشخصيات", "animator": "المحرك",
+           "storyboard": "الستوري بورد", "background": "الخلفيات", "dialogue": "الحوار", "critic": "الناقد", "researcher": "الباحث",
+           "production": "الإنتاج", "code_engineer": "مهندس الكود", "qa": "ضمان الجودة"}
+_running = {}
+
+
+def team_api(method, path, body=None, timeout=30):
+    h = {"Authorization": "Bearer " + key("api.key"), "Content-Type": "application/json"}
+    data = json.dumps(body, ensure_ascii=False).encode() if body is not None else None
+    return json.load(urllib.request.urlopen(urllib.request.Request(TEAM_URL + path, data, h, method=method), timeout=timeout))
+
+
+def team(text, chat):
+    """فريق الوكلاء: يبدأ مهمة، ويعدل رسالة وحدة بالتقدم (الخطة، كل وكيل وزمنه)، وبالأخير الرد.
+    إذا بيها رسم: تنضاف للتطبيق (يجيب الأوامر من السيرفر وينفذها بالمحرك ضربة ضربة، وتنزل بالقناة)."""
+    try:
+        jid = team_api("POST", "/v1/jobs", {"message": text, "source": "bot"})["job_id"]
+    except Exception as e:
+        send(f"⚠️ خادم الوكلاء ما رد ({type(e).__name__}). /status للحالة."); return
+    _running[chat] = jid
+    msg = api("sendMessage", {"chat_id": chat, "text": "🤝 الفريق بدأ… (/cancel للإلغاء)"}).get("result", {}).get("message_id")
+    lines, last, t0 = {}, [0.0], time.time()
+
+    def show(force=False):
+        if msg and (force or time.time() - last[0] > 1.5):
+            last[0] = time.time()
+            api("editMessageText", {"chat_id": chat, "message_id": msg, "text": ("🤝 فريق الوكلاء — " + f"{time.time() - t0:.0f} ث\n" + "\n".join(lines.values()))[:4000]})
+    final = None
+    try:
+        req = urllib.request.Request(f"{TEAM_URL}/v1/jobs/{jid}/events", headers={"Authorization": "Bearer " + key("api.key")})
+        for e in sse_lines(req, timeout=900):
+            t, a = e.get("type"), e.get("agent")
+            if t == "plan": lines["_p"] = "📋 " + " ← ".join("+".join(TEAM_AR.get(x, x) for x in st) for st in e.get("stages", []))
+            elif t == "plan_update": lines["_p"] = "📋 " + " ← ".join("+".join(TEAM_AR.get(x, x) for x in st) for st in e.get("stages", []))
+            elif t == "agent_start": lines[a] = f"⏳ {TEAM_AR.get(a, a)}…"
+            elif t == "agent_done": lines[a] = ("✓ " if e.get("ok") else "✗ ") + f"{TEAM_AR.get(a, a)} ({(e.get('ms') or 0) / 1000:.0f} ث)" + (": " + e["summary"][:80] if e.get("summary") else "")
+            elif t == "agent_progress": lines["drawing"] = f"✏️ الرسام جهز {e.get('acts', 0)} ضربة…"
+            elif t == "revise": lines["_r"] = "↺ الرسام يعيد: " + str(e.get("reason", ""))[:100]
+            elif t == "character_saved": lines["_c"] = f"💾 انحفظ ملف «{e.get('name')}» (نسخة {e.get('version')})"
+            elif t == "result": final = e; break
+            show()
+    except Exception as e:
+        lines["_x"] = f"⚠️ انقطع البث ({type(e).__name__})"
+    if final is None:
+        try: final = team_api("GET", f"/v1/jobs/{jid}")
+        except Exception: final = {"status": "?"}
+    _running.pop(chat, None)
+    show(True)
+    r = final.get("result") or {}
+    if not r:
+        send(f"⚠️ المهمة ما كملت: {final.get('status')} {final.get('error') or ''}"); return
+    body = r.get("reply") or "خلص بدون رد."
+    if r.get("drawing"):
+        enqueue({"type": "team_draw", "job": jid, "text": text})
+        rep = r.get("drawing_report") or {}
+        st = rep.get("stats") or {}
+        body += f"\n\n🎨 {st.get('acts', 0)} أمر رسم على {len(st.get('parts', []))} طبقة ({', '.join(st.get('parts', [])[:10])}). انضاف للتطبيق: شخبط ينفذه بالمحرك ضربة ضربة من يكون مفتوح، والنتيجة تنزل بالقناة."
+    send(f"{body}\n\n— {r.get('kind')} • {final.get('status')} • {(r.get('ms') or 0) / 1000:.0f} ث"[:4000])
+
+
+def team_status():
+    try:
+        h = team_api("GET", "/health"); a = team_api("GET", "/v1/agents")["agents"]
+    except Exception as e:
+        return f"⚠️ خادم الوكلاء مو شغال ({type(e).__name__})"
+    prov = " ← ".join(p["id"] + "/" + p["model"] + (" (متوقف مؤقتاً)" if p.get("benched_seconds") else "") for p in h.get("providers", []))
+    return (f"🤝 فريق الوكلاء: {len(a)} وكيل بعقل واحد\nالعقل المشترك: {prov}\nمهام شغالة: {h.get('active_jobs')}\n\n" +
+            "\n".join(f"• {x['name_ar']}: {x['role']}" for x in a))
+
+
+def team_jobs():
+    try: js = team_api("GET", "/v1/jobs")["jobs"][-6:]
+    except Exception as e: return f"⚠️ ({type(e).__name__})"
+    if not js: return "ماكو مهام بعد."
+    return "\n".join(f"{j['job_id'][:8]} • {j['status']} • {j['ms'] / 1000:.0f} ث" + (f" • {j['current_agent']}" if j.get("current_agent") else "") for j in reversed(js))
+
+
 def model_keyboard():
     cur = selected()
     return {"inline_keyboard": [[{"text": ("✅ " if mid == cur else "") + label, "callback_data": "m|" + mid[:60]}] for mid, label in models()]}
@@ -193,6 +275,20 @@ def handle(x, tok, chat):
         idea = t[5:].strip()
         if not idea: send("اكتب الفكرة ويا الأمر، مثال: /draw قطة تقرأ كتاب")
         else: enqueue({"type": "draw", "text": idea}); send("🎨 انضاف للطابور. شخبط يرسمه بالتطبيق والنتيجة تنزل بالقناة.")
+    elif t.startswith("/team"):
+        q = t[5:].strip()
+        if not q: send("اكتب الطلب ويا الأمر، مثال: /team ارسملي شخصية كرتونية جديدة اسمها نونو")
+        else:
+            import threading
+            threading.Thread(target=team, args=(q, chat), daemon=True).start()
+    elif t == "/agents": send(team_status())
+    elif t == "/jobs": send(team_jobs())
+    elif t == "/cancel":
+        jid = _running.get(chat)
+        if not jid: send("ماكو مهمة فريق شغالة.")
+        else:
+            try: team_api("DELETE", f"/v1/jobs/{jid}"); send("🛑 انلغت مهمة الفريق.")
+            except Exception as e: send(f"⚠️ ما انلغت ({type(e).__name__})")
     elif t == "/app":
         link = app_link()
         if not link: send("⚠️ رابط السيرفر مو جاهز بعد.")

@@ -42,6 +42,12 @@ object BotLink {
             val m = o as? Map<*, *> ?: continue
             val id = m["id"]?.toString() ?: continue
             done += id
+            if (m["type"] == "team_draw") {
+                // مهمة فريق الوكلاء من البوت (/team): التطبيق يجيب أوامر الرسم وينفذها بالمحرك
+                val job = m["job"]?.toString().orEmpty(); val text = m["text"]?.toString().orEmpty()
+                if (job.isNotBlank()) { ErrorCenter.trace("رسم فريق الوكلاء من تيليجرام"); ArtistSession.get(c, "studio").sendTeamJob(job, text) }
+                continue
+            }
             if (m["type"] != "draw") continue
             val text = m["text"]?.toString()?.trim().orEmpty()
             if (text.isBlank()) continue
