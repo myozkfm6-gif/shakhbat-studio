@@ -82,6 +82,13 @@ class MersamActivity : ComponentActivity() {
         enableEdgeToEdge()
         val mgr = ProductionManager.get(this)
         com.shakhbat.app.BotLink.start(this)
+        // مرة وحدة: صلاحية الإشعارات حتى يوصلك رد شخبط إذا طلعت من التطبيق وهو يفكر أو يرسم
+        val np = getSharedPreferences("shakhbat_ui", MODE_PRIVATE)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !np.getBoolean("asked_notif", false) &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            np.edit().putBoolean("asked_notif", true).apply()
+            runCatching { requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41) }
+        }
         if (savedInstanceState == null) smokeHook(intent)
         if (com.vibetoon.BuildConfig.SMOKE && !smokeRx) {
             // اختبار المحاكي: بث يوصل حتى لو المحرر فوق الدردشة (am start ما يوصل لنشاط تحت نشاط singleTask)

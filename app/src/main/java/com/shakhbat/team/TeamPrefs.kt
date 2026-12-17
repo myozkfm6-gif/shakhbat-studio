@@ -36,6 +36,7 @@ object TeamPrefs {
     fun meetingEnd(c: Context, lines: List<TeamClient.Line>?) {
         if (!lines.isNullOrEmpty()) meeting.value = lines
         meetingLive.value = false
+        android.util.Log.i("MERSAM", "meeting end lines=${meeting.value.size} agents=${meeting.value.map { it.agent }.distinct().joinToString(",")}")
         p(c).edit().putString("meeting", Json.write(mapOf("topic" to meetingTopic.value,
             "lines" to meeting.value.map { mapOf("agent" to it.agent, "name_ar" to it.nameAr, "text" to it.text) }))).apply()
     }
