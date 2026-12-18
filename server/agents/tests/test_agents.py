@@ -22,9 +22,10 @@ def run(coro):
     return asyncio.run(coro)
 
 
-def test_team_is_13_with_tools_and_permissions():
+def test_team_is_21_with_tools_and_permissions():
     assert set(AGENTS) == {"planner", "art_director", "drawing", "character_bible", "animator", "storyboard", "background",
-                           "dialogue", "critic", "researcher", "production", "code_engineer", "qa"}
+                           "dialogue", "critic", "researcher", "production", "code_engineer", "qa",
+                           "comedy_director", "scene_breakdown", "camera_director", "hands", "physics", "geometry", "turnaround", "world_keeper"}
     for a in AGENTS.values():
         assert a.outputs and a.role
         assert a.public()["permissions"]["run_commands"] is False

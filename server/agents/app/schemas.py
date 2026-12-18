@@ -2,7 +2,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-TaskType = Literal["auto", "art", "draw", "character", "animation", "story", "production", "code", "research", "environment", "scene", "continue"]
+TaskType = Literal["auto", "art", "draw", "character", "animation", "story", "production", "code", "research", "environment", "scene", "continue", "episode"]
 AGENT_IDS = {"planner", "art_director", "drawing", "character_bible", "animator", "storyboard", "background",
              "dialogue", "critic", "researcher", "production", "code_engineer", "qa"}
 
@@ -18,8 +18,11 @@ class RunRequest(BaseModel):
     knowledge: str = Field(default="", max_length=4000)
     # تعليمات الرسم الحالية من التطبيق (ArtistAgent.systemPrompt)، حتى الرسام يكتب نفس البروتوكول
     drawing_system: str = Field(default="", max_length=20000)
-    agents: list[str] = Field(default_factory=list, max_length=13)
+    agents: list[str] = Field(default_factory=list, max_length=21)
     save_character: bool = False
+    # ذاكرة المشروع ودليل الأسلوب (اختياريين): الوكلاء يقرون ملخصهم بس
+    project_id: str = Field(default="", max_length=64)
+    style: str = Field(default="", max_length=64)
     source: Literal["app", "bot", "api", "test"] = "api"
 
     @field_validator("agents")

@@ -11,7 +11,7 @@ from typing import Any, Callable, TypedDict
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, StateGraph
 
-from app import supervisor, tools
+from app import memory as pmem, studio, supervisor, tools
 from app.agents import AGENTS, run_agent
 from app.config import settings
 from app.model_client import ModelClient
@@ -39,6 +39,9 @@ class State(TypedDict, total=False):
     character_saved: dict
     status: str
     meeting: list
+    memory_brief: str
+    style_brief: str
+    continuity: dict
 
 
 def _emit(config: RunnableConfig) -> Callable[[dict], None]:
@@ -62,6 +65,17 @@ async def node_supervisor(st: State, config: RunnableConfig) -> State:
     # ماكو داعي لحارس الشخصيات إذا الطلب رسم بسيط وما بيه شخصية مخزونة
     if kind == "animation" and not stored and not re.search(r"(شخصية|شخصيه|كاركتر)", str(p.get("message", ""))):
         stages = [s for s in stages if s != ["character_bible"]]
+    if not explicit:
+        stages = supervisor.helpers(kind, str(p.get("message", "")), stages, settings.max_agent_steps)
+    # ذاكرة المشروع ودليل الأسلوب (قراءة بس)
+    pid = str(p.get("project_id") or "").strip()
+    mem_brief, style_id = "", p.get("style")
+    if pid:
+        try:
+            mem = pmem.ProjectMemory(); mem_brief = mem.brief(pid); style_id = style_id or mem.get(pid).get("style")
+        except (ValueError, OSError):
+            mem_brief = ""
+    style_brief = studio.style_brief(style_id) if style_id else ""
     dia = supervisor.dialect(str(p.get("message", "")))
     _emit(config)({"type": "plan", "kind": kind, "dialect": dia, "stages": stages, "stored_characters": [s.get("name") for s in stored]})
     # غرفة الاجتماعات: المشرف يفتح الجلسة ويوزع الشغل (جملة ثابتة بدون نموذج)
@@ -70,7 +84,8 @@ async def node_supervisor(st: State, config: RunnableConfig) -> State:
                "text": f"هلا شباب، عدنا طلب جديد: «{str(p.get('message', ''))[:90]}». " + (f"نبدي بـ{who}، وكل واحد يحجي رأيه للي بعده." if who else "")}
     _emit(config)({"type": "chat", **opening})
     return {"kind": kind, "dialect": dia, "stages": stages, "idx": 0, "steps": [], "outputs": {}, "stored_characters": stored,
-            "fixes_left": 1, "continues_left": 3, "executed": 0, "status": "running", "meeting": [opening]}
+            "fixes_left": 1, "continues_left": 3, "executed": 0, "status": "running", "meeting": [opening],
+            "memory_brief": mem_brief, "style_brief": style_brief}
 
 
 def run_checks(st: dict) -> list[dict]:
@@ -117,6 +132,21 @@ def run_checks(st: dict) -> list[dict]:
         cited = [f for f in facts if isinstance(f, dict)]
         add("الباحث: كل معلومة من الكتب لها مصدر موجود فعلاً بالنتائج", all(str(f.get("book")) in books for f in cited) if cited else not books,
             f"facts={len(cited)} kb_hits={len(st.get('kb_hits') or [])}")
+    cont = st.get("continuity")
+    if isinstance(cont, dict):
+        add("الاستمرارية بين الإطارات", cont.get("ok"), "؛ ".join(i["ar"] for i in cont.get("issues", [])[:3]))
+    cam = out.get("camera_director")
+    if isinstance(cam, dict):
+        ks = [k for sh in (cam.get("shots") or []) if isinstance(sh, dict) for k in (sh.get("keys") or [])]
+        ok = bool(ks) and all(isinstance(k, dict) and 0 <= float(k.get("at", 0)) <= 1 and 0.5 <= float(k.get("zoom", 1)) <= 4 for k in ks)
+        add("الكاميرا: مفاتيح صالحة (at 0..1، zoom 0.5..4)", ok, f"{len(ks)} مفتاح")
+    sbd = out.get("scene_breakdown")
+    if isinstance(sbd, dict):
+        shots = [sh for sc in (sbd.get("scenes") or []) if isinstance(sc, dict) for sh in (sc.get("shots") or []) if isinstance(sh, dict)]
+        add("تقطيع المشاهد: لقطات بشخصيات وخلفية ومدة", bool(shots) and all(sh.get("background") and sh.get("duration_s") for sh in shots), f"{len(shots)} لقطة")
+    cd = out.get("comedy_director")
+    if isinstance(cd, dict):
+        add("الكوميديا: beats ومؤثرات صوتية", bool(cd.get("beats")) and bool(cd.get("sfx")))
     ce = out.get("code_engineer")
     if isinstance(ce, dict):
         add("مهندس الكود: إصلاح واختبارات مقترحة", bool(ce.get("fix")) and bool(ce.get("tests")))
@@ -197,6 +227,19 @@ async def node_stage(st: State, config: RunnableConfig) -> State:
             upd["meeting"] = meeting
             return upd
     if "drawing" in group:
+        # مدير الاستمرارية (حسابي، بدون نموذج): إذا الرسمة بيها إطارات، نفحص تغير الألوان/المكان/الأجزاء بينها
+        acts = (st["outputs"].get("drawing") or {}).get("actions") or []
+        if any(a.get("t") == "frame_new" for a in acts):
+            try:
+                cont = studio.continuity(acts, allowed_changes=None)
+            except (KeyError, TypeError, ValueError):
+                cont = None
+            if cont is not None:
+                upd["continuity"] = cont; st["continuity"] = cont
+                txt = ("فحصت الإطارات واحد واحد: الألوان والأماكن ثابتة، ماكو شي طفر 👍" if cont["ok"] else
+                       "لاحظت بالإطارات: " + "؛ ".join(i["ar"] for i in cont["issues"][:3]))
+                line = {"agent": "continuity", "name_ar": "مدير الاستمرارية", "text": txt}
+                meeting.append(line); emit({"type": "chat", **line})
         rep = st.get("drawing_report") or {}
         if not rep.get("ok") or rep.get("problems"):
             fix_reason = "الفحص الآلي: " + "؛ ".join((rep.get("problems") or ["الأوامر ما نفعت"])[:4])
@@ -232,6 +275,14 @@ def summarize(agent: str, o: Any) -> str:
         if agent == "qa": return ("نجح" if o.get("passed") else "فيه مشاكل") + " | " + str(o.get("report", ""))[:120]
         if agent == "code_engineer": return str(o.get("root_cause", ""))[:160]
         if agent == "production": return f"{len(o.get('stages') or [])} مرحلة | {o.get('export')}"
+        if agent == "comedy_director": return f"{o.get('premise', '')[:100]} | {len(o.get('beats') or [])} beat"
+        if agent == "scene_breakdown": return f"{len(o.get('scenes') or [])} مشهد"
+        if agent == "camera_director": return f"{len(o.get('shots') or [])} لقطة كاميرا"
+        if agent == "hands": return f"{len(o.get('hands') or [])} يد"
+        if agent == "physics": return f"{len(o.get('moves') or [])} حركة"
+        if agent == "geometry": return f"{len(o.get('shapes') or [])} شكل بناء"
+        if agent == "turnaround": return f"{len(o.get('views') or [])} زاوية"
+        if agent == "world_keeper": return f"{len(o.get('places') or [])} مكان، {len(o.get('relations') or [])} علاقة"
     except Exception:  # noqa: BLE001
         return ""
     return ""
@@ -269,13 +320,38 @@ def compose_reply(st: State) -> str:
         a = out["animator"]; parts.append(f"خطة التحريك: {a.get('method')}، {a.get('fps')} إطار/ث، {len(a.get('frames') or [])} إطار.")
     if out.get("critic") and out["critic"].get("issues"):
         parts.append(_lines("ملاحظات الناقد:", out["critic"]["issues"], lambda i: f"{i.get('what')} ← {i.get('fix')}" if isinstance(i, dict) else str(i)))
+    if out.get("comedy_director") and k in ("episode", "story", "animation", "scene"):
+        c = out["comedy_director"]
+        parts.append(("الفكرة: " + str(c.get("premise", ""))) if c.get("premise") else "")
+        parts.append(_lines("النكتة خطوة بخطوة:", c.get("beats"), lambda b: f"{b.get('t', '')}ث: {b.get('what', '')}" if isinstance(b, dict) else str(b)))
+    if out.get("scene_breakdown") and k == "episode":
+        sc = out["scene_breakdown"].get("scenes") or []
+        parts.append(_lines("المشاهد:", sc, lambda x: f"مشهد {x.get('n', '')} ({x.get('place', '')}): {len(x.get('shots') or [])} لقطة" if isinstance(x, dict) else str(x)))
+    if out.get("camera_director") and k == "episode":
+        parts.append(_lines("الكاميرا:", out["camera_director"].get("shots"), lambda x: f"لقطة {x.get('n', '')}: {x.get('why', '')} ← {x.get('transition', '')}" if isinstance(x, dict) else str(x)))
+    if out.get("hands") and out["hands"].get("avoid"):
+        parts.append(_lines("انتباه للإيادي:", out["hands"]["avoid"], str))
     if out.get("qa"):
         parts.append("ضمان الجودة: " + str(out["qa"].get("report", ""))[:400])
     return "\n\n".join(p for p in parts if p and p.strip())
 
 
+def episode_shots(out: dict) -> list[dict]:
+    """لقطات الحلقة: من الستوري بورد، وإذا ماكو فمن تقطيع المشاهد."""
+    sb = (out.get("storyboard") or {}).get("shots") if isinstance(out.get("storyboard"), dict) else None
+    if isinstance(sb, list) and sb:
+        return [s for s in sb if isinstance(s, dict)]
+    sbd = out.get("scene_breakdown") if isinstance(out.get("scene_breakdown"), dict) else {}
+    return [sh for sc in (sbd.get("scenes") or []) if isinstance(sc, dict) for sh in (sc.get("shots") or []) if isinstance(sh, dict)]
+
+
 async def node_finish(st: State, config: RunnableConfig) -> State:
     reply = compose_reply(st)
+    if st.get("kind") == "episode":
+        est = studio.production_estimate(episode_shots(st.get("outputs", {})))
+        reply += (f"\n\nتقدير الإنتاج: {est['shots']} لقطة، {est['duration_s']} ثانية، {est['frames_drawn']} إطار مرسوم "
+                  f"(على {est['on']}s بـ{est['fps']} إطار/ث)، وقت متوقع ~{est['est_minutes']} دقيقة رسم بالسيرفر."
+                  "\n\nموافق نبدي الإنتاج؟ (الموافقة تحفظ اقتراحات ذاكرة العالم وتبدي اللقطات وحدة وحدة)")
     failed = [s["agent"] for s in st.get("steps", []) if not s.get("ok")]
     status = st.get("status") if st.get("status") == "partial" else ("partial" if failed else "completed")
     return {"result_text": reply, "status": status}
@@ -304,5 +380,8 @@ async def run_workflow(payload: dict, client: ModelClient, emit: Callable[[dict]
         "steps": st.get("steps", []), "outputs": out,
         "drawing": out.get("drawing"), "drawing_report": st.get("drawing_report"),
         "character_saved": st.get("character_saved"), "checks": st.get("checks"), "meeting": st.get("meeting", []),
+        "continuity": st.get("continuity"),
+        "approval": ({"needed": True, "what": "episode_production", "production": studio.production_estimate(episode_shots(out)),
+                      "memory_proposals": out.get("world_keeper")} if st.get("kind") == "episode" else None),
         "reply": st.get("result_text", ""), "ms": int((time.monotonic() - t0) * 1000),
     }

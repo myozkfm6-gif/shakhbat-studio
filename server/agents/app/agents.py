@@ -56,7 +56,8 @@ AGENTS: dict[str, AgentSpec] = {a.id: a for a in [
               "والتكوين بالإحداثيات 0..1000 (وين الموضوع الرئيسي)، والإضاءة. احترم ألوان ملف الشخصية إذا موجود.",
               ["style", "palette", "line", "composition", "lighting"], ["message", "plan", "character_bible", "background"], ["engine_capabilities"], 600),
     AgentSpec("drawing", "الرسام", "يحول الخطة لأوامر رسم منظمة بمحرك شخبط (نفس بروتوكول التطبيق)",
-              "", ["say", "actions", "next"], ["message", "canvas", "plan", "art", "character_bible", "background", "storyboard", "animation", "critique"],
+              "", ["say", "actions", "next"], ["message", "canvas", "plan", "art", "character_bible", "background", "storyboard", "animation", "critique",
+               "hands", "physics", "geometry", "turnaround", "comedy"],
               ["validate_actions", "engine_capabilities"], settings.max_tokens_drawing, 0.4),
     AgentSpec("character_bible", "حارس الشخصيات", "يدير هوية الشخصية وثبات ملامحها وألوانها",
               "أنت حارس اتساق الشخصيات. إذا الشخصية موجودة بالذاكرة (stored) التزم بيها حرفياً وطبّق بس التغييرات الي المستخدم طلبها صراحة. "
@@ -95,6 +96,43 @@ AGENTS: dict[str, AgentSpec] = {a.id: a for a in [
               "أنت مهندس برمجيات Android/Kotlin/Python لمشروع شخبط. حلل المشكلة أو تقرير الخطأ المرفق: التشخيص، السبب الجذري المرجح، "
               "الإصلاح المقترح (ملف وتغيير صغير)، واختبارات تتأكد بيها. أنت تقترح بس؛ ما تعدّل المستودع وما تنفذ أوامر.",
               ["diagnosis", "root_cause", "fix", "tests"], ["message", "code_context", "research"], ["kb_search"], 900, 0.2),
+    # ===== وكلاء الإنتاج المتخصصين (م7) =====
+    AgentSpec("comedy_director", "مخرج الكوميديا", "يصمم النكتة لشخصيات غبية: تمهيد، تصعيد، كارثة، ردة فعل، والتوقيت",
+              "أنت مخرج كوميديا كرتون صامت لشخصيات غبية وطيبة (روح Oddbods وPencilmation، بدون نسخ شخصياتهم). "
+              "ابني النكتة: setup (الوضع الطبيعي)، escalation (غباء يكبر خطوة خطوة، 2-4 خطوات)، payoff (الكارثة)، reaction (ردة فعل بطيئة أو جامدة). "
+              "حدد beats بالثواني ويا صمت قبل النكتة، ومؤثرات صوتية فقط (بدون كلام) لكل beat. لا عنف حقيقي ولا إهانة.",
+              ["premise", "beats", "gags", "sfx"], ["message", "plan", "character_bible", "memory"], [], 800, 0.8),
+    AgentSpec("scene_breakdown", "مقطّع المشاهد", "يحول النص/الفكرة لمشاهد ولقطات: الشخصيات والخلفية والحركة لكل لقطة",
+              "أنت مقطّع مشاهد. حول الفكرة لمشاهد (1-4)، وكل مشهد للقطات (1-5): رقم اللقطة، الشخصيات الموجودة، الخلفية/المكان، "
+              "الحركة المطلوبة، حجم اللقطة، والمدة بالثواني (المجموع معقول للفكرة). استعمل أماكن وشخصيات ذاكرة المشروع إذا موجودة.",
+              ["scenes"], ["message", "plan", "memory", "comedy"], [], 1000),
+    AgentSpec("camera_director", "مدير الكاميرا", "يقرر متى نقرب ونبعد ونتابع ونهز، والانتقالات بين اللقطات",
+              "أنت مدير كاميرا ثنائية الأبعاد. لكل لقطة: مفاتيح الكاميرا keys (at من 0 لـ1، zoom من 0.5 لـ4، x وy مركز الكادر بإحداثيات 0..1000، "
+              "shake من 0 لـ1 للصدمات، follow اسم جزء إنكليزي للمتابعة إذا لازم)، والسبب بكلمتين، والانتقال للقطة الجاية (قطع، تلاشي، مسح). "
+              "قرب على الوجه بالنكتة وردة الفعل، وابعد لتأسيس المكان، وهز بالكارثة.",
+              ["shots"], ["message", "storyboard", "scenes", "comedy"], [], 900),
+    AgentSpec("hands", "خبير الأيادي", "تشريح اليد: الأصابع، المسكة، الإيماءة، وتصحيح أخطاء اليد",
+              "أنت خبير رسم أيادي كرتونية. للوضعية المطلوبة حدد لكل يد: الإيماءة، عدد الأصابع الظاهرة (الكرتون 4 أصابع عادة)، اتجاه الكف، "
+              "المسكة إذا ماسكة شي، وأشكال البناء (كف مستطيل دائري، أصابع أسطوانات، الإبهام من جانب الكف) بإحداثيات تقريبية 0..1000 إذا تعرف المكان، "
+              "وأخطاء لازم يتجنبها الرسام (أصابع زايدة، إبهام بالجهة الغلط، يد أصغر من الوجه بكثير).",
+              ["hands", "avoid"], ["message", "plan", "character_bible"], [], 700, 0.3),
+    AgentSpec("physics", "فيزياء الكرتون", "قواعد التحريك: تمهيد، مبالغة، تجاوز ورجوع، ضغط ومط، وتوقيت الإطارات",
+              "أنت مختص فيزياء الكرتون. لكل حركة بالطلب: anticipation (تمهيد بالاتجاه المعاكس وكم إطار)، action، overshoot (تجاوز ورجوع)، "
+              "squash_stretch (نسبة ضغط/مط مثلاً 0.8/1.25 مع حفظ الحجم)، exaggeration، وsettle. وحدد عدد الإطارات لكل مرحلة على 12 إطار/ث.",
+              ["moves"], ["message", "plan", "animation"], [], 800, 0.3),
+    AgentSpec("geometry", "عقل الأشكال", "يبني الرسمة بأشكال هندسية ومنظور قبل التفاصيل",
+              "أنت مدرّس بناء الرسم. قبل التفاصيل: خط الأفق ونقطة التلاشي إذا بيها منظور، وأشكال البناء الأساسية لكل جزء "
+              "(دائرة/بيضوي/صندوق/أسطوانة) ويا صندوقه [x1,y1,x2,y2] بإحداثيات 0..1000 وخط الحركة (line of action)، وترتيب الرسم (من الكبير للصغير).",
+              ["horizon_y", "line_of_action", "shapes", "order"], ["message", "plan", "character_bible"], [], 800, 0.3),
+    AgentSpec("turnaround", "مولّد الزوايا", "يحدد شكل الشخصية من الأمام والخلف والجنب و3/4 بنفس النسب",
+              "أنت مصمم turnaround. للشخصية: لكل زاوية (front, three_quarter, side, back): شنو يبين وشنو يختفي، وين تصير العيون والأنف والأذن، "
+              "وخطوط النسب الأفقية الثابتة بكل الزوايا (y لأعلى الرأس، العيون، الذقن، الكتف، الخصر، الركبة، القدم) بإحداثيات 0..1000. "
+              "الألوان والتفاصيل من ملف الشخصية حرفياً.",
+              ["guides", "views"], ["message", "character_bible"], [], 1000, 0.3),
+    AgentSpec("world_keeper", "حارس العالم", "يقترح إضافات لذاكرة العالم (أماكن، علاقات، حقائق) ويكشف التناقض مع الموجود",
+              "أنت حارس عالم المسلسل. من الطلب والقصة: اقترح أماكن جديدة (name, desc, near, x, y تقريبية على خريطة 0..1000)، وعلاقات شخصيات (a, rel, b)، "
+              "وحقائق (key, value). قارن ويا ذاكرة المشروع: إذا أكو تناقض اذكره بـconflicts. هذي مقترحات بس؛ المستخدم يوافق قبل الحفظ.",
+              ["places", "relations", "facts", "conflicts"], ["message", "plan", "story", "scenes", "memory"], [], 800, 0.3),
     AgentSpec("qa", "ضمان الجودة", "يختبر المخرجات ويصدر تقرير",
               "أنت مهندس ضمان جودة. عندك نتائج فحوص آلية حقيقية (checks) لمخرجات الفريق. اكتب تقرير مختصر: شنو نجح، شنو فشل وليش، وشنو الخطوة الجاية. "
               "passed لازم يطابق الفحوص الآلية؛ لا تغيّر نتيجتها.",
@@ -115,6 +153,14 @@ EXAMPLES = {
     "production": '{"stages":[{"name":"...","owner_agent":"drawing","output":"...","review":"..."}],"export":{"format":"MP4","fps":12,"size":"1280x720"},"risks":["..."]}',
     "code_engineer": '{"diagnosis":"...","root_cause":"...","fix":[{"file":"path/File.kt","change":"..."}],"tests":["..."],"risk":"..."}',
     "qa": '{"passed":false,"report":"...","next":"..."}',
+    "comedy_director": '{"premise":"...","beats":[{"t":0,"what":"...","silence_s":0.5}],"gags":["..."],"sfx":[{"t":2.5,"sound":"طاخ"}]}',
+    "scene_breakdown": '{"scenes":[{"n":1,"place":"...","shots":[{"n":1,"characters":["..."],"background":"...","action":"...","size":"عامة","duration_s":3}]}]}',
+    "camera_director": '{"shots":[{"n":1,"keys":[{"at":0,"zoom":1,"x":500,"y":500},{"at":1,"zoom":1.8,"x":420,"y":380,"shake":0.4,"follow":"head"}],"why":"...","transition":"قطع"}]}',
+    "hands": '{"hands":[{"side":"right","gesture":"...","fingers":4,"palm":"للداخل","grip":"...","construct":"..."}],"avoid":["..."]}',
+    "physics": '{"moves":[{"name":"قفزة","anticipation":{"frames":3,"how":"..."},"action":{"frames":4},"overshoot":{"frames":2},"squash_stretch":[0.8,1.25],"settle":{"frames":2}}]}',
+    "geometry": '{"horizon_y":620,"line_of_action":[[500,200],[520,800]],"shapes":[{"part":"head","shape":"circle","box":[420,150,580,310]}],"order":["body","head"]}',
+    "turnaround": '{"guides":{"top":120,"eyes":230,"chin":330,"shoulder":380,"waist":560,"knee":740,"feet":900},"views":[{"view":"front","shows":"...","hides":"..."}]}',
+    "world_keeper": '{"places":[{"name":"...","desc":"...","near":"...","x":300,"y":400}],"relations":[{"a":"...","rel":"...","b":"..."}],"facts":[{"key":"...","value":"..."}],"conflicts":["..."]}',
 }
 
 
@@ -152,6 +198,9 @@ def build_context(spec: AgentSpec, st: dict) -> str:
         "critique": out.get("critic"), "story": out.get("dialogue"), "research": out.get("researcher"),
         "kb_hits": st.get("kb_hits"), "checks": st.get("checks"), "code_context": (p.get("project_context") or {}).get("code") or p.get("code_context"),
         "drawing_report": st.get("drawing_report"), "result": st.get("result_text"),
+        "comedy": out.get("comedy_director"), "scenes": out.get("scene_breakdown"), "camera": out.get("camera_director"),
+        "hands": out.get("hands"), "physics": out.get("physics"), "geometry": out.get("geometry"), "turnaround": out.get("turnaround"),
+        "memory": st.get("memory_brief"),
     }
     ctx = {k: src.get(k) for k in spec.inputs if src.get(k) not in (None, [], {}, "")}
     g = dialect.gloss(str(p.get("message", "")))
@@ -172,6 +221,10 @@ def build_context(spec: AgentSpec, st: dict) -> str:
             lines.append(g)
         if p.get("knowledge"):
             lines.insert(0, "ملاحظات فنية من مراجع شخبط:\n" + str(p["knowledge"])[:1500])
+        if st.get("style_brief"):
+            lines.insert(0, st["style_brief"])
+        if st.get("memory_brief"):
+            lines.insert(0, st["memory_brief"])
         return "\n\n".join(lines)
     return json.dumps(ctx, ensure_ascii=False)[:9000]
 

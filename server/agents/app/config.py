@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     max_tokens_drawing: int = 4000
     rate_limit_per_minute: int = 30       # طلبات API لكل عنوان
     max_body_bytes: int = 256 * 1024
+    max_upload_bytes: int = 24 * 1024 * 1024   # رفع صورة/فيديو لأدوات الاستوديو (/v1/media/...)
     api_bearer_token: str = ""            # إذا فارغ: ينقرى من api.key
     data_dir: str = f"{HOME}/agents-data"
     gateway_url: str = "http://127.0.0.1:8090"   # بوابة المعرفة (RAG) الموجودة

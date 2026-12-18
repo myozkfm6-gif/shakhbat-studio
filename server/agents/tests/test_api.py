@@ -21,9 +21,9 @@ def api():
 
 
 def test_health_and_agents(api):
-    assert api.get("/health").json()["agents"] == 13
+    assert api.get("/health").json()["agents"] == 21
     assert api.get("/v1/agents").status_code == 401
-    assert len(api.get("/v1/agents", headers=H).json()["agents"]) == 13
+    assert len(api.get("/v1/agents", headers=H).json()["agents"]) == 21
 
 
 def test_auth_and_limits(api):

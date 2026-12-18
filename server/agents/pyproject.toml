@@ -1,7 +1,7 @@
 [project]
 name = "shakhbat-agent-server"
 version = "1.0.0"
-description = "Shared-model multi-agent team server for Shakhbat Studio (13 agents, one model client)"
+description = "Shared-model multi-agent team server for Shakhbat Studio (21 agents + studio tools, one model client)"
 requires-python = ">=3.10"
 dependencies = [
   "fastapi>=0.115,<1",
@@ -15,6 +15,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9", "ruff>=0.6,<1"]
+# أدوات الرؤية (صورة←كرتون، قياس الأسلوب، فيديو←هيكل): تنحمل بس عند أول استعمال
+vision = ["numpy>=1.26", "opencv-python-headless>=4.9", "mediapipe>=0.10"]
 
 [tool.setuptools]
 packages = ["app"]

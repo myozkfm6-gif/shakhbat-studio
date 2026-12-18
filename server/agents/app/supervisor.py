@@ -8,6 +8,7 @@ import re
 
 IRAQI = re.compile(r"(شلون|شنو|اريد|أريد|سويلي|سوي|خلي|هواية|هسه|هسة|ماكو|اكو|أكو|ليش|وين|شكد|بلش|كلش|زين|مال |دا |راح |يمعود|ابي|اكدر|أكدر)")
 PATTERNS = [
+    ("episode", r"((سوي|سوّي|اكتب|ألف|الف|اصنع|جهز|جهّز|ابني|اريد|أريد|مصنع).{0,14}(حلقة|حلقه|حلقات|ايبسود|episode))|مصنع الحلقات"),
     ("code", r"(كود|برمج|خطأ برمجي|خطا برمجي|استثناء|exception|crash|كراش|يطفي|ينهار|bug|باگ|بك |stack|kotlin|gradle|python|يعلق|تعليق التطبيق|سجل الأخطاء|تقرير أخطاء)"),
     ("research", r"(شلون ارسم|كيف ارسم|كيف أرسم|شلون أرسم|اشرح|علمني|علّمني|قاعدة|نصيحة|نصائح|مبادئ|شنو الفرق|ليش |لماذا|ما هي|ما هو|مرجع|كتاب)"),
     ("production", r"(إنتاج|انتاج|حلقة|مسلسل|جدول|مراحل|خطة إنتاج|تصدير|صدّر|صدر الفيديو|رندر)"),
@@ -29,7 +30,18 @@ TEAMS: dict[str, list[list[str]]] = {
     "research": [["researcher"], ["qa"]],
     "production": [["planner", "storyboard"], ["production"], ["qa"]],
     "continue": [["drawing"]],
+    # مصنع الحلقات: فكرة → كوميديا وتقطيع → ستوري بورد وحوار وكاميرا → إنتاج وذاكرة العالم → ناقد، وبالأخير موافقة المستخدم
+    "episode": [["planner", "comedy_director", "scene_breakdown"], ["storyboard", "dialogue", "camera_director"], ["production", "world_keeper"], ["critic"]],
 }
+# مساعدين متخصصين ينضافون لأول مرحلة (بالتوازي، فما يزيدون مراحل) حسب كلمات الطلب
+HELPERS = [
+    ("hands", r"(ايد|إيد|يد |يده|يدها|ايده|ايدها|أصابع|اصابع|اصبع|إصبع|كف|قبضة|مسك|ماسك|يأشر|يأشّر|يلوح|يصفق|hand|finger)", {"character", "draw", "animation", "continue"}),
+    ("physics", r"(ينط|يقفز|قفز|يطيح|يوكع|طاح|يركض|يدفع|يرمي|ينصدم|ضرب|يتزحلق|يرتد|كرة|bounce|jump)", {"animation"}),
+    ("geometry", r"(منظور|زاوية|من فوق|من جوه|بناء|أشكال|اشكال|هندس|perspective)", {"character", "draw", "scene"}),
+    ("turnaround", r"(من الجنب|من الخلف|من ورا|ربع|3/4|زوايا|كل الزوايا|turnaround|من الأمام والخلف)", {"character", "draw"}),
+    ("camera_director", r"(كاميرا|قرّب|قرب على|زوم|zoom|ابعد|تتبع|يتابع|اهتزاز|هزة)", {"animation", "scene"}),
+    ("comedy_director", r"(غبي|اغبياء|أغبياء|يضحك|مضحك|نكتة|كوميدي|مقلب|فشلة)", {"animation", "scene", "story"}),
+]
 # الوكلاء الي يكدر المخطط يضيفهم لكل نوع (مرحلة قبل الرسام)
 EXTRA_OK = {
     "draw": {"background", "character_bible", "researcher"},
@@ -38,9 +50,10 @@ EXTRA_OK = {
     "animation": {"background", "storyboard", "researcher"},
     "story": {"dialogue", "background", "character_bible"},
     "production": {"animator", "background", "dialogue"},
+    "episode": {"background", "character_bible", "animator"},
 }
 DRAWS = {"character", "draw", "animation", "scene", "continue"}
-TASK_TYPES = {"auto", "art", "character", "animation", "story", "production", "code", "research", "environment", "scene", "draw", "continue"}
+TASK_TYPES = {"episode", "auto", "art", "character", "animation", "story", "production", "code", "research", "environment", "scene", "draw", "continue"}
 ALIASES = {"art": "draw", "environment": "scene"}
 
 
@@ -56,6 +69,8 @@ def classify(message: str, task_type: str = "auto") -> str:
     # «قابلة للتحريك / جاهزة للتحريك» وصف للشخصية (طبقات وأجزاء منفصلة)، مو طلب تحريك هسه
     m = re.sub(r"(قابل[ةه]?|جاهز[ةه]?|صالح[ةه]?) لل?تحريك", " ", m)
     hits = [k for k, rx in PATTERNS if re.search(rx, m)]
+    if "episode" in hits:   # «سوي حلقة» أوضح من كلمات الأخطاء (مثل «يعلقون صورة» ≠ «التطبيق يعلق»)
+        return "episode"
     if "code" in hits:
         return "code"
     if "animation" in hits:
@@ -95,3 +110,15 @@ def extend_after_plan(kind: str, stages: list[list[str]], idx: int, planner_out:
     pos = next((i for i, s in enumerate(stages) if "drawing" in s), len(stages) - 1)
     pos = max(pos, idx + 1)
     return stages[:pos] + [add] + stages[pos:]
+
+
+def helpers(kind: str, message: str, stages: list[list[str]], max_steps: int) -> list[list[str]]:
+    """يضيف المتخصصين الي يحتاجهم الطلب لأول مرحلة (بالتوازي). ما يكرر وكيل موجود ولا يتجاوز حد الخطوات."""
+    if not stages:
+        return stages
+    have = {a for s in stages for a in s}
+    room = max_steps - sum(len(s) for s in stages) - 2   # نخلي مجال لإعادة رسم وتكملة
+    add = [a for a, rx, kinds in HELPERS if kind in kinds and a not in have and re.search(rx, (message or "").lower())][:max(0, min(2, room))]
+    if not add:
+        return stages
+    return [stages[0] + add] + [list(s) for s in stages[1:]]

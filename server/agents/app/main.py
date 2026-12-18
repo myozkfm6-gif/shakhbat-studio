@@ -13,6 +13,20 @@
   GET  /v1/usage               استهلاك كل وكيل وكل مزود
   GET  /v1/jobs/{id}/render/{png|steps|anim}  رسم المهمة بمحرك البوت (بدون التطبيق)
   POST /v1/render              نفس الشي لأوامر رسم مباشرة
+  — أدوات الاستوديو (م7) —
+  GET  /v1/styles[/id]          أدلة الأسلوب (أسلوب الحلقة المرجعية مقاس من الفيديو)
+  POST /v1/media/style          صور (جسم الطلب PNG/JPEG) ← قياس أسلوب جديد
+  POST /v1/media/photo-cartoon  صورة ← رسمة كرتونية بطبقات بأوامر المحرك (?colors=&format=json|png)
+  POST /v1/media/pose           فيديو حركة بشرية ← هيكل حركة ثنائي الأبعاد وأوامر رسم
+  POST /v1/studio/inbetween     وضعيتين ← إطارات وسيطة
+  POST /v1/studio/continuity    فحص الاستمرارية بين الإطارات
+  POST /v1/studio/estimate      تقدير الإنتاج من اللقطات
+  POST /v1/studio/camera        كاميرا افتراضية على إطارات الرسمة (GIF)
+  POST /v1/studio/replay        إعادة الرسم ضربة بضربة (GIF)
+  GET/POST/DELETE /v1/projects/{id}/memory[/item]  ذاكرة المشروع والعالم
+  PUT  /v1/projects/{id}/style  أسلوب المشروع
+  POST /v1/jobs/{id}/approve    موافقة المستخدم على حلقة: يحفظ مقترحات العالم ويبدي إنتاج اللقطات
+  GET  /v1/specialists          سجل المتخصصين (حالة، تصنيف، موارد)؛ POST /v1/specialists/{id}/test فحص حقيقي
 """
 from __future__ import annotations
 
@@ -53,7 +67,8 @@ _hits: dict[str, deque] = defaultdict(deque)
 async def guard(request: Request, call_next):
     # حد حجم الطلب وحد المعدل لكل عنوان (البوابة ترسل العنوان الأصلي بـX-Forwarded-For)
     n = int(request.headers.get("content-length") or 0)
-    if n > settings.max_body_bytes:
+    limit = settings.max_upload_bytes if request.url.path.startswith("/v1/media/") else settings.max_body_bytes
+    if n > limit:
         return JSONResponse({"detail": "الطلب كبير"}, 413)
     if request.url.path.startswith("/v1/") and request.method in ("POST", "PUT", "DELETE"):
         ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0].strip()
@@ -247,3 +262,210 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname).1s %(name)s %(message)s")
     import uvicorn
     uvicorn.run(app, host=settings.host, port=settings.port, workers=1, log_level="warning")
+
+
+# ===================== أدوات الاستوديو (م7) =====================
+from app import memory as pmem  # noqa: E402
+from app import specialists, studio  # noqa: E402
+
+
+async def _body(request: Request, kinds: tuple[str, ...]) -> bytes:
+    ct = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    if not any(ct.startswith(k) for k in kinds):
+        raise HTTPException(415, f"نوع الملف لازم يكون {' أو '.join(kinds)}")
+    data = await request.body()
+    if not data:
+        raise HTTPException(400, "الملف فارغ")
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(413, "الملف كبير")
+    return data
+
+
+@app.get("/v1/styles", dependencies=[Depends(auth)])
+async def styles():
+    return {"styles": [{"id": k, "name": v["name"], "source": v.get("source")} for k, v in studio.all_styles().items()]}
+
+
+@app.get("/v1/styles/{sid}", dependencies=[Depends(auth)])
+async def style(sid: str):
+    s = studio.all_styles().get(sid)
+    if not s:
+        raise HTTPException(404, "ما موجود")
+    return s
+
+
+@app.post("/v1/media/style", dependencies=[Depends(auth)])
+async def media_style(request: Request, name: str = "أسلوب جديد", save: bool = False):
+    from PIL import Image
+    import io
+    data = await _body(request, ("image/",))
+    try:
+        st = await asyncio.to_thread(specialists.guarded, "style_measure", studio.measure_style, [Image.open(io.BytesIO(data))], name)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if save:
+        st = studio.save_style(st)
+    return st
+
+
+@app.post("/v1/media/photo-cartoon", dependencies=[Depends(auth)])
+async def media_photo(request: Request, colors: int = 10, style: str = "episode_ref", format: str = "json"):
+    data = await _body(request, ("image/",))
+    try:
+        r = await asyncio.to_thread(specialists.guarded, "photo_cartoon", studio.photo_to_cartoon, data, colors, style)
+    except (ValueError, OSError) as e:
+        raise HTTPException(400, f"ما انقرت الصورة: {e}")
+    if format == "png":
+        from app import protocol, render as rd
+        img = await asyncio.to_thread(lambda: rd.render(protocol.check({"actions": r["actions"]}).actions)["image"])
+        return Response(studio.png(img), media_type="image/png")
+    return r
+
+
+@app.post("/v1/media/pose", dependencies=[Depends(auth)])
+async def media_pose(request: Request, frames: int = 24, fps: int = 8):
+    from app import pose
+    data = await _body(request, ("video/", "application/octet-stream"))
+    ok, why = pose.available()
+    if not ok:
+        raise HTTPException(503, why)
+    try:
+        return await asyncio.to_thread(specialists.guarded, "pose", pose.video_to_skeleton, data, frames, fps)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+
+
+def _acts(body: dict, key: str = "actions") -> list:
+    from app import protocol
+    try:
+        c = protocol.check({"actions": body.get(key) or []})
+    except protocol.ProtocolError as e:
+        raise HTTPException(400, str(e))
+    if c.rejected:
+        raise HTTPException(400, "أوامر مرفوضة: " + "؛ ".join(c.rejected[:3]))
+    return c.actions
+
+
+@app.post("/v1/studio/inbetween", dependencies=[Depends(auth)])
+async def st_inbetween(body: dict):
+    try:
+        return studio.inbetween(_acts(body, "pose_a"), _acts(body, "pose_b"), int(body.get("n", 3)), str(body.get("ease", "ease")))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/v1/studio/continuity", dependencies=[Depends(auth)])
+async def st_continuity(body: dict):
+    return studio.continuity(_acts(body), float(body.get("move_limit", 180)), body.get("allowed") or None)
+
+
+@app.post("/v1/studio/estimate", dependencies=[Depends(auth)])
+async def st_estimate(body: dict):
+    return studio.production_estimate(body.get("shots") or [], int(body.get("fps", 12)), int(body.get("on", 2)))
+
+
+@app.post("/v1/studio/camera", dependencies=[Depends(auth)])
+async def st_camera(body: dict):
+    from app import render as rd
+    acts = _acts(body)
+    def go():
+        fr = rd.render(acts)["frames"]
+        n = max(len(fr), int(body.get("hold_frames", 1)))
+        fr = (fr * n)[:n] if len(fr) == 1 else fr
+        return studio.gif(studio.apply_camera(fr, body.get("keys") or [], acts), int(body.get("ms", 120)))
+    return Response(await asyncio.to_thread(go), media_type="image/gif")
+
+
+@app.post("/v1/studio/replay", dependencies=[Depends(auth)])
+async def st_replay(body: dict):
+    acts = _acts(body)
+    data = await asyncio.to_thread(lambda: studio.gif(studio.replay(acts, int(body.get("every", 1))), int(body.get("ms", 90)), 8))
+    return Response(data, media_type="image/gif")
+
+
+def _mem() -> pmem.ProjectMemory:
+    return pmem.ProjectMemory()
+
+
+@app.get("/v1/projects/{pid}/memory", dependencies=[Depends(auth)])
+async def mem_get(pid: str):
+    try:
+        return _mem().get(pid)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/v1/projects/{pid}/memory", dependencies=[Depends(auth)])
+async def mem_add(pid: str, body: dict):
+    try:
+        r = _mem().add(pid, str(body.get("kind", "")), body.get("item") or {}, bool(body.get("confirmed")), str(body.get("source", "app")))
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True, "conflicts": r["conflicts"], "memory": r["doc"]}
+
+
+@app.delete("/v1/projects/{pid}/memory/{item_id}", dependencies=[Depends(auth)])
+async def mem_del(pid: str, item_id: str):
+    if not _mem().remove(pid, item_id):
+        raise HTTPException(404, "ما موجود")
+    return {"ok": True}
+
+
+@app.delete("/v1/projects/{pid}/memory", dependencies=[Depends(auth)])
+async def mem_clear(pid: str):
+    return {"ok": _mem().clear(pid)}
+
+
+@app.put("/v1/projects/{pid}/style", dependencies=[Depends(auth)])
+async def mem_style(pid: str, body: dict):
+    sid = body.get("style")
+    if sid and sid not in studio.all_styles():
+        raise HTTPException(400, "أسلوب غير معروف")
+    return _mem().set_style(pid, sid)
+
+
+@app.post("/v1/jobs/{jid}/approve", dependencies=[Depends(auth)])
+async def approve(jid: str, body: dict | None = None):
+    """موافقة المستخدم على نتيجة حلقة: تنحفظ مقترحات ذاكرة العالم (بموافقته)، وتنطلق مهمة رسم لكل لقطة بالطابور."""
+    body = body or {}
+    j = jobs().get(jid)
+    if not j:
+        raise HTTPException(404, "ما موجودة")
+    res = j.view().get("result") or {}
+    ap = res.get("approval") or {}
+    if not ap.get("needed"):
+        raise HTTPException(400, "هذي المهمة ما تحتاج موافقة")
+    pid = str(body.get("project_id") or (j.payload or {}).get("project_id") or "default")
+    saved = 0; mem = _mem()
+    props = ap.get("memory_proposals") or {}
+    if body.get("save_memory", True) and isinstance(props, dict):
+        for kind in ("places", "relations", "facts"):
+            for it in (props.get(kind) or [])[:20]:
+                if isinstance(it, dict) and it:
+                    mem.add(pid, kind, it, confirmed=True, source=f"episode:{jid}"); saved += 1
+    shots = (ap.get("production") or {}).get("per_shot") or []
+    started = []
+    if body.get("start", True):
+        from app.graph import episode_shots
+        src = episode_shots(res.get("outputs") or {})
+        for i, s in enumerate(src[: int(body.get("max_shots", 6))]):
+            msg = f"ارسم اللقطة {s.get('n', i + 1)}: {s.get('action', '')} — {s.get('camera', s.get('size', ''))}، {s.get('background', '')}"
+            started.append(jobs().submit({"message": msg, "task_type": "scene", "project_id": pid, "style": body.get("style")}).id)
+    return {"ok": True, "memory_saved": saved, "shots": len(shots), "jobs": started}
+
+
+@app.get("/v1/specialists", dependencies=[Depends(auth)])
+async def specialists_list():
+    return {"specialists": specialists.registry(), "resources": specialists.resources()}
+
+
+@app.post("/v1/specialists/{sid}/test", dependencies=[Depends(auth)])
+async def specialists_test(sid: str):
+    try:
+        return await asyncio.to_thread(specialists.self_test, sid)
+    except KeyError:
+        raise HTTPException(404, "ما موجود")

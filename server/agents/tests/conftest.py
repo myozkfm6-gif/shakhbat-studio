@@ -35,6 +35,17 @@ OUT = {
     "production": {"stages": [{"name": "رسم", "owner_agent": "drawing"}], "export": {"format": "MP4", "fps": 12}, "risks": []},
     "code_engineer": {"diagnosis": "NPE", "root_cause": "قيمة فارغة", "fix": [{"file": "A.kt", "change": "?."}], "tests": ["اختبار"]},
     "qa": {"passed": True, "report": "كله تمام"},
+    "comedy_director": {"premise": "يحاولون يعلقون صورة", "beats": [{"t": 0, "what": "يدق مسمار"}, {"t": 3, "what": "الحايط يطيح", "silence_s": 1}],
+                        "gags": ["المطرقة بالمقلوب"], "sfx": [{"t": 3, "sound": "طاخ"}]},
+    "scene_breakdown": {"scenes": [{"n": 1, "place": "غرفة", "shots": [{"n": 1, "characters": ["برق"], "background": "غرفة", "action": "يدق", "duration_s": 3},
+                                                                        {"n": 2, "characters": ["برق"], "background": "غرفة", "action": "يطيح", "duration_s": 2}]}]},
+    "camera_director": {"shots": [{"n": 1, "keys": [{"at": 0, "zoom": 1}, {"at": 1, "zoom": 2, "shake": 0.5}], "why": "صدمة", "transition": "قطع"}]},
+    "hands": {"hands": [{"side": "right", "gesture": "مسكة مطرقة", "fingers": 4}], "avoid": ["خمس أصابع"]},
+    "physics": {"moves": [{"name": "قفزة", "anticipation": {"frames": 3}}]},
+    "geometry": {"horizon_y": 600, "shapes": [{"part": "head", "shape": "circle", "box": [400, 100, 600, 300]}], "order": ["body", "head"]},
+    "turnaround": {"guides": {"top": 100, "feet": 900}, "views": [{"view": "front"}, {"view": "side"}]},
+    "world_keeper": {"places": [{"name": "بيت برق", "desc": "طابق واحد", "x": 300, "y": 400}], "relations": [{"a": "برق", "rel": "جار", "b": "ليمون"}],
+                     "facts": [], "conflicts": []},
 }
 
 
