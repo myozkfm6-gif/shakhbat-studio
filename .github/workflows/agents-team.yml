@@ -19,7 +19,7 @@ jobs:
         with: { python-version: "3.10" }   # نفس نسخة Ubuntu 22.04 على السيرفر
       - name: install
         working-directory: server/agents
-        run: pip install -q ".[dev]"
+        run: sudo apt-get install -y -qq ffmpeg >/dev/null; pip install -q ".[dev,vision]"
       - name: structural tests (Mock — ما تثبت الاتصال بنموذج حقيقي)
         working-directory: server/agents
         run: python -m pytest -q
