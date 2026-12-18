@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: probe | deploy | agentstest | labtest | kb | opstest | backuptest | status | telegram | diag | bench | bot | apk
+        description: probe | deploy | agentstest | labtest | botmedia | kb | opstest | backuptest | status | telegram | diag | bench | bot | apk
         required: true
         default: probe
       model_a:
@@ -83,6 +83,7 @@ jobs:
                      echo "== model failures by provider/status (last 60 min)"; journalctl -u shakhbat-agents --no-pager --since "-60 min" | grep -o "model fail .*" | sed -E "s/agent=[a-z_]+ //; s/(status=[0-9]+).*/\\1/" | sort | uniq -c | sort -rn | head -20
                      echo "== specialists lab (real self-tests via gateway)"; for t in photo_cartoon style_measure pose inbetween continuity camera replay estimate memory object_locator; do printf "%s: " $t; curl -s -m 180 -X POST -H "Authorization: Bearer $(cat $D/api.key)" -H "Content-Type: application/json" -d "{}" http://127.0.0.1:8090/team/v1/specialists/$t/test | head -c 300; echo; done
                      echo "== resources"; free -m | head -2; cat /proc/loadavg; systemctl show shakhbat-agents -p MemoryCurrent -p NRestarts; journalctl -u shakhbat-agents --no-pager --since "-60 min" | grep -ci "error\|traceback"; rm -rf /tmp/agents-livetest' ;;
+            botmedia) $S 'cd /opt/shakhbat/ops && timeout 900 /opt/shakhbat/venv-agents/bin/python bot_media_test.py 2>&1 | grep -v -i warning' ;;
             labtest) $S 'D=/opt/shakhbat; echo "== specialists lab (real self-tests via gateway)"; for t in photo_cartoon style_measure pose inbetween continuity camera replay estimate memory visual_dissector world_memory artist_prefs object_locator limb_hand; do printf "%s: " $t; curl -s -m 180 -X POST -H "Authorization: Bearer $(cat $D/api.key)" -H "Content-Type: application/json" -d "{}" http://127.0.0.1:8090/team/v1/specialists/$t/test | head -c 300; echo; done; free -m | head -2' ;;
             kb)      git fetch -q --depth 1 origin claude/kb-private && git show FETCH_HEAD:index.enc > /tmp/index.enc
                      printf '%s' "$KB_PASS" > /tmp/kbp; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/index.enc -out /tmp/index.json.gz -pass file:/tmp/kbp; rm -f /tmp/kbp

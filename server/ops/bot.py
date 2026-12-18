@@ -10,7 +10,7 @@ Commands
   photo + caption queue a drawing from a reference photo (caption = what to draw)
   /status /today /clean /help
 Finished drawings and videos are posted to the channel by the gateway (/publish)."""
-import base64, json, os, sys, time, urllib.parse, urllib.request
+import base64, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tg import D, creds, send, sh, status_text, events_since, api, enqueue, new_pair_code, app_link
 
@@ -23,6 +23,9 @@ HELP = ("أوامر شخبط:\n"
         "/team سويلي حلقة عن...  مصنع الحلقات: سيناريو ولقطات وكاميرا وتقدير إنتاج، وزر موافقة بالأخير\n"
         "صورة بوصف «كرتون»  تتحول لرسمة كرتونية بطبقات بنفس شكلها (تنفتح وتنعدل بالاستوديو)\n"
         "فيديو حركة  يطلع هيكل حركة (مفاصل) لكل إطار ويدزه كتحريك\n"
+        "فيديو بوصف «كرتون» أو «خطوط» أو «سكتش»  يترسم مثله إطار بإطار بهذا الأسلوب\n"
+        "صورة أو فيديو بوصف «بكسل 32»  يتحول رسم بكسل (والفيديو تحريك بكسل)\n"
+        "/team ارسم بزونة بكسل 32  رسام البكسل يرسمها خلية خلية ويدز الصورة\n"
         "/lab مختبر المتخصصين: شنو شغال وشنو متوقف وليش\n"
         "/agents الوكلاء وحالتهم  /jobs آخر المهام  /cancel ألغي مهمة الفريق\n"
         "صورة + وصف  يرسم من الصورة المرجعية\n"
@@ -201,6 +204,8 @@ def team(text, chat):
     if not r:
         send(f"⚠️ المهمة ما كملت: {final.get('status')} {final.get('error') or ''}"); return
     body = r.get("reply") or "خلص بدون رد."
+    if r.get("kind") == "pixel":
+        send_pixel(chat, r, text)
     if r.get("drawing"):
         team_render(jid, chat, text)
         enqueue({"type": "team_draw", "job": jid, "text": text})
@@ -252,6 +257,52 @@ def photo_cartoon(file_id, tok, chat):
     st = meta.get("stats", {}); pal = " ".join(p["hex"] for p in meta.get("palette", [])[:8])
     send_bytes(chat, png, ".png", "photo", f"🖍 صورتك ككرتون: {len(meta.get('actions', []))} أمر رسم على طبقات: {', '.join(st.get('layers', []))}\n"
                f"الأبعاد نفس الأصل ({meta.get('source', {}).get('width')}×{meta.get('source', {}).get('height')})، الخط {meta.get('line', {}).get('color')} بحجم {meta.get('line', {}).get('size')}\nالألوان: {pal}")
+
+
+def send_pixel(chat, r, cap):
+    """نتيجة غرفة البكسل: الصورة، والـGIF إذا بيها إطارات (نفس الخلايا الي تنفتح بالاستوديو)."""
+    import base64
+    ins = r.get("inspect") or {}
+    note = f"\n🔎 المفتش: {ins.get('score', 0):.0%}" if ins else ""
+    if r.get("preview_png"):
+        send_bytes(chat, base64.b64decode(r["preview_png"]), ".png", "photo", ("🟩 " + cap)[:900] + note)
+    if r.get("preview_gif"):
+        send_bytes(chat, base64.b64decode(r["preview_gif"]), ".gif", "animation", "🎞 تحريك البكسل")
+
+
+def pixel_media(file_id, tok, chat, kind, cap):
+    """صورة أو فيديو ← بكسل (بالخوارزمية على السيرفر، بدون نموذج). الحجم من الوصف إذا انكتب رقم."""
+    m = re.search(r"(\d{2,3})", cap or "")
+    size = max(16, min(128, int(m.group(1)))) if m else (32 if kind == "photo" else 48)
+    send("🟩 دا أحولها بكسل…")
+    try:
+        data = tg_file(file_id, tok)
+        if kind == "photo":
+            r = json.loads(team_upload(f"/v1/pixel/reference?size={size}", data, "image/jpeg")[0])
+        else:
+            r = json.loads(team_upload(f"/v1/pixel/video?size={size}&frames=10&fps=8&in_place=false", data, "video/mp4", timeout=300)[0])
+    except urllib.error.HTTPError as e:
+        send(f"⚠️ ما تحولت: {e.read()[:200].decode('utf-8', 'ignore')}"); return
+    except Exception as e:
+        send(f"⚠️ ما تحولت ({type(e).__name__})"); return
+    send_pixel(chat, r, r.get("reply") or "بكسل")
+
+
+VIDEO_MODES = (("سكتش", "sketch"), ("رصاص", "sketch"), ("خطوط", "lineart"), ("حبر", "lineart"), ("كرتون", "cartoon"))
+
+
+def video_style(file_id, tok, chat, mode):
+    """فيديو مرجعي ← تحريك إطار بإطار بأسلوب (كرتون/خطوط/سكتش) بمحرك الرسم، ويدز التحريك."""
+    send("🎞 دا أحلل الفيديو وأرسمه إطار بإطار… (دقيقة أو دقيقتين)")
+    try:
+        data = tg_file(file_id, tok)
+        r = json.loads(team_upload(f"/v1/media/video-cartoon?frames=8&mode={mode}", data, "video/mp4", timeout=400)[0])
+        gif = team_upload("/v1/render", json.dumps({"actions": r["actions"], "kind": "anim"}).encode(), "application/json", timeout=300)[0]
+    except urllib.error.HTTPError as e:
+        send(f"⚠️ ما تحول الفيديو: {e.read()[:200].decode('utf-8', 'ignore')}"); return
+    except Exception as e:
+        send(f"⚠️ ما تحول الفيديو ({type(e).__name__})"); return
+    send_bytes(chat, gif, ".gif", "animation", "🎞 " + (r.get("say") or "")[:900])
 
 
 def video_pose(file_id, tok, chat):
@@ -377,9 +428,18 @@ def handle(x, tok, chat):
     m = x.get("message") or {}
     if str(m.get("chat", {}).get("id")) != chat: return   # not the owner: ignore silently
     vid = m.get("video") or m.get("animation") or ((m.get("document") or {}) if str((m.get("document") or {}).get("mime_type", "")).startswith("video/") else None)
+    cap0 = (m.get("caption") or "").strip()
+    pix = bool(re.search(r"بكسل|بيكسل|pixel", cap0, re.I))
     if vid:
         import threading
-        threading.Thread(target=video_pose, args=(vid["file_id"], tok, chat), daemon=True).start(); return
+        mode = next((v for k, v in VIDEO_MODES if k in cap0), None)
+        if pix: threading.Thread(target=pixel_media, args=(vid["file_id"], tok, chat, "video", cap0), daemon=True).start()
+        elif mode: threading.Thread(target=video_style, args=(vid["file_id"], tok, chat, mode), daemon=True).start()
+        else: threading.Thread(target=video_pose, args=(vid["file_id"], tok, chat), daemon=True).start()
+        return
+    if m.get("photo") and pix:
+        import threading
+        threading.Thread(target=pixel_media, args=(m["photo"][-1]["file_id"], tok, chat, "photo", cap0), daemon=True).start(); return
     if m.get("photo") and (m.get("caption") or "").strip().lower().startswith(("كرتون", "/cartoon", "cartoon", "حول", "حوّل")):
         import threading
         threading.Thread(target=photo_cartoon, args=(m["photo"][-1]["file_id"], tok, chat), daemon=True).start(); return
