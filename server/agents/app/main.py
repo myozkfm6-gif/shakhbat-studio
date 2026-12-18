@@ -573,6 +573,9 @@ async def pixel_render(body: dict):
             data = await asyncio.to_thread(specialists.guarded, "pixel_mp4", PX.mp4, doc, float(body.get("seconds", 4)), int(body.get("size", 720)))
         except RuntimeError as e:
             raise HTTPException(500, str(e)[:300])
+        if body.get("b64"):
+            import base64 as b64
+            return {"data_b64": b64.b64encode(data).decode(), "mime": "video/mp4"}
         return Response(data, media_type="video/mp4")
     raise HTTPException(400, "الصيغة: png أو gif أو sheet أو mp4")
 

@@ -28,7 +28,7 @@ def skill(*names: str) -> str:
     return "\n\n".join(out)
 
 
-EXAMPLE = json.dumps({"say": "رسمت كلب أبيض بأذن سودة وطوق أحمر.", "size": 32, "outline": True, "fps": 8,
+EXAMPLE = json.dumps({"say": "رسمت كلب حنطي بأذن بنية وطوق أزرق.", "size": 32, "outline": True, "fps": 8,
                       "ops": P.example_dog()[:-1], "frames": []}, ensure_ascii=False, separators=(",", ":"))
 
 SYSTEM = """أنت «رسام البكسل» باستوديو شخبط. ترسم بالخلايا الحقيقية بمحرك البكسل: كل أمر يملي خلايا بالشبكة، ما ترسل صور.

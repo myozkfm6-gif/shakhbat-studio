@@ -248,6 +248,12 @@ def test_video_endpoints(api):
     d = r.json()["pixel"]
     v = api.post("/v1/pixel/render", json={"doc": d, "format": "mp4", "seconds": 1, "size": 256}, headers=H)
     assert v.status_code == 200 and v.content[4:8] == b"ftyp"
+    import base64
+    v2 = api.post("/v1/pixel/render", json={"doc": d, "format": "mp4", "seconds": 1, "size": 256, "b64": True}, headers=H)
+    assert v2.status_code == 200 and base64.b64decode(v2.json()["data_b64"])[4:8] == b"ftyp"
+    # التطبيق يرسل الفيديو base64 داخل JSON
+    r = api.post("/v1/pixel/video?size=24&frames=4", json={"data_b64": base64.b64encode(clip).decode()}, headers=H)
+    assert r.status_code == 200 and r.json()["pixel"]["format"] == "shakhbat.pixel.v1"
     r = api.post("/v1/media/video-cartoon?frames=3", content=clip, headers={**H, "content-type": "video/mp4"})
     assert r.status_code == 200 and r.json()["frames"] == 3
     assert sum(1 for a in r.json()["actions"] if a["t"] == "frame_new") == 2

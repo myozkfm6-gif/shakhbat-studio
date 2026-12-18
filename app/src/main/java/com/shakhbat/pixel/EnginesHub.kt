@@ -1,0 +1,75 @@
+package com.shakhbat.pixel
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mersam.android.ui.Card
+import com.mersam.android.ui.LIcon
+import com.mersam.android.ui.LocalPal
+import com.mersam.android.ui.Page
+
+/** محرك من محركات الاستوديو: اسم عربي وإنكليزي، أيقونة ولون مميز، وصف صادق لشنو يسوي فعلاً، والمصدر/الترخيص. */
+data class Engine(val ar: String, val en: String, val icon: String, val tint: Long, val what: String, val origin: String, val page: Page)
+
+val ENGINES = listOf(
+    Engine("محرك الرسم الأساسي", "Paint Engine", "brush", 0xFFF59E0B, "رسم بالفرشاة والطبقات والتحريك فريم بفريم. شخبط يرسم بيه ضربات حقيقية تنحفظ وتنلغى بالتراجع.", "VibeToon (استعمال شخصي غير تجاري)", Page.DRAW),
+    Engine("استوديو البكسل", "Pixel Studio", "grid-3x3", 0xFF8B5CF6, "شبكة خلايا حقيقية 16–512، 15 أداة، طبقات وإطارات وقشر البصل، تصدير PNG/GIF/ورقة/MP4، ورسام بكسل يرسم ويفحص.", "محرك شخبط (أفكار PerfectPixel MIT وPixelorama MIT)", Page.PIXEL),
+    Engine("استوديو التحريك", "Animation Studio", "film", 0xFF06B6D4, "خط زمني وإطارات وسيطة وتحريك اللوحة.", "VibeToon + أدوات شخبط", Page.ANIMATE),
+    Engine("استوديو العظام", "Bones & Rig", "bone", 0xFF22C55E, "هيكل عظمي، IK، أوزان، مكتبة حركات للشخصيات.", "محرك شخبط (مفاهيم مدروسة من Synfig بدون نسخ كود GPL)", Page.RIG),
+    Engine("مختبر المتخصصين", "Specialists Lab", "scan-eye", 0xFFEF4444, "صورة ← كرتون بطبقات، فيديو ← هيكل حركة، دليل الأسلوب، وحالة كل أداة على السيرفر بصدق.", "خادم وكلاء شخبط (OpenCV، MediaPipe)", Page.LAB),
+    Engine("استوديو الفيديو", "Video Studio", "clapperboard", 0xFF3B82F6, "تجميع المشاهد والصوت والتصدير فيديو.", "محرك شخبط", Page.VIDEO),
+    Engine("فريق الوكلاء", "Agents Team", "users", 0xFFEC4899, "المخرج والرسام والناقد والمتخصصين يشتغلون سوة على مشروعك، ويا غرفة الاجتماعات.", "خادم وكلاء شخبط", Page.TEAM),
+)
+
+/** مركز المحركات: كل محرك بأيقونته واسمه بالعربي والإنكليزي، وينفتح بضغطة. */
+@Composable
+fun EnginesHub(go: (Page) -> Unit) {
+    val p = LocalPal.current
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Column(Modifier.padding(vertical = 6.dp)) {
+                Text("مركز المحركات · Engines", color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("كل محرك يحفظ شغله بمشروعه، وشخبط يفهم بأي محرك إنت ويشتغل بأدواته.", color = p.text2, fontSize = 12.sp)
+            }
+        }
+        items(ENGINES) { e ->
+            val tint = Color(e.tint)
+            Card(onClick = { go(e.page) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { LIcon(e.icon, tint, 26.dp) }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(e.ar, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(6.dp))
+                            Text(e.en, color = tint, fontSize = 12.sp)
+                        }
+                        Text(e.what, color = p.text2, fontSize = 12.sp, lineHeight = 17.sp)
+                        Text(e.origin, color = p.text2.copy(alpha = 0.7f), fontSize = 10.sp)
+                    }
+                    LIcon("chevron-left", p.text2, 18.dp)
+                }
+            }
+        }
+        item { Spacer(Modifier.height(90.dp)) }
+    }
+}
