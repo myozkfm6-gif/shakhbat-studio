@@ -1,0 +1,22 @@
+name: lab-https
+# فحص المتخصصين الحي من الإنترنت عبر منفذ التطبيق العام (نفس طريق التطبيق)، بدون SSH.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          H: ${{ secrets.SERVER_HOST }}
+          K: ${{ secrets.BRAIN_API_KEY }}
+        run: |
+          echo "::add-mask::$H"
+          B="https://$H:3448/team"
+          curl -sk -m 30 -o /dev/null -w "health %{http_code}\n" "$B/health"
+          for t in photo_cartoon style_measure pose inbetween continuity camera replay estimate memory visual_dissector world_memory artist_prefs object_locator limb_hand; do
+            printf "%s: " $t
+            curl -sk -m 200 -X POST -H "Authorization: Bearer $K" -H "Content-Type: application/json" -d "{}" "$B/v1/specialists/$t/test" | head -c 300; echo
+          done
+          echo "== registry"
+          curl -sk -m 60 -H "Authorization: Bearer $K" "$B/v1/specialists" | python3 -c "import json,sys; d=json.load(sys.stdin); [print(s['id'], s.get('status')) for s in d['specialists']]; print('resources', d['resources'])"
