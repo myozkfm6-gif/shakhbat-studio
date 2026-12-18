@@ -61,6 +61,24 @@ class TeamClient(baseUrl: String, private val key: String, private val transport
     fun cancel(jobId: String): Boolean = runCatching { call("DELETE", "/v1/jobs/$jobId") }.isSuccess
     fun start(request: Map<String, Any?>): String = call("POST", "/v1/jobs", request).str("job_id").ifBlank { throw TeamError("ما رجع رقم مهمة") }
 
+    // ===== مختبر المتخصصين وأدوات الاستوديو (م7) =====
+    /** سجل المتخصصين الـ15 + أدوات الاستوديو، ويا موارد السيرفر. */
+    fun specialists(): JObj = call("GET", "/v1/specialists")
+    /** فحص حقيقي لمتخصص/أداة على السيرفر: PASS / FAIL / BLOCKED / REFERENCE. */
+    fun testSpecialist(id: String): JObj = call("POST", "/v1/specialists/$id/test", emptyMap<String, Any?>(), 120_000)
+    fun styles(): List<JObj> = call("GET", "/v1/styles").objs("styles")
+    fun style(id: String): JObj = call("GET", "/v1/styles/$id")
+    /** صورة ← رسمة كرتونية بطبقات؛ ترجع مهمة جاهزة تنفتح بالاستوديو مثل أي مهمة فريق. */
+    fun photoCartoon(image: ByteArray, colors: Int = 10, style: String = "episode_ref"): JObj =
+        call("POST", "/v1/media/photo-cartoon?as_job=true&colors=$colors&style=$style", mapOf("data_b64" to java.util.Base64.getEncoder().encodeToString(image)), 120_000)
+    /** فيديو حركة بشرية ← هيكل حركة (مفاصل لكل إطار) كمهمة رسم جاهزة. */
+    fun pose(video: ByteArray, frames: Int = 24): JObj =
+        call("POST", "/v1/media/pose?as_job=true&frames=$frames", mapOf("data_b64" to java.util.Base64.getEncoder().encodeToString(video)), 300_000)
+    fun memory(project: String): JObj = call("GET", "/v1/projects/${enc(project)}/memory")
+    fun setStyle(project: String, style: String?): JObj = call("PUT", "/v1/projects/${enc(project)}/style", mapOf("style" to style))
+    fun approve(jobId: String, start: Boolean = true): JObj = call("POST", "/v1/jobs/$jobId/approve", mapOf("start" to start), 60_000)
+    private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+
     /**
      * يشغّل مهمة ويتابعها لحد ما تخلص. [onEvent] ينادى بكل حدث (بدأ وكيل، خلص وكيل، تقدم الرسام...).
      * [cancelled] إذا رجّع true المهمة تنلغى على السيرفر. إذا البث انقطع، يسأل عن الحالة لحد ما تخلص.

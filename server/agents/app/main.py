@@ -271,6 +271,17 @@ from app import specialists, studio  # noqa: E402
 
 async def _body(request: Request, kinds: tuple[str, ...]) -> bytes:
     ct = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    if ct == "application/json":   # التطبيق يرسل الملف base64 داخل JSON (نفس اتصاله النصي)
+        import base64
+        import binascii
+        try:
+            o = json.loads(await request.body())
+            data = base64.b64decode(str(o.get("data_b64", "")), validate=False)
+        except (ValueError, binascii.Error, AttributeError):
+            raise HTTPException(400, "JSON بدون data_b64 صالح")
+        if not data:
+            raise HTTPException(400, "الملف فارغ")
+        return data
     if not any(ct.startswith(k) for k in kinds):
         raise HTTPException(415, f"نوع الملف لازم يكون {' أو '.join(kinds)}")
     data = await request.body()
@@ -309,7 +320,7 @@ async def media_style(request: Request, name: str = "أسلوب جديد", save:
 
 
 @app.post("/v1/media/photo-cartoon", dependencies=[Depends(auth)])
-async def media_photo(request: Request, colors: int = 10, style: str = "episode_ref", format: str = "json"):
+async def media_photo(request: Request, colors: int = 10, style: str = "episode_ref", format: str = "json", as_job: bool = False):
     data = await _body(request, ("image/",))
     try:
         r = await asyncio.to_thread(specialists.guarded, "photo_cartoon", studio.photo_to_cartoon, data, colors, style)
@@ -319,18 +330,32 @@ async def media_photo(request: Request, colors: int = 10, style: str = "episode_
         from app import protocol, render as rd
         img = await asyncio.to_thread(lambda: rd.render(protocol.check({"actions": r["actions"]}).actions)["image"])
         return Response(studio.png(img), media_type="image/png")
+    if as_job:
+        say = f"حولت الصورة لرسمة كرتونية بـ{len(r['stats']['layers'])} طبقات ({', '.join(r['stats']['layers'])}) وبنفس أبعادها. كل طبقة تنعدل."
+        r["job_id"] = _tool_job("photo_cartoon", "صورة ← كرتون", say, r["actions"]).id
     return r
 
 
+def _tool_job(tool: str, title: str, say: str, actions: list):
+    return jobs().done({"message": title, "source": "app", "tool": tool}, {
+        "kind": "draw", "status": "completed", "reply": say, "drawing": {"say": say, "actions": actions, "next": "wait", "canvas": "new"},
+        "drawing_report": {"ok": True, "problems": [], "stats": {"acts": len(actions)}},
+        "steps": [{"agent": tool, "name_ar": title, "ok": True, "ms": 0, "provider": "local-tool"}], "meeting": []})
+
+
 @app.post("/v1/media/pose", dependencies=[Depends(auth)])
-async def media_pose(request: Request, frames: int = 24, fps: int = 8):
+async def media_pose(request: Request, frames: int = 24, fps: int = 8, as_job: bool = False):
     from app import pose
     data = await _body(request, ("video/", "application/octet-stream"))
     ok, why = pose.available()
     if not ok:
         raise HTTPException(503, why)
     try:
-        return await asyncio.to_thread(specialists.guarded, "pose", pose.video_to_skeleton, data, frames, fps)
+        r = await asyncio.to_thread(specialists.guarded, "pose", pose.video_to_skeleton, data, frames, fps)
+        if as_job:
+            say = f"طلعت هيكل الحركة من الفيديو: {len(r['frames'])} وضعية، رسمت {sum(1 for a in r['actions'] if a['t'] == 'frame_new') + 1} إطار بطبقة لكل عضو. عدّل أي إطار أو ارسم الشخصية فوك الهيكل."
+            r["job_id"] = _tool_job("pose", "فيديو ← هيكل حركة", say, r["actions"]).id
+        return r
     except ValueError as e:
         raise HTTPException(400, str(e))
     except RuntimeError as e:

@@ -67,6 +67,13 @@ class JobManager:
         j.task = asyncio.create_task(self._run(j))
         return j
 
+    def done(self, payload: dict, result: dict) -> Job:
+        """مهمة جاهزة من أداة حسابية (صورة←كرتون، فيديو←هيكل): التطبيق والبوت يفتحونها بنفس طريق مهام الفريق."""
+        j = Job(uuid.uuid4().hex[:16], payload, status="completed", started=time.time(), finished=time.time(), result=result)
+        self.jobs[j.id] = j
+        self._persist(j)
+        return j
+
     def get(self, jid: str) -> Job | None:
         return self.jobs.get(jid)
 

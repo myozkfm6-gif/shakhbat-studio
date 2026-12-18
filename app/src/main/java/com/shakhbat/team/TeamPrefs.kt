@@ -15,7 +15,16 @@ object TeamPrefs {
         "planner" to "المخطط", "art_director" to "المخرج الفني", "drawing" to "الرسام", "character_bible" to "حارس الشخصيات",
         "animator" to "المحرك", "storyboard" to "الستوري بورد", "background" to "الخلفيات", "dialogue" to "الحوار", "critic" to "الناقد",
         "researcher" to "الباحث", "production" to "الإنتاج", "code_engineer" to "مهندس الكود", "qa" to "ضمان الجودة",
+        "comedy_director" to "مخرج الكوميديا", "scene_breakdown" to "مقطّع المشاهد", "camera_director" to "مدير الكاميرا",
+        "hands" to "خبير الأيادي", "physics" to "فيزياء الكرتون", "geometry" to "عقل الأشكال", "turnaround" to "مولّد الزوايا",
+        "world_keeper" to "حارس العالم", "continuity" to "مدير الاستمرارية", "photo_cartoon" to "صورة ← كرتون", "pose" to "فيديو ← هيكل",
     )
+
+    /** أسلوب الرسم المعتمد (فارغ = بدون دليل) ومعرّف المشروع لذاكرة العالم على السيرفر. */
+    fun style(c: Context): String = p(c).getString("style", "") ?: ""
+    fun setStyle(c: Context, v: String) = p(c).edit().putString("style", v).apply()
+    fun project(c: Context): String = p(c).getString("project", "default") ?: "default"
+    fun setProject(c: Context, v: String) = p(c).edit().putString("project", v.trim().take(60).ifBlank { "default" }).apply()
     fun ar(id: String) = NAMES[id] ?: id
 
     fun remember(c: Context, r: TeamClient.Result) {

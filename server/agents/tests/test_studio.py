@@ -219,3 +219,13 @@ def test_episode_approve_saves_memory_and_starts_shots(api):
     r = api.post(f"/v1/jobs/{jid}/approve", json={"max_shots": 2}, headers=H).json()
     assert r["ok"] and r["memory_saved"] >= 2 and len(r["jobs"]) == 2
     assert api.get("/v1/projects/ep2/memory", headers=H).json()["relations"][0]["rel"] == "جار"
+
+
+def test_photo_as_job_opens_like_team_job_and_json_upload(api):
+    import base64
+    r = api.post("/v1/media/photo-cartoon?as_job=true", json={"data_b64": base64.b64encode(_photo()).decode()}, headers=H)
+    assert r.status_code == 200, r.text
+    v = api.get(f"/v1/jobs/{r.json()['job_id']}", headers=H).json()
+    assert v["status"] == "completed" and v["result"]["drawing"]["actions"] and v["result"]["steps"][0]["ok"]
+    assert api.get(f"/v1/jobs/{r.json()['job_id']}/render/png", headers=H).content[:4] == b"\x89PNG"
+    assert api.post("/v1/media/photo-cartoon", json={"x": 1}, headers=H).status_code == 400

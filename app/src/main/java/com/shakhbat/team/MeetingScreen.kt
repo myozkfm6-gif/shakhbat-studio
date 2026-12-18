@@ -37,6 +37,9 @@ private val LOOK = mapOf(
     "storyboard" to (0xFF0891B2 to "🎬"), "background" to (0xFF65A30D to "🏞️"), "dialogue" to (0xFFCA8A04 to "💬"),
     "critic" to (0xFFDC2626 to "🧐"), "researcher" to (0xFF4F46E5 to "📚"), "production" to (0xFF0F766E to "🎛️"),
     "code_engineer" to (0xFF475569 to "🛠️"), "qa" to (0xFF16A34A to "✅"),
+    "comedy_director" to (0xFFF59E0B to "🤡"), "scene_breakdown" to (0xFF0EA5E9 to "🗂️"), "camera_director" to (0xFF9333EA to "🎥"),
+    "hands" to (0xFFE11D48 to "✋"), "physics" to (0xFF14B8A6 to "🏀"), "geometry" to (0xFF3B82F6 to "📐"), "turnaround" to (0xFF8B5CF6 to "🔄"),
+    "world_keeper" to (0xFF84CC16 to "🗺️"), "continuity" to (0xFFF97316 to "🧩"),
 )
 
 /**

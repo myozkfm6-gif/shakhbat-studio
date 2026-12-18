@@ -235,6 +235,8 @@ class ArtistSession private constructor(private val c: Context, val key: String)
             "knowledge" to knowledge.take(3500), "drawing_system" to ArtistAgent.systemPrompt(mode),
             "character_bible" to (bible?.let { mapOf("name" to it.name, "summary" to it.summaryAr()) } ?: emptyMap<String, Any?>()),
             "source" to "app",
+            // ذاكرة المشروع ودليل الأسلوب من مختبر المتخصصين (الوكلاء يقرون ملخصهم بس)
+            "project_id" to com.shakhbat.team.TeamPrefs.project(c), "style" to com.shakhbat.team.TeamPrefs.style(c),
         )
     }
 
