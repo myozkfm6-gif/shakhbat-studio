@@ -9,11 +9,21 @@ sealed interface Curve {
     /** بيزييه مُطبَّع (0..1): x للزمن، y للقيمة. */
     data class Bezier(val x1: Float, val y1: Float, val x2: Float, val y2: Float) : Curve
 
+    /**
+     * منحنى ناعم يمر بالمفاتيح ويعتمد على المفاتيح المجاورة (مو بس الزوج الحالي):
+     * Clamped ما يتجاوز القيم (ما يطلع فوق أو تحت المفتاح)، وTCB يتحكم بالشد والاستمرارية والانحياز.
+     * مفهوم مدروس من برامج التحريك (مثل Synfig) ومكتوب من الصفر بمعادلات هيرمت القياسية — بدون نسخ كود.
+     */
+    data object Clamped : Curve
+    data class Tcb(val tension: Float = 0f, val continuity: Float = 0f, val bias: Float = 0f) : Curve
+
     fun ease(t: Float): Float = when (this) {
         Linear -> t
         Stepped -> 0f
         is Bezier -> solve(t)
+        Clamped, is Tcb -> t * t * (3 - 2 * t)   // بدون جيران (زوج وحيد): انسيابية بسيطة
     }
+    val spline get() = this is Clamped || this is Tcb
 
     companion object {
         val EASE_IN_OUT = Bezier(0.42f, 0f, 0.58f, 1f)
@@ -50,8 +60,47 @@ data class BoneTimeline(val bone: String, val prop: Prop, val keys: List<Key>) {
         val i = keys.indexOfLast { it.time <= t }
         val k0 = keys[i]; val k1 = keys[i + 1]
         val span = k1.time - k0.time
+        if (span > 0f && k0.curve.spline) {
+            val u = (t - k0.time) / span
+            return Spline.hermite(keys, i, u, Key::a) to Spline.hermite(keys, i, u, Key::b)
+        }
         val f = if (span <= 0f) 1f else k0.curve.ease((t - k0.time) / span)
         return (k0.a + (k1.a - k0.a) * f) to (k0.b + (k1.b - k0.b) * f)
+    }
+}
+
+/** استيفاء هيرمت بين المفتاح i وi+1 بمماسات من الجيران (Clamped أو TCB). */
+internal object Spline {
+    fun hermite(keys: List<Key>, i: Int, u: Float, v: (Key) -> Float): Float {
+        val k0 = keys[i]; val k1 = keys[i + 1]
+        val p0 = v(k0); val p1 = v(k1)
+        val pm = keys.getOrNull(i - 1)?.let(v) ?: p0; val p2 = keys.getOrNull(i + 2)?.let(v) ?: p1
+        // تصحيح فرق المدد بين المقاطع حتى السرعة تبقى متصلة عند المفتاح
+        val dt = k1.time - k0.time
+        val dPrev = keys.getOrNull(i - 1)?.let { k0.time - it.time } ?: dt
+        val dNext = keys.getOrNull(i + 2)?.let { it.time - k1.time } ?: dt
+        val m0 = outTangent(k0.curve, pm, p0, p1) * (2 * dt / (dPrev + dt))
+        val m1 = inTangent(k1.curve.takeIf { it.spline } ?: k0.curve, p0, p1, p2) * (2 * dt / (dt + dNext))
+        val u2 = u * u; val u3 = u2 * u
+        return (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * p1 + (u3 - u2) * m1
+    }
+
+    /** مماس الخروج من مفتاح قيمته b بين a (قبله) وc (بعده). */
+    private fun outTangent(c: Curve, a: Float, b: Float, cc: Float): Float = when (c) {
+        is Curve.Tcb -> (1 - c.tension) * (1 + c.continuity) * (1 + c.bias) / 2 * (b - a) + (1 - c.tension) * (1 - c.continuity) * (1 - c.bias) / 2 * (cc - b)
+        else -> clamped(a, b, cc)
+    }
+    private fun inTangent(c: Curve, a: Float, b: Float, cc: Float): Float = when (c) {
+        is Curve.Tcb -> (1 - c.tension) * (1 - c.continuity) * (1 + c.bias) / 2 * (b - a) + (1 - c.tension) * (1 + c.continuity) * (1 - c.bias) / 2 * (cc - b)
+        else -> clamped(a, b, cc)
+    }
+    /** مماس كاتمول-روم بس يصير صفر عند القمم ومحدود حتى المنحنى ما يتجاوز المفاتيح. */
+    private fun clamped(a: Float, b: Float, c: Float): Float {
+        val d0 = b - a; val d1 = c - b
+        if (d0 * d1 <= 0f) return 0f
+        val m = (d0 + d1) / 2
+        val lim = 3 * minOf(abs(d0), abs(d1))
+        return if (abs(m) > lim) kotlin.math.sign(m) * lim else m
     }
 }
 

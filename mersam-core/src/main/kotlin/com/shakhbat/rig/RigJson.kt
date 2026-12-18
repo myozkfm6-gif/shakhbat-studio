@@ -162,6 +162,8 @@ object RigJson {
                     val c = keys[i].m["curve"]
                     val curve = when {
                         c == "stepped" -> Curve.Stepped
+                        c == "clamped" -> Curve.Clamped
+                        c is Map<*, *> && c["type"] == "tcb" -> Curve.Tcb((c["t"] as? Number)?.toFloat() ?: 0f, (c["c"] as? Number)?.toFloat() ?: 0f, (c["b"] as? Number)?.toFloat() ?: 0f)
                         c is List<*> && next != null -> {
                             // الصيغة: [cx1, cy1, cx2, cy2] بالثواني وبوحدات القيمة؛ نطبّعها على المكوّن الأول المتغير
                             val n = c.map { (it as Number).toFloat() }
@@ -280,6 +282,8 @@ object RigJson {
                                 put("curve", if (tl.prop == Prop.ROTATE) abs4(k.a, next.a) else abs4(k.a, next.a) + abs4(k.b, next.b))
                             }
                             Curve.Linear -> {}
+                            Curve.Clamped -> put("curve", "clamped")
+                            is Curve.Tcb -> put("curve", linkedMapOf("type" to "tcb", "t" to c.tension.toDouble(), "c" to c.continuity.toDouble(), "b" to c.bias.toDouble()))
                         }
                     }
                 }

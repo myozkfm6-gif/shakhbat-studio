@@ -152,7 +152,7 @@ class RigDocument(initial: SkeletonData) {
                 val keys = (if (i >= 0) tls[i].keys else emptyList()).filter { kotlin.math.abs(it.time - t) > 1e-4f }.toMutableList()
                 if (op == "add_key") {
                     val def = if (prop == Prop.SCALE) 1f else 0f
-                    val curve = when (a.str("curve")) { "stepped" -> Curve.Stepped; "ease" -> Curve.EASE_IN_OUT; "ease_in" -> Curve.EASE_IN; "ease_out" -> Curve.EASE_OUT; "overshoot" -> Curve.OVERSHOOT; else -> Curve.Linear }
+                    val curve = when (a.str("curve")) { "stepped" -> Curve.Stepped; "ease" -> Curve.EASE_IN_OUT; "ease_in" -> Curve.EASE_IN; "ease_out" -> Curve.EASE_OUT; "overshoot" -> Curve.OVERSHOOT; "clamped", "smooth" -> Curve.Clamped; "tcb" -> Curve.Tcb(a.float("tension"), a.float("continuity"), a.float("bias")); else -> Curve.Linear }
                     keys += Key(t, a.float("a", def), a.float("b", def), curve)
                 } else if (keys.size == (if (i >= 0) tls[i].keys.size else 0)) throw RigError("لا يوجد مفتاح عند $t")
                 keys.sortBy { it.time }
