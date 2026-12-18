@@ -638,6 +638,127 @@ async def motion_title(body: dict):
                              float(min(20, max(1, body.get("seconds", 4)))), int(body.get("w", 1280)), int(body.get("h", 720)))
 
 
+# ===== غرفة الفيزياء (محرك XPBD/PBF على المعالج؛ خوارزميات مدروسة من PhysStudio Apache-2.0، بدون نسخ كود) =====
+from app.physics import agent as phys_agent  # noqa: E402
+from app.physics import presets as phys_presets  # noqa: E402
+from app.physics import service as phys  # noqa: E402
+from app.physics.systems import MATERIALS as PHYS_MATERIALS  # noqa: E402
+
+PHYS_OUT = {"mp4", "gif", "png", "motion", "bones", "frames"}
+
+
+def _phys_want(body: dict, default=("mp4",)) -> list[str]:
+    w = body.get("output") or list(default)
+    w = [w] if isinstance(w, str) else w
+    bad = [x for x in w if x not in PHYS_OUT]
+    if bad:
+        raise HTTPException(400, f"مخرج مو معروف: {bad}")
+    return list(w)
+
+
+async def _phys_run(scene: dict, body: dict, want: list[str]) -> dict:
+    try:
+        sim = await asyncio.to_thread(specialists.guarded, "physics", phys.run, scene, settings.data_dir)
+        out = await asyncio.to_thread(phys.outputs, sim, want, body.get("scale"), body.get("debug"), int(body.get("frame", -1)))
+    except TimeoutError as e:
+        raise HTTPException(504, str(e))
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, str(e)[:300])
+    r = {**phys.summary(sim), **out, "scene": sim.scene}
+    if "frames" in want and body.get("as_job"):
+        say = f"حولت محاكاة الفيزياء لـ{sum(1 for a in out['actions'] if a['t'] == 'frame_new') + 1} إطار رسم بطبقة لكل جسم. كل إطار ينعدل بالاستوديو."
+        r["job_id"] = _tool_job("physics_frames", "فيزياء ← إطارات", say, out["actions"]).id
+    return r
+
+
+@app.get("/v1/physics/systems", dependencies=[Depends(auth)])
+async def physics_systems():
+    return {"systems": phys_presets.listing(), "materials": {k: v["ar"] for k, v in PHYS_MATERIALS.items()},
+            "outputs": sorted(PHYS_OUT), "limits": {"objects": 12, "seconds": 12, "preview": {"fps": 15, "seconds": 6}}}
+
+
+@app.get("/v1/physics/preset/{sid}", dependencies=[Depends(auth)])
+async def physics_preset(sid: str):
+    try:
+        return phys_presets.preset(sid)
+    except KeyError:
+        raise HTTPException(404, "نظام مو معروف")
+
+
+@app.post("/v1/physics/simulate", dependencies=[Depends(auth)])
+async def physics_simulate(body: dict):
+    """{scene | preset, quality: preview|full, output: [mp4,gif,png,motion,bones,frames], debug, scale, as_job}"""
+    try:
+        scene = phys.prepare(body.get("scene"), body.get("preset"), body.get("quality"))
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, str(e)[:300])
+    return await _phys_run(scene, body, _phys_want(body))
+
+
+@app.post("/v1/physics/resume", dependencies=[Depends(auth)])
+async def physics_resume(body: dict):
+    """يكمل محاكاة محفوظة من الكاش: {sim_id, frame?, extra_seconds, output}"""
+    want = _phys_want(body)
+    try:
+        sim = await asyncio.to_thread(specialists.guarded, "physics", phys.resume, str(body.get("sim_id", "")), body.get("frame"),
+                                      float(body.get("extra_seconds", 2)), settings.data_dir)
+        out = await asyncio.to_thread(phys.outputs, sim, want, body.get("scale"), body.get("debug"))
+    except FileNotFoundError:
+        raise HTTPException(404, "المحاكاة مو موجودة بالكاش")
+    except (ValueError, KeyError, TimeoutError) as e:
+        raise HTTPException(400, str(e)[:300])
+    return {**phys.summary(sim), **out, "resumed": True}
+
+
+@app.post("/v1/physics/export", dependencies=[Depends(auth)])
+async def physics_export(body: dict):
+    """تصدير محاكاة محفوظة: {sim_id, output: [...], as_job (للإطارات ← الاستوديو)}"""
+    want = _phys_want(body, ("motion",))
+    try:
+        sim = await asyncio.to_thread(phys.load, str(body.get("sim_id", "")), settings.data_dir)
+        out = await asyncio.to_thread(phys.outputs, sim, want, body.get("scale"), body.get("debug"), int(body.get("frame", -1)))
+    except FileNotFoundError:
+        raise HTTPException(404, "المحاكاة مو موجودة بالكاش")
+    except ValueError as e:
+        raise HTTPException(400, str(e)[:300])
+    r = {**phys.summary(sim), **out}
+    if "frames" in want and body.get("as_job"):
+        r["job_id"] = _tool_job("physics_frames", "فيزياء ← إطارات", "إطارات الفيزياء بطبقة لكل جسم، تنعدل بالاستوديو.", out["actions"]).id
+    return r
+
+
+@app.post("/v1/physics/chat", dependencies=[Depends(auth)])
+async def physics_chat(body: dict):
+    """دردشة الغرفة: {session, text, run (افتراضي true), output, quality}. undo: {"session", "undo": true}"""
+    sess = phys_agent.session(str(body.get("session") or "default")[:64])
+    if body.get("undo"):
+        scene = phys_agent.undo(sess)
+        if scene is None:
+            raise HTTPException(400, "ماكو شي نتراجع عنه")
+        say, ops, by = "رجعت خطوة لورا.", [], "undo"
+    else:
+        text = str(body.get("text", "")).strip()[:600]
+        if not text:
+            raise HTTPException(400, "النص فارغ")
+        try:
+            r = await phys_agent.interpret(text, sess.scene, STATE.get("client"))
+        except ValueError as e:
+            return {"ok": False, "say": str(e), "scene": sess.scene}
+        except Exception as e:  # النموذج فشل: نرجع رسالة واضحة بدل 500
+            return {"ok": False, "say": f"ما قدرت أفهمها بالقواعد والنموذج ما رد ({type(e).__name__}). جرب صياغة أبسط.", "scene": sess.scene}
+        scene, say, ops, by = r["scene"], r["say"], r["ops"], r["by"]
+        phys_agent.push(sess, scene)
+        sess.log.append({"t": int(time.time()), "text": text, "ops": ops, "by": by})
+        del sess.log[:-50]
+    res = {"ok": True, "say": say, "ops": ops, "by": by, "scene": scene, "undo_depth": len(sess.history) - 1}
+    if body.get("run", True):
+        scene2 = phys.prepare(scene, None, body.get("quality"))
+        sim = await _phys_run(scene2, body, _phys_want(body))
+        sess.last_sim = sim["sim_id"]
+        res.update({k: v for k, v in sim.items() if k != "scene"})
+    return res
+
+
 if __name__ == "__main__":
     import logging
     logging.basicConfig(level=logging.INFO, format="%(levelname).1s %(name)s %(message)s")

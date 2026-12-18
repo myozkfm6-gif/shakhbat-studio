@@ -52,6 +52,12 @@ class FX:
 
     def add(self, e: Emitter):
         self.emitters.append(e)
+        if e.kind in ("snow", "confetti") and e.t0 <= 0:
+            # المشهد يبدي والثلج نازل أصلاً: نوزع دفعة على كل ارتفاع السما بدل ما يبدي من فوك بس
+            n0 = len(self.x)
+            self._spawn(e, int(e.rate * 4), 0.0)
+            bottom = (self.ground or 880) - 20
+            self.x[n0:, 1] = e.rng.uniform(e.y - 40, bottom, len(self.x) - n0)
 
     def _spawn(self, e: Emitter, n: int, t: float):
         if n <= 0 or len(self.x) >= self.MAX:
@@ -68,7 +74,7 @@ class FX:
         elif k == "smoke":
             v = np.stack([g.normal(0, 20, n), -g.uniform(60, 120, n) * e.s], axis=1); life = g.uniform(1.8, 3.2, n); size = g.uniform(16, 26, n)
         elif k == "snow":
-            v = np.stack([g.normal(0, 10, n), g.uniform(40, 80, n)], axis=1); life = np.full(n, 30.0); size = g.uniform(3, 7, n)
+            v = np.stack([g.normal(0, 10, n), g.uniform(90, 150, n)], axis=1); life = np.full(n, 30.0); size = g.uniform(3, 7, n)
         elif k == "rain":
             v = np.stack([g.normal(0, 5, n), g.uniform(700, 900, n)], axis=1); life = np.full(n, 3.0); size = np.full(n, 2.5)
         elif k == "sand":
