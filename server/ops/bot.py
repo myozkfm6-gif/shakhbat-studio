@@ -26,6 +26,7 @@ HELP = ("أوامر شخبط:\n"
         "فيديو بوصف «كرتون» أو «خطوط» أو «سكتش»  يترسم مثله إطار بإطار بهذا الأسلوب\n"
         "صورة أو فيديو بوصف «بكسل 32»  يتحول رسم بكسل (والفيديو تحريك بكسل)\n"
         "/team ارسم بزونة بكسل 32  رسام البكسل يرسمها خلية خلية ويدز الصورة\n"
+        "فيزياء طلب  غرفة الفيزياء: قماش، شعر، ماي، نار، رمل، مشي، عضلات... وتعدلها بالكلام (فيزياء خلي الهوا أقوى)\n"
         "/lab مختبر المتخصصين: شنو شغال وشنو متوقف وليش\n"
         "/agents الوكلاء وحالتهم  /jobs آخر المهام  /cancel ألغي مهمة الفريق\n"
         "صورة + وصف  يرسم من الصورة المرجعية\n"
@@ -320,6 +321,32 @@ def video_pose(file_id, tok, chat):
                f"عظام: {', '.join(sk.get('bones', []))}. ينفتح بالاستوديو كطبقات وتكدر تعدله.")
 
 
+def physics(text, chat):
+    """غرفة الفيزياء: الطلب بالعربي ← الوكيل يختار النظام ويعدل المشهد ← محاكاة على السيرفر ← فيديو MP4.
+    الجلسة لكل محادثة، فـ«خلي الهوا أقوى» تعدل آخر مشهد، و«فيزياء رجوع» يتراجع خطوة."""
+    import base64 as b64
+    body = {"session": f"tg{chat}", "output": ["mp4"]}
+    if text.strip() in ("رجوع", "تراجع", "undo"):
+        body["undo"] = True
+    else:
+        body["text"] = text
+    api("sendChatAction", {"chat_id": chat, "action": "upload_video"})
+    try:
+        r = team_api("POST", "/v1/physics/chat", body, timeout=320)
+    except urllib.error.HTTPError as e:
+        send(f"⚠️ الفيزياء ما اشتغلت: {e.read()[:200].decode('utf-8', 'ignore')}"); return
+    except Exception as e:
+        send(f"⚠️ الفيزياء ما اشتغلت ({type(e).__name__})"); return
+    if not r.get("ok"):
+        send("🏀 " + r.get("say", "ما فهمت")); return
+    cap = (f"🏀 {r['say']}\n⏱ {r.get('seconds')} ث، {r.get('frames')} إطار، المحاكاة {r.get('ms', 0) / 1000:.1f} ث"
+           f"{' (بالنموذج)' if r.get('by') == 'model' else ''}\nعدّل بـ «فيزياء خلي الهوا أقوى» أو «فيزياء رجوع»")
+    if r.get("mp4_b64"):
+        send_bytes(chat, b64.b64decode(r["mp4_b64"]), ".mp4", "video", cap[:1000])
+    else:
+        send(cap)
+
+
 def specialists_text():
     try: r = team_api("GET", "/v1/specialists")
     except Exception as e: return f"⚠️ ({type(e).__name__})"
@@ -473,6 +500,14 @@ def handle(x, tok, chat):
         else:
             import threading
             threading.Thread(target=team, args=(q, chat), daemon=True).start()
+    elif t.startswith(("/physics", "فيزياء", "/فيزياء")):
+        q = re.sub(r"^(/physics|/فيزياء|فيزياء)", "", t).strip()
+        if not q:
+            send("🏀 غرفة الفيزياء (14 نظام): اكتب مثلاً\nفيزياء ستارة بالهوا\nفيزياء ماي ينكب\nفيزياء جلي يطيح\nفيزياء شخصية تمشي\n"
+                 "فيزياء نار مخيم ويا ثلج\nفيزياء عضلة الذراع\nوبعدها: فيزياء خلي الهوا أقوى / جاذبية القمر / خليه كرتوني / رجوع")
+        else:
+            import threading
+            threading.Thread(target=physics, args=(q, chat), daemon=True).start()
     elif t == "/agents": send(team_status())
     elif t == "/lab": send(specialists_text())
     elif t == "/jobs": send(team_jobs())

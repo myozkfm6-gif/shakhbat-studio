@@ -11,6 +11,7 @@ dependencies = [
   "pydantic>=2.8,<3",
   "pydantic-settings>=2.4,<3",
   "pillow>=10,<12",
+  "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
@@ -19,7 +20,7 @@ dev = ["pytest>=8,<9", "ruff>=0.6,<1"]
 vision = ["numpy>=1.26", "opencv-python-headless>=4.9", "mediapipe>=0.10"]
 
 [tool.setuptools]
-packages = ["app"]
+packages = ["app", "app.physics"]
 
 [tool.setuptools.package-data]
 app = ["prompts/*.txt", "skills/*.md", "brushes/*.json"]
