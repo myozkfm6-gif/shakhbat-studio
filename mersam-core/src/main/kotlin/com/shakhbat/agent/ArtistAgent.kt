@@ -8,7 +8,7 @@ import com.shakhbat.dcp.Validator
 fun interface Brain { fun complete(system: String, msgs: List<Pair<String, String>>, imagePng: ByteArray?): String }
 
 /** نتيجة دور: رد الوكيل، ومستند الرسم الجاهز للتنفيذ (أو null)، ومشاكل التحقق إن وجدت. */
-class AgentResult(val turn: AgentTurn, val doc: Doc?, val problems: List<Problem>, val raw: String)
+class AgentResult(val turn: AgentTurn, val doc: Doc?, val problems: List<Problem>, val raw: String, val quality: DrawingInspector.Report? = null)
 
 /**
  * عقل الفنان: يرسل للنموذج شخصية شخبط ودليل الأدوات وحالة اللوحة والمحادثة، ويستلم أفعال منظمة.
@@ -53,7 +53,22 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
             problems = doc?.let { Validator.check(it, snapshot.layerKeys()) }.orEmpty()
             if (problems.isNotEmpty()) { restore(book, snapshot); doc = null }
         }
-        return AgentResult(turn, doc, problems, raw)
+        // مفتش جودة الرسم: لون بدون طلب، خطوط مرتجفة، ضربات مكسرة... جولة تصحيح وحدة بس إذا النتيجة ضعيفة
+        var quality = if (doc != null && turn.acts.isNotEmpty()) DrawingInspector.inspect(turn.acts, user) else null
+        if (quality != null && !quality.ok) {
+            val before = Sketchbook.parse(book.toJson())
+            restore(book, snapshot)
+            val fixRaw = brain.complete(system, msgs + ("assistant" to raw.take(1500)) +
+                ("user" to "(مفتش جودة الرسم) ${quality.summaryAr()}. صلّح هالمشاكل ورجّع JSON كامل للدور نفسه."), null)
+            val fixed = runCatching { AgentProtocol.parse(fixRaw) }.getOrNull()?.takeIf { it.acts.isNotEmpty() }
+            val fixedDoc = fixed?.let { book.compile(it.acts, "agent-${System.currentTimeMillis()}") }
+            val fixedProblems = fixedDoc?.let { Validator.check(it, snapshot.layerKeys()) }.orEmpty()
+            val q2 = fixed?.let { DrawingInspector.inspect(it.acts, user) }
+            if (fixed != null && fixedDoc != null && fixedProblems.isEmpty() && q2 != null && q2.score > quality.score) {
+                turn = fixed; doc = fixedDoc; raw = fixRaw; quality = q2
+            } else restore(book, before)   // التصحيح ما حسّن: نرجع للرسمة الأولى
+        }
+        return AgentResult(turn, doc, problems, raw, quality)
     }
 
     private fun wantsNewCanvas(user: String) = Regex("(فكرة|رسمة|لوحة|شغلة) (ثانية|جديدة|ثاني|غير)|لوحة فارغة|من الصفر|شي ثاني تماماً|شي ثاني تماما").containsMatchIn(user)
