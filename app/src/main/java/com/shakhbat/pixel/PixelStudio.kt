@@ -203,6 +203,14 @@ fun PixelStudioScreen() {
                         "gif" -> File(out, "$base.gif").apply { writeBytes(PixelExport.gif(doc, bg = null)) } to "image/gif"
                         "sheet" -> { val s = PixelExport.spriteSheet(doc, PixelExport.autoScale(doc, 128)); File(out, "$base.json").writeText(s.metaJson()); File(out, "${base}_sheet.png").apply { writeBytes(s.png) } to "image/png" }
                         "json" -> File(out, "$base.pixel.json").apply { writeText(doc.toJsonString(2)) } to "application/json"
+                        "engine" -> {
+                            val tc = client ?: error("تصدير محركات الألعاب يحتاج خادم الوكلاء")
+                            val r = tc.assetsPixelExport(doc.toJsonString())
+                            val n = r.str("name").ifBlank { base }
+                            File(out, "$n.json").writeText(com.mersam.util.Json.write(r.obj("aseprite")?.m ?: emptyMap<String, Any?>()))
+                            File(out, "$n.tres").writeText(r.str("godot_tres"))
+                            File(out, "$n.png").apply { writeBytes(java.util.Base64.getDecoder().decode(r.str("sheet_png_b64"))) } to "image/png"
+                        }
                         "title" -> { val tc = client ?: error("فيديو العنوان يحتاج خادم الوكلاء"); File(out, "${base}_title.mp4").apply { writeBytes(tc.motionTitle(doc.name, "استوديو شخبط", doc.toJsonString())) } to "video/mp4" }
                         else -> { val tc = client ?: error("التصدير فيديو يحتاج خادم الوكلاء"); File(out, "$base.mp4").apply { writeBytes(tc.pixelMp4(doc.toJsonString(), (doc.frames.sumOf { it.ms } / 1000.0).coerceIn(2.0, 20.0))) } to "video/mp4" }
                     }
@@ -424,7 +432,7 @@ fun PixelStudioScreen() {
         // ── التصدير ──
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip("PNG") { export("png") }; Chip("GIF متحرك") { export("gif") }; Chip("ورقة سبرايت") { export("sheet") }
-            Chip("فيديو MP4") { export("mp4") }; Chip("فيديو عنوان متحرك") { export("title") }; Chip("ملف المشروع") { export("json") }
+            Chip("فيديو MP4") { export("mp4") }; Chip("فيديو عنوان متحرك") { export("title") }; Chip("Aseprite + Godot") { export("engine") }; Chip("ملف المشروع") { export("json") }
             Chip("حفظ باسم") { dialog = "saveas" }
         }
         note?.let { Text(it, color = p.text2, fontSize = 12.sp) }

@@ -770,6 +770,80 @@ async def physics_chat(body: dict):
     return res
 
 
+# ===== غرفة أصول الألعاب (أدوات حسابية؛ أجزاء مكيّفة من GameAssetStudio MIT، التفاصيل بـ app/gameassets.py) =====
+from app import gameassets as GA  # noqa: E402
+
+
+def _b64png(im) -> str:
+    import base64
+    return base64.b64encode(GA.png_bytes(im)).decode()
+
+
+async def _image(request: Request):
+    from PIL import Image
+    data = await _body(request, ("image/", "application/octet-stream"))
+    try:
+        im = Image.open(io.BytesIO(data)); im.load(); return im
+    except Exception:  # noqa: BLE001
+        raise HTTPException(400, "ما كدرت أقرا الصورة")
+
+
+@app.post("/v1/assets/autotile", dependencies=[Depends(auth)])
+async def assets_autotile(request: Request, ts: int = 32, rim: str = ""):
+    """بلاطة مادة وحدة ← أطلس 47 بلاطة (حواف وزوايا) + خريطة القناع ← مكان البلاطة."""
+    im = await _image(request)
+    rim_c = GA._hex(rim)[:3] if rim else None
+    atlas, meta = await asyncio.to_thread(specialists.guarded, "autotile47", GA.autotile47, im, max(8, min(128, ts)), rim_c)
+    return {"atlas_png_b64": _b64png(atlas), "meta": meta, "say": f"سويت أطلس 47 بلاطة ({meta['columns']}×{meta['rows']}) بحجم {meta['tile_size']} بكسل."}
+
+
+@app.post("/v1/assets/normal", dependencies=[Depends(auth)])
+async def assets_normal(request: Request, strength: float = 1.0, tile: bool = False, invert_y: bool = False):
+    """رسمة ← خريطة عمودية (إضاءة 2D) + خريطة ارتفاع + معاينة مضاءة."""
+    im = await _image(request)
+    if im.width * im.height > 2048 * 2048:
+        raise HTTPException(413, "الصورة كبيرة (الحد 2048×2048)")
+    nmap, hmap = await asyncio.to_thread(specialists.guarded, "normal_map", GA.normal_map, im, max(0.1, min(4.0, strength)), tile, invert_y)
+    lit = await asyncio.to_thread(GA.lit_preview, im, nmap)
+    return {"normal_png_b64": _b64png(nmap), "height_png_b64": _b64png(hmap), "lit_png_b64": _b64png(lit),
+            "say": "طلعت الخريطة العمودية والارتفاع؛ تنفع للإضاءة الديناميكية بـGodot/Unity."}
+
+
+@app.post("/v1/assets/atlas", dependencies=[Depends(auth)])
+async def assets_atlas(body: dict):
+    """{images: [{name, data_b64}], padding, trim} ← أطلس واحد + JSON بصيغة TexturePacker."""
+    import base64
+    from PIL import Image
+    imgs = []
+    for k, it in enumerate((body.get("images") or [])[:200]):
+        try:
+            im = Image.open(io.BytesIO(base64.b64decode(str(it.get("data_b64", ""))))); im.load()
+        except Exception:  # noqa: BLE001
+            raise HTTPException(400, f"الصورة رقم {k + 1} ما انقرت")
+        imgs.append((str(it.get("name") or f"sprite_{k}")[:80], im))
+    if not imgs:
+        raise HTTPException(400, "ماكو صور")
+    try:
+        atlas, meta = await asyncio.to_thread(specialists.guarded, "atlas", GA.pack_atlas, imgs, 2048, int(body.get("padding", 2)), bool(body.get("trim", True)))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"atlas_png_b64": _b64png(atlas), "meta": meta}
+
+
+@app.post("/v1/assets/pixel-export", dependencies=[Depends(auth)])
+async def assets_pixel_export(body: dict):
+    """مستند بكسل ← ورقة إطارات + Aseprite JSON + Godot SpriteFrames (.tres)."""
+    try:
+        frames, ms, name, fps = await asyncio.to_thread(GA.pixel_frames, body.get("doc") or {})
+    except (KeyError, ValueError, TypeError) as e:
+        raise HTTPException(400, f"مستند بكسل غير صالح: {str(e)[:200]}")
+    safe = "".join(c for c in name if c.isalnum() or c in "_-") or "sprite"
+    sheet, ase = GA.aseprite_sheet(frames, safe, ms)
+    w, h = frames[0].size
+    tres = GA.godot_spriteframes(safe, w, h, len(frames), round(1000 / max(1, sum(ms) / len(ms)), 2))
+    return {"name": safe, "sheet_png_b64": _b64png(sheet), "aseprite": ase, "godot_tres": tres, "frames": len(frames), "size": [w, h]}
+
+
 if __name__ == "__main__":
     import logging
     logging.basicConfig(level=logging.INFO, format="%(levelname).1s %(name)s %(message)s")

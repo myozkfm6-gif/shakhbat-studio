@@ -96,6 +96,36 @@ class TeamClient(baseUrl: String, private val key: String, private val transport
         val comp = call("POST", "/v1/motion/title", mapOf("title" to title, "subtitle" to subtitle, "pixel" to pixelJson?.let(Json::parse), "seconds" to seconds), 30_000)
         return java.util.Base64.getDecoder().decode(call("POST", "/v1/motion/render", mapOf("comp" to comp.m, "b64" to true), 300_000).str("data_b64"))
     }
+    // ===== غرفة الفيزياء (م9): المحاكاة على السيرفر، والنتيجة فيديو/حركة/عظام/إطارات رسم =====
+    /** الأنظمة الـ14 بحالتها الصادقة، والمواد، والمخرجات المسموحة. */
+    fun physicsSystems(): JObj = call("GET", "/v1/physics/systems")
+    /** دردشة الغرفة: الوكيل يفهم الطلب بالعربي ويعدل مشهد الجلسة ويحاكيه. undo=true يرجع خطوة. */
+    fun physicsChat(session: String, text: String = "", undo: Boolean = false, output: List<String> = listOf("mp4"), quality: String = "preview",
+                    debug: Boolean? = null, run: Boolean = true, preset: String? = null, ops: List<Map<String, Any?>>? = null): JObj =
+        call("POST", "/v1/physics/chat", mapOf("session" to session, "text" to text, "undo" to undo, "output" to output, "quality" to quality,
+            "debug" to debug, "run" to run, "preset" to preset, "ops" to ops), 330_000)
+    /** محاكاة مشهد كامل (JSON) أو مشهد جاهز بالاسم. */
+    fun physicsSimulate(sceneJson: String? = null, preset: String? = null, output: List<String> = listOf("mp4"), quality: String = "preview", debug: Boolean? = null): JObj =
+        call("POST", "/v1/physics/simulate", mapOf("scene" to sceneJson?.let(Json::parse), "preset" to preset, "output" to output, "quality" to quality, "debug" to debug), 330_000)
+    /** يكمل محاكاة محفوظة بالكاش بدل ما يعيدها من الصفر. */
+    fun physicsResume(simId: String, extraSeconds: Double = 2.0, output: List<String> = listOf("mp4")): JObj =
+        call("POST", "/v1/physics/resume", mapOf("sim_id" to simId, "extra_seconds" to extraSeconds, "output" to output), 330_000)
+    /** تصدير محاكاة محفوظة: frames (asJob ← تنفتح بالاستوديو كإطارات بطبقات)، bones، motion، png، mp4، gif. */
+    fun physicsExport(simId: String, output: List<String>, asJob: Boolean = false, debug: Boolean? = null): JObj =
+        call("POST", "/v1/physics/export", mapOf("sim_id" to simId, "output" to output, "as_job" to asJob, "debug" to debug), 300_000)
+
+    // ===== غرفة أصول الألعاب (م9) =====
+    /** بلاطة مادة ← أطلس 47 بلاطة + خريطة القناع. */
+    fun assetsAutotile(image: ByteArray, ts: Int = 32): JObj = call("POST", "/v1/assets/autotile?ts=$ts", mapOf("data_b64" to b64(image)), 120_000)
+    /** رسمة ← خريطة عمودية + ارتفاع + معاينة مضاءة. */
+    fun assetsNormal(image: ByteArray, strength: Double = 1.0, tile: Boolean = false): JObj =
+        call("POST", "/v1/assets/normal?strength=$strength&tile=$tile", mapOf("data_b64" to b64(image)), 120_000)
+    /** صور ← أطلس واحد + JSON (TexturePacker). */
+    fun assetsAtlas(images: List<Pair<String, ByteArray>>): JObj =
+        call("POST", "/v1/assets/atlas", mapOf("images" to images.map { (n, b) -> mapOf("name" to n, "data_b64" to b64(b)) }), 180_000)
+    /** مستند بكسل ← ورقة + Aseprite JSON + Godot SpriteFrames. */
+    fun assetsPixelExport(docJson: String): JObj = call("POST", "/v1/assets/pixel-export", mapOf("doc" to Json.parse(docJson)), 120_000)
+
     fun memory(project: String): JObj = call("GET", "/v1/projects/${enc(project)}/memory")
     fun setStyle(project: String, style: String?): JObj = call("PUT", "/v1/projects/${enc(project)}/style", mapOf("style" to style))
     fun approve(jobId: String, start: Boolean = true): JObj = call("POST", "/v1/jobs/$jobId/approve", mapOf("start" to start), 60_000)

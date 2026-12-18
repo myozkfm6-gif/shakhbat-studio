@@ -269,3 +269,57 @@ def test_api_chat_structured_ops_from_room_tools(api):
     assert r["scene"]["objects"][0]["material"] == "denim"
     r = api.post("/v1/physics/chat", headers=H, json={"session": "s2", "run": False, "ops": [{"op": "set", "path": "x.__init__", "value": 1}]}).json()
     assert not r["ok"]
+
+
+# ===== غرفة أصول الألعاب =====
+from app import gameassets as GA  # noqa: E402
+
+
+def test_blob47_has_47_unique_states_and_picks_tiles():
+    assert len(GA.BLOB_47) == 47 and 0 in GA.BLOB_47 and 255 in GA.BLOB_47
+    tile = Image.new("RGBA", (16, 16), (90, 170, 80, 255))
+    atlas, meta = GA.autotile47(tile, ts=16)
+    assert atlas.size == (8 * 16, 6 * 16) and len(meta["masks"]) == 47
+    # بلاطة معزولة (بدون جيران) لازم بيها شفافية بالزوايا، والمحاطة بالكامل كلها مادة
+    cx, cy = GA.pick_tile(meta, 0)
+    iso = np.asarray(atlas.crop((cx * 16, cy * 16, cx * 16 + 16, cy * 16 + 16)))
+    assert iso[0, 0, 3] == 0 and iso[8, 8, 3] == 255
+    cx, cy = GA.pick_tile(meta, 255)
+    full = np.asarray(atlas.crop((cx * 16, cy * 16, cx * 16 + 16, cy * 16 + 16)))
+    assert (full[..., 3] == 255).all()
+    assert GA.pick_tile(meta, 0b00000010) == GA.pick_tile(meta, 0)    # قطري وحده بدون ضلعين = معزولة
+
+
+def test_normal_map_points_outward_on_a_disc():
+    im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    ImageDraw.Draw(im).ellipse([8, 8, 56, 56], fill=(200, 120, 90, 255))
+    n, hmap = GA.normal_map(im)
+    a = np.asarray(n).astype(int)
+    assert a[32, 12, 0] < 128 < a[32, 52, 0]      # الحافة اليسرى تأشر يسار واليمنى يمين
+    assert a[32, 32, 2] > 240                     # الوسط مواجه للكاميرا
+
+
+def test_atlas_packs_and_pixel_export_formats(api):
+    import base64 as b
+    ims = []
+    for k, c in enumerate([(255, 0, 0, 255), (0, 255, 0, 255), (0, 0, 255, 255)]):
+        im = Image.new("RGBA", (40 + 10 * k, 30), c); bb = io.BytesIO(); im.save(bb, "PNG")
+        ims.append({"name": f"s{k}", "data_b64": b.b64encode(bb.getvalue()).decode()})
+    r = api.post("/v1/assets/atlas", headers=H, json={"images": ims}).json()
+    fr = r["meta"]["frames"]
+    assert set(fr) == {"s0", "s1", "s2"}
+    boxes = [(f["frame"]["x"], f["frame"]["y"], f["frame"]["w"], f["frame"]["h"]) for f in fr.values()]
+    for i in range(3):
+        for j in range(i + 1, 3):
+            a, c = boxes[i], boxes[j]
+            assert a[0] + a[2] <= c[0] or c[0] + c[2] <= a[0] or a[1] + a[3] <= c[1] or c[1] + c[3] <= a[1]   # ما تتداخل
+    from app import pixel
+    doc = pixel.PixelDoc(8, 8, name="ball")
+    doc.layer("color"); doc.frame_new(); doc.frame_new(copy_from=0)
+    doc.cel(0, "color").set(2, 2, 1) if hasattr(doc.cel(0, "color"), "set") else None
+    r = api.post("/v1/assets/pixel-export", headers=H, json={"doc": doc.to_json()}).json()
+    assert r["frames"] == 2 and r["aseprite"]["meta"]["frameTags"][0]["to"] == 1
+    assert "SpriteFrames" in r["godot_tres"] and "Rect2(8, 0, 8, 8)" in r["godot_tres"]
+    sheet = Image.open(io.BytesIO(b.b64decode(r["sheet_png_b64"])))
+    assert sheet.size == (16, 8)

@@ -33,6 +33,8 @@ data class Engine(val ar: String, val en: String, val icon: String, val tint: Lo
 val ENGINES = listOf(
     Engine("محرك الرسم الأساسي", "Paint Engine", "brush", 0xFFF59E0B, "رسم بالفرشاة والطبقات والتحريك فريم بفريم. شخبط يرسم بيه ضربات حقيقية تنحفظ وتنلغى بالتراجع.", "VibeToon (استعمال شخصي غير تجاري)", Page.DRAW),
     Engine("استوديو البكسل", "Pixel Studio", "grid-3x3", 0xFF8B5CF6, "شبكة خلايا حقيقية 16–512، 15 أداة، طبقات وإطارات وقشر البصل، تصدير PNG/GIF/ورقة/MP4، ورسام بكسل يرسم ويفحص.", "محرك شخبط (أفكار PerfectPixel MIT وPixelorama MIT)", Page.PIXEL),
+    Engine("غرفة الفيزياء", "Physics Room", "atom", 0xFF14B8A6, "14 نظام محاكاة حقيقي على سيرفرك: قماش، شعر، عضلات، سوائل، رمل، نار ودخان، مشي بقدم ثابتة، وفيزياء كرتونية. تنعدل بالكلام وتنصدر فيديو وإطارات وعظام.", "محرك شخبط (خوارزميات XPBD/PBF مدروسة من PhysStudio Apache-2.0، بدون نسخ كود)", Page.PHYSICS),
+    Engine("أصول الألعاب", "Game Assets", "grid-3x3", 0xFFF97316, "بلاط تلقائي 47، خرائط عمودية للإضاءة 2D، أطلس صور، وتصدير البكسل لـAseprite وGodot.", "محرك شخبط (أجزاء مكيّفة من GameAssetStudio MIT)", Page.GAME_ASSETS),
     Engine("استوديو التحريك", "Animation Studio", "film", 0xFF06B6D4, "خط زمني وإطارات وسيطة وتحريك اللوحة.", "VibeToon + أدوات شخبط", Page.ANIMATE),
     Engine("استوديو العظام", "Bones & Rig", "bone", 0xFF22C55E, "هيكل عظمي، IK، أوزان، مكتبة حركات للشخصيات.", "محرك شخبط (مفاهيم مدروسة من Synfig بدون نسخ كود GPL)", Page.RIG),
     Engine("مختبر المتخصصين", "Specialists Lab", "scan-eye", 0xFFEF4444, "صورة ← كرتون بطبقات، فيديو ← هيكل حركة، دليل الأسلوب، وحالة كل أداة على السيرفر بصدق.", "خادم وكلاء شخبط (OpenCV، MediaPipe)", Page.LAB),

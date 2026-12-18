@@ -58,7 +58,7 @@ enum class Page(val ar: String, val icon: String) {
     HOME("الرئيسية", "house"), LUZ("شخبط", "message-circle"), HARRIKHA("حَرِّكها", "circle-play"), CALL("مكالمة صوتية", "mic"), GALLERY("المعرض", "images"),
     CHAR_STUDIO("رسم شخصية", "user-round-pen"), KNOWLEDGE("المعرفة الفنية", "book-open"), DRAW("الاستوديو", "pen-tool"), PRODUCTION("الإنتاج", "film"), CENTER("المركز", "layers"),
     PROJECTS("المشاريع", "folder-open"), SCENES("المشاريع الجاهزة", "clapperboard"), ANIMATE("استوديو التحريك", "bone"), RIG("استوديو العظام", "bone"), VIDEO("استوديو الفيديو", "clapperboard"), CHARACTERS("الشخصيات", "users"), BACKGROUNDS("الخلفيات", "image"),
-    SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("النماذج والاتصال", "plug"), TEAM("فريق الوكلاء", "users"), MEETING("غرفة الاجتماعات", "message-circle"), LAB("مختبر المتخصصين", "scan-eye"), PIXEL("استوديو البكسل", "grid-3x3"), ENGINES("مركز المحركات", "cpu"), SETTINGS("الإعدادات", "settings"),
+    SOUNDS("الأصوات", "music"), TEMPLATES("القوالب", "layout-template"), PROVIDERS("النماذج والاتصال", "plug"), TEAM("فريق الوكلاء", "users"), MEETING("غرفة الاجتماعات", "message-circle"), LAB("مختبر المتخصصين", "scan-eye"), PIXEL("استوديو البكسل", "grid-3x3"), PHYSICS("غرفة الفيزياء", "atom"), GAME_ASSETS("أصول الألعاب", "grid-3x3"), ENGINES("مركز المحركات", "cpu"), SETTINGS("الإعدادات", "settings"),
     HELP("المساعدة", "circle-help"), ERRORS("مركز الأخطاء", "bug"), ABOUT("حول وحقوق", "info");
 
     /** القسم الأب بشريط التنقل . */
@@ -67,7 +67,7 @@ enum class Page(val ar: String, val icon: String) {
         CHAR_STUDIO, CALL -> LUZ
         RIG -> HARRIKHA
         KNOWLEDGE -> HARRIKHA
-        ANIMATE, PIXEL, ENGINES -> DRAW
+        ANIMATE, PIXEL, PHYSICS, GAME_ASSETS, ENGINES -> DRAW
         VIDEO, CHARACTERS, BACKGROUNDS, SOUNDS, TEMPLATES, SCENES -> PRODUCTION
         PROVIDERS, TEAM, MEETING, LAB, SETTINGS, HELP, ERRORS, ABOUT -> CENTER
     }
@@ -255,6 +255,8 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
                                 Page.MEETING -> com.shakhbat.team.MeetingScreen()
                                 Page.LAB -> com.shakhbat.team.LabScreen(onOpenStudio = { go(Page.LUZ) })
                                 Page.PIXEL -> com.shakhbat.pixel.PixelStudioScreen()
+                                Page.PHYSICS -> com.shakhbat.physics.PhysicsRoom(onOpenStudio = { go(Page.LUZ) })
+                                Page.GAME_ASSETS -> com.shakhbat.physics.GameAssetsRoom()
                                 Page.ENGINES -> com.shakhbat.pixel.EnginesHub(go)
                                 Page.SETTINGS -> SettingsScreen(onTheme, onUx, onTabs = { tabs = it; setNavTabs(ctx, it) }, tabs)
                                 Page.HELP -> HelpScreen()
@@ -273,7 +275,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
 
 /** مجموعات القائمة الجانبية (كل الأقسام بدون استثناء، حتى ما تضيع أي ميزة). */
 private val DRAWER_GROUPS: List<Pair<String, List<Page>>> = listOf(
-    "الإبداع" to listOf(Page.HOME, Page.LUZ, Page.CALL, Page.DRAW, Page.PIXEL, Page.ENGINES, Page.CHAR_STUDIO, Page.HARRIKHA),
+    "الإبداع" to listOf(Page.HOME, Page.LUZ, Page.CALL, Page.DRAW, Page.PIXEL, Page.PHYSICS, Page.GAME_ASSETS, Page.ENGINES, Page.CHAR_STUDIO, Page.HARRIKHA),
     "التحريك والإنتاج" to listOf(Page.ANIMATE, Page.RIG, Page.VIDEO, Page.SCENES, Page.PRODUCTION),
     "الأصول" to listOf(Page.PROJECTS, Page.GALLERY, Page.CHARACTERS, Page.BACKGROUNDS, Page.SOUNDS, Page.TEMPLATES, Page.KNOWLEDGE),
     "النظام" to listOf(Page.CENTER, Page.PROVIDERS, Page.TEAM, Page.MEETING, Page.LAB, Page.SETTINGS, Page.ERRORS, Page.HELP, Page.ABOUT),
