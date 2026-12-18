@@ -229,3 +229,13 @@ def test_photo_as_job_opens_like_team_job_and_json_upload(api):
     assert v["status"] == "completed" and v["result"]["drawing"]["actions"] and v["result"]["steps"][0]["ok"]
     assert api.get(f"/v1/jobs/{r.json()['job_id']}/render/png", headers=H).content[:4] == b"\x89PNG"
     assert api.post("/v1/media/photo-cartoon", json={"x": 1}, headers=H).status_code == 400
+
+
+def test_animator_plan_trimmed_to_8_keyframes():
+    from app.agents import trim_frames
+    o = {"method": "fbf", "fps": 12, "frames": [{"index": i, "pose": f"p{i}"} for i in range(13)]}
+    t = trim_frames(o)
+    assert len(t["frames"]) == 8 and t["trimmed_from"] == 13
+    assert t["frames"][0]["pose"] == "p0" and t["frames"][-1]["pose"] == "p12"
+    assert [f["index"] for f in t["frames"]] == list(range(8))
+    assert trim_frames({"frames": [1, 2, 3]})["frames"] == [1, 2, 3]

@@ -229,6 +229,27 @@ def build_context(spec: AgentSpec, st: dict) -> str:
     return json.dumps(ctx, ensure_ascii=False)[:9000]
 
 
+MAX_PLAN_FRAMES = 8
+
+
+def trim_frames(o: dict, limit: int = MAX_PLAN_FRAMES) -> dict:
+    """خطة التحريك حدها 8 إطارات مفتاحية (المحرك والرسام يتحملون هالقدر بالرد الواحد).
+    إذا النموذج رجّع أكثر، ناخذ 8 موزعة بالتساوي ونحافظ على الأول والأخير، ونعيد الترقيم."""
+    fr = o.get("frames")
+    if not isinstance(fr, list) or len(fr) <= limit:
+        return o
+    n = len(fr)
+    keep = [fr[round(i * (n - 1) / (limit - 1))] for i in range(limit)]
+    out = []
+    for i, f in enumerate(keep):
+        f = dict(f) if isinstance(f, dict) else {"pose": str(f)}
+        f["index"] = i
+        out.append(f)
+    o = dict(o); o["frames"] = out
+    o["trimmed_from"] = n
+    return o
+
+
 async def run_agent(spec: AgentSpec, st: dict, client: ModelClient, emit: Callable[[dict], None] | None = None) -> dict:
     """يشغّل وكيل واحد على حالة المهمة. يرجع خطوة: agent, ok, output, ms, provider, error, tools_used."""
     t0 = time.monotonic(); used = []
@@ -289,6 +310,8 @@ async def run_agent(spec: AgentSpec, st: dict, client: ModelClient, emit: Callab
                 missing = [k for k in spec.outputs if k not in o]
                 if missing:
                     raise ValueError("تنقص المفاتيح: " + ", ".join(missing))
+                if spec.id == "animator":
+                    o = trim_frames(o)
                 step["output"] = o
             step["ok"] = True
             break

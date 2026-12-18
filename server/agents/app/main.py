@@ -257,13 +257,6 @@ async def usage():
     return {"agents": {k: v.as_dict() for k, v in c.usage.items()}, "providers": {k: v.as_dict() for k, v in c.provider_usage.items()}}
 
 
-if __name__ == "__main__":
-    import logging
-    logging.basicConfig(level=logging.INFO, format="%(levelname).1s %(name)s %(message)s")
-    import uvicorn
-    uvicorn.run(app, host=settings.host, port=settings.port, workers=1, log_level="warning")
-
-
 # ===================== أدوات الاستوديو (م7) =====================
 from app import memory as pmem  # noqa: E402
 from app import specialists, studio  # noqa: E402
@@ -494,3 +487,10 @@ async def specialists_test(sid: str):
         return await asyncio.to_thread(specialists.self_test, sid)
     except KeyError:
         raise HTTPException(404, "ما موجود")
+
+
+if __name__ == "__main__":
+    import logging
+    logging.basicConfig(level=logging.INFO, format="%(levelname).1s %(name)s %(message)s")
+    import uvicorn
+    uvicorn.run(app, host=settings.host, port=settings.port, workers=1, log_level="warning")
