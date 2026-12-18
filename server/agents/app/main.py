@@ -31,6 +31,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import secrets
 import time
@@ -487,6 +488,121 @@ async def specialists_test(sid: str):
         return await asyncio.to_thread(specialists.self_test, sid)
     except KeyError:
         raise HTTPException(404, "ما موجود")
+
+
+# ───────────────── استوديو البكسل (Pixel Art Studio) ─────────────────
+# كل النتائج مستند «shakhbat.pixel.v1» بخلايا حقيقية وطبقات وإطارات، ينفتح بغرفة البكسل بالتطبيق وينعدل خلية بخلية.
+
+def _pixel_result(doc, say: str, extra: dict | None = None, inspect_ref=None) -> dict:
+    import base64 as b64
+    from app import pixel as PX
+    rep = PX.inspect(doc, inspect_ref)
+    return {"kind": "pixel", "status": "completed", "reply": say, "pixel": doc.to_json(), "inspect": rep,
+            "preview_png": b64.b64encode(PX.png(doc, 0, bg="#FFFFFF")).decode(),
+            "preview_gif": b64.b64encode(PX.gif(doc)).decode() if len(doc.frames) > 1 else None, **(extra or {})}
+
+
+def _pixel_job(tool: str, title: str, res: dict):
+    return jobs().done({"message": title, "source": "app", "tool": tool, "task_type": "pixel"},
+                       {**res, "steps": [{"agent": tool, "name_ar": title, "ok": True, "ms": 0, "provider": "local-tool"}],
+                        "meeting": [{"agent": "pixel_inspector", "name_ar": "مفتش البكسل", "text": f"النتيجة {res['inspect']['score']:.0%}"}]})
+
+
+@app.post("/v1/pixel/reference", dependencies=[Depends(auth)])
+async def pixel_reference(request: Request, size: int = 32, colors: int = 12, as_job: bool = False):
+    """صورة مرجعية ← رسم بكسل. إذا المرجع أصلاً بكسل/موزاييك (ورق مربعات): نقرا خلاياه كما هي."""
+    from PIL import Image
+    from app import pixel as PX
+    data = await _body(request, ("image/", "application/octet-stream"))
+    try:
+        img = Image.open(io.BytesIO(data)); img.load()
+    except Exception:  # noqa: BLE001
+        raise HTTPException(400, "ما كدرت أقرا الصورة")
+    doc, meta = await asyncio.to_thread(specialists.guarded, "pixel_reference", PX.reference_to_doc, img, max(8, min(128, size)), max(2, min(32, colors)))
+    say = (f"قريت المرجع خلية بخلية: شبكة {doc.w}×{doc.h} (المربع {meta['cell_px'][0]} بكسل)" if meta["mode"] == "grid"
+           else f"بكسلت المرجع على شبكة {doc.w}×{doc.h} بـ{len(doc.palette)} لون") + "، وكل خلية تنعدل."
+    r = _pixel_result(doc, say, {"meta": meta})
+    if as_job:
+        r["job_id"] = _pixel_job("pixel_reference", "مرجع ← بكسل", r).id
+    return r
+
+
+@app.post("/v1/pixel/video", dependencies=[Depends(auth)])
+async def pixel_video(request: Request, size: int = 48, colors: int = 12, frames: int = 10, fps: int = 8, in_place: bool = True, as_job: bool = False):
+    """فيديو مرجعي (مصور أو من النت) ← تحريك بكسل: فصل الشي المتحرك عن الخلفية، لوحة مشتركة، تثبيت القاعدة، إطار بإطار."""
+    from app import pixel as PX
+    data = await _body(request, ("video/", "application/octet-stream"))
+    try:
+        doc, meta = await asyncio.to_thread(specialists.guarded, "pixel_video", PX.video_to_doc, data, max(16, min(128, size)),
+                                            max(2, min(32, colors)), max(2, min(24, frames)), max(2, min(24, fps)), in_place)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    say = f"حللت الفيديو ({meta['duration']} ث) وطلعت {len(doc.frames)} إطار بكسل {doc.w}×{doc.h} بنفس الحركة. كل إطار ينعدل."
+    r = _pixel_result(doc, say, {"meta": meta})
+    if as_job:
+        r["job_id"] = _pixel_job("pixel_video", "فيديو ← بكسل", r).id
+    return r
+
+
+@app.post("/v1/pixel/inspect", dependencies=[Depends(auth)])
+async def pixel_inspect(body: dict):
+    from app import pixel as PX
+    doc = PX.PixelDoc.from_json(body.get("doc") or {})
+    ref = PX.PixelDoc.from_json(body["ref"]) if isinstance(body.get("ref"), dict) else None
+    return PX.inspect(doc, ref)
+
+
+@app.post("/v1/pixel/render", dependencies=[Depends(auth)])
+async def pixel_render(body: dict):
+    """تصدير: png (إطار)، gif، sheet (ورقة إطارات + بياناتها)، mp4 (فيديو بالحلقة لحد المدة)."""
+    from app import pixel as PX
+    doc = PX.PixelDoc.from_json(body.get("doc") or {})
+    if not doc.frames:
+        raise HTTPException(400, "المستند بدون إطارات")
+    fmt = str(body.get("format", "png"))
+    if fmt == "png":
+        return Response(PX.png(doc, int(body.get("frame", 0)), body.get("scale"), bool(body.get("grid")), body.get("bg")), media_type="image/png")
+    if fmt == "gif":
+        return Response(await asyncio.to_thread(PX.gif, doc, body.get("scale")), media_type="image/gif")
+    if fmt == "sheet":
+        import base64 as b64
+        png_b, meta = PX.sprite_sheet(doc, int(body.get("scale", 1)), body.get("cols"))
+        return {"png_b64": b64.b64encode(png_b).decode(), "meta": meta}
+    if fmt == "mp4":
+        try:
+            data = await asyncio.to_thread(specialists.guarded, "pixel_mp4", PX.mp4, doc, float(body.get("seconds", 4)), int(body.get("size", 720)))
+        except RuntimeError as e:
+            raise HTTPException(500, str(e)[:300])
+        return Response(data, media_type="video/mp4")
+    raise HTTPException(400, "الصيغة: png أو gif أو sheet أو mp4")
+
+
+@app.post("/v1/media/video-cartoon", dependencies=[Depends(auth)])
+async def media_video_cartoon(request: Request, frames: int = 8, colors: int = 10, style: str = "episode_ref", as_job: bool = False):
+    """فيديو مرجعي ← تحريك كرتوني بمحرك الرسم الرئيسي (غير البكسل): كل إطار يتحول لطبقات كرتون، إطار بإطار (frame_new)."""
+    from app import pixel as PX
+    data = await _body(request, ("video/", "application/octet-stream"))
+    try:
+        ims, dur = await asyncio.to_thread(PX.video_frames, data, max(2, min(12, frames)), 6.0, 520)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+    def work():
+        acts, layers = [], set()
+        for i, im in enumerate(ims):
+            b = io.BytesIO(); im.convert("RGB").save(b, "PNG")
+            r = studio.photo_to_cartoon(b.getvalue(), colors, style, max_shapes=70)
+            if i > 0:
+                acts.append({"t": "frame_new"})
+            acts += [a for a in r["actions"] if a.get("t") != "detail_lines"][:250]
+            layers |= set(r["stats"]["layers"])
+        return acts, sorted(layers)
+    acts, layers = await asyncio.to_thread(specialists.guarded, "video_cartoon", work)
+    say = f"حولت الفيديو ({dur:.1f} ث) لـ{len(ims)} إطار كرتون بطبقات ({', '.join(layers)}). كل إطار ينعدل بالاستوديو."
+    r = {"actions": acts, "frames": len(ims), "layers": layers, "say": say}
+    if as_job:
+        r["job_id"] = _tool_job("video_cartoon", "فيديو ← كرتون", say, acts).id
+    return r
 
 
 if __name__ == "__main__":

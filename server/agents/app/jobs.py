@@ -104,7 +104,9 @@ class JobManager:
             async with self.slots:
                 j.status = "running"; j.started = time.time()
                 self._emit(j, {"type": "started"})
-                res = await asyncio.wait_for(run_workflow(j.payload, self.client, lambda e: self._emit(j, e)), settings.job_timeout_seconds)
+                from app import pixel_agent, supervisor
+                fn = pixel_agent.run_pixel if supervisor.classify(str(j.payload.get("message", "")), j.payload.get("task_type") or "auto") == "pixel" else run_workflow
+                res = await asyncio.wait_for(fn(j.payload, self.client, lambda e: self._emit(j, e)), settings.job_timeout_seconds)
                 j.result = res; j.status = res.get("status") or "completed"
         except asyncio.CancelledError:
             j.status = "cancelled"; j.error = "انلغت"

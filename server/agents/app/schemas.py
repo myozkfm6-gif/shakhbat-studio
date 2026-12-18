@@ -2,7 +2,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-TaskType = Literal["auto", "art", "draw", "character", "animation", "story", "production", "code", "research", "environment", "scene", "continue", "episode"]
+TaskType = Literal["auto", "art", "draw", "character", "animation", "story", "production", "code", "research", "environment", "scene", "continue", "episode", "pixel"]
 AGENT_IDS = {"planner", "art_director", "drawing", "character_bible", "animator", "storyboard", "background",
              "dialogue", "critic", "researcher", "production", "code_engineer", "qa"}
 
@@ -11,6 +11,9 @@ class RunRequest(BaseModel):
     message: str = Field(min_length=1, max_length=12000)
     language: str = Field(default="العربية العراقية", max_length=40)
     task_type: TaskType = "auto"
+    size: int | None = None        # غرفة البكسل: حجم الشبكة
+    frames: int | None = None      # غرفة البكسل: عدد الإطارات
+    doc: dict | None = None        # غرفة البكسل: المستند الحالي للتعديل (shakhbat.pixel.v1)
     mode: Literal["studio", "animate"] = "studio"
     project_context: dict[str, Any] = Field(default_factory=dict)
     character_bible: dict[str, Any] = Field(default_factory=dict)
