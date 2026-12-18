@@ -1,0 +1,19 @@
+  pair ok انربط: سيرفرك للسوالف، بندق للرسم والتخطيط، المجاني كاحتياط
+== 01-character: ارسملي شخصية كرتونية جديدة اسمها زوزو، بنت صغيرة شعرها أحمر وتلبس فستان أصفر
+   team result key=studio kind=character status=completed ms=78882 agents=planner+,character_bible+,art_director+,drawing+,drawing+,critic+ drawing=true
+   agent round=0 acts=42 rejected=0 next=wait new=false doc=55 problems=0
+   agent exec key=studio project=null knownLayers=0 ops=55 newLayers=12 clears=0 frames=0 parts=[body, head, hair, dress, arm_l, arm_r, leg_l, leg_r, shoes, eyes, mouth, dress_detail]
+   agent result key=studio project=3573397b state=DONE done=55/55 failed=0
+team time: 78 s
+layers created: 12
+SCENARIO6 PASS
+  meeting end lines=7 agents=supervisor,planner,character_bible,art_director,drawing,critic
+MEETING PASS lines=7
+== 02-background: left the app
+  agent work end visible=true notified=false
+  team result key=studio kind=draw status=completed ms=51886 agents=art_director+,drawing+,drawing+,critic+ drawing=true
+  agent exec waits: app in background
+  shakhbat notifications: 8
+  back in the app
+  agent result key=studio project=3573397b state=DONE done=57/57 failed=0
+BACKGROUND PASS
