@@ -22,13 +22,20 @@ jobs:
           echo "::add-mask::$H"
           mkdir -p out
           python3 - <<'PY'
-          import json, os, time, base64, ssl, urllib.request
+          import json, os, time, base64, ssl, urllib.request, urllib.error
           B = "https://%s:3448/team" % os.environ["H"]; K = os.environ["K"]
           ctx = ssl._create_unverified_context()
           def call(m, p, body=None):
               r = urllib.request.Request(B + p, json.dumps(body).encode() if body is not None else None,
                                          {"Authorization": "Bearer " + K, "Content-Type": "application/json"}, method=m)
-              return json.loads(urllib.request.urlopen(r, timeout=120, context=ctx).read())
+              for k in range(12):   # الاتصال بالسيرفر أحياناً يتأخر (حمل أو إعادة تشغيل بعد النشر): نعيد بدل ما نفشل
+                  try:
+                      return json.loads(urllib.request.urlopen(r, timeout=60, context=ctx).read())
+                  except urllib.error.HTTPError:
+                      raise
+                  except (TimeoutError, OSError) as e:
+                      print("retry", k + 1, type(e).__name__, flush=True); time.sleep(20)
+              raise SystemExit("server did not answer after 12 tries")
           summary = []
           for i, msg in enumerate(os.environ["PROMPTS"].split("|")):
               t0 = time.time()

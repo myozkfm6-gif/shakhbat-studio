@@ -22,7 +22,7 @@ vision = ["numpy>=1.26", "opencv-python-headless>=4.9", "mediapipe>=0.10"]
 packages = ["app"]
 
 [tool.setuptools.package-data]
-app = ["prompts/*.txt"]
+app = ["prompts/*.txt", "skills/*.md", "brushes/*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

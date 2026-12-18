@@ -20,7 +20,7 @@ import kotlin.math.sin
 sealed class Act {
     /** يبدأ (أو يعيد رسم) جزء مسمى: كل جزء بطبقته، وهو وحدة التعديل والتراجع. */
     data class Part(val name: String, val label: String) : Act()
-    data class Brush(val tool: String, val color: Int, val size: Float, val opacity: Float) : Act()
+    data class Brush(val tool: String, val color: Int, val size: Float, val opacity: Float, val hardness: Float? = null, val preset: String? = null) : Act()
     /** خط حر يمر بالنقاط (ينعّم بمنحنى)، مع تدرج ضغط إذا [taper]. */
     data class Line(val pts: List<Pair<Float, Float>>, val closed: Boolean, val taper: Boolean) : Act()
     data class Ellipse(val cx: Float, val cy: Float, val rx: Float, val ry: Float, val rot: Float) : Act()
@@ -183,10 +183,11 @@ class Sketchbook(val width: Int = 1080, val height: Int = 1080) {
     private fun brushOp(seq: Int, g: String, b: Act.Brush): Op.Brush {
         val k = width / 1000f
         return when (b.tool) {
-            "eraser" -> Op.Brush(seq, g, "eraser", 0xFF000000.toInt(), b.size * k, 1f, 0.9f)
-            "pencil" -> Op.Brush(seq, g, "brush", b.color, b.size * k, (b.opacity * 0.85f).coerceIn(0.05f, 1f), 0.45f)
-            "marker" -> Op.Brush(seq, g, "brush", b.color, b.size * k, (b.opacity * 0.9f).coerceIn(0.05f, 1f), 0.7f)
-            else -> Op.Brush(seq, g, "brush", b.color, b.size * k, b.opacity.coerceIn(0.05f, 1f), 0.9f)
+            "eraser" -> Op.Brush(seq, g, "eraser", 0xFF000000.toInt(), b.size * k, 1f, b.hardness ?: 0.9f)
+            // السكتش: خط القلم الرصاص ما يتجاوز 5 بكسل على اللوحة الحقيقية مهما كان حجمها
+            "pencil" -> Op.Brush(seq, g, "brush", b.color, (b.size * k).coerceAtMost(BrushLibrary.SKETCH_MAX_PX), (b.opacity * 0.85f).coerceIn(0.05f, 1f), b.hardness ?: 0.45f)
+            "marker" -> Op.Brush(seq, g, "brush", b.color, b.size * k, (b.opacity * 0.9f).coerceIn(0.05f, 1f), b.hardness ?: 0.7f)
+            else -> Op.Brush(seq, g, "brush", b.color, b.size * k, b.opacity.coerceIn(0.05f, 1f), b.hardness ?: 0.9f)
         }
     }
 

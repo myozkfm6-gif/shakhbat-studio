@@ -257,3 +257,16 @@ def test_video_endpoints(api):
     r = api.post("/v1/media/video-cartoon?frames=3", content=clip, headers={**H, "content-type": "video/mp4"})
     assert r.status_code == 200 and r.json()["frames"] == 3
     assert sum(1 for a in r.json()["actions"] if a["t"] == "frame_new") == 2
+
+
+def test_velro_brush_presets_and_sketch_cap():
+    from app import protocol
+    lib = protocol.brush_library()
+    assert len(lib) == 48
+    b = protocol.act({"t": "brush", "preset": "hb_pencil", "color": "#444444"})
+    assert b["tool"] == "pencil" and b["size"] <= 5 and b["preset"] == "hb_pencil"
+    assert protocol.act({"t": "brush", "tool": "pencil", "size": 40})["size"] == 5
+    assert protocol.act({"t": "brush", "preset": "steady_ink"})["tool"] == "pen"
+    import pytest
+    with pytest.raises(protocol.ProtocolError):
+        protocol.act({"t": "brush", "preset": "single_pixel"})

@@ -93,6 +93,8 @@ class ArtistAgent(private val brain: Brain, val mode: Mode = Mode.STUDIO) {
 الأفعال (actions) بالترتيب:
 {"t":"part","name":"head","label":"الرأس"}  يبدأ جزء مسمى على طبقته. إذا الجزء موجود ينمسح ويرتسم من جديد (إصدار جديد).
 {"t":"brush","tool":"pen|pencil|marker|eraser","color":"#1A1A1A","size":8,"opacity":1}  الحجم الافتراضي للخط 8.
+{"t":"brush","preset":"hb_pencil","color":"#444444"}  فرشاة جاهزة من مكتبة ڤيلرو بالاسم (تعطي الأداة والحجم والشفافية). للسكتش: scribble_pencil أو hb_pencil أو 3h_graphite (القلم الرصاص سقفه 5 بكسل دائماً). للحبر النظيف: steady_ink أو fine_nib. للتلوين: plain_round أو soft_spray أو wash.
+مراحل الخط: سكتش خفيف (pencil رمادي، شفافية 0.4) ← خطوط بناء ← خط نظيف ← حبر نهائي (pen). لا تلون إلا إذا انطلب اللون.
 {"t":"line","pts":[[x,y],[x,y],...],"closed":false,"taper":true}  خط حر ناعم يمر بالنقاط (2..160 نقطة). استخدمه للحدود والمنحنيات والتفاصيل.
 {"t":"ellipse","cx":500,"cy":300,"rx":120,"ry":100,"rot":0}  شكل بيضوي مرسوم باليد.
 {"t":"fill","pts":[[x,y],...],"color":"#F2C28B"}  تلوين شكل مغلق.

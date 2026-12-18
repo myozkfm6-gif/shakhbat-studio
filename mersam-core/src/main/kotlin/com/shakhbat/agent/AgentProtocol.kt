@@ -132,10 +132,13 @@ object AgentProtocol {
     fun act(m: JObj): Act? = when (m.str("t")) {
         "part" -> Act.Part(name(m), m.str("label").trim().take(40))
         "brush" -> {
-            val tool = m.str("tool", "pen").takeIf { it in BRUSHES } ?: throw AgentError("فرشاة «${m.str("tool")}» غير موجودة (${BRUSHES.joinToString()})")
-            val size = m.float("size", 8f); if (size !in 1f..80f) throw AgentError("الحجم $size خارج 1..80")
-            val op = m.float("opacity", 1f); if (op !in 0.05f..1f) throw AgentError("الشفافية خارج 0.05..1")
-            Act.Brush(tool, if (tool == "eraser") 0xFF000000.toInt() else color(m, "color", "#1A1A1A"), size, op)
+            // فرشاة جاهزة من مكتبة ڤيلرو بالاسم (preset) تعطي الأداة والحجم والشفافية والصلابة؛ أي قيمة صريحة تغلبها
+            val pre = m.strOrNull("preset")?.let { id -> BrushLibrary.get(id) ?: throw AgentError("فرشاة «$id» مو بالمكتبة") }
+            if (pre != null && pre.tool !in BRUSHES) throw AgentError("«${pre.nameAr}» فرشاة ${pre.setAr}؛ استعملها باستوديو البكسل أو بأمر fill")
+            val tool = (m.strOrNull("tool") ?: pre?.tool ?: "pen").takeIf { it in BRUSHES } ?: throw AgentError("فرشاة «${m.str("tool")}» غير موجودة (${BRUSHES.joinToString()})")
+            val size = m.numOrNull("size")?.toFloat() ?: pre?.size ?: 8f; if (size !in 1f..80f) throw AgentError("الحجم $size خارج 1..80")
+            val op = m.numOrNull("opacity")?.toFloat() ?: pre?.opacity ?: 1f; if (op !in 0.05f..1f) throw AgentError("الشفافية خارج 0.05..1")
+            Act.Brush(tool, if (tool == "eraser") 0xFF000000.toInt() else color(m, "color", "#1A1A1A"), BrushLibrary.clampSketch(tool, size), op, pre?.hardness, pre?.id)
         }
         "line" -> Act.Line(points(m, "pts", 2), m.bool("closed"), m.bool("taper", true))
         "ellipse" -> Act.Ellipse(coord(m, "cx"), coord(m, "cy"), radius(m, "rx"), radius(m, "ry"), m.float("rot", 0f))
@@ -151,7 +154,7 @@ object AgentProtocol {
 
     fun actJson(a: Act): Map<String, Any?> = when (a) {
         is Act.Part -> mapOf("t" to "part", "name" to a.name, "label" to a.label)
-        is Act.Brush -> mapOf("t" to "brush", "tool" to a.tool, "color" to hex(a.color), "size" to a.size.toDouble(), "opacity" to a.opacity.toDouble())
+        is Act.Brush -> mapOf("t" to "brush", "tool" to a.tool, "color" to hex(a.color), "size" to a.size.toDouble(), "opacity" to a.opacity.toDouble()) + (a.preset?.let { mapOf("preset" to it) } ?: emptyMap())
         is Act.Line -> mapOf("t" to "line", "pts" to a.pts.map { listOf(it.first.toDouble(), it.second.toDouble()) }, "closed" to a.closed, "taper" to a.taper)
         is Act.Ellipse -> mapOf("t" to "ellipse", "cx" to a.cx.toDouble(), "cy" to a.cy.toDouble(), "rx" to a.rx.toDouble(), "ry" to a.ry.toDouble(), "rot" to a.rot.toDouble())
         is Act.Fill -> mapOf("t" to "fill", "pts" to a.pts.map { listOf(it.first.toDouble(), it.second.toDouble()) }, "color" to hex(a.color), "opacity" to a.opacity.toDouble())

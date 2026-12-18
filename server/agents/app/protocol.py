@@ -16,6 +16,28 @@ MAX_ACTS = 260
 MAX_LINE_POINTS = 160
 TYPES = ["part", "brush", "line", "ellipse", "fill", "fill_ellipse", "use", "revert", "remove", "frame_new", "frame_go"]
 BRUSHES = {"pen", "pencil", "marker", "eraser"}
+SKETCH_MAX_PX = 5.0
+_LIB: dict | None = None
+
+
+def brush_library() -> dict:
+    """مكتبة فرش ڤيلرو (48 فرشاة من ToonCraft، MIT أو Apache-2.0) محولة لإعدادات محرك شخبط."""
+    global _LIB
+    if _LIB is None:
+        import json
+        from pathlib import Path
+        d = json.loads((Path(__file__).parent / "brushes" / "velro.json").read_text(encoding="utf-8"))
+        _LIB = {}
+        for st in d["sets"]:
+            for b in st["brushes"]:
+                _LIB[b["id"]] = {**b, "set": st["id"], "set_ar": st["name_ar"]}
+    return _LIB
+
+
+def brush_preset(name: str) -> dict | None:
+    lib = brush_library()
+    k = name.strip().lower().replace(" ", "_")
+    return lib.get(k) or next((b for b in lib.values() if b["name"].lower() == name.strip().lower() or b["name_ar"] == name.strip()), None)
 NEXT = {"wait", "continue", "look"}
 
 # أدوات المحرك الحقيقية الي يترجم لها التطبيق كل فعل (للتوثيق والعرض؛ مأخوذة من Sketchbook.compile)
@@ -164,16 +186,28 @@ def act(m: dict) -> dict | None:
     if t == "part":
         return {"t": "part", "name": _name(m), "label": str(m.get("label", "")).strip()[:40]}
     if t == "brush":
-        tool = m.get("tool", "pen")
+        pre = None
+        if m.get("preset"):
+            pre = brush_preset(str(m["preset"]))
+            if pre is None:
+                raise ProtocolError(f"فرشاة «{m['preset']}» مو بالمكتبة")
+            if pre["tool"] not in BRUSHES:
+                raise ProtocolError(f"«{pre['name_ar']}» فرشاة {pre['set_ar']}؛ استعملها باستوديو البكسل أو بأمر fill")
+        tool = m.get("tool") or (pre or {}).get("tool") or "pen"
         if tool not in BRUSHES:
             raise ProtocolError(f"فرشاة «{tool}» غير موجودة ({', '.join(sorted(BRUSHES))})")
-        size = _f(m, "size", 8)
+        size = _f(m, "size", (pre or {}).get("size", 8))
         if not 1 <= size <= 80:
             raise ProtocolError(f"الحجم {size:g} خارج 1..80")
-        op = _f(m, "opacity", 1)
+        if tool == "pencil":
+            size = min(size, SKETCH_MAX_PX)   # السكتش: خط القلم ما يتجاوز 5 بكسل
+        op = _f(m, "opacity", (pre or {}).get("opacity", 1))
         if not 0.05 <= op <= 1:
             raise ProtocolError("الشفافية خارج 0.05..1")
-        return {"t": "brush", "tool": tool, "color": "#FF000000" if tool == "eraser" else _color(m, "color", "#1A1A1A"), "size": size, "opacity": op}
+        out = {"t": "brush", "tool": tool, "color": "#FF000000" if tool == "eraser" else _color(m, "color", "#1A1A1A"), "size": size, "opacity": op}
+        if pre:
+            out["preset"] = pre["id"]
+        return out
     if t == "line":
         return {"t": "line", "pts": _points(m, "pts", 2), "closed": bool(m.get("closed", False)), "taper": bool(m.get("taper", True))}
     if t == "ellipse":
