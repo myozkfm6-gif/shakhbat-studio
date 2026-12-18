@@ -1,0 +1,58 @@
+name: pixel-live
+# فحص حي لغرفة البكسل بنماذج حقيقية عبر منفذ التطبيق العام (نفس طريق التطبيق). النتائج (صور + تقرير المفتش) تنرفع لفرع ci-pixel.
+on:
+  workflow_dispatch:
+    inputs:
+      prompts:
+        description: "طلبات مفصولة بـ |"
+        default: "ارسم كلب أبيض بأذن سودة وطوق أحمر بكسل 32 من الجنب|ارسم وجه باتمان بكسل 32 من الأمام|ارسم بزونة برتقالية قاعدة بكسل 32|خلي كلب بكسل 32 يمشي 4 إطارات"
+permissions:
+  contents: write
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          H: ${{ secrets.SERVER_HOST }}
+          K: ${{ secrets.BRAIN_API_KEY }}
+          PROMPTS: ${{ github.event.inputs.prompts }}
+        run: |
+          echo "::add-mask::$H"
+          mkdir -p out
+          python3 - <<'PY'
+          import json, os, time, base64, ssl, urllib.request
+          B = "https://%s:3448/team" % os.environ["H"]; K = os.environ["K"]
+          ctx = ssl._create_unverified_context()
+          def call(m, p, body=None):
+              r = urllib.request.Request(B + p, json.dumps(body).encode() if body is not None else None,
+                                         {"Authorization": "Bearer " + K, "Content-Type": "application/json"}, method=m)
+              return json.loads(urllib.request.urlopen(r, timeout=120, context=ctx).read())
+          summary = []
+          for i, msg in enumerate(os.environ["PROMPTS"].split("|")):
+              t0 = time.time()
+              jid = call("POST", "/v1/jobs", {"message": msg, "task_type": "pixel"})["job_id"]
+              while True:
+                  j = call("GET", f"/v1/jobs/{jid}?full=true")
+                  if j["status"] not in ("queued", "running"): break
+                  if time.time() - t0 > 600: break
+                  time.sleep(4)
+              r = j.get("result") or {}
+              ins = r.get("inspect") or {}
+              line = {"i": i, "msg": msg, "status": j["status"], "s": round(time.time() - t0, 1), "score": ins.get("score"),
+                      "issues": [x["why"] for x in ins.get("issues", [])], "reply": r.get("reply"), "error": j.get("error"),
+                      "steps": [(s.get("agent"), s.get("ok"), s.get("provider"), s.get("ms")) for s in r.get("steps", [])],
+                      "size": (r.get("pixel") or {}).get("w"), "frames": len((r.get("pixel") or {}).get("frames", []))}
+              print(json.dumps(line, ensure_ascii=False))
+              summary.append(line)
+              if r.get("preview_png"): open(f"out/{i}.png", "wb").write(base64.b64decode(r["preview_png"]))
+              if r.get("preview_gif"): open(f"out/{i}.gif", "wb").write(base64.b64decode(r["preview_gif"]))
+              if r.get("pixel"): open(f"out/{i}.json", "w").write(json.dumps(r["pixel"]))
+          json.dump(summary, open("out/summary.json", "w"), ensure_ascii=False, indent=1)
+          PY
+      - name: push results to ci-pixel
+        run: |
+          cd out && git init -q && git checkout -q -b ci-pixel && git add -A
+          git -c user.name=ci -c user.email=ci@local commit -q -m "pixel live ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-pixel
