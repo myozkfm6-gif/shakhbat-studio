@@ -138,7 +138,8 @@ CPUQuota=150%
 WantedBy=multi-user.target
 UNIT
   systemctl daemon-reload; systemctl enable -q shakhbat-agents; systemctl restart shakhbat-agents
-  sleep 5; curl -s -m 10 http://127.0.0.1:8095/health | head -c 400; echo
+  ok=0; for i in $(seq 1 24); do sleep 5; if curl -s -m 10 http://127.0.0.1:8095/health >/tmp/agents-health 2>/dev/null; then ok=1; break; fi; done
+  if [ $ok = 1 ]; then head -c 400 /tmp/agents-health; echo; else echo "agents NOT healthy after 120s"; journalctl -u shakhbat-agents -n 30 --no-pager | tail -30; fi
 fi
 timer() { # name calendar command
 cat > /etc/systemd/system/shakhbat-$1.service <<UNIT
