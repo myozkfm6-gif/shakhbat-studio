@@ -115,13 +115,16 @@ if [ -d /root/up/agents ]; then
   [ -x $D/venv-agents/bin/pip ] || python3 -m venv $D/venv-agents
   $D/venv-agents/bin/pip install -q --upgrade pip >/dev/null
   $D/venv-agents/bin/pip install -q $D/agents-src >/dev/null
+  # أدوات الرؤية (صورة←كرتون، قياس الأسلوب، فيديو←هيكل): MediaPipe يحتاج libEGL. إذا فشلت، الأساس يبقى شغال وتطلع «blocked» بالمختبر
+  apt-get install -y -qq libegl1 libgles2 >/dev/null 2>&1 || true
+  $D/venv-agents/bin/pip install -q "$D/agents-src[vision]" >/dev/null 2>&1 && echo "vision tools installed" || echo "vision tools NOT installed"
   mkdir -p $D/agents-data; chmod 700 $D/agents-data
   [ -f $D/agents.env ] || printf 'AGENT_PROVIDERS=%s\n' "${AGENT_PROVIDERS:-kilo,bunduq,local}" > $D/agents.env
   [ -n "${AGENT_PROVIDERS:-}" ] && sed -i "s/^AGENT_PROVIDERS=.*/AGENT_PROVIDERS=$AGENT_PROVIDERS/" $D/agents.env
   chmod 600 $D/agents.env
   cat > /etc/systemd/system/shakhbat-agents.service <<UNIT
 [Unit]
-Description=Shakhbat agent team (13 agents, one shared model client)
+Description=Shakhbat agent team (21 agents + studio tools, one shared model client)
 After=network-online.target shakhbat-brain.service
 [Service]
 Environment=SHAKHBAT_HOME=$D

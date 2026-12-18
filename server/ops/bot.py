@@ -5,7 +5,7 @@ Commands
   /m              list every chat model (buttons); the pick stays the default
   .<text>         chat with the selected model (e.g. ".كيف الحال يا شخبط")
   /draw <idea>    the agent team draws it now; the server renders it and sends the picture (no app needed)
-  /team <request> the 13-agent team on this server works on it (live progress); a drawing goes to the app
+  /team <request> the 21-agent team on this server works on it (live progress); a drawing goes to the app
   /agents /jobs /cancel   the team, its last jobs, cancel the running one
   photo + caption queue a drawing from a reference photo (caption = what to draw)
   /status /today /clean /help
@@ -19,7 +19,11 @@ HELP = ("أوامر شخبط:\n"
         "/m عرض كل النماذج واختيار الافتراضي\n"
         ".نص  محادثة ويا النموذج المختار (مثال: .كيف الحال يا شخبط)\n"
         "/draw فكرة  الفريق يرسمها هسه ويدزلك الصورة والرسم ضربة ضربة (بدون التطبيق)\n"
-        "/team طلب  فريق الوكلاء (13 وكيل) يشتغل عليه وتشوف التقدم، والرسم يتنفذ بالتطبيق\n"
+        "/team طلب  فريق الوكلاء (21 وكيل) يشتغل عليه وتشوف التقدم، والرسم يتنفذ بالتطبيق\n"
+        "/team سويلي حلقة عن...  مصنع الحلقات: سيناريو ولقطات وكاميرا وتقدير إنتاج، وزر موافقة بالأخير\n"
+        "صورة بوصف «كرتون»  تتحول لرسمة كرتونية بطبقات بنفس شكلها (تنفتح وتنعدل بالاستوديو)\n"
+        "فيديو حركة  يطلع هيكل حركة (مفاصل) لكل إطار ويدزه كتحريك\n"
+        "/lab مختبر المتخصصين: شنو شغال وشنو متوقف وليش\n"
         "/agents الوكلاء وحالتهم  /jobs آخر المهام  /cancel ألغي مهمة الفريق\n"
         "صورة + وصف  يرسم من الصورة المرجعية\n"
         "/status حالة السيرفر  /today إحصائية اليوم  /clean تجربة تنظيف")
@@ -136,7 +140,9 @@ def answer(text, chat):
 TEAM_URL = os.environ.get("AGENTS_URL", "http://127.0.0.1:8095")
 TEAM_AR = {"planner": "المخطط", "art_director": "المخرج الفني", "drawing": "الرسام", "character_bible": "حارس الشخصيات", "animator": "المحرك",
            "storyboard": "الستوري بورد", "background": "الخلفيات", "dialogue": "الحوار", "critic": "الناقد", "researcher": "الباحث",
-           "production": "الإنتاج", "code_engineer": "مهندس الكود", "qa": "ضمان الجودة"}
+           "production": "الإنتاج", "code_engineer": "مهندس الكود", "qa": "ضمان الجودة",
+           "comedy_director": "مخرج الكوميديا", "scene_breakdown": "مقطّع المشاهد", "camera_director": "مدير الكاميرا", "hands": "خبير الأيادي",
+           "physics": "فيزياء الكرتون", "geometry": "عقل الأشكال", "turnaround": "مولّد الزوايا", "world_keeper": "حارس العالم", "continuity": "مدير الاستمرارية"}
 _running = {}
 
 
@@ -148,7 +154,8 @@ def team_api(method, path, body=None, timeout=30):
 
 MEET_ICON = {"supervisor": "🧭", "planner": "📋", "art_director": "🎨", "drawing": "✏️", "critic": "🧐", "animator": "🎞",
              "storyboard": "🎬", "background": "🏞", "dialogue": "💬", "character_bible": "📖", "researcher": "🔎",
-             "production": "📦", "code_engineer": "🛠", "qa": "✅"}
+             "production": "📦", "code_engineer": "🛠", "qa": "✅", "comedy_director": "🤡", "scene_breakdown": "🗂", "camera_director": "🎥",
+             "hands": "✋", "physics": "🏀", "geometry": "📐", "turnaround": "🔄", "world_keeper": "🗺", "continuity": "🧩"}
 
 
 def team(text, chat):
@@ -200,7 +207,77 @@ def team(text, chat):
         rep = r.get("drawing_report") or {}
         st = rep.get("stats") or {}
         body += f"\n\n🎨 {st.get('acts', 0)} أمر رسم على {len(st.get('parts', []))} طبقة ({', '.join(st.get('parts', [])[:10])}). الصورة فوك من محرك البوت (نفس الأوامر والطبقات). وانضاف للتطبيق هم: ينفذه بمحرك التطبيق من تفتحه."
-    send(f"{body}\n\n— {r.get('kind')} • {final.get('status')} • {(r.get('ms') or 0) / 1000:.0f} ث"[:4000])
+    tail = f"\n\n— {r.get('kind')} • {final.get('status')} • {(r.get('ms') or 0) / 1000:.0f} ث"
+    if (r.get("approval") or {}).get("needed"):
+        kb = {"inline_keyboard": [[{"text": "✅ موافق، ابدي الإنتاج", "callback_data": "a|" + jid}], [{"text": "✋ لا، بس احفظ الفكرة", "callback_data": "n|" + jid}]]}
+        api("sendMessage", {"chat_id": chat, "text": (body + tail)[:4000], "reply_markup": json.dumps(kb)})
+    else:
+        send((body + tail)[:4000])
+
+
+def team_upload(path, data, ctype, timeout=180):
+    """رفع ملف (صورة/فيديو) لأدوات الاستوديو بالسيرفر. يرجع (البايتات، نوع المحتوى)."""
+    h = {"Authorization": "Bearer " + key("api.key"), "Content-Type": ctype}
+    r = urllib.request.urlopen(urllib.request.Request(TEAM_URL + path, data, h, method="POST"), timeout=timeout)
+    return r.read(), r.headers.get("Content-Type", "")
+
+
+def tg_file(file_id, tok, limit=20 * 1024 * 1024):
+    f = json.load(urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/getFile?file_id={file_id}", timeout=30))["result"]
+    if f.get("file_size", 0) > limit: raise ValueError("big")
+    return urllib.request.urlopen(f"https://api.telegram.org/file/bot{tok}/{f['file_path']}", timeout=120).read()
+
+
+def send_bytes(chat, data, suffix, kind, cap):
+    import tempfile
+    from tg import send_file
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as f:
+        f.write(data); path = f.name
+    try:
+        return send_file(chat, path, kind, cap)
+    finally:
+        os.remove(path)
+
+
+def photo_cartoon(file_id, tok, chat):
+    """صورة ← كرتون بطبقات (السيرفر يحسبها، بدون نموذج): يدز الأصل محول ويا عدد الطبقات والألوان."""
+    try:
+        data = tg_file(file_id, tok)
+        meta = json.loads(team_upload("/v1/media/photo-cartoon?colors=10", data, "image/jpeg")[0])
+        png = team_upload("/v1/media/photo-cartoon?colors=10&format=png", data, "image/jpeg")[0]
+    except urllib.error.HTTPError as e:
+        send(f"⚠️ ما تحولت الصورة: {e.read()[:200].decode('utf-8', 'ignore')}"); return
+    except Exception as e:
+        send(f"⚠️ ما تحولت الصورة ({type(e).__name__})"); return
+    st = meta.get("stats", {}); pal = " ".join(p["hex"] for p in meta.get("palette", [])[:8])
+    send_bytes(chat, png, ".png", "photo", f"🖍 صورتك ككرتون: {len(meta.get('actions', []))} أمر رسم على طبقات: {', '.join(st.get('layers', []))}\n"
+               f"الأبعاد نفس الأصل ({meta.get('source', {}).get('width')}×{meta.get('source', {}).get('height')})، الخط {meta.get('line', {}).get('color')} بحجم {meta.get('line', {}).get('size')}\nالألوان: {pal}")
+
+
+def video_pose(file_id, tok, chat):
+    """فيديو حركة بشرية ← هيكل حركة 2D (MediaPipe على السيرفر) ← تحريك بمحرك البوت."""
+    send("🦴 دا أطلع هيكل الحركة من الفيديو…")
+    try:
+        data = tg_file(file_id, tok)
+        sk = json.loads(team_upload("/v1/media/pose?frames=24&fps=8", data, "video/mp4", timeout=300)[0])
+        gif = team_upload("/v1/render", json.dumps({"actions": sk["actions"], "kind": "anim"}).encode(), "application/json")[0]
+    except urllib.error.HTTPError as e:
+        send(f"⚠️ ما طلع الهيكل: {e.read()[:200].decode('utf-8', 'ignore')}"); return
+    except Exception as e:
+        send(f"⚠️ ما طلع الهيكل ({type(e).__name__})"); return
+    send_bytes(chat, gif, ".gif", "animation", f"🦴 هيكل الحركة: {len(sk.get('frames', []))} إطار من {sk.get('frames_checked')} انفحص، "
+               f"عظام: {', '.join(sk.get('bones', []))}. ينفتح بالاستوديو كطبقات وتكدر تعدله.")
+
+
+def specialists_text():
+    try: r = team_api("GET", "/v1/specialists")
+    except Exception as e: return f"⚠️ ({type(e).__name__})"
+    icon = {"active": "🟢", "substitute": "🟡", "blocked": "🔴", "reference": "⚪"}
+    rows = [f"{icon.get(s['status'], '•')} {s['name']} — {s['status']}" + (f": {s['why'][:110]}" if s.get("why") else "") for s in r["specialists"] if s["group"] != "studio"]
+    tools = "، ".join(s["name"] for s in r["specialists"] if s["group"] == "studio" and s["status"] == "active")
+    res = r.get("resources", {})
+    return ("🧪 مختبر المتخصصين\n🟢 شغال  🟡 بديل خفيف شغال  🔴 متوقف (موارد/ترخيص)  ⚪ مرجع بس\n\n" + "\n".join(rows) +
+            f"\n\n🛠 أدوات الاستوديو الشغالة: {tools}\n💾 رام متاحة: {res.get('mem_available_mb')} م.ب • حمل: {res.get('load')}")[:4000]
 
 
 def team_render(jid, chat, text):
@@ -271,7 +348,20 @@ def handle(x, tok, chat):
     cb = x.get("callback_query")
     if cb:
         if str(cb.get("message", {}).get("chat", {}).get("id")) != chat: return
-        mid = cb.get("data", "")[2:]; names = dict(models())
+        data = cb.get("data", "")
+        if data[:2] in ("a|", "n|"):   # موافقة/رفض حلقة من مصنع الحلقات
+            jid = data[2:]
+            api("answerCallbackQuery", {"callback_query_id": cb["id"], "text": "تمام"})
+            api("editMessageReplyMarkup", {"chat_id": chat, "message_id": cb.get("message", {}).get("message_id"), "reply_markup": json.dumps({"inline_keyboard": []})})
+            try:
+                r = team_api("POST", f"/v1/jobs/{jid}/approve", {"start": data[0] == "a", "save_memory": True}, timeout=60)
+                send(f"✅ انحفظ بذاكرة العالم {r.get('memory_saved', 0)} عنصر." + (f"\n🎬 بدأت {len(r.get('jobs', []))} لقطة بالطابور؛ كل لقطة تنرسم وتنضاف للتطبيق." if r.get("jobs") else ""))
+                for j in r.get("jobs", []):
+                    enqueue({"type": "team_draw", "job": j, "text": "لقطة من الحلقة"})
+            except Exception as e:
+                send(f"⚠️ ما انحفظت الموافقة ({type(e).__name__})")
+            return
+        mid = data[2:]; names = dict(models())
         # زر قديم أو اسم مقطوع: نطابق بالبداية، والنموذج المحلي ينقبل دائماً
         if mid not in names:
             mid = next((k for k in names if k.startswith(mid) or (mid.startswith("local:") and k.startswith("local:"))), mid)
@@ -286,6 +376,13 @@ def handle(x, tok, chat):
         return
     m = x.get("message") or {}
     if str(m.get("chat", {}).get("id")) != chat: return   # not the owner: ignore silently
+    vid = m.get("video") or m.get("animation") or ((m.get("document") or {}) if str((m.get("document") or {}).get("mime_type", "")).startswith("video/") else None)
+    if vid:
+        import threading
+        threading.Thread(target=video_pose, args=(vid["file_id"], tok, chat), daemon=True).start(); return
+    if m.get("photo") and (m.get("caption") or "").strip().lower().startswith(("كرتون", "/cartoon", "cartoon", "حول", "حوّل")):
+        import threading
+        threading.Thread(target=photo_cartoon, args=(m["photo"][-1]["file_id"], tok, chat), daemon=True).start(); return
     if m.get("photo"):
         cap = (m.get("caption") or "").strip() or "ارسم هذي الصورة بأسلوب كرتوني"
         try:
@@ -317,6 +414,7 @@ def handle(x, tok, chat):
             import threading
             threading.Thread(target=team, args=(q, chat), daemon=True).start()
     elif t == "/agents": send(team_status())
+    elif t == "/lab": send(specialists_text())
     elif t == "/jobs": send(team_jobs())
     elif t == "/cancel":
         jid = _running.get(chat)

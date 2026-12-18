@@ -7,7 +7,7 @@
  - /rag/search?q=..&k=5 : returns the passages and their sources.
  - /events (POST)       : the app reports finished drawings/videos (for Telegram counts/alerts).
  - /health              : model + index state.
- - /team/...            : خادم وكلاء شخبط (13 وكيل، server/agents) على 127.0.0.1:8095، بنفس المفتاح.
+ - /team/...            : خادم وكلاء شخبط (21 وكيل + أدوات الاستوديو، server/agents) على 127.0.0.1:8095، بنفس المفتاح.
 Auth: Bearer key from /opt/shakhbat/api.key. The model itself listens on 127.0.0.1 only."""
 import base64, gzip, json, math, os, re, sys, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -190,9 +190,11 @@ class H(BaseHTTPRequestHandler):
         path = u.path[len("/team"):] or "/"
         if path != "/health" and not self._auth(): return
         n = int(self.headers.get("Content-Length", "0") or 0)
-        if n > 512 * 1024: return self._send(413, {"error": "too large"})
+        media = path.startswith("/v1/media/")   # رفع صورة/فيديو لأدوات الاستوديو: حد أكبر ونمرر نوع الملف
+        if n > (24 * 1024 * 1024 if media else 512 * 1024): return self._send(413, {"error": "too large"})
         data = self.rfile.read(n) if n else None
-        h = {"Content-Type": "application/json", "Authorization": "Bearer " + KEY,
+        ct = (self.headers.get("Content-Type") or "application/json") if media else "application/json"
+        h = {"Content-Type": ct, "Authorization": "Bearer " + KEY,
              "X-Forwarded-For": self.client_address[0]}
         q = ("?" + u.query) if u.query else ""
         try:
