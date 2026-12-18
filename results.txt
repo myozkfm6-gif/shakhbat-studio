@@ -1,0 +1,6 @@
+  mem start:  TOTAL PSS: 46419 TOTAL RSS: 161220 TOTAL SWAP (KB): 0
+== 01-idea: هلا شخبط، أريد بطريق كيوت لابس نظارة شمسية ووشاح أحمر
+   llm fail provider=kilo status=0 السيرفر ما رد بالوقت المحدد (SocketTimeoutException)
+== 02-start: ابدأ
+   llm fail provider=kilo status=0 السيرفر ما رد بالوقت المحدد (SocketTimeoutException)
+   llm fail provider=kilo status=0 السيرفر ما رد بالوقت المحدد (SocketTimeoutException)
