@@ -314,10 +314,10 @@ async def media_style(request: Request, name: str = "أسلوب جديد", save:
 
 
 @app.post("/v1/media/photo-cartoon", dependencies=[Depends(auth)])
-async def media_photo(request: Request, colors: int = 10, style: str = "episode_ref", format: str = "json", as_job: bool = False):
+async def media_photo(request: Request, colors: int = 10, style: str = "episode_ref", format: str = "json", as_job: bool = False, mode: str = "cartoon"):
     data = await _body(request, ("image/",))
     try:
-        r = await asyncio.to_thread(specialists.guarded, "photo_cartoon", studio.photo_to_cartoon, data, colors, style)
+        r = await asyncio.to_thread(specialists.guarded, "photo_cartoon", studio.photo_to_cartoon, data, colors, style, 140, mode)
     except (ValueError, OSError) as e:
         raise HTTPException(400, f"ما انقرت الصورة: {e}")
     if format == "png":
@@ -581,7 +581,7 @@ async def pixel_render(body: dict):
 
 
 @app.post("/v1/media/video-cartoon", dependencies=[Depends(auth)])
-async def media_video_cartoon(request: Request, frames: int = 8, colors: int = 10, style: str = "episode_ref", as_job: bool = False):
+async def media_video_cartoon(request: Request, frames: int = 8, colors: int = 10, style: str = "episode_ref", as_job: bool = False, mode: str = "cartoon"):
     """فيديو مرجعي ← تحريك كرتوني بمحرك الرسم الرئيسي (غير البكسل): كل إطار يتحول لطبقات كرتون، إطار بإطار (frame_new)."""
     from app import pixel as PX
     data = await _body(request, ("video/", "application/octet-stream"))
@@ -589,19 +589,21 @@ async def media_video_cartoon(request: Request, frames: int = 8, colors: int = 1
         ims, dur = await asyncio.to_thread(PX.video_frames, data, max(2, min(12, frames)), 6.0, 520)
     except ValueError as e:
         raise HTTPException(400, str(e))
+    if mode not in studio.PHOTO_MODES:
+        raise HTTPException(400, f"أسلوب «{mode}» مو موجود؛ المتوفر: {', '.join(studio.PHOTO_MODES)}")
 
     def work():
         acts, layers = [], set()
         for i, im in enumerate(ims):
             b = io.BytesIO(); im.convert("RGB").save(b, "PNG")
-            r = studio.photo_to_cartoon(b.getvalue(), colors, style, max_shapes=70)
+            r = studio.photo_to_cartoon(b.getvalue(), colors, style, max_shapes=70, mode=mode)
             if i > 0:
                 acts.append({"t": "frame_new"})
             acts += [a for a in r["actions"] if a.get("t") != "detail_lines"][:250]
             layers |= set(r["stats"]["layers"])
         return acts, sorted(layers)
     acts, layers = await asyncio.to_thread(specialists.guarded, "video_cartoon", work)
-    say = f"حولت الفيديو ({dur:.1f} ث) لـ{len(ims)} إطار كرتون بطبقات ({', '.join(layers)}). كل إطار ينعدل بالاستوديو."
+    say = f"حولت الفيديو ({dur:.1f} ث) لـ{len(ims)} إطار {studio.PHOTO_MODES[mode]} بطبقات ({', '.join(layers)}). كل إطار ينعدل بالاستوديو."
     r = {"actions": acts, "frames": len(ims), "layers": layers, "say": say}
     if as_job:
         r["job_id"] = _tool_job("video_cartoon", "فيديو ← كرتون", say, acts).id

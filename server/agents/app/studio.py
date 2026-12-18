@@ -157,7 +157,10 @@ def _dense(poly: list[list[float]], cap: int) -> list[list[float]]:
 
 
 
-def photo_to_cartoon(data: bytes, colors: int = 10, style_id: str | None = "episode_ref", max_shapes: int = 140) -> dict[str, Any]:
+PHOTO_MODES = {"cartoon": "كرتون بألوان مسطحة", "lineart": "خطوط حبر بدون ألوان", "sketch": "سكتش رصاص"}
+
+
+def photo_to_cartoon(data: bytes, colors: int = 10, style_id: str | None = "episode_ref", max_shapes: int = 140, mode: str = "cartoon") -> dict[str, Any]:
     """يحول صورة لرسمة كرتونية بأوامر المحرك: كل منطقة لون مسطح (fill) بطبقات حسب الحجم، وحدود الأشكال خطوط بأسلوب الحلقة.
     الشكل مأخوذ من الصورة نفسها (حدود المناطق)، فالأبعاد والنسب تبقى مثل الأصل."""
     import cv2
@@ -206,8 +209,13 @@ def photo_to_cartoon(data: bytes, colors: int = 10, style_id: str | None = "epis
     actions: list[dict] = []
     base = int(np.bincount(labels.ravel(), minlength=k).argmax())   # أرضية بلون المنطقة الأكبر حتى ما تطلع فراغات بيضاء
     actions.append({"t": "part", "name": "base", "label": "الأرضية"})
-    actions.append({"t": "fill", "pts": [P(0, 0), P(w, 0), P(w, h), P(0, h)], "color": hexc(rgb_centers[base])})
-    for name, ok in bands:
+    if mode not in PHOTO_MODES:
+        raise ValueError(f"أسلوب «{mode}» مو موجود؛ المتوفر: {', '.join(PHOTO_MODES)}")
+    flat = mode == "cartoon"
+    if not flat:   # خطوط بس: ورقة بيضاء، والحبر أسود، والسكتش رصاص رمادي رفيع (≤5 بكسل)
+        line_col, line_w = ("#1A1A1A", 6) if mode == "lineart" else ("#4A4A4A", 3)
+    actions.append({"t": "fill", "pts": [P(0, 0), P(w, 0), P(w, h), P(0, h)], "color": hexc(rgb_centers[base]) if flat else "#FFFFFF"})
+    for name, ok in (bands if flat else []):
         group = [s for s in shapes if ok(s[0])]
         if not group:
             continue
@@ -217,7 +225,7 @@ def photo_to_cartoon(data: bytes, colors: int = 10, style_id: str | None = "epis
     outlines = [s for s in shapes if s[0] >= total * 0.0015][: max(0, 180 - len(actions) - 2)]
     if outlines:
         actions.append({"t": "part", "name": "outline", "label": "الخطوط"})
-        actions.append({"t": "brush", "tool": "pen", "color": line_col, "size": line_w, "opacity": 1})
+        actions.append({"t": "brush", "tool": "pen" if mode != "sketch" else "pencil", "color": line_col, "size": line_w, "opacity": 1 if mode != "sketch" else 0.85})
         for area, ci, ap in outlines:
             pts = [P(x, y) for x, y in ap]
             actions.append({"t": "line", "pts": pts + [pts[0]], "closed": False, "taper": False})
@@ -239,7 +247,7 @@ def photo_to_cartoon(data: bytes, colors: int = 10, style_id: str | None = "epis
         cand.sort(key=lambda c: -c[0])
         if cand:
             actions.append({"t": "part", "name": "detail_lines", "label": "خطوط التفاصيل"})
-            actions.append({"t": "brush", "tool": "pen", "color": line_col, "size": style["line"].get("detail_size", 3), "opacity": 1})
+            actions.append({"t": "brush", "tool": "pen" if mode != "sketch" else "pencil", "color": line_col, "size": style["line"].get("detail_size", 3) if flat else max(2, line_w - 2), "opacity": 1 if mode != "sketch" else 0.7})
             for ln, pl in cand[:room]:
                 pts = [P(x, y) for x, y in pl]
                 if len(pts) > 150:
@@ -249,7 +257,7 @@ def photo_to_cartoon(data: bytes, colors: int = 10, style_id: str | None = "epis
     counts = np.bincount(labels.ravel(), minlength=k)
     palette = [{"hex": hexc(rgb_centers[ci]), "share": round(float(counts[ci]) / total, 3)} for ci in used]
     palette.sort(key=lambda p: -p["share"])
-    return {"actions": actions, "palette": palette, "line": {"color": line_col, "size": line_w},
+    return {"actions": actions, "palette": palette if flat else [], "mode": mode, "line": {"color": line_col, "size": line_w},
             "source": {"width": w0, "height": h0, "aspect": round(w0 / h0, 4)},
             "stats": {"shapes": len(shapes), "outlines": len(outlines), "layers": [a["name"] for a in actions if a["t"] == "part"]}}
 

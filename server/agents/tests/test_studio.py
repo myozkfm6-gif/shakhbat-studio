@@ -239,3 +239,19 @@ def test_animator_plan_trimmed_to_8_keyframes():
     assert t["frames"][0]["pose"] == "p0" and t["frames"][-1]["pose"] == "p12"
     assert [f["index"] for f in t["frames"]] == list(range(8))
     assert trim_frames({"frames": [1, 2, 3]})["frames"] == [1, 2, 3]
+
+
+def test_photo_styles_lineart_and_sketch_have_no_colour_fills():
+    from app import protocol
+    for mode, tool in (("lineart", "pen"), ("sketch", "pencil")):
+        r = studio.photo_to_cartoon(_photo(), colors=6, mode=mode)
+        fills = [a for a in r["actions"] if a["t"] == "fill"]
+        assert len(fills) == 1 and fills[0]["color"] == "#FFFFFF"      # ورقة بيضاء بس
+        brushes = [a for a in r["actions"] if a["t"] == "brush"]
+        assert brushes and all(b["tool"] == tool for b in brushes)
+        if mode == "sketch":
+            assert all(b["size"] <= 5 for b in brushes)
+        assert r["mode"] == mode and r["palette"] == []
+        protocol.check({"actions": r["actions"]})                     # أوامر صالحة للمحرك
+    with pytest.raises(ValueError):
+        studio.photo_to_cartoon(_photo(), mode="oil")

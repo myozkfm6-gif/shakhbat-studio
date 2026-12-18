@@ -69,8 +69,8 @@ class TeamClient(baseUrl: String, private val key: String, private val transport
     fun styles(): List<JObj> = call("GET", "/v1/styles").objs("styles")
     fun style(id: String): JObj = call("GET", "/v1/styles/$id")
     /** صورة ← رسمة كرتونية بطبقات؛ ترجع مهمة جاهزة تنفتح بالاستوديو مثل أي مهمة فريق. */
-    fun photoCartoon(image: ByteArray, colors: Int = 10, style: String = "episode_ref"): JObj =
-        call("POST", "/v1/media/photo-cartoon?as_job=true&colors=$colors&style=$style", mapOf("data_b64" to java.util.Base64.getEncoder().encodeToString(image)), 120_000)
+    fun photoCartoon(image: ByteArray, colors: Int = 10, style: String = "episode_ref", mode: String = "cartoon"): JObj =
+        call("POST", "/v1/media/photo-cartoon?as_job=true&colors=$colors&style=$style&mode=$mode", mapOf("data_b64" to java.util.Base64.getEncoder().encodeToString(image)), 120_000)
     /** فيديو حركة بشرية ← هيكل حركة (مفاصل لكل إطار) كمهمة رسم جاهزة. */
     fun pose(video: ByteArray, frames: Int = 24): JObj =
         call("POST", "/v1/media/pose?as_job=true&frames=$frames", mapOf("data_b64" to java.util.Base64.getEncoder().encodeToString(video)), 300_000)
@@ -83,14 +83,19 @@ class TeamClient(baseUrl: String, private val key: String, private val transport
     fun pixelVideo(video: ByteArray, size: Int = 48, colors: Int = 12, frames: Int = 10, fps: Int = 8, inPlace: Boolean = true): JObj =
         call("POST", "/v1/pixel/video?size=$size&colors=$colors&frames=$frames&fps=$fps&in_place=$inPlace", mapOf("data_b64" to b64(video)), 300_000)
     /** فيديو ← إطارات كرتون مسطح بطبقات (مو بكسل) كمهمة تنفتح بالاستوديو. */
-    fun videoCartoon(video: ByteArray, frames: Int = 8, colors: Int = 10, style: String = "episode_ref"): JObj =
-        call("POST", "/v1/media/video-cartoon?as_job=true&frames=$frames&colors=$colors&style=$style", mapOf("data_b64" to b64(video)), 300_000)
+    fun videoCartoon(video: ByteArray, frames: Int = 8, colors: Int = 10, style: String = "episode_ref", mode: String = "cartoon"): JObj =
+        call("POST", "/v1/media/video-cartoon?as_job=true&frames=$frames&colors=$colors&style=$style&mode=$mode", mapOf("data_b64" to b64(video)), 300_000)
     /** مفتش دقة البكسل على السيرفر (ref اختياري للمقارنة بالمرجع). */
     fun pixelInspect(docJson: String, refJson: String? = null): JObj =
         call("POST", "/v1/pixel/inspect", mapOf("doc" to Json.parse(docJson), "ref" to refJson?.let(Json::parse)), 60_000)
     /** فيديو MP4 من مستند البكسل (يتكرر لحد المدة). */
     fun pixelMp4(docJson: String, seconds: Double = 4.0, size: Int = 720): ByteArray =
         java.util.Base64.getDecoder().decode(call("POST", "/v1/pixel/render", mapOf("doc" to Json.parse(docJson), "format" to "mp4", "seconds" to seconds, "size" to size, "b64" to true), 300_000).str("data_b64"))
+    /** فيديو عنوان متحرك (موشن غرافيك): عنوان + سطر + رسمة البكسل تنط. يرجع MP4. */
+    fun motionTitle(title: String, subtitle: String = "", pixelJson: String? = null, seconds: Double = 4.0): ByteArray {
+        val comp = call("POST", "/v1/motion/title", mapOf("title" to title, "subtitle" to subtitle, "pixel" to pixelJson?.let(Json::parse), "seconds" to seconds), 30_000)
+        return java.util.Base64.getDecoder().decode(call("POST", "/v1/motion/render", mapOf("comp" to comp.m, "b64" to true), 300_000).str("data_b64"))
+    }
     fun memory(project: String): JObj = call("GET", "/v1/projects/${enc(project)}/memory")
     fun setStyle(project: String, style: String?): JObj = call("PUT", "/v1/projects/${enc(project)}/style", mapOf("style" to style))
     fun approve(jobId: String, start: Boolean = true): JObj = call("POST", "/v1/jobs/$jobId/approve", mapOf("start" to start), 60_000)

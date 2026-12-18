@@ -166,10 +166,39 @@ LIKENESS = ("إنت مفتش رسم بكسل صارم. هذي رسمة على ش
             '{{"looks_like":true/false,"seen":"شنو يبين","missing":["الأجزاء الناقصة أو الغلط"],"fix":"شنو يصلح الرسام بجملة"}}')
 
 
+# الملامح الي تخلي الشكل ينقرا حتى بشبكة صغيرة. تنضاف لطلب الرسام ولقائمة فحص الشبه.
+ANATOMY = {
+    ("بزون", "قط", "قطة", "cat", "kitten"): "أذنين مثلثات مدببة فوق الراس، شوارب خطوط على الخدين، عيون بيضوية، ذيل طويل منحني، راس أصغر من الجسم وفوقه",
+    ("كلب", "جرو", "dog", "puppy"): "خطم بارز للأمام وأنف غامق بطرفه، أذن متدلية أو واقفة، ذيل، أربع أرجل",
+    ("ضفدع", "frog", "toad"): "راس عريض مسطح بدون رقبة وبدون أذنين، عيون كبيرة بارزة فوق الراس، فم عريض خط أفقي، أرجل خلفية طويلة مطوية على الجانبين، جلد أملس",
+    ("بوم", "owl"): "جسم بيضوي، عيون كبيرة مدورة دوائر، منقار مثلث صغير بين العيون، خصلتين ريش فوق الراس، جناحين على الجانبين، أقدام صغيرة",
+    ("طير", "عصفور", "bird"): "منقار مدبب، جناح، ذيل ريش، رجلين رفيعة",
+    ("سمك", "fish"): "جسم بيضوي أفقي، زعنفة ذيل مثلثة، عين واحدة جانبية، زعانف صغيرة",
+    ("أرنب", "ارنب", "rabbit", "bunny"): "أذنين طوال جداً واقفة فوق الراس، ذيل كرة صغير، أسنان أمامية",
+    ("دب", "bear"): "أذنين صغار مدورة، خطم قصير، جسم ثقيل",
+    ("دجاج", "chicken", "hen"): "عرف أحمر فوق الراس، منقار أصفر، دلاية حمرة تحت المنقار، جسم مدور، رجلين صفر",
+    ("فار", "فأر", "mouse"): "أذنين كبار مدورة، خطم مدبب، ذيل رفيع طويل",
+    ("سلحف", "turtle"): "صدفة مقببة بنقشة، راس صغير طالع، أربع أرجل قصيرة",
+    ("فيل", "elephant"): "خرطوم طويل، أذنين كبار عريضة، أرجل غليظة",
+    ("أسد", "اسد", "lion"): "لبدة شعر حول الراس، ذيل بطرفه خصلة",
+    ("حصان", "horse"): "رقبة طويلة، راس طويل، عرف شعر، حوافر، ذيل شعر",
+    ("بطريق", "penguin"): "جسم أسود وبطن أبيض، منقار برتقالي، أقدام برتقالية، جناحين قصار",
+    ("سيارة", "car"): "جسم أفقي، عجلتين دوائر غامقة تحت، شبابيك، ضوء أمامي",
+    ("بيت", "house"): "مربع وفوقه سقف مثلث، باب، شباك",
+    ("شجر", "tree"): "جذع بني عمودي، تاج أوراق أخضر مدور فوقه",
+}
+
+
+def anatomy_for(msg: str) -> str:
+    low = msg.lower()
+    return "؛ ".join(v for ks, v in ANATOMY.items() if any(k in low for k in ks))
+
+
 async def likeness(client: ModelClient, msg: str, doc: P.PixelDoc) -> dict | None:
     """فحص الشبه بالنموذج (المفتش المحلي يفحص النظافة بس، مو إذا القطة قطة)."""
     try:
-        raw, prov = await client.complete("pixel_inspector", "رد بـJSON بس.", [{"role": "user", "content": LIKENESS.format(msg=msg[:300], grid=ascii_view(doc))}], 400, 0.1)
+        raw, prov = await client.complete("pixel_inspector", "رد بـJSON بس.", [{"role": "user", "content": LIKENESS.format(msg=msg[:300], grid=ascii_view(doc)) +
+                                           (f"\nقائمة الملامح اللازمة (إذا وحدة ناقصة looks_like=false): {anatomy_for(msg)}" if anatomy_for(msg) else "")}], 400, 0.1)
         o = _json(raw)
         return {"looks_like": bool(o.get("looks_like")), "seen": str(o.get("seen", ""))[:160], "missing": [str(x)[:60] for x in (o.get("missing") or [])][:6],
                 "fix": str(o.get("fix", ""))[:200], "provider": prov}
@@ -183,16 +212,19 @@ async def run_pixel(payload: dict, client: ModelClient, emit: Callable[[dict], N
     msg = str(payload.get("message", ""))
     size = int(payload.get("size") or wanted_size(msg))
     cur = P.PixelDoc.from_json(payload["doc"]) if isinstance(payload.get("doc"), dict) and payload["doc"].get("frames") else None
-    want_anim = bool(re.search(r"حرك|تحريك|يمشي|يركض|ينط|يقفز|يرمش|يلوح|متحرك|animation|walk|run|jump|gif|فيديو", msg, re.I)) or int(payload.get("frames") or 0) > 1
+    want_anim = bool(re.search(r"حرك|تحريك|يتنفس|يرقص|يطير|يسبح|يدور|يتحرك|breath|dance|fly|يمشييركض|ينط|يقفز|يرمش|يلوح|متحرك|animation|walk|run|jump|gif|فيديو", msg, re.I)) or int(payload.get("frames") or 0) > 1
     system = SYSTEM + ("\n\n" + ANIM if want_anim else "")
     hist = [{"role": r, "content": str(c)[:800]} for r, c in (payload.get("history") or [])[-6:] if r in ("user", "assistant")]
     user = f"الطلب: {msg}\nحجم الشبكة المطلوب: {size}×{size}" + (f"\nالإطارات المطلوبة: {payload.get('frames')}" if payload.get("frames") else "")
+    if anatomy_for(msg) and cur is None:
+        user += f"\nالملامح الي لازم تبين حتى ينعرف الشكل: {anatomy_for(msg)}. ارسمها بالبلان كأجزاء."
     if cur is not None:
         user += "\nهذي الرسمة الحالية (عدل عليها بس، لا تعيدها):\n" + ascii_view(cur)
     steps, meeting = [], []
     emit({"type": "plan", "agents": ["pixel_artist", "pixel_inspector"], "kind": "pixel"})
     msgs = hist + [{"role": "user", "content": user}]
     doc, built, o, report = None, {}, {}, {}
+    best = None   # أحسن محاولة: الي تشبه المطلوب أولاً، بعدين الأعلى درجة
     for attempt in range(3):
         agent = "pixel_artist"
         emit({"type": "agent_start", "agent": agent, "attempt": attempt})
@@ -208,6 +240,8 @@ async def run_pixel(payload: dict, client: ModelClient, emit: Callable[[dict], N
         if attempt > 0 and doc is not None:
             o = {**o, "outline": o.get("outline", True)}
         doc, built = build(base if base is not None else None, o, size)
+        if not want_anim and cur is None and len(doc.frames) > 1 and all(doc.flat(i) == doc.flat(0) for i in range(len(doc.frames))):
+            doc.frames = doc.frames[:1]   # إطارات كلها نفس الشي وما انطلب تحريك: إطار واحد بدل التكرار
         report = P.inspect(doc)
         say = str(o.get("say", ""))[:300]
         steps.append({"agent": agent, "ok": True, "ms": int((time.monotonic() - ta) * 1000), "provider": prov,
@@ -220,7 +254,7 @@ async def run_pixel(payload: dict, client: ModelClient, emit: Callable[[dict], N
         meeting.append(ins); emit({"type": "agent_done", "agent": "pixel_inspector", "ok": True, "chat": ins["text"]})
         steps.append({"agent": "pixel_inspector", "ok": True, "ms": 0, "provider": "local-tool", "output": report})
         like = None
-        if cur is None and report["ok"] and attempt < 2:
+        if cur is None and report["ok"]:
             tl = time.monotonic()
             like = await likeness(client, msg, doc)
             if like is not None:
@@ -231,6 +265,9 @@ async def run_pixel(payload: dict, client: ModelClient, emit: Callable[[dict], N
                     report["issues"] = report["issues"] + [{"k": "likeness", "why": f"الرسمة ما تشبه المطلوب (يبين: {like['seen']}). ناقص: {'، '.join(like['missing']) or '—'}. {like['fix']}"}]
                     line = {"agent": "pixel_inspector", "name_ar": "مفتش البكسل", "text": "ما تشبه المطلوب بعد: " + (like["fix"] or "، ".join(like["missing"]))}
                     meeting.append(line); emit({"type": "agent_done", "agent": "pixel_inspector", "ok": True, "chat": line["text"]})
+        rank = (bool(like is None or like["looks_like"]), report["score"])
+        if best is None or rank > best[0]:
+            best = (rank, doc, built, o, report)
         if report["ok"] and report["score"] >= 0.8 and not built["rejected"]:
             break
         if attempt < 2:
@@ -238,6 +275,8 @@ async def run_pixel(payload: dict, client: ModelClient, emit: Callable[[dict], N
             msgs = msgs + [{"role": "assistant", "content": json.dumps({**o, "ops": f"[{len(o.get('ops') or [])} أمر]"}, ensure_ascii=False)[:600]},
                            {"role": "user", "content": FIX + "\n\n" + ascii_view(doc) + "\n\nتقرير المفتش: " +
                             json.dumps({"issues": report["issues"], "scores": report["scores"], "rejected": built["rejected"][:5]}, ensure_ascii=False)}]
+    if best is not None:
+        _, doc, built, o, report = best
     if doc is None:
         return {"kind": "pixel", "status": "failed", "reply": "ما كدرت أرسم، النموذج ما رجّع أوامر مفهومة.", "steps": steps, "meeting": meeting}
     say = str(o.get("say") or "خلصت الرسمة.")

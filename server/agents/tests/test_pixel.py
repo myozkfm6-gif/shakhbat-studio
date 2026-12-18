@@ -314,3 +314,12 @@ def test_motion_composer_renders_mp4_and_preview(api):
     assert t.json()["format"] == "shakhbat.motion.v1"
     bad = api.post("/v1/motion/render", json={"comp": {"clips": [{"type": "nope"}]}}, headers=H)
     assert bad.status_code == 400
+
+
+def test_anatomy_hints_reach_artist_and_likeness():
+    from app import pixel_agent
+    assert "شوارب" in pixel_agent.anatomy_for("ارسم بزونة برتقالية") and "عيون كبيرة بارزة" in pixel_agent.anatomy_for("ضفدع أصفر")
+    assert pixel_agent.anatomy_for("ارسم شي غريب") == ""
+    f = _fake([DOG], like=[{"looks_like": True, "seen": "بزونة", "missing": [], "fix": ""}])
+    asyncio.run(pixel_agent.run_pixel({"message": "ارسم بزونة بكسل 16"}, ModelClient([], f)))
+    assert any("شوارب" in str(c) for c in f.calls)

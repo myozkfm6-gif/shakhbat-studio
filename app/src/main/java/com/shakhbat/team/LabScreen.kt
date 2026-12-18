@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.mersam.android.ai.ProviderStore
 import com.mersam.android.diag.ErrorCenter
 import com.mersam.android.ui.Card
+import com.mersam.android.ui.Chip
 import com.mersam.android.ui.LIcon
 import com.mersam.android.ui.LocalPal
 import com.mersam.android.ui.PrimaryButton
@@ -59,6 +60,8 @@ private val STATUS = mapOf(
     "active" to (0xFF16A34A to "شغال"), "substitute" to (0xFFCA8A04 to "بديل خفيف شغال"),
     "blocked" to (0xFFDC2626 to "متوقف"), "reference" to (0xFF6B7280 to "مرجع بس"),
 )
+/** أساليب تحويل الصورة/الفيديو (نفس أسماء السيرفر studio.PHOTO_MODES). */
+val LAB_MODES = linkedMapOf("cartoon" to "كرتون ملون", "lineart" to "خطوط حبر", "sketch" to "سكتش رصاص")
 private val GROUPS = listOf("studio" to "أدوات الاستوديو", "vision" to "الرؤية", "memory" to "الذاكرة", "audio" to "الصوت", "engineering" to "الهندسة")
 
 fun parseLab(o: JObj): Pair<List<LabItem>, String> {
@@ -94,6 +97,7 @@ fun LabScreen(onOpenStudio: () -> Unit = {}) {
     var note by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val tests = remember { mutableStateMapOf<String, String>() }
+    var mode by remember { mutableStateOf("cartoon") }
 
     fun reload() {
         val tc = client ?: return
@@ -109,19 +113,20 @@ fun LabScreen(onOpenStudio: () -> Unit = {}) {
         val tc = client ?: return
         if (uri == null) return
         scope.launch {
-            busy = if (kind == "photo") "دا أحول الصورة لكرتون بطبقات…" else "دا أطلع هيكل الحركة من الفيديو…"; note = null
+            busy = when (kind) { "photo" -> "دا أحول الصورة (${LAB_MODES[mode]})…"; "anim" -> "دا أحول الفيديو لتحريك إطار بإطار (${LAB_MODES[mode]})… ياخذ دقيقة أو دقيقتين"; else -> "دا أطلع هيكل الحركة من الفيديو…" }; note = null
             runCatching {
                 withContext(Dispatchers.IO) {
                     val limit = if (kind == "photo") 15L shl 20 else 17L shl 20
                     val bytes = ctx.contentResolver.openInputStream(uri)?.use { s -> s.readNBytesCompat(limit + 1) } ?: error("ما انقرى الملف")
                     require(bytes.size <= limit) { "الملف أكبر من ${limit shr 20} م.ب" }
-                    if (kind == "photo") tc.photoCartoon(bytes) else tc.pose(bytes)
+                    when (kind) { "photo" -> tc.photoCartoon(bytes, mode = mode); "anim" -> tc.videoCartoon(bytes, mode = mode); else -> tc.pose(bytes) }
                 }
             }.onSuccess { r ->
                 val job = r.str("job_id")
-                val title = if (kind == "photo") "صورة ← كرتون" else "فيديو ← هيكل حركة"
+                val title = when (kind) { "photo" -> "صورة ← ${LAB_MODES[mode]}"; "anim" -> "فيديو ← تحريك (${LAB_MODES[mode]})"; else -> "فيديو ← هيكل حركة" }
                 com.shakhbat.app.ArtistSession.get(ctx, "studio").sendTeamJob(job, title)
-                note = if (kind == "photo") {
+                note = if (kind == "anim") "✓ ${r.int("frames")} إطار بطبقات (${r.list("layers").joinToString("، ")}). انضافت للوحة شخبط؛ كل إطار ينعدل."
+                else if (kind == "photo") {
                     val st = r.obj("stats")
                     "✓ تحولت: ${r.list("actions").size} أمر رسم على ${st?.list("layers")?.size ?: 0} طبقات، بنفس أبعاد الصورة. انضافت للوحة شخبط."
                 } else "✓ ${r.list("frames").size} وضعية من ${r.int("frames_checked")} إطار انفحص. انضاف الهيكل للوحة كطبقات لكل عضو."
@@ -134,6 +139,7 @@ fun LabScreen(onOpenStudio: () -> Unit = {}) {
     }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { upload("photo", it) }
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { upload("video", it) }
+    val pickAnim = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { upload("anim", it) }
 
     LabContent(
         connected = client != null, items = items, resources = res, style = style, useStyle = useStyle, busy = busy, note = note, error = error, tests = tests,
@@ -150,6 +156,7 @@ fun LabScreen(onOpenStudio: () -> Unit = {}) {
                 reload()
             }
         },
+        mode = mode, onMode = { mode = it }, onVideoAnim = { pickAnim.launch("video/*") },
     )
 }
 
@@ -165,6 +172,7 @@ fun LabContent(
     connected: Boolean, items: List<LabItem>, resources: String, style: LabStyle?, useStyle: Boolean, busy: String?, note: String?, error: String?,
     tests: Map<String, String>, onPhoto: () -> Unit, onVideo: () -> Unit, onOpenStudio: () -> Unit, onReload: () -> Unit,
     onUseStyle: (Boolean) -> Unit, onTest: (String) -> Unit,
+    mode: String = "cartoon", onMode: (String) -> Unit = {}, onVideoAnim: () -> Unit = {},
 ) {
     val p = LocalPal.current
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -183,6 +191,18 @@ fun LabContent(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 ToolTile("image-plus", "صورة ← كرتون", "نفس الشكل والأبعاد، طبقات تنعدل", connected && busy == null, Modifier.weight(1f), onPhoto)
                 ToolTile("video", "فيديو ← هيكل حركة", "مفاصل لكل إطار، عظام تنعدل", connected && busy == null, Modifier.weight(1f), onVideo)
+            }
+        }
+        item {
+            Card {
+                Column {
+                    Text("فيديو مرجعي ← تحريك", color = p.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("فيديو مصور أو منزل من النت: ينقرا ويتحلل ويترسم مثله إطار بإطار بالأسلوب الي تختاره (للبكسل استعمل استوديو البكسل).", color = p.text2, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                        LAB_MODES.forEach { (k, v) -> Chip(v, selected = mode == k) { onMode(k) } }
+                    }
+                    PrimaryButton("اختار فيديو وحوله", "video", enabled = connected && busy == null) { onVideoAnim() }
+                }
             }
         }
         if (busy != null || note != null) item {
