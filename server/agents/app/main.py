@@ -642,6 +642,7 @@ async def motion_title(body: dict):
 from app.physics import agent as phys_agent  # noqa: E402
 from app.physics import presets as phys_presets  # noqa: E402
 from app.physics import service as phys  # noqa: E402
+from app.physics.sim import default_scene as phys_default_scene  # noqa: E402
 from app.physics.systems import MATERIALS as PHYS_MATERIALS  # noqa: E402
 
 PHYS_OUT = {"mp4", "gif", "png", "motion", "bones", "frames"}
@@ -736,6 +737,16 @@ async def physics_chat(body: dict):
         if scene is None:
             raise HTTPException(400, "ماكو شي نتراجع عنه")
         say, ops, by = "رجعت خطوة لورا.", [], "undo"
+    elif body.get("preset") or body.get("ops"):
+        # أدوات الغرفة بالتطبيق (اختيار نظام، منزلقات الهوا والجاذبية، المواد...) ترسل أوامر منظمة مباشرة
+        ops = ([{"op": "preset", "id": str(body["preset"])}] if body.get("preset") else []) + [o for o in (body.get("ops") or []) if isinstance(o, dict)][:20]
+        try:
+            scene, notes = phys_agent.apply_all(sess.scene or phys_default_scene(), ops)
+        except (ValueError, KeyError) as e:
+            return {"ok": False, "say": f"أمر مرفوض: {e}", "scene": sess.scene}
+        say, by = "، ".join(notes) or "تم", "ui"
+        phys_agent.push(sess, scene)
+        sess.log.append({"t": int(time.time()), "text": "", "ops": ops, "by": by})
     else:
         text = str(body.get("text", "")).strip()[:600]
         if not text:

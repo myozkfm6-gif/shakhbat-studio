@@ -258,3 +258,14 @@ def test_api_chat_with_undo(api):
     assert r["undo_depth"] == 1
     r = api.post("/v1/physics/chat", headers=H, json={"session": "s1", "undo": True, "run": False}).json()
     assert r["undo_depth"] == 0
+
+
+def test_api_chat_structured_ops_from_room_tools(api):
+    r = api.post("/v1/physics/chat", headers=H, json={"session": "s2", "preset": "wind", "run": False}).json()
+    assert r["ok"] and r["scene"]["objects"][0]["type"] == "flag"
+    r = api.post("/v1/physics/chat", headers=H, json={"session": "s2", "run": False, "ops": [
+        {"op": "set", "path": "gravity.scale", "value": 0.4}, {"op": "set", "path": "wind.strength", "value": 500}, {"op": "material", "material": "denim"}]}).json()
+    assert r["scene"]["gravity"]["scale"] == 0.4 and r["scene"]["wind"]["strength"] == 500
+    assert r["scene"]["objects"][0]["material"] == "denim"
+    r = api.post("/v1/physics/chat", headers=H, json={"session": "s2", "run": False, "ops": [{"op": "set", "path": "x.__init__", "value": 1}]}).json()
+    assert not r["ok"]
