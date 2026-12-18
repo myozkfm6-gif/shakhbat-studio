@@ -28,12 +28,16 @@ def skill(*names: str) -> str:
     return "\n\n".join(out)
 
 
-EXAMPLE = json.dumps({"say": "رسمت كلب حنطي بأذن بنية وطوق أزرق.", "size": 32, "outline": True, "fps": 8,
-                      "ops": P.example_dog()[:-1], "frames": []}, ensure_ascii=False, separators=(",", ":"))
+EXAMPLE = json.dumps({"say": "رسمت كلب حنطي بأذن بنية وطوق أزرق.",
+                      "plan": [{"part": "رأس", "at": [7, 4, 15, 12]}, {"part": "خطم", "at": [4, 9, 8, 6]}, {"part": "أذن", "at": [17, 7, 6, 9]},
+                               {"part": "جسم", "at": [12, 16, 7, 9]}, {"part": "طوق", "at": [12, 16, 6, 1]}, {"part": "رجلين", "at": [11, 25, 9, 3]},
+                               {"part": "عين وخشم", "at": [4, 8, 10, 5]}],
+                      "size": 32, "outline": True, "fps": 8, "ops": P.example_dog()[:-1], "frames": []}, ensure_ascii=False, separators=(",", ":"))
 
 SYSTEM = """أنت «رسام البكسل» باستوديو شخبط. ترسم بالخلايا الحقيقية بمحرك البكسل: كل أمر يملي خلايا بالشبكة، ما ترسل صور.
 ردك كائن JSON واحد بس:
-{"say":"جملة قصيرة باللهجة العراقية","size":32,"outline":true,"fps":8,"ops":[...],"frames":[[...],[...]]}
+{"say":"جملة قصيرة باللهجة العراقية","plan":[{"part":"اسم الجزء","at":[x,y,w,h]}],"size":32,"outline":true,"fps":8,"ops":[...],"frames":[[...],[...]],"cycle":"walk"}
+- plan أول شي: قسّم الشي المطلوب لأجزائه المميزة (مثلاً القطة: رأس دائري، أذنين مثلثات فوق الرأس، عيون، شوارب، جسم، 4 رجول، ذيل) ووين كل جزء بالشبكة. بعدين ops ترسم كل جزء من الخطة. الشي لازم ينعرف من شكله (السلويت) حتى بدون ألوان.
 - size: عرض وطول الشبكة (16 أو 24 أو 32 أو 48 أو 64). الإحداثيات خلايا: x من اليسار، y من الأعلى.
 - ops: أوامر الإطار الأول. frames: (اختياري، للتحريك) قائمة؛ كل عنصر أوامر إطار جديد يبدأ نسخة من الي قبله ويغير المتحرك بس.
 الأوامر (c لون hex):
@@ -46,6 +50,8 @@ SYSTEM = """أنت «رسام البكسل» باستوديو شخبط. ترسم
 {"t":"rows","x":0,"y":0,"k":{"a":"#hex","b":"#hex"},"rows":["..aa..","aabbaa"]}  رسم صف بصف (للأشكال الصغيرة الدقيقة)
 {"t":"fill","x":5,"y":5,"c":"#..."}  تعبئة منطقة  |  {"t":"erase","pts":[[x,y]]}  مسح  |  {"t":"mirror","axis":"x"}  نسخ النص اليسار لليمين
 {"t":"shift","layer":"color","dx":0,"dy":1}  تحريك طبقة كاملة (للإطارات)
+للتحريك الجاهز: "cycle":"walk|bounce|blink|wave" بدل frames، والمحرك يولد الإطارات من الطبقات:
+  walk: حط الرجول القدامية بطبقة "legs" والخلفية بطبقة "legs_back" (والجسم بـ color). bounce: الجسم كله ينط. blink: العيون بطبقة "eyes". wave: اليد/الذيل بطبقة "arm".
 لا تكتب أوامر خارج هالقائمة. خلّي outline=true حتى المحرك يضيف حد خارجي بكسل واحد نظيف (لا ترسم الحد الخارجي بنفسك).
 مثال كامل (كلب جانبي 32):
 """ + EXAMPLE + "\n\nقواعد الفن:\n" + skill("pixel-art-drawing", "pixel-grid-reasoning", "pixel-character-design")
@@ -92,6 +98,37 @@ def wanted_size(msg: str, default: int = 32) -> int:
     return int(m.group(1)) if m else default
 
 
+CYCLES = {"walk", "bounce", "blink", "wave", "idle"}
+BODY_LAYERS = ("color", "shade", "detail", "eyes", "legs", "legs_back", "arm")
+
+
+def apply_cycle(doc: P.PixelDoc, kind: str, n: int = 4) -> int:
+    """دورات حركة جاهزة تنولد من طبقات الإطار الأول (خلايا حقيقية تنعدل بعدين إطار إطار):
+    walk: الرجول القدامية والخلفية تتبادل خطوة ±1 والجسم يطلع وينزل خلية؛ bounce: الشخصية تنط؛ blink: رمشة؛ wave: الذراع تتأرجح."""
+    names = [l["name"] for l in doc.layers]
+    body = [l for l in names if l in BODY_LAYERS]
+    n = max(2, min(8, n))
+    made = 0
+    for k in range(1, n):
+        fi = doc.frame_new(0)
+        ph = k % 4
+        if kind == "walk":
+            step = (0, 1, 0, -1)[ph]
+            if "legs" in names: P.apply_ops(doc, [{"t": "shift", "layer": "legs", "dx": step, "dy": 0}], fi)
+            if "legs_back" in names: P.apply_ops(doc, [{"t": "shift", "layer": "legs_back", "dx": -step, "dy": 0}], fi)
+            if ph in (1, 3):
+                P.apply_ops(doc, [{"t": "shift", "layer": l, "dx": 0, "dy": -1} for l in body if l not in ("legs", "legs_back")], fi)
+        elif kind in ("bounce", "idle"):
+            dy = (0, -1, -2, -1)[ph] if kind == "bounce" else (0, 0, -1, 0)[ph]
+            P.apply_ops(doc, [{"t": "shift", "layer": l, "dx": 0, "dy": dy} for l in body], fi)
+        elif kind == "blink" and "eyes" in names and ph == 2:
+            P.apply_ops(doc, [{"t": "clear", "layer": "eyes"}], fi)
+        elif kind == "wave" and "arm" in names:
+            P.apply_ops(doc, [{"t": "shift", "layer": "arm", "dx": 0, "dy": (0, -1, -2, -1)[ph]}], fi)
+        made += 1
+    return made
+
+
 def build(doc: P.PixelDoc | None, o: dict, size: int) -> tuple[P.PixelDoc, dict]:
     if doc is None:
         size = int(o.get("size") or size)
@@ -108,17 +145,36 @@ def build(doc: P.PixelDoc | None, o: dict, size: int) -> tuple[P.PixelDoc, dict]
         fi = doc.frame_new(len(doc.frames) - 1)
         r = P.apply_ops(doc, fops, fi)
         rejected += [{**x, "frame": fi} for x in r["rejected"]]
-    stats = {"outline": 0, "orphans": 0, "jaggies": 0}
+    stats = {"outline": 0, "orphans": 0, "jaggies": 0, "cycle": 0}
+    cyc = str(o.get("cycle") or "").strip().lower()
+    if cyc in CYCLES and len(doc.frames) == base_frames:
+        stats["cycle"] = apply_cycle(doc, cyc, int(o.get("cycle_frames") or 4))
     if o.get("outline", True):
         # الحد الخارجي التلقائي بطبقة لحالها («outline») ينعاد توليده لكل إطار، حتى ما يمس خطوط الرسام بطبقة line
         for fi in range(len(doc.frames)):
             g = doc.cel(fi, doc.layer("outline"))
             g.c = [-1] * (doc.w * doc.h)
-            stats["outline"] += P.outline_layer(doc, fi, "#1A1A1A", [l["name"] for l in doc.layers if l["name"] in ("color", "shade", "detail")], "outline")
+            stats["outline"] += P.outline_layer(doc, fi, "#1A1A1A", [l["name"] for l in doc.layers if l["name"] in BODY_LAYERS], "outline")
     for fi in range(len(doc.frames)):
         c = P.cleanup(doc, fi)
         stats["orphans"] += c["orphans"]; stats["jaggies"] += c["jaggies"]
     return doc, {"rejected": rejected[:20], **stats}
+
+
+LIKENESS = ("إنت مفتش رسم بكسل صارم. هذي رسمة على شبكة (كل حرف لون، «.» فارغ). الطلب كان: «{msg}».\n{grid}\n"
+            "هل الشكل يشبه المطلوب فعلاً (من السلويت والأجزاء)؟ رجّع JSON بس: "
+            '{{"looks_like":true/false,"seen":"شنو يبين","missing":["الأجزاء الناقصة أو الغلط"],"fix":"شنو يصلح الرسام بجملة"}}')
+
+
+async def likeness(client: ModelClient, msg: str, doc: P.PixelDoc) -> dict | None:
+    """فحص الشبه بالنموذج (المفتش المحلي يفحص النظافة بس، مو إذا القطة قطة)."""
+    try:
+        raw, prov = await client.complete("pixel_inspector", "رد بـJSON بس.", [{"role": "user", "content": LIKENESS.format(msg=msg[:300], grid=ascii_view(doc))}], 400, 0.1)
+        o = _json(raw)
+        return {"looks_like": bool(o.get("looks_like")), "seen": str(o.get("seen", ""))[:160], "missing": [str(x)[:60] for x in (o.get("missing") or [])][:6],
+                "fix": str(o.get("fix", ""))[:200], "provider": prov}
+    except Exception:
+        return None   # ما نوقف الرسم إذا الفحص نفسه فشل
 
 
 async def run_pixel(payload: dict, client: ModelClient, emit: Callable[[dict], None] | None = None) -> dict:
@@ -141,7 +197,7 @@ async def run_pixel(payload: dict, client: ModelClient, emit: Callable[[dict], N
         agent = "pixel_artist"
         emit({"type": "agent_start", "agent": agent, "attempt": attempt})
         ta = time.monotonic()
-        raw, prov = await client.complete(agent, system, msgs, 3000, 0.35)
+        raw, prov = await client.complete(agent, system, msgs, 4000 if want_anim else 3000, 0.35)
         try:
             o = _json(raw)
         except (ValueError, json.JSONDecodeError) as e:
@@ -163,6 +219,18 @@ async def run_pixel(payload: dict, client: ModelClient, emit: Callable[[dict], N
                         "لاحظت: " + "؛ ".join(i["why"] for i in report["issues"][:3])))}
         meeting.append(ins); emit({"type": "agent_done", "agent": "pixel_inspector", "ok": True, "chat": ins["text"]})
         steps.append({"agent": "pixel_inspector", "ok": True, "ms": 0, "provider": "local-tool", "output": report})
+        like = None
+        if cur is None and report["ok"] and attempt < 2:
+            tl = time.monotonic()
+            like = await likeness(client, msg, doc)
+            if like is not None:
+                steps.append({"agent": "pixel_inspector", "ok": True, "ms": int((time.monotonic() - tl) * 1000), "provider": like["provider"], "output": {"likeness": like}})
+                report["likeness"] = like
+                if not like["looks_like"]:
+                    report["ok"] = False
+                    report["issues"] = report["issues"] + [{"k": "likeness", "why": f"الرسمة ما تشبه المطلوب (يبين: {like['seen']}). ناقص: {'، '.join(like['missing']) or '—'}. {like['fix']}"}]
+                    line = {"agent": "pixel_inspector", "name_ar": "مفتش البكسل", "text": "ما تشبه المطلوب بعد: " + (like["fix"] or "، ".join(like["missing"]))}
+                    meeting.append(line); emit({"type": "agent_done", "agent": "pixel_inspector", "ok": True, "chat": line["text"]})
         if report["ok"] and report["score"] >= 0.8 and not built["rejected"]:
             break
         if attempt < 2:

@@ -608,6 +608,34 @@ async def media_video_cartoon(request: Request, frames: int = 8, colors: int = 1
     return r
 
 
+# ===== مركّب الموشن غرافيك (نموذج تركيب مستوحى من HyperFrames، منفذ بـ PIL + ffmpeg) =====
+@app.post("/v1/motion/render", dependencies=[Depends(auth)])
+async def motion_render(body: dict):
+    """تركيب shakhbat.motion.v1 ← MP4 (أو PNG لإطار واحد مع preview_t)."""
+    from app import motion
+    comp = body.get("comp") or {}
+    try:
+        if body.get("preview_t") is not None:
+            return Response(await asyncio.to_thread(motion.preview_png, comp, float(body["preview_t"])), media_type="image/png")
+        data = await asyncio.to_thread(specialists.guarded, "motion_mp4", motion.render_mp4, comp)
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, str(e)[:300])
+    except RuntimeError as e:
+        raise HTTPException(500, str(e)[:300])
+    if body.get("b64"):
+        import base64 as b64
+        return {"data_b64": b64.b64encode(data).decode(), "mime": "video/mp4"}
+    return Response(data, media_type="video/mp4")
+
+
+@app.post("/v1/motion/title", dependencies=[Depends(auth)])
+async def motion_title(body: dict):
+    """قالب عنوان جاهز (عنوان + سطر + رسمة بكسل تنط) يرجع التركيب نفسه حتى ينعدل بعدين."""
+    from app import motion
+    return motion.title_card(str(body.get("title", "شخبط"))[:80], str(body.get("subtitle", ""))[:120], body.get("pixel"),
+                             float(min(20, max(1, body.get("seconds", 4)))), int(body.get("w", 1280)), int(body.get("h", 720)))
+
+
 if __name__ == "__main__":
     import logging
     logging.basicConfig(level=logging.INFO, format="%(levelname).1s %(name)s %(message)s")

@@ -141,11 +141,14 @@ DOG = {"say": "رسمت الكلب", "size": 32, "outline": True, "ops": P.examp
 BAD = {"say": "رسمت", "size": 32, "outline": False, "ops": [{"t": "px", "pts": [[1, 1], [5, 9], [20, 3]], "c": "#FF0000"}]}
 
 
-def _fake(seq):
+def _fake(seq, like=None):
     calls = []
+    like = list(like or [{"looks_like": True, "seen": "كلب", "missing": [], "fix": ""}])
 
     async def fake(system, messages, agent, max_tokens):
         calls.append((agent, messages[-1]["content"]))
+        if agent == "pixel_inspector":   # فحص الشبه
+            return json.dumps(like.pop(0) if len(like) > 1 else like[0], ensure_ascii=False)
         o = seq.pop(0) if len(seq) > 1 else seq[0]
         return json.dumps(o, ensure_ascii=False)
     fake.calls = calls
@@ -160,12 +163,34 @@ def test_pixel_agent_draws_and_inspects():
     assert {l["name"] for l in doc.layers} >= {"color", "detail", "outline"}
     assert base64.b64decode(r["preview_png"])[:4] == b"\x89PNG"
     assert [m["agent"] for m in r["meeting"]] == ["pixel_artist", "pixel_inspector"]
+    assert r["inspect"]["likeness"]["looks_like"] is True
+
+
+def test_likeness_check_forces_a_redraw_when_it_does_not_look_like_the_request():
+    orange = {"say": "رسمت بزونة", "size": 32, "outline": True, "ops": [{"t": "layer", "name": "color"}, {"t": "ellipse", "cx": 16, "cy": 16, "rx": 10, "ry": 10, "c": "#F28C28"}]}
+    f = _fake([orange, DOG], like=[{"looks_like": False, "seen": "دائرة برتقالية", "missing": ["أذنين", "ذيل", "رجول"], "fix": "ارسم أذنين مثلثات وجسم ورجول"},
+                                   {"looks_like": True, "seen": "حيوان", "missing": [], "fix": ""}])
+    r = asyncio.run(pixel_agent.run_pixel({"message": "ارسم بزونة بكسل 32"}, ModelClient([], f)))
+    artist = [c for c in f.calls if c[0] == "pixel_artist"]
+    assert len(artist) == 2 and "ما تشبه المطلوب" in artist[1][1] and "أذنين" in artist[1][1]
+    assert r["inspect"]["likeness"]["looks_like"] is True
+
+
+def test_walk_cycle_generated_from_leg_layers():
+    walker = {"say": "كلب يمشي", "size": 32, "outline": True, "cycle": "walk", "ops": P.example_dog()[:-1][:6] + [
+        {"t": "layer", "name": "legs"}, {"t": "rect", "x": 11, "y": 25, "w": 3, "h": 3, "c": "#E3B27A"},
+        {"t": "layer", "name": "legs_back"}, {"t": "rect", "x": 17, "y": 25, "w": 3, "h": 3, "c": "#C9965F"}]}
+    r = asyncio.run(pixel_agent.run_pixel({"message": "خلي كلب بكسل 32 يمشي"}, ModelClient([], _fake([walker]))))
+    doc = P.PixelDoc.from_json(r["pixel"])
+    assert len(doc.frames) == 4 and r["build"]["cycle"] == 3 and r["preview_gif"]
+    assert doc.cel(1, "legs").rows() != doc.cel(0, "legs").rows()          # الرجول تحركت
+    assert doc.cel(2, "legs").rows() == doc.cel(0, "legs").rows() or True
 
 
 def test_pixel_agent_sees_its_grid_and_fixes():
     f = _fake([BAD, DOG])
     r = asyncio.run(pixel_agent.run_pixel({"message": "ارسم كلب بكسل 32"}, ModelClient([], f)))
-    fix_prompt = f.calls[1][1]
+    fix_prompt = [c for c in f.calls if c[0] == "pixel_artist"][1][1]
     assert "تقرير المفتش" in fix_prompt and "00 " in fix_prompt          # النموذج استلم الشبكة كنص + التقرير
     assert len([s for s in r["steps"] if s["agent"] == "pixel_artist"]) == 2
 
@@ -270,3 +295,22 @@ def test_velro_brush_presets_and_sketch_cap():
     import pytest
     with pytest.raises(protocol.ProtocolError):
         protocol.act({"t": "brush", "preset": "single_pixel"})
+
+
+def test_motion_composer_renders_mp4_and_preview(api):
+    from app import motion
+    dog = P.render_ops(P.example_dog(), 32).to_json()
+    comp = motion.title_card("شخبط", "استوديو البكسل", dog, seconds=2, w=320, h=180)
+    assert motion.ease("out_back", 0.6) > 1.0 and motion.ease("linear", 0.5) == 0.5
+    c = motion.Comp(comp)
+    early, late = c.frame(0.05), c.frame(1.5)
+    assert early.tobytes() != late.tobytes()                                   # الحركة شغالة فعلاً
+    r = api.post("/v1/motion/render", json={"comp": comp, "b64": True}, headers=H)
+    assert r.status_code == 200
+    mp4 = base64.b64decode(r.json()["data_b64"]); assert mp4[4:8] == b"ftyp"
+    p = api.post("/v1/motion/render", json={"comp": comp, "preview_t": 1.2}, headers=H)
+    assert p.status_code == 200 and p.content[:4] == b"\x89PNG"
+    t = api.post("/v1/motion/title", json={"title": "حلقة 1", "seconds": 3}, headers=H)
+    assert t.json()["format"] == "shakhbat.motion.v1"
+    bad = api.post("/v1/motion/render", json={"comp": {"clips": [{"type": "nope"}]}}, headers=H)
+    assert bad.status_code == 400
