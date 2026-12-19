@@ -58,13 +58,18 @@ internal object EditorAssets {
         else -> "application/octet-stream"
     }
 
+    /** نص JS آمن داخل <script> (يهرب الاقتباس والشرطة و< حتى ما ينكسر الوسم). */
+    fun js(v: String): String = buildString {
+        append('"'); v.forEach { c -> when (c) { '"' -> append("\\\""); '\\' -> append("\\\\"); '<' -> append("\\u003c"); '\n' -> append("\\n"); '\r' -> append("\\r"); else -> append(c) } }; append('"')
+    }
+
     /** يحذف الجلسة المحفوظة تلقائياً بالمحرر (بعد ما ياخذ منها نسخة) ثم يفتح المثال المطلوب. */
     fun resetPage(next: String) = """<!doctype html><meta charset="utf-8"><body style="background:#111"><script>
 var r=indexedDB.open("keyval-store");r.onupgradeneeded=function(){r.result.createObjectStore("keyval")};
 r.onsuccess=function(){var db=r.result;try{var t=db.transaction("keyval","readwrite"),s=t.objectStore("keyval"),g=s.get("openbone.autosave");
 g.onsuccess=function(){if(g.result)s.put(g.result,"shakhbat.autosave.backup");s.delete("openbone.autosave")};
-t.oncomplete=function(){location.replace(${org.json.JSONObject.quote(next)})};t.onerror=t.oncomplete;}catch(e){location.replace(${org.json.JSONObject.quote(next)})}};
-r.onerror=function(){location.replace(${org.json.JSONObject.quote(next)})};</script>"""
+t.oncomplete=function(){location.replace(${js(next)})};t.onerror=t.oncomplete;}catch(e){location.replace(${js(next)})}};
+r.onerror=function(){location.replace(${js(next)})};</script>"""
 
     fun handler(ctx: android.content.Context) = WebViewAssetLoader.PathHandler { path ->
         val p = path.substringBefore('?').ifEmpty { "index.html" }
@@ -145,7 +150,7 @@ fun OpenBoneEditorScreen(go: (Page) -> Unit) {
                     // المحرر يكمل تهيئته بعد التحميل: نعطيه لحظة ثم «نسقط» الملف عليه
                     view.postDelayed({
                         val b64 = Base64.encodeToString(proj.second, Base64.NO_WRAP)
-                        view.evaluateJavascript("window.__shakhbatOpen(${org.json.JSONObject.quote(proj.first + ".obone")}, \"$b64\")", null)
+                        view.evaluateJavascript("window.__shakhbatOpen(${EditorAssets.js(proj.first + ".obone")}, \"$b64\")", null)
                     }, 1800)
                 }
             }

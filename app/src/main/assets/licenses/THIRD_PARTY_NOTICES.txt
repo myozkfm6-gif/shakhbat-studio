@@ -348,3 +348,41 @@ Added in MERSAM STUDIO (personal, non-commercial modified version of VibeToon)
 
 11. monoform-previs-studio — studied for ideas only (no license file, so no
    code was used).
+
+
+12. OpenBone (UXCentury/open-bone, commit aa8749be) — copied in full and
+   unmodified under openbone/upstream. Used for the Bones & Animation room
+   (Java runtime, scripting, Android view) and the full original editor, which
+   is built from source and bundled in the APK (assets/openbone/editor).
+   MIT License
+
+   Copyright (c) 2026 UX Century and OpenBone contributors
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+   Third-party parts that ship with OpenBone (their full list and licences are
+   in openbone/upstream/README.md and the editor's About menu):
+   - Example art, sounds and voices made with ElevenLabs, button/explosion
+     frames made with Canva, released by UXCentury with the project
+     (openbone/upstream/examples/assets/*/LICENSE.md).
+   - Noto Serif CJK JP subset (Windswept example): SIL Open Font License 1.1.
+   - MediaPipe Tasks Vision and the Pose Landmarker model: Apache-2.0.
+   - quickjs-kt, kotlinx.coroutines, idb-keyval: Apache-2.0.
+   - SolidJS, quickjs-emscripten, gifenc, ag-psd, mp4-muxer, webm-muxer,
+     three.js, Zod, MCP SDK: MIT. Lucide, earcut: ISC.

@@ -378,7 +378,7 @@ fun OpenBoneRoom(go: (Page) -> Unit) {
 
         // ───── المكتبة ─────
         Card {
-            Text("أمثلة OpenBone الأصلية (${OpenBoneLibrary.examples.size})", color = p.text, fontWeight = FontWeight.Bold)
+            Text("أمثلة OpenBone (${OpenBoneLibrary.examples.size})", color = p.text, fontWeight = FontWeight.Bold)
             OpenBoneLibrary.examples.forEach { e ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open(OpenBoneLibrary.example(ctx, e), null) }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     LIcon("bone", if (src?.exampleFile == e.file && projectFile == null) p.accent else p.text2, 18.dp)
