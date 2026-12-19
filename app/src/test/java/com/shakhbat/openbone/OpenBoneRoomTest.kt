@@ -34,7 +34,7 @@ class OpenBoneRoomTest {
     @Test fun every_example_exists_in_the_original_repo() {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "openbone/upstream").isDirectory }
         OpenBoneLibrary.examples.forEach { e -> assertTrue("${e.file} مفقود", (File(root, "openbone/upstream/examples/${e.file}").isFile || File(root, "app/src/main/assets/openbone/editor/examples/${e.file}").isFile)) }
-        assertEquals(13, OpenBoneLibrary.examples.size)
+        assertEquals(14, OpenBoneLibrary.examples.size)
     }
 
     @Test fun reset_page_keeps_a_backup_and_goes_on() {
