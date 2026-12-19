@@ -26,7 +26,7 @@ class PinnedTlsTest {
     private var port = 0
 
     @Before fun start() {
-        val dir = createTempDir("pin"); val ks = File(dir, "ks.p12")
+        val dir = kotlin.io.path.createTempDirectory("pin").toFile(); val ks = File(dir, "ks.p12")
         val keytool = File(System.getProperty("java.home"), "bin/keytool").path
         val p = ProcessBuilder(keytool, "-genkeypair", "-alias", "s", "-keyalg", "EC", "-groupname", "secp256r1", "-dname", "CN=shakhbat",
             "-ext", "SAN=dns:shakhbat", "-validity", "30", "-storetype", "PKCS12", "-keystore", ks.path, "-storepass", "testpass", "-keypass", "testpass")

@@ -91,6 +91,7 @@ android {
 dependencies {
     implementation(project(":mersam-core"))
     implementation(project(":openbone-android"))   // OpenBone (MIT): المشغل الأصلي + OpenBoneView
+    implementation("androidx.webkit:webkit:1.12.1")   // WebViewAssetLoader لمحرر OpenBone الأصلي
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
@@ -124,3 +125,30 @@ val exportDebugApk = tasks.register<Copy>("exportDebugApk") {
 // APK в папку копируется только по запросу: gradlew assembleDebug exportDebugApk
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+
+// ───── محرر OpenBone الأصلي (MIT): ينبني من openbone/upstream بـ pnpm ويندمج بالـ APK تحت assets/openbone/editor ─────
+// المصدر ما يتغير؛ نشغل نفس أمر البناء الأصلي (pnpm build) وننسخ الناتج. الأمثلة وMediaPipe جوه الناتج نفسه.
+val openboneUp = rootProject.file("openbone/upstream")
+val openboneOut = layout.buildDirectory.dir("generated/openbone-assets")
+fun pnpm(vararg a: String): List<String> =
+    if (System.getenv("OPENBONE_PNPM") != null) listOf(System.getenv("OPENBONE_PNPM")) + a
+    else listOf("npx", "--yes", "pnpm@10.34.10") + a
+val openboneInstall by tasks.registering(Exec::class) {
+    workingDir = openboneUp
+    commandLine(pnpm("install", "--frozen-lockfile", "--filter", "@openbone/editor..."))
+    inputs.file(openboneUp.resolve("pnpm-lock.yaml"))
+    outputs.dir(openboneUp.resolve("node_modules"))
+}
+val openboneEditor by tasks.registering(Exec::class) {
+    dependsOn(openboneInstall)
+    workingDir = openboneUp
+    commandLine(pnpm("build"))
+    inputs.files(fileTree(openboneUp) { include("apps/editor/**", "packages/**", "examples/**", "scripts/**"); exclude("**/node_modules/**", "apps/editor/dist/**", "**/test/**") })
+    outputs.dir(openboneUp.resolve("apps/editor/dist"))
+}
+val openboneAssets by tasks.registering(Sync::class) {
+    dependsOn(openboneEditor)
+    from(openboneUp.resolve("apps/editor/dist")); into(openboneOut.map { it.dir("openbone/editor") })
+}
+android.sourceSets["main"].assets.srcDir(openboneOut)
+tasks.named("preBuild") { dependsOn(openboneAssets) }
