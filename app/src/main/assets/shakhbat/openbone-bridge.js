@@ -128,3 +128,19 @@
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
   B.ready();
 })();
+
+// ── مقاس اللوحة بالموبايل: المحرر مصمم لشاشة عريضة، فنخليه يترتب على عرض أكبر ويتصغر حتى يبين كامل.
+// عمودي: عرض 640، أفقي: 900، الشاشات الكبيرة: عرضها الطبيعي. يتعدل وحده عند تدوير الشاشة.
+(function () {
+  function fit() {
+    var m = document.querySelector('meta[name="viewport"]');
+    if (!m) return;
+    var w = screen.width;
+    var c = w >= 900 ? "width=device-width, initial-scale=1.0" : "width=" + (w < 500 ? 640 : 900);
+    if (m.getAttribute("content") !== c) m.setAttribute("content", c);
+  }
+  window.__shakhbatFit = fit;
+  document.addEventListener("DOMContentLoaded", fit);
+  window.addEventListener("orientationchange", function () { setTimeout(fit, 250); });
+  window.addEventListener("resize", function () { setTimeout(fit, 250); });
+})();

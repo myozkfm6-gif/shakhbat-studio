@@ -183,6 +183,8 @@ class MersamActivity : ComponentActivity() {
 
         /** طلب فتح قسم من خارج الواجهة (اختبار المحاكي). */
         val pageRequest = kotlinx.coroutines.flow.MutableStateFlow<Page?>(null)
+        /** وضع ملء الشاشة: يخفي العنوان والشريط السفلي (يستعمله محرر OpenBone). يرجع طبيعي عند تغيير الصفحة. */
+        val immersive = kotlinx.coroutines.flow.MutableStateFlow(false)
 
         /** يفتح محرك الرسم الأصلي (المشاريع، أو مشروعاً محدداً). */
         fun openEditor(c: Context, projectId: String? = null) {
@@ -205,8 +207,9 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
     var history by remember { mutableStateOf(listOf<Page>()) }
     var tabs by remember { mutableStateOf(navTabs(ctx)) }
     var menu by remember { mutableStateOf(false) }
-    val go: (Page) -> Unit = { if (it != page) { history = (history + page).takeLast(20); page = it; ErrorCenter.trace("فتح: ${it.ar}") }; menu = false }
-    BackHandler(enabled = history.isNotEmpty() || menu) { if (menu) menu = false else { page = history.last(); history = history.dropLast(1) } }
+    val go: (Page) -> Unit = { if (it != page) { MersamActivity.immersive.value = false; history = (history + page).takeLast(20); page = it; ErrorCenter.trace("فتح: ${it.ar}") }; menu = false }
+    val full by MersamActivity.immersive.collectAsState()
+    BackHandler(enabled = history.isNotEmpty() || menu || full) { if (menu) menu = false else if (MersamActivity.immersive.value) MersamActivity.immersive.value = false else { page = history.last(); history = history.dropLast(1) } }
     val ux = LocalUx.current
     val req by MersamActivity.pageRequest.collectAsState()
     LaunchedEffect(req) { req?.let { go(it); MersamActivity.pageRequest.value = null } }
@@ -215,7 +218,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
 
     Box(Modifier.fillMaxSize().background(p.bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!full) Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (page != page.section) { SpinButton("chevron-right", spin = false, size = 36.dp) { go(page.section) }; Spacer(Modifier.padding(start = 10.dp)) }
                 Column(Modifier.weight(1f)) {
                     Text(if (page == Page.HOME) "شخبط" else page.ar, color = p.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -229,7 +232,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
                     (fadeIn(tween(ux.ms(180))) + slideInHorizontally(tween(ux.ms(200))) { -it / 28 }) togetherWith fadeOut(tween(ux.ms(110)))
                 }, label = "page") { pg ->
                     holder.SaveableStateProvider(pg.name) {
-                        Box(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                        Box(Modifier.fillMaxSize().padding(horizontal = if (full) 0.dp else 16.dp)) {
                             when (pg) {
                                 Page.HOME -> com.shakhbat.ui.ShakhbatHome(go)
                                 Page.LUZ -> com.shakhbat.ui.ArtistChatScreen("studio", com.shakhbat.ui.STUDIO_IDEAS, go)
@@ -270,7 +273,7 @@ private fun Shell(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit) {
                 }
                 if (menu) AllPagesMenu(page, go) { menu = false }
             }
-            com.shakhbat.ui.FloatingNav(tabs, page.section, go)
+            if (!full) com.shakhbat.ui.FloatingNav(tabs, page.section, go)
         }
     }
 }
