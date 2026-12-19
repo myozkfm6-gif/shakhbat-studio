@@ -1,0 +1,119 @@
+# The runtimes must play every animation like the JavaScript runtime (src/core), frame by frame.
+# Golden files record the JavaScript runtime's output (bone matrices, drawables, draw order, events);
+# the Rust, C++ (Defold), Python (Ren'Py) and C# (Unity) runtimes replay them, and the Godot node
+# replays the state machine one. Besides the checked-in files, golden data is
+# generated here from every exported demo skeleton, in JSON and binary form.
+name: Runtimes
+
+on:
+  push:
+    branches: [develop, main]
+    paths: ['src/core/**', 'runtimes/**', 'branding/**/export/**', '.github/workflows/runtimes.yml']
+  pull_request:
+    paths: ['src/core/**', 'runtimes/**', 'branding/**/export/**', '.github/workflows/runtimes.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Golden data from the demo skeletons
+        run: |
+          mkdir -p "$RUNNER_TEMP/golden"
+          cd runtimes/rust/rigby-runtime/tests/golden
+          for f in branding/nila/export/nila.json branding/nila/export/nila.skel branding/rigbytron/export/rigbytron.json test/fixtures/ik-stretch.json; do
+            node generate.mjs "$RUNNER_TEMP/golden/$(basename "$f" | tr . _).golden.json" "$GITHUB_WORKSPACE/$f" "$(basename "$f")"
+          done
+      - name: Rust runtime
+        working-directory: runtimes/rust
+        env:
+          RIGBY_GOLDEN_DIR: ${{ runner.temp }}/golden
+        run: cargo test --release -p rigby-runtime
+      - name: C++ runtime (Defold)
+        env:
+          RIGBY_GOLDEN_DIR: ${{ runner.temp }}/golden
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -I runtimes/defold/rigby2d/include \
+            runtimes/defold/test/golden.cpp runtimes/defold/rigby2d/commonsrc/rigby_*.cpp -o "$RUNNER_TEMP/golden-cpp"
+          "$RUNNER_TEMP/golden-cpp" "$GITHUB_WORKSPACE"
+      - name: C++ runtime (SDL3)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtimes/sdl3/include -I runtimes/defold/rigby2d/include             runtimes/sdl3/test/geometry.cpp runtimes/defold/rigby2d/commonsrc/rigby_*.cpp -o "$RUNNER_TEMP/geometry-sdl3"
+          "$RUNNER_TEMP/geometry-sdl3" "$GITHUB_WORKSPACE"
+          # Build the layer and the example player against SDL3 itself, built from source (no window
+          # system on the runner, so SDL is built for the console).
+          git clone --depth 1 --branch release-3.2.0 https://github.com/libsdl-org/SDL.git "$RUNNER_TEMP/SDL"
+          cmake -S "$RUNNER_TEMP/SDL" -B "$RUNNER_TEMP/SDL/build" -DCMAKE_BUILD_TYPE=Release -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_UNIX_CONSOLE_BUILD=ON
+          cmake --build "$RUNNER_TEMP/SDL/build" --parallel
+          cmake --install "$RUNNER_TEMP/SDL/build" --prefix "$RUNNER_TEMP/sdl3"
+          cmake -S runtimes/sdl3 -B "$RUNNER_TEMP/rigby-sdl3" -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl3" -DRIGBY_SDL_IMAGE=OFF
+          cmake --build "$RUNNER_TEMP/rigby-sdl3" --parallel
+          # Characters play state machines like the runtime (a software renderer, no window).
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I "$RUNNER_TEMP/sdl3/include" -I runtimes/sdl3/include -I runtimes/defold/rigby2d/include \
+            runtimes/sdl3/test/machine.cpp runtimes/sdl3/src/rigby_sdl.cpp runtimes/defold/rigby2d/commonsrc/rigby_*.cpp \
+            -L "$RUNNER_TEMP/sdl3/lib" -L "$RUNNER_TEMP/sdl3/lib64" -lSDL3 -o "$RUNNER_TEMP/machine-sdl3"
+          LD_LIBRARY_PATH="$RUNNER_TEMP/sdl3/lib:$RUNNER_TEMP/sdl3/lib64" "$RUNNER_TEMP/machine-sdl3" "$GITHUB_WORKSPACE"
+      - name: Python runtime (Ren'Py)
+        run: |
+          node runtimes/renpy/tests/make_golden.mjs --large "$RUNNER_TEMP/golden-py"
+          RIGBY_GOLDEN_DIR="$RUNNER_TEMP/golden-py" python3 -m unittest discover -s runtimes/renpy/tests
+      - name: C# runtime (Unity)
+        # The checked-in golden files (state machines included), with the runners' .NET SDK.
+        run: node runtimes/unity/com.rigby2d.unity/Tests~/run.mjs
+      - name: C# core as a .NET library (netstandard2.0)
+        # The same sources as a standalone library: fails on any API newer than netstandard2.0.
+        run: |
+          dotnet build runtimes/csharp/Rigby2D.Core -c Release
+          dotnet pack runtimes/csharp/Rigby2D.Core -c Release --no-build -o "$RUNNER_TEMP/nuget"
+      - name: C# FNA runtime
+        # Build against the pinned FNA release. The CPU tests need no graphics device.
+        run: |
+          git clone --depth 1 --recursive --shallow-submodules --branch 26.12 https://github.com/FNA-XNA/FNA.git "$RUNNER_TEMP/FNA"
+          # Keep the two FNA projects from sharing the same NuGet assets file.
+          dotnet build runtimes/fna/Rigby2D.FNA.Demo -c Release -p:FnaPath="$RUNNER_TEMP/FNA" --artifacts-path "$RUNNER_TEMP/fna-artifacts"
+          dotnet run -c Release --project runtimes/fna/Rigby2D.FNA.Tests -p:FnaPath="$RUNNER_TEMP/FNA" --artifacts-path "$RUNNER_TEMP/fna-artifacts"
+
+  # The Godot node through its own API: the RigbySkeleton2D tests (playback, events, scenes and a
+  # state machine replaying machine.golden.json), in a headless Godot 4.3, then the same through the
+  # C# wrappers in the Godot .NET build.
+  godot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: runtimes/rust
+      - run: cargo build --release -p rigby-godot
+        working-directory: runtimes/rust
+      - name: Godot 4.3
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Node tests
+        run: |
+          mkdir -p runtimes/godot/addons/rigby2d/bin
+          cp runtimes/rust/target/release/librigby_godot.so runtimes/godot/addons/rigby2d/bin/
+          "$GODOT" --headless --path runtimes/godot --import || true
+          "$GODOT" --headless --path runtimes/godot --script res://tests/test_runtime.gd
+      # The C# wrappers (addons/rigby2d/csharp) on the same nodes, in the Godot .NET build.
+      - name: Godot 4.3 .NET
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/godot-net.zip" https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_mono_linux_x86_64.zip
+          unzip -q "$RUNNER_TEMP/godot-net.zip" -d "$RUNNER_TEMP/godot-net"
+          echo "GODOT_NET=$RUNNER_TEMP/godot-net/Godot_v4.3-stable_mono_linux_x86_64/Godot_v4.3-stable_mono_linux.x86_64" >> "$GITHUB_ENV"
+      - name: C# wrapper tests
+        working-directory: runtimes/godot/tests/csharp
+        run: |
+          cp -r ../../addons ../../demo .
+          dotnet build
+          "$GODOT_NET" --headless --import || true
+          "$GODOT_NET" --headless

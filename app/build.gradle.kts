@@ -152,3 +152,35 @@ val openboneAssets by tasks.registering(Sync::class) {
 }
 android.sourceSets["main"].assets.srcDir(openboneOut)
 tasks.named("preBuild") { dependsOn(openboneAssets) }
+
+// ───── «هيكل»: محرر Rigby2D الأصلي (MIT أو Apache-2.0) ─────
+// المصدر الأصلي (rigby2d/upstream، بدون ملفات العلامة المحمية) + طبقة شخبط (rigby2d/shakhbat: أيقونات Lucide،
+// شعار محايد، الأمثلة تنزل من موقعهم عند الطلب، والترجمة العربية) تنجمع بمجلد البناء وتنبني بأمر البناء الأصلي (vite build).
+val rigbyUp = rootProject.file("rigby2d/upstream")
+val rigbyOverlay = rootProject.file("rigby2d/shakhbat")
+val rigbyWork = layout.buildDirectory.dir("rigby2d-src")
+val rigbyOut = layout.buildDirectory.dir("generated/rigby-assets")
+val rigbyPrepare by tasks.registering(Sync::class) {
+    from(rigbyUp); from(rigbyOverlay) { exclude("branding/README.md") }
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE   // ملفات الطبقة تغطي الأصلية بنفس المسار
+    into(rigbyWork)
+    preserve { include("node_modules/**") }
+}
+val rigbyInstall by tasks.registering(Exec::class) {
+    dependsOn(rigbyPrepare)
+    workingDir(rigbyWork)
+    commandLine("npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts")
+    inputs.file(rigbyUp.resolve("package-lock.json"))
+    outputs.dir(rigbyWork.map { it.dir("node_modules") })
+}
+val rigbyEditor by tasks.registering(Exec::class) {
+    dependsOn(rigbyInstall)
+    workingDir(rigbyWork)
+    val out = rigbyOut.map { it.dir("rigby2d/editor") }
+    commandLine("npx", "vite", "build", "--outDir", out.get().asFile.path, "--emptyOutDir")
+    inputs.files(fileTree(rigbyUp) { include("src/**", "index.html", "panel.html", "render.html", "splash.html", "vite.config.js", "public/**") })
+    inputs.dir(rigbyOverlay)
+    outputs.dir(out)
+}
+android.sourceSets["main"].assets.srcDir(rigbyOut)
+tasks.named("preBuild") { dependsOn(rigbyEditor) }
