@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +51,10 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -191,9 +196,9 @@ fun PixelStudioScreen() {
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { upload("video", it) }
     val pickSprite = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { upload("sprite", it) }
 
-    fun export(fmt: String) {
+    fun export(fmt: String, gallery: Boolean = false) {
         scope.launch {
-            busy = "دا أصدّر…"
+            busy = if (gallery) "دا أحفظ بالمعرض…" else "دا أصدّر…"
             runCatching {
                 withContext(Dispatchers.IO) {
                     val out = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "pixel_export").apply { mkdirs() }
@@ -215,7 +220,17 @@ fun PixelStudioScreen() {
                         else -> { val tc = client ?: error("التصدير فيديو يحتاج خادم الوكلاء"); File(out, "$base.mp4").apply { writeBytes(tc.pixelMp4(doc.toJsonString(), (doc.frames.sumOf { it.ms } / 1000.0).coerceIn(2.0, 20.0))) } to "video/mp4" }
                     }
                 }
-            }.onSuccess { (f, mime) -> note = "انحفظ: ${f.name}"; com.shakhbat.ui.shareFile(ctx, f, mime) }
+            }.onSuccess { (f, mime) ->
+                if (gallery) {
+                    val phone = withContext(Dispatchers.IO) {
+                        val kind = if (mime.startsWith("video")) "video" else if (fmt == "gif") "animation" else "drawing"
+                        com.shakhbat.data.Works.get(ctx).addFile("بكسل: ${doc.name}", kind, "استوديو البكسل", f,
+                            durationMs = doc.frames.sumOf { it.ms }.toLong(), frames = doc.frames.size)
+                        com.shakhbat.sceneui.publishToPhoneGallery(ctx, f, mime)
+                    }
+                    note = "✓ انحفظ بمعرض الشخابيط" + if (phone) " وبمعرض الهاتف (ShakhbatStudio)." else " (معرض الهاتف ما قبل)."
+                } else { note = "انحفظ: ${f.name}"; com.shakhbat.ui.shareFile(ctx, f, mime) }
+            }
                 .onFailure { note = it.message ?: "تعذر التصدير"; ErrorCenter.report("استوديو البكسل", "فشل التصدير $fmt", it, ErrorCenter.Severity.WARNING) }
             busy = null
         }
@@ -236,7 +251,10 @@ fun PixelStudioScreen() {
         }
 
         // ── اللوحة ──
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFFE9E9EE)).border(1.dp, p.line, RoundedCornerShape(14.dp))) {
+        val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+        val side = minOf(cfg.screenWidthDp - 32, (cfg.screenHeightDp * 0.46f).toInt()).coerceAtLeast(200).dp
+        var pinching by remember { mutableStateOf(false) }
+        Box(Modifier.align(Alignment.CenterHorizontally).size(side).clip(RoundedCornerShape(14.dp)).background(Color(0xFFE9E9EE)).border(1.dp, p.line, RoundedCornerShape(14.dp))) {
             var boxSize by remember { mutableStateOf(IntSize.Zero) }
             fun geo(): Triple<Float, Float, Float> {   // حجم الخلية وأصل الرسم
                 val base = minOf(boxSize.width.toFloat() / doc.w, boxSize.height.toFloat() / doc.h)
@@ -246,10 +264,25 @@ fun PixelStudioScreen() {
             fun cellAt(o: Offset): Pair<Int, Int> { val (c, ox, oy) = geo(); return kotlin.math.floor((o.x - ox) / c).toInt() to kotlin.math.floor((o.y - oy) / c).toInt() }
             var start by remember { mutableStateOf<Pair<Int, Int>?>(null) }
             var last by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-            Canvas(Modifier.fillMaxWidth().aspectRatio(1f)
+            Canvas(Modifier.fillMaxSize()
+                .pointerInput(Unit) {   // إصبعين: تكبير وتحريك اللوحة بدون ما يرسم
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        do {
+                            val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            if (ev.changes.count { it.pressed } >= 2) {
+                                pinching = true
+                                val z = ev.calculateZoom(); val pn = ev.calculatePan()
+                                zoom = (zoom * z).coerceIn(1f, 16f); pan = if (zoom == 1f) Offset.Zero else pan + pn
+                                ev.changes.forEach { it.consume() }
+                            }
+                        } while (ev.changes.any { it.pressed })
+                        pinching = false
+                    }
+                }
                 .pointerInput(tool, editor, fill) {
                     detectTapGestures { o ->
-                        if (playing) return@detectTapGestures
+                        if (playing || pinching) return@detectTapGestures
                         val (x, y) = cellAt(o)
                         when (tool) {
                             PixelTool.PENCIL -> editor.pencil(x, y); PixelTool.ERASER -> editor.erase(x, y)
@@ -294,7 +327,10 @@ fun PixelStudioScreen() {
                             }
                             preview = emptyList(); start = null; changed()
                         },
-                        onDragCancel = { if (tool == PixelTool.PENCIL || tool == PixelTool.ERASER) editor.commit(); preview = emptyList(); start = null; changed() },
+                        onDragCancel = {   // إذا انلغى بسبب الإصبعين نرجّع النقطة الي انرسمت بالغلط
+                            if (tool == PixelTool.PENCIL || tool == PixelTool.ERASER) { if (editor.commit() && pinching) editor.undo() }
+                            preview = emptyList(); start = null; changed()
+                        },
                     )
                 }
             ) {
@@ -338,7 +374,7 @@ fun PixelStudioScreen() {
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(if (fill) "تعبئة: نعم" else "تعبئة: حدود", fill) { fill = !fill }
             Chip(if (editor.pixelPerfect) "قلم دقيق" else "قلم عادي", editor.pixelPerfect) { editor.pixelPerfect = !editor.pixelPerfect; changed() }
             SmallIcon("zoom-out") { zoom = (zoom / 1.5f).coerceAtLeast(1f); if (zoom == 1f) pan = Offset.Zero }
@@ -429,14 +465,22 @@ fun PixelStudioScreen() {
             }
         }
 
-        // ── التصدير ──
+        // ── الحفظ بالمعرض ──
+        Text("الحفظ بالمعرض", color = p.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip("🖼 صورة للمعرض") { export("png", true) }
+            Chip("🎞 GIF متحرك للمعرض") { export("gif", true) }
+            Chip("🎬 فيديو للمعرض") { export("mp4", true) }
+        }
+        // ── التصدير والمشاركة ──
+        Text("تصدير ومشاركة", color = p.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip("PNG") { export("png") }; Chip("GIF متحرك") { export("gif") }; Chip("ورقة سبرايت") { export("sheet") }
             Chip("فيديو MP4") { export("mp4") }; Chip("فيديو عنوان متحرك") { export("title") }; Chip("Aseprite + Godot") { export("engine") }; Chip("ملف المشروع") { export("json") }
             Chip("حفظ باسم") { dialog = "saveas" }
         }
         note?.let { Text(it, color = p.text2, fontSize = 12.sp) }
-        Spacer(Modifier.height(90.dp))
+        Spacer(Modifier.height(140.dp))
     }
 
     when (dialog) {

@@ -166,7 +166,8 @@ fun PrimaryButton(text: String, icon: String? = null, modifier: Modifier = Modif
 fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val p = LocalPal.current
     val m = modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surface).border(1.dp, p.line.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-    Box((if (onClick != null) m.clickable(onClick = onClick) else m).padding(14.dp)) { content() }
+    // عمود مو Box: لو البطاقة بيها أكثر من عنصر لازم ينرتبون جوه بعض، مو فوق بعض
+    Column((if (onClick != null) m.clickable(onClick = onClick) else m).padding(14.dp)) { content() }
 }
 
 @Composable fun Title(t: String, sub: String? = null) {
