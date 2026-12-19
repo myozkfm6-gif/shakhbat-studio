@@ -1,0 +1,60 @@
+{
+  "name": "@openbone/canvaskit",
+  "version": "0.4.21",
+  "description": "OpenBone runtime for CanvasKit (Skia WebAssembly): renderer and player",
+  "keywords": [
+    "openbone",
+    "skeletal-animation",
+    "2d-animation",
+    "animation",
+    "canvaskit",
+    "skia"
+  ],
+  "homepage": "https://github.com/UXCentury/open-bone/tree/main/packages/canvaskit#readme",
+  "bugs": {
+    "url": "https://github.com/UXCentury/open-bone/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UXCentury/open-bone.git",
+    "directory": "packages/canvaskit"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "node ../build.mjs",
+    "prepack": "node ../build.mjs"
+  },
+  "dependencies": {
+    "@openbone/core": "workspace:*",
+    "@openbone/engine-kit": "workspace:*",
+    "@openbone/runtime": "workspace:*"
+  },
+  "peerDependencies": {
+    "canvaskit-wasm": ">=0.39.0 <0.43.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "canvaskit-wasm": "^0.42.0",
+    "canvaskit-wasm-040": "npm:canvaskit-wasm@0.40.0",
+    "@openbone/render-webgl": "workspace:*"
+  }
+}

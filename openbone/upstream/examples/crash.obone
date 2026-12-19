@@ -1,0 +1,1907 @@
+{
+  "format": "openbone",
+  "version": 1,
+  "name": "Crash",
+  "width": 800,
+  "height": 500,
+  "originX": 110,
+  "originY": 420,
+  "background": "#0b1020",
+  "fps": 30,
+  "images": [
+    {
+      "id": "img_s9egv6p",
+      "name": "crash-sky",
+      "src": "assets/eleven/crash-bg-sky.jpg",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "img_f5sai6q",
+      "name": "crash-clouds",
+      "src": "assets/eleven/crash-bg-clouds.png",
+      "width": 2000,
+      "height": 379
+    },
+    {
+      "id": "img_j24qd6r",
+      "name": "crash-ground",
+      "src": "assets/eleven/rocket-bg-mid.png",
+      "width": 2000,
+      "height": 320
+    },
+    {
+      "id": "img_5u42a6s",
+      "name": "crash-pad",
+      "src": "assets/eleven/rocket-pad.png",
+      "width": 560,
+      "height": 564
+    },
+    {
+      "id": "img_nxb976t",
+      "name": "rocket",
+      "src": "assets/eleven/rocket-ship.png",
+      "width": 197,
+      "height": 435
+    },
+    {
+      "id": "img_yxak46u",
+      "name": "explosion_0001",
+      "src": "assets/canva/explosion_0001.png",
+      "width": 180,
+      "height": 180
+    },
+    {
+      "id": "img_ttxhw6v",
+      "name": "explosion_0002",
+      "src": "assets/canva/explosion_0002.png",
+      "width": 180,
+      "height": 180
+    },
+    {
+      "id": "img_8rf9o6w",
+      "name": "explosion_0003",
+      "src": "assets/canva/explosion_0003.png",
+      "width": 180,
+      "height": 180
+    },
+    {
+      "id": "img_8u1nn6x",
+      "name": "explosion_0004",
+      "src": "assets/canva/explosion_0004.png",
+      "width": 180,
+      "height": 180
+    }
+  ],
+  "skeleton": {
+    "bones": [
+      {
+        "id": "bone_4w4r36h",
+        "name": "root",
+        "parent": null,
+        "length": 0,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_n3q9v6i",
+        "name": "climb",
+        "parent": "bone_4w4r36h",
+        "length": 0,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_666kb6j",
+        "name": "rocket",
+        "parent": "bone_n3q9v6i",
+        "length": 70,
+        "x": 0,
+        "y": 0,
+        "rotation": 35,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal",
+        "color": "#ff9f43"
+      },
+      {
+        "id": "bone_mingl6k",
+        "name": "flame",
+        "parent": "bone_666kb6j",
+        "length": 30,
+        "x": -34,
+        "y": 0,
+        "rotation": 180,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_3qlhg6l",
+        "name": "boom",
+        "parent": "bone_666kb6j",
+        "length": 0,
+        "x": 10,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_sl3gy6m",
+        "name": "hud",
+        "parent": "bone_4w4r36h",
+        "length": 0,
+        "x": 290,
+        "y": 300,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_9ylko6n",
+        "name": "status",
+        "parent": "bone_4w4r36h",
+        "length": 0,
+        "x": 290,
+        "y": 236,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_1jt2a6o",
+        "name": "button",
+        "parent": "bone_4w4r36h",
+        "length": 0,
+        "x": 570,
+        "y": -40,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_ybr4i6y",
+        "name": "sky-layer",
+        "parent": "bone_4w4r36h",
+        "length": 0,
+        "x": 290,
+        "y": 170,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal",
+        "color": "#7fb7ff"
+      },
+      {
+        "id": "bone_s0y0m6z",
+        "name": "cloud-layer",
+        "parent": "bone_4w4r36h",
+        "length": 0,
+        "x": 420,
+        "y": 190,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal",
+        "color": "#7fb7ff"
+      },
+      {
+        "id": "bone_3s6yi70",
+        "name": "ground-layer",
+        "parent": "bone_4w4r36h",
+        "length": 0,
+        "x": 290,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal",
+        "color": "#7fb7ff"
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot_9ynad71",
+        "name": "sky",
+        "bone": "bone_ybr4i6y",
+        "color": "#c9d2ff",
+        "attachment": "crash-sky",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_0r09j72",
+        "name": "clouds",
+        "bone": "bone_s0y0m6z",
+        "color": "#ffffffa0",
+        "attachment": "crash-clouds",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_egnyp73",
+        "name": "ground",
+        "bone": "bone_3s6yi70",
+        "color": "#ffffff",
+        "attachment": "crash-ground",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_g2mv774",
+        "name": "pad",
+        "bone": "bone_3s6yi70",
+        "color": "#ffffff",
+        "attachment": "crash-pad",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_3ggb475",
+        "name": "flame",
+        "bone": "bone_mingl6k",
+        "color": "#ffffff",
+        "attachment": "polygon",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_4ct9x76",
+        "name": "flame-core",
+        "bone": "bone_mingl6k",
+        "color": "#ffffff",
+        "attachment": "polygon",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_jvauh77",
+        "name": "body",
+        "bone": "bone_666kb6j",
+        "color": "#ffffff",
+        "attachment": "rocket",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_eo2u378",
+        "name": "boom",
+        "bone": "bone_3qlhg6l",
+        "color": "#ffffff00",
+        "attachment": "boom",
+        "blend": "additive"
+      },
+      {
+        "id": "slot_6rs4i79",
+        "name": "multiplier",
+        "bone": "bone_sl3gy6m",
+        "color": "#ffffff",
+        "attachment": "text",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_0mdlz7a",
+        "name": "status",
+        "bone": "bone_9ylko6n",
+        "color": "#ffffff",
+        "attachment": "text",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_abhzb7b",
+        "name": "button-bg",
+        "bone": "bone_1jt2a6o",
+        "color": "#ffffff",
+        "attachment": "rect",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_59u2k7c",
+        "name": "button-label",
+        "bone": "bone_1jt2a6o",
+        "color": "#ffffff",
+        "attachment": "text",
+        "blend": "normal"
+      }
+    ],
+    "skins": [
+      {
+        "id": "skin_default",
+        "name": "default",
+        "attachments": {
+          "slot_9ynad71": {
+            "crash-sky": {
+              "type": "region",
+              "name": "crash-sky",
+              "image": "img_s9egv6p",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 1100,
+              "height": 619,
+              "color": "#ffffff"
+            }
+          },
+          "slot_0r09j72": {
+            "crash-clouds": {
+              "type": "region",
+              "name": "crash-clouds",
+              "image": "img_f5sai6q",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 1700,
+              "height": 322,
+              "color": "#ffffff"
+            }
+          },
+          "slot_egnyp73": {
+            "crash-ground": {
+              "type": "region",
+              "name": "crash-ground",
+              "image": "img_j24qd6r",
+              "x": 0,
+              "y": 18,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 1300,
+              "height": 208,
+              "color": "#ffffff"
+            }
+          },
+          "slot_g2mv774": {
+            "crash-pad": {
+              "type": "region",
+              "name": "crash-pad",
+              "image": "img_5u42a6s",
+              "x": -308,
+              "y": 38,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 150,
+              "height": 151,
+              "color": "#ffffff"
+            }
+          },
+          "slot_3ggb475": {
+            "polygon": {
+              "type": "shape",
+              "name": "polygon",
+              "shape": "polygon",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 50,
+              "height": 50,
+              "radius": 0,
+              "points": [
+                0,
+                12,
+                46,
+                0,
+                0,
+                -12
+              ],
+              "fill": "#f97316"
+            }
+          },
+          "slot_4ct9x76": {
+            "polygon": {
+              "type": "shape",
+              "name": "polygon",
+              "shape": "polygon",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 50,
+              "height": 50,
+              "radius": 0,
+              "points": [
+                0,
+                6,
+                26,
+                0,
+                0,
+                -6
+              ],
+              "fill": "#fde047"
+            }
+          },
+          "slot_jvauh77": {
+            "rocket": {
+              "type": "region",
+              "name": "rocket",
+              "image": "img_nxb976t",
+              "x": 10,
+              "y": 0,
+              "rotation": -90,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 46,
+              "height": 102,
+              "color": "#ffffff"
+            }
+          },
+          "slot_eo2u378": {
+            "boom": {
+              "type": "sequence",
+              "name": "boom",
+              "frames": [
+                {
+                  "image": "img_yxak46u"
+                },
+                {
+                  "image": "img_ttxhw6v"
+                },
+                {
+                  "image": "img_8rf9o6w"
+                },
+                {
+                  "image": "img_8u1nn6x"
+                }
+              ],
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 120,
+              "height": 120,
+              "color": "#ffffff",
+              "fps": 6,
+              "mode": "holdLast",
+              "offset": 0
+            }
+          },
+          "slot_6rs4i79": {
+            "text": {
+              "type": "text",
+              "name": "text",
+              "text": "{multiplier:0.00}x",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 360,
+              "height": 100,
+              "font": "sans-serif",
+              "size": 84,
+              "weight": 800,
+              "color": "#ffffff",
+              "align": "center",
+              "outline": "#0b1020",
+              "outlineWidth": 4
+            }
+          },
+          "slot_0mdlz7a": {
+            "text": {
+              "type": "text",
+              "name": "text",
+              "text": "{status}",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 420,
+              "height": 32,
+              "font": "sans-serif",
+              "size": 22,
+              "weight": 600,
+              "color": "#e2e8f0",
+              "align": "center",
+              "outline": "#0b1020",
+              "outlineWidth": 3
+            }
+          },
+          "slot_abhzb7b": {
+            "rect": {
+              "type": "shape",
+              "name": "rect",
+              "shape": "rect",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 150,
+              "height": 48,
+              "radius": 24,
+              "fill": "#22c55e"
+            }
+          },
+          "slot_59u2k7c": {
+            "text": {
+              "type": "text",
+              "name": "text",
+              "text": "START",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 150,
+              "height": 48,
+              "font": "sans-serif",
+              "size": 22,
+              "weight": 700,
+              "color": "#052e16",
+              "align": "center"
+            }
+          }
+        }
+      }
+    ],
+    "ik": [],
+    "transform": [],
+    "path": [],
+    "physics": []
+  },
+  "events": [],
+  "animations": [
+    {
+      "id": "anim_5z7rf7d",
+      "name": "idle",
+      "duration": 1.2,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 90,
+              "curve": "linear"
+            },
+            {
+              "time": 1.2,
+              "value": 90,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 14,
+              "curve": "linear"
+            },
+            {
+              "time": 1.2,
+              "value": 14,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_mingl6k",
+          "property": "scaleX",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0.25,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": 0.35,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.2,
+              "value": 0.25,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_abhzb7b",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff",
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": "#bbf7d0",
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.2,
+              "value": "#ffffff",
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "anim_ngd6k7e",
+      "name": "flyout",
+      "duration": 0.9,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.9,
+              "value": 35,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 14,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.9,
+              "value": 0,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "scaleX",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": 1.15,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.9,
+              "value": 1,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_mingl6k",
+          "property": "scaleX",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0.3,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.25,
+              "value": 1.8,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.9,
+              "value": 1.3,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_abhzb7b",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff",
+              "curve": "linear"
+            },
+            {
+              "time": 0.3,
+              "value": "#ffffff00",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_59u2k7c",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff",
+              "curve": "linear"
+            },
+            {
+              "time": 0.3,
+              "value": "#ffffff00",
+              "curve": "linear"
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "anim_19el27f",
+      "name": "flying",
+      "duration": 0.6,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 33,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": 37,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": 33,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.3,
+              "value": 4,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_mingl6k",
+          "property": "scaleX",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1.2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.15,
+              "value": 1.6,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3,
+              "value": 1.1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.45,
+              "value": 1.5,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6,
+              "value": 1.2,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_mingl6k",
+          "property": "scaleY",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3,
+              "value": 1.2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6,
+              "value": 1,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_abhzb7b",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff00",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_59u2k7c",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff00",
+              "curve": "linear"
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "anim_kalbr7g",
+      "name": "crash",
+      "duration": 1.8,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 35,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": -160,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": -40,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_mingl6k",
+          "property": "scaleX",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1.4,
+              "curve": "linear"
+            },
+            {
+              "time": 0.2,
+              "value": 0,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_jvauh77",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0.2,
+              "value": "#ffffffff",
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": "#ffffff00",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_eo2u378",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff00",
+              "curve": "linear"
+            },
+            {
+              "time": 0.05,
+              "value": "#ffffffff",
+              "curve": "linear"
+            },
+            {
+              "time": 1.1,
+              "value": "#ffffffff",
+              "curve": "linear"
+            },
+            {
+              "time": 1.5,
+              "value": "#ffffff00",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_3qlhg6l",
+          "property": "scaleX",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0.2,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": 1.8,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_3qlhg6l",
+          "property": "scaleY",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0.2,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": 1.8,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_3qlhg6l",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.9,
+              "value": 40,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_6rs4i79",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ef4444",
+              "curve": "linear"
+            },
+            {
+              "time": 1.8,
+              "value": "#ef4444",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_abhzb7b",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff00",
+              "curve": "linear"
+            },
+            {
+              "time": 1.4,
+              "value": "#ffffff00",
+              "curve": "linear"
+            },
+            {
+              "time": 1.8,
+              "value": "#ffffff",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_59u2k7c",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff00",
+              "curve": "linear"
+            },
+            {
+              "time": 1.4,
+              "value": "#ffffff00",
+              "curve": "linear"
+            },
+            {
+              "time": 1.8,
+              "value": "#ffffff",
+              "curve": "linear"
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "anim_7b9757h",
+      "name": "cashout",
+      "duration": 1.6,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 0.8,
+              "value": 700,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_666kb6j",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 0.8,
+              "value": 260,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_mingl6k",
+          "property": "scaleX",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1.3,
+              "curve": "linear"
+            },
+            {
+              "time": 0.3,
+              "value": 2.2,
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_6rs4i79",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#22c55e",
+              "curve": "linear"
+            },
+            {
+              "time": 1.6,
+              "value": "#22c55e",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_sl3gy6m",
+          "property": "scaleX",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.2,
+              "value": 1.2,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": 1,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_sl3gy6m",
+          "property": "scaleY",
+          "keys": [
+            {
+              "time": 0,
+              "value": 1,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.2,
+              "value": 1.2,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": 1,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_abhzb7b",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff00",
+              "curve": "linear"
+            },
+            {
+              "time": 1.2,
+              "value": "#ffffff00",
+              "curve": "linear"
+            },
+            {
+              "time": 1.6,
+              "value": "#ffffff",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_59u2k7c",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff00",
+              "curve": "linear"
+            },
+            {
+              "time": 1.2,
+              "value": "#ffffff00",
+              "curve": "linear"
+            },
+            {
+              "time": 1.6,
+              "value": "#ffffff",
+              "curve": "linear"
+            }
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "stateMachines": [
+    {
+      "id": "sm_z6axv7i",
+      "name": "game",
+      "inputs": [
+        {
+          "id": "in_bbit07j",
+          "name": "start",
+          "type": "trigger",
+          "default": false
+        },
+        {
+          "id": "in_bg7sq7k",
+          "name": "crash",
+          "type": "trigger",
+          "default": false
+        },
+        {
+          "id": "in_b1hlv7l",
+          "name": "cashout",
+          "type": "trigger",
+          "default": false
+        },
+        {
+          "id": "in_9idx57m",
+          "name": "multiplier",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "id": "in_zuijr7n",
+          "name": "status",
+          "type": "string",
+          "default": "Press START"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "bind_w5kc77y",
+          "input": "in_9idx57m",
+          "target": "bone",
+          "object": "bone_n3q9v6i",
+          "property": "x",
+          "inMin": 1,
+          "inMax": 10,
+          "outMin": 0,
+          "outMax": 520
+        },
+        {
+          "id": "bind_u3ls37z",
+          "input": "in_9idx57m",
+          "target": "bone",
+          "object": "bone_n3q9v6i",
+          "property": "y",
+          "inMin": 1,
+          "inMax": 10,
+          "outMin": 0,
+          "outMax": 300
+        },
+        {
+          "id": "bind_i9aix80",
+          "input": "in_9idx57m",
+          "target": "slot",
+          "object": "slot_9ynad71",
+          "property": "color",
+          "inMin": 1,
+          "inMax": 10,
+          "outMin": "#c9d2ff",
+          "outMax": "#ffd9ef"
+        },
+        {
+          "id": "bind_scu8i81",
+          "input": "in_9idx57m",
+          "target": "bone",
+          "object": "bone_3s6yi70",
+          "property": "y",
+          "inMin": 1,
+          "inMax": 3,
+          "outMin": 0,
+          "outMax": -260
+        },
+        {
+          "id": "bind_tkigy82",
+          "input": "in_9idx57m",
+          "target": "bone",
+          "object": "bone_s0y0m6z",
+          "property": "x",
+          "inMin": 1,
+          "inMax": 10,
+          "outMin": 420,
+          "outMax": -180
+        },
+        {
+          "id": "bind_wadq383",
+          "input": "in_9idx57m",
+          "target": "bone",
+          "object": "bone_s0y0m6z",
+          "property": "y",
+          "inMin": 1,
+          "inMax": 10,
+          "outMin": 190,
+          "outMax": 20
+        },
+        {
+          "id": "bind_4tbrd84",
+          "input": "in_9idx57m",
+          "target": "bone",
+          "object": "bone_ybr4i6y",
+          "property": "y",
+          "inMin": 1,
+          "inMax": 10,
+          "outMin": 170,
+          "outMax": 130
+        }
+      ],
+      "layers": [
+        {
+          "id": "sm_z6axv7i_layer1",
+          "name": "Layer 1",
+          "entry": "st_4bb357o",
+          "states": [
+            {
+              "id": "st_4bb357o",
+              "name": "idle",
+              "type": "animation",
+              "animation": "anim_5z7rf7d",
+              "loop": true,
+              "speed": 1,
+              "x": 80,
+              "y": 160,
+              "inputs": [
+                {
+                  "input": "in_9idx57m",
+                  "value": 1
+                },
+                {
+                  "input": "in_zuijr7n",
+                  "value": "Press START"
+                }
+              ]
+            },
+            {
+              "id": "st_d64t07p",
+              "name": "flying",
+              "type": "animation",
+              "animation": "anim_19el27f",
+              "loop": true,
+              "speed": 1,
+              "x": 520,
+              "y": 160,
+              "sounds": [
+                {
+                  "sound": "snd_twct88a",
+                  "on": "enter",
+                  "action": "play"
+                }
+              ]
+            },
+            {
+              "id": "st_2xu6k7q",
+              "name": "flyout",
+              "type": "animation",
+              "animation": "anim_ngd6k7e",
+              "loop": false,
+              "speed": 1,
+              "onComplete": "st_d64t07p",
+              "x": 300,
+              "y": 160,
+              "sounds": [
+                {
+                  "sound": "snd_2xvv988",
+                  "on": "enter",
+                  "action": "play"
+                }
+              ]
+            },
+            {
+              "id": "st_8ks3n7r",
+              "name": "crash",
+              "type": "animation",
+              "animation": "anim_kalbr7g",
+              "loop": false,
+              "speed": 1,
+              "onComplete": "st_4bb357o",
+              "x": 740,
+              "y": 60,
+              "sounds": [
+                {
+                  "sound": "snd_1iiae8c",
+                  "on": "enter",
+                  "action": "play"
+                }
+              ]
+            },
+            {
+              "id": "st_hk6vk7s",
+              "name": "cashout",
+              "type": "animation",
+              "animation": "anim_7b9757h",
+              "loop": false,
+              "speed": 1,
+              "onComplete": "st_4bb357o",
+              "x": 740,
+              "y": 260,
+              "sounds": [
+                {
+                  "sound": "snd_36i9j8e",
+                  "on": "enter",
+                  "action": "play"
+                }
+              ]
+            }
+          ],
+          "transitions": [
+            {
+              "id": "tr_mtil77t",
+              "from": "st_4bb357o",
+              "to": "st_2xu6k7q",
+              "conditions": [
+                {
+                  "input": "in_bbit07j",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "duration": 0.1,
+              "exitTime": null
+            },
+            {
+              "id": "tr_0u9es7u",
+              "from": "st_2xu6k7q",
+              "to": "st_8ks3n7r",
+              "conditions": [
+                {
+                  "input": "in_bg7sq7k",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "duration": 0.05,
+              "exitTime": null
+            },
+            {
+              "id": "tr_usvcr7v",
+              "from": "st_2xu6k7q",
+              "to": "st_hk6vk7s",
+              "conditions": [
+                {
+                  "input": "in_b1hlv7l",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "duration": 0.1,
+              "exitTime": null
+            },
+            {
+              "id": "tr_vfn1c7w",
+              "from": "st_d64t07p",
+              "to": "st_8ks3n7r",
+              "conditions": [
+                {
+                  "input": "in_bg7sq7k",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "duration": 0.05,
+              "exitTime": null
+            },
+            {
+              "id": "tr_yzyf37x",
+              "from": "st_d64t07p",
+              "to": "st_hk6vk7s",
+              "conditions": [
+                {
+                  "input": "in_b1hlv7l",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "duration": 0.1,
+              "exitTime": null
+            }
+          ]
+        }
+      ],
+      "listeners": [
+        {
+          "id": "lis_02hve8f",
+          "name": "start button",
+          "slot": "slot_59u2k7c",
+          "event": "click",
+          "actions": [
+            {
+              "type": "fireTrigger",
+              "input": "in_bbit07j"
+            },
+            {
+              "type": "playSound",
+              "sound": "snd_p3kxt86"
+            }
+          ]
+        }
+      ],
+      "scripts": []
+    }
+  ],
+  "scripts": [],
+  "audio": {
+    "master": 1,
+    "muted": false,
+    "assets": [
+      {
+        "id": "aud_k3u6485",
+        "name": "click",
+        "src": "assets/eleven/button-click.wav",
+        "duration": 0.034
+      },
+      {
+        "id": "aud_u10zj87",
+        "name": "liftoff",
+        "src": "assets/eleven/crash-liftoff.wav",
+        "duration": 1.2
+      },
+      {
+        "id": "aud_p4c8e89",
+        "name": "engine",
+        "src": "assets/eleven/rocket-engine-loop.wav",
+        "duration": 4
+      },
+      {
+        "id": "aud_9e2ue8b",
+        "name": "explosion",
+        "src": "assets/eleven/crash-explosion.wav",
+        "duration": 1.992
+      },
+      {
+        "id": "aud_thzuv8d",
+        "name": "cashout",
+        "src": "assets/eleven/crash-cashout.wav",
+        "duration": 1.069
+      }
+    ],
+    "buses": [
+      {
+        "id": "bus_sfx",
+        "name": "sfx",
+        "volume": 1,
+        "muted": false
+      },
+      {
+        "id": "bus_music",
+        "name": "music",
+        "volume": 1,
+        "muted": false
+      },
+      {
+        "id": "bus_ui",
+        "name": "ui",
+        "volume": 1,
+        "muted": false
+      }
+    ],
+    "sounds": [
+      {
+        "id": "snd_p3kxt86",
+        "name": "click",
+        "asset": "aud_k3u6485",
+        "bus": "bus_ui",
+        "volume": 0.8,
+        "rate": 1,
+        "loop": false,
+        "fadeIn": 0,
+        "fadeOut": 0
+      },
+      {
+        "id": "snd_2xvv988",
+        "name": "liftoff",
+        "asset": "aud_u10zj87",
+        "bus": "bus_sfx",
+        "volume": 0.7,
+        "rate": 1,
+        "loop": false,
+        "fadeIn": 0,
+        "fadeOut": 0
+      },
+      {
+        "id": "snd_twct88a",
+        "name": "engine",
+        "asset": "aud_p4c8e89",
+        "bus": "bus_sfx",
+        "volume": 0.22,
+        "rate": 1,
+        "loop": true,
+        "fadeIn": 0.3,
+        "fadeOut": 0.15
+      },
+      {
+        "id": "snd_1iiae8c",
+        "name": "explosion",
+        "asset": "aud_9e2ue8b",
+        "bus": "bus_sfx",
+        "volume": 0.75,
+        "rate": 1,
+        "loop": false,
+        "fadeIn": 0,
+        "fadeOut": 0
+      },
+      {
+        "id": "snd_36i9j8e",
+        "name": "cashout",
+        "asset": "aud_thzuv8d",
+        "bus": "bus_sfx",
+        "volume": 0.8,
+        "rate": 1,
+        "loop": false,
+        "fadeIn": 0,
+        "fadeOut": 0
+      }
+    ]
+  }
+}

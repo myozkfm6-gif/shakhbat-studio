@@ -9,3 +9,7 @@ app/src/main/cpp/third_party/psd_sdk/build/
 .claude/
 __pycache__/
 .kotlin/
+
+# OpenBone: ملفات بناء المحرر (تنبنى وقت البناء، ما تنحفظ)
+openbone/upstream/**/node_modules/
+openbone/upstream/apps/editor/dist/

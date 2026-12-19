@@ -1,0 +1,1318 @@
+{
+  "format": "openbone",
+  "version": 1,
+  "name": "Rocket",
+  "width": 600,
+  "height": 700,
+  "originX": 300,
+  "originY": 620,
+  "background": "#1b1440",
+  "fps": 30,
+  "images": [
+    {
+      "id": "img_mpbpa5l",
+      "name": "rocket-bg-far",
+      "src": "assets/eleven/rocket-bg-far.jpg",
+      "width": 900,
+      "height": 1355
+    },
+    {
+      "id": "img_2lnbv5m",
+      "name": "rocket-bg-mid",
+      "src": "assets/eleven/rocket-bg-mid.png",
+      "width": 2000,
+      "height": 320
+    },
+    {
+      "id": "img_lovq95n",
+      "name": "rocket-pad",
+      "src": "assets/eleven/rocket-pad.png",
+      "width": 560,
+      "height": 564
+    },
+    {
+      "id": "img_v2x705o",
+      "name": "rocket-ship",
+      "src": "assets/eleven/rocket-ship.png",
+      "width": 197,
+      "height": 435
+    }
+  ],
+  "skeleton": {
+    "bones": [
+      {
+        "id": "bone_bnmey5k",
+        "name": "root",
+        "parent": null,
+        "length": 0,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_h219s5p",
+        "name": "bg-far",
+        "parent": "bone_bnmey5k",
+        "length": 0,
+        "x": 0,
+        "y": 200,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal",
+        "color": "#7fb7ff"
+      },
+      {
+        "id": "bone_i2sgp5q",
+        "name": "bg-mid",
+        "parent": "bone_bnmey5k",
+        "length": 0,
+        "x": 0,
+        "y": 60,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal",
+        "color": "#7fb7ff"
+      },
+      {
+        "id": "bone_hd6d55r",
+        "name": "pad",
+        "parent": "bone_bnmey5k",
+        "length": 0,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_clzgj5s",
+        "name": "rocket",
+        "parent": "bone_bnmey5k",
+        "length": 0,
+        "x": 0,
+        "y": 75,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal",
+        "color": "#ff9f43"
+      },
+      {
+        "id": "bone_d4tft5t",
+        "name": "nozzle",
+        "parent": "bone_clzgj5s",
+        "length": 0,
+        "x": 0,
+        "y": 6,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot_jzimu5u",
+        "name": "sky",
+        "bone": "bone_h219s5p",
+        "color": "#ffffff",
+        "attachment": "rocket-bg-far",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_wo6mi5v",
+        "name": "space-centre",
+        "bone": "bone_i2sgp5q",
+        "color": "#ffffff",
+        "attachment": "rocket-bg-mid",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_uobmk5w",
+        "name": "ground",
+        "bone": "bone_hd6d55r",
+        "color": "#ffffff",
+        "attachment": "rect",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_dk7ha5x",
+        "name": "launch-pad",
+        "bone": "bone_hd6d55r",
+        "color": "#ffffff",
+        "attachment": "rocket-pad",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_0nv585y",
+        "name": "smoke",
+        "bone": "bone_hd6d55r",
+        "color": "#ffffff",
+        "attachment": "smoke",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_d7l1f5z",
+        "name": "exhaust",
+        "bone": "bone_d4tft5t",
+        "color": "#ffffff",
+        "attachment": "exhaust",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_6kdie60",
+        "name": "sparks",
+        "bone": "bone_d4tft5t",
+        "color": "#ffffff",
+        "attachment": "sparks",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_ez8x161",
+        "name": "body",
+        "bone": "bone_clzgj5s",
+        "color": "#ffffff",
+        "attachment": "rocket-ship",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_i66wl62",
+        "name": "hit",
+        "bone": "bone_clzgj5s",
+        "color": "#ffffff",
+        "attachment": null,
+        "blend": "normal"
+      }
+    ],
+    "skins": [
+      {
+        "id": "skin_default",
+        "name": "default",
+        "attachments": {
+          "slot_jzimu5u": {
+            "rocket-bg-far": {
+              "type": "region",
+              "name": "rocket-bg-far",
+              "image": "img_mpbpa5l",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 640,
+              "height": 964,
+              "color": "#ffffff"
+            }
+          },
+          "slot_wo6mi5v": {
+            "rocket-bg-mid": {
+              "type": "region",
+              "name": "rocket-bg-mid",
+              "image": "img_2lnbv5m",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 1200,
+              "height": 192,
+              "color": "#ffffff"
+            }
+          },
+          "slot_uobmk5w": {
+            "rect": {
+              "type": "shape",
+              "name": "rect",
+              "shape": "rect",
+              "x": 0,
+              "y": -60,
+              "rotation": 0,
+              "width": 700,
+              "height": 120,
+              "radius": 0,
+              "fill": "#231c3a"
+            }
+          },
+          "slot_dk7ha5x": {
+            "rocket-pad": {
+              "type": "region",
+              "name": "rocket-pad",
+              "image": "img_lovq95n",
+              "x": -48,
+              "y": 201.5,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 400,
+              "height": 403,
+              "color": "#ffffff"
+            }
+          },
+          "slot_0nv585y": {
+            "smoke": {
+              "type": "particles",
+              "name": "smoke",
+              "emitting": false,
+              "rate": 30,
+              "bursts": [],
+              "maxParticles": 200,
+              "duration": 1,
+              "loop": true,
+              "prewarm": false,
+              "shape": "box",
+              "x": 0,
+              "y": 75,
+              "rotation": 90,
+              "angle": 60,
+              "radius": 10,
+              "width": 180,
+              "height": 6,
+              "space": "world",
+              "lifetime": [
+                1.6,
+                2.6
+              ],
+              "speed": [
+                40,
+                90
+              ],
+              "gravity": -20,
+              "drag": 0.8,
+              "startSize": [
+                16,
+                22
+              ],
+              "endSize": [
+                60,
+                80
+              ],
+              "startRotation": [
+                0,
+                360
+              ],
+              "endRotation": [
+                0,
+                0
+              ],
+              "angularVelocity": [
+                -40,
+                40
+              ],
+              "colors": [
+                {
+                  "t": 0,
+                  "color": "#9a9ea880"
+                },
+                {
+                  "t": 0.4,
+                  "color": "#80848c60"
+                },
+                {
+                  "t": 1,
+                  "color": "#6a6e7600"
+                }
+              ],
+              "blend": "normal",
+              "look": "circle",
+              "stretch": 0.05,
+              "seed": 3
+            }
+          },
+          "slot_d7l1f5z": {
+            "exhaust": {
+              "type": "particles",
+              "name": "exhaust",
+              "emitting": false,
+              "rate": 90,
+              "bursts": [],
+              "maxParticles": 200,
+              "duration": 1,
+              "loop": true,
+              "prewarm": true,
+              "shape": "cone",
+              "x": 0,
+              "y": 0,
+              "rotation": -90,
+              "angle": 14,
+              "radius": 6,
+              "width": 40,
+              "height": 40,
+              "space": "world",
+              "lifetime": [
+                0.3,
+                0.55
+              ],
+              "speed": [
+                220,
+                300
+              ],
+              "gravity": 0,
+              "drag": 1.2,
+              "startSize": [
+                14,
+                18
+              ],
+              "endSize": [
+                26,
+                34
+              ],
+              "startRotation": [
+                0,
+                0
+              ],
+              "endRotation": [
+                0,
+                0
+              ],
+              "angularVelocity": [
+                0,
+                0
+              ],
+              "colors": [
+                {
+                  "t": 0,
+                  "color": "#ffffffff"
+                },
+                {
+                  "t": 0.15,
+                  "color": "#ffd25aff"
+                },
+                {
+                  "t": 0.5,
+                  "color": "#ff6a1ca0"
+                },
+                {
+                  "t": 1,
+                  "color": "#50505000"
+                }
+              ],
+              "blend": "additive",
+              "look": "circle",
+              "stretch": 0.05,
+              "seed": 11
+            }
+          },
+          "slot_6kdie60": {
+            "sparks": {
+              "type": "particles",
+              "name": "sparks",
+              "emitting": false,
+              "rate": 0,
+              "bursts": [
+                {
+                  "time": 0,
+                  "count": 14
+                }
+              ],
+              "maxParticles": 200,
+              "duration": 0.35,
+              "loop": true,
+              "prewarm": false,
+              "shape": "point",
+              "x": 0,
+              "y": 0,
+              "rotation": -90,
+              "angle": 120,
+              "radius": 10,
+              "width": 40,
+              "height": 40,
+              "space": "world",
+              "lifetime": [
+                0.35,
+                0.7
+              ],
+              "speed": [
+                180,
+                360
+              ],
+              "gravity": 300,
+              "drag": 1,
+              "startSize": [
+                3,
+                4
+              ],
+              "endSize": [
+                1,
+                2
+              ],
+              "startRotation": [
+                0,
+                0
+              ],
+              "endRotation": [
+                0,
+                0
+              ],
+              "angularVelocity": [
+                0,
+                0
+              ],
+              "colors": [
+                {
+                  "t": 0,
+                  "color": "#ffffd0ff"
+                },
+                {
+                  "t": 0.5,
+                  "color": "#ffb030ff"
+                },
+                {
+                  "t": 1,
+                  "color": "#ff400000"
+                }
+              ],
+              "blend": "additive",
+              "look": "spark",
+              "stretch": 0.04,
+              "seed": 5
+            }
+          },
+          "slot_ez8x161": {
+            "rocket-ship": {
+              "type": "region",
+              "name": "rocket-ship",
+              "image": "img_v2x705o",
+              "x": 0,
+              "y": 130,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 118,
+              "height": 260,
+              "color": "#ffffff"
+            }
+          },
+          "slot_i66wl62": {
+            "hitbox": {
+              "type": "boundingBox",
+              "name": "hitbox",
+              "vertices": [
+                -55,
+                0,
+                55,
+                0,
+                55,
+                260,
+                -55,
+                260
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "ik": [],
+    "transform": [],
+    "path": [],
+    "physics": []
+  },
+  "events": [],
+  "animations": [
+    {
+      "id": "anim_qrsio63",
+      "name": "launch",
+      "duration": 3,
+      "timelines": [
+        {
+          "target": "particles",
+          "id": "slot_d7l1f5z",
+          "property": "emitting",
+          "keys": [
+            {
+              "time": 0,
+              "value": false,
+              "curve": "stepped"
+            },
+            {
+              "time": 0.5,
+              "value": true,
+              "curve": "stepped"
+            }
+          ]
+        },
+        {
+          "target": "particles",
+          "id": "slot_d7l1f5z",
+          "property": "rate",
+          "keys": [
+            {
+              "time": 0.5,
+              "value": 40,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.2,
+              "value": 110,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "particles",
+          "id": "slot_6kdie60",
+          "property": "emitting",
+          "keys": [
+            {
+              "time": 0,
+              "value": false,
+              "curve": "stepped"
+            },
+            {
+              "time": 0.45,
+              "value": true,
+              "curve": "stepped"
+            },
+            {
+              "time": 1.4,
+              "value": false,
+              "curve": "stepped"
+            }
+          ]
+        },
+        {
+          "target": "particles",
+          "id": "slot_0nv585y",
+          "property": "emitting",
+          "keys": [
+            {
+              "time": 0,
+              "value": false,
+              "curve": "stepped"
+            },
+            {
+              "time": 0.5,
+              "value": true,
+              "curve": "stepped"
+            },
+            {
+              "time": 1.8,
+              "value": false,
+              "curve": "stepped"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_clzgj5s",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 75,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 0.5,
+              "value": 75,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 3,
+              "value": 820,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_hd6d55r",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 3,
+              "value": -520,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_i2sgp5q",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 60,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": 60,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 3,
+              "value": -180,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_h219s5p",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 200,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": 200,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 3,
+              "value": 140,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_clzgj5s",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 0.6,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            },
+            {
+              "time": 3,
+              "value": 60,
+              "curve": [
+                0.42,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_clzgj5s",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.5,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 0.55,
+              "value": 2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.6,
+              "value": -2,
+              "curve": "linear"
+            },
+            {
+              "time": 0.65,
+              "value": 0,
+              "curve": "linear"
+            },
+            {
+              "time": 3,
+              "value": -8,
+              "curve": "linear"
+            }
+          ]
+        }
+      ],
+      "events": [],
+      "audio": [
+        {
+          "time": 0.35,
+          "sound": "snd_ntjei6e"
+        }
+      ]
+    },
+    {
+      "id": "anim_r91t064",
+      "name": "land",
+      "duration": 3.2,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_clzgj5s",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 820,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 2.7,
+              "value": 81,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 3,
+              "value": 75,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_clzgj5s",
+          "property": "x",
+          "keys": [
+            {
+              "time": 0,
+              "value": 60,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 2.4,
+              "value": 0,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_clzgj5s",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -8,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.6,
+              "value": 3,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 2.4,
+              "value": -1,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 3,
+              "value": 0,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_hd6d55r",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": -520,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 2.6,
+              "value": 0,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_i2sgp5q",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": -180,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 2.6,
+              "value": 60,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_h219s5p",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 140,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 2.6,
+              "value": 200,
+              "curve": [
+                0,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "particles",
+          "id": "slot_d7l1f5z",
+          "property": "emitting",
+          "keys": [
+            {
+              "time": 0,
+              "value": true,
+              "curve": "stepped"
+            },
+            {
+              "time": 2.95,
+              "value": false,
+              "curve": "stepped"
+            }
+          ]
+        },
+        {
+          "target": "particles",
+          "id": "slot_d7l1f5z",
+          "property": "rate",
+          "keys": [
+            {
+              "time": 0,
+              "value": 90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 2.4,
+              "value": 60,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 2.9,
+              "value": 30,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "particles",
+          "id": "slot_0nv585y",
+          "property": "emitting",
+          "keys": [
+            {
+              "time": 0,
+              "value": false,
+              "curve": "stepped"
+            },
+            {
+              "time": 2.3,
+              "value": true,
+              "curve": "stepped"
+            },
+            {
+              "time": 3.2,
+              "value": false,
+              "curve": "stepped"
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "anim_x435m65",
+      "name": "parked",
+      "duration": 1,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_clzgj5s",
+          "property": "y",
+          "keys": [
+            {
+              "time": 0,
+              "value": 75,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "events": []
+    }
+  ],
+  "stateMachines": [
+    {
+      "id": "sm_n2qnm66",
+      "name": "engine",
+      "inputs": [
+        {
+          "id": "in_gl93o67",
+          "name": "launch",
+          "type": "trigger",
+          "default": false
+        }
+      ],
+      "bindings": [],
+      "layers": [
+        {
+          "id": "sm_n2qnm66_layer1",
+          "name": "Layer 1",
+          "entry": "st_82w6z68",
+          "states": [
+            {
+              "id": "st_82w6z68",
+              "name": "parked",
+              "type": "animation",
+              "animation": "anim_x435m65",
+              "loop": true,
+              "speed": 1,
+              "x": 120,
+              "y": 120,
+              "emitters": [
+                {
+                  "slot": "slot_d7l1f5z",
+                  "emitting": false
+                }
+              ]
+            },
+            {
+              "id": "st_eq84269",
+              "name": "land",
+              "type": "animation",
+              "animation": "anim_r91t064",
+              "loop": false,
+              "speed": 1,
+              "onComplete": "st_82w6z68",
+              "x": 360,
+              "y": 200,
+              "sounds": [
+                {
+                  "sound": "snd_0dx6p6g",
+                  "on": "enter",
+                  "action": "play"
+                }
+              ]
+            },
+            {
+              "id": "st_s5c556a",
+              "name": "launch",
+              "type": "animation",
+              "animation": "anim_qrsio63",
+              "loop": false,
+              "speed": 1,
+              "onComplete": "st_eq84269",
+              "x": 360,
+              "y": 60
+            }
+          ],
+          "transitions": [
+            {
+              "id": "tr_z1dd16b",
+              "from": "st_82w6z68",
+              "to": "st_s5c556a",
+              "conditions": [
+                {
+                  "input": "in_gl93o67",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "duration": 0.1,
+              "exitTime": null
+            }
+          ]
+        }
+      ],
+      "listeners": [
+        {
+          "id": "lis_vzuw96c",
+          "name": "down",
+          "slot": "slot_i66wl62",
+          "event": "down",
+          "actions": [
+            {
+              "type": "fireTrigger",
+              "input": "in_gl93o67"
+            }
+          ]
+        }
+      ],
+      "scripts": []
+    }
+  ],
+  "scripts": [],
+  "audio": {
+    "master": 1,
+    "muted": false,
+    "assets": [
+      {
+        "id": "aud_9r5zd6d",
+        "name": "ignite",
+        "src": "assets/eleven/rocket-ignite.wav",
+        "duration": 2.86
+      },
+      {
+        "id": "aud_dx28q6f",
+        "name": "engine",
+        "src": "assets/eleven/rocket-engine-loop.wav",
+        "duration": 4
+      }
+    ],
+    "buses": [
+      {
+        "id": "bus_sfx",
+        "name": "sfx",
+        "volume": 1,
+        "muted": false
+      },
+      {
+        "id": "bus_music",
+        "name": "music",
+        "volume": 1,
+        "muted": false
+      },
+      {
+        "id": "bus_ui",
+        "name": "ui",
+        "volume": 1,
+        "muted": false
+      }
+    ],
+    "sounds": [
+      {
+        "id": "snd_ntjei6e",
+        "name": "ignite",
+        "asset": "aud_9r5zd6d",
+        "bus": "bus_sfx",
+        "volume": 0.6,
+        "rate": 1,
+        "loop": false,
+        "fadeIn": 0,
+        "fadeOut": 0
+      },
+      {
+        "id": "snd_0dx6p6g",
+        "name": "engine",
+        "asset": "aud_dx28q6f",
+        "bus": "bus_sfx",
+        "volume": 0.3,
+        "rate": 1,
+        "loop": true,
+        "fadeIn": 0.3,
+        "fadeOut": 0.8
+      }
+    ]
+  }
+}

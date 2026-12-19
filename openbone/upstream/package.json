@@ -1,0 +1,39 @@
+{
+  "name": "openbone-monorepo",
+  "private": true,
+  "version": "0.4.21",
+  "description": "Open-source 2D skeletal animation with interactive state machines and an MCP server",
+  "license": "MIT",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @openbone/editor dev",
+    "build": "pnpm --filter @openbone/editor build",
+    "website": "pnpm --filter @openbone/website dev",
+    "website:build": "pnpm --filter @openbone/website build",
+    "screenshots": "pnpm --filter @openbone/website screenshots",
+    "build:packages": "pnpm -r --filter \"./packages/*\" build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/phaser/tsconfig.phaser4.json --noEmit && tsc -p apps/editor/tsconfig.json --noEmit",
+    "mcp": "tsx packages/mcp/src/bin.ts",
+    "cli": "tsx packages/cli/src/bin.ts",
+    "desktop": "pnpm --filter @openbone/desktop tauri dev",
+    "desktop:build": "pnpm --filter @openbone/desktop tauri build",
+    "examples": "tsx examples/build-examples.ts",
+    "build:player-bundle": "tsx packages/player/src/bundle/build.ts",
+    "icons": "tsx brand/build-icons.ts",
+    "conformance": "tsx conformance/generate.ts",
+    "version:check": "tsx scripts/version.ts check",
+    "version:set": "tsx scripts/version.ts set"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^0.1.100",
+    "@types/node": "^24.19.0",
+    "tsx": "^4.19.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

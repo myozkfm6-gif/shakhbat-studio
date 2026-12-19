@@ -1,0 +1,19 @@
+node_modules
+dist
+.DS_Store
+*.log
+apps/desktop/src-tauri/target
+out/
+apps/desktop/src-tauri/gen
+apps/editor/dist
+
+# Signing keys and certificates: never commit
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+
+# Swift package (Package.swift at the root, sources in runtimes/swift)
+/.build/
+/.swiftpm/
+/Package.resolved

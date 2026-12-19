@@ -9,7 +9,7 @@ plugins {
 
 android {
     namespace = "com.vibetoon"
-    compileSdk = 35
+    compileSdk = 36   // quickjs-kt (سكربتات OpenBone) يطلب 36 للترجمة فقط؛ targetSdk ما تغير
     ndkVersion = "27.0.12077973" // точно как в SDK Manager -> NDK (Side by side)
 
     defaultConfig {
@@ -76,7 +76,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+    // (kotlinOptions صار خطأ بـ Kotlin 2.4؛ نفس الإعداد بـ compilerOptions تحت)
     buildFeatures { compose = true; buildConfig = true }
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -90,6 +90,7 @@ android {
 
 dependencies {
     implementation(project(":mersam-core"))
+    implementation(project(":openbone-android"))   // OpenBone (MIT): المشغل الأصلي + OpenBoneView
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
@@ -121,3 +122,5 @@ val exportDebugApk = tasks.register<Copy>("exportDebugApk") {
     finalizedBy(exportDocs)
 }
 // APK в папку копируется только по запросу: gradlew assembleDebug exportDebugApk
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

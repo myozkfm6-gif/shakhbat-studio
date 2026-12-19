@@ -1,0 +1,1090 @@
+{
+  "format": "openbone",
+  "version": 1,
+  "name": "Robot",
+  "width": 500,
+  "height": 560,
+  "originX": 250,
+  "originY": 520,
+  "background": null,
+  "fps": 30,
+  "images": [
+    {
+      "id": "img_ju2h3b3",
+      "name": "robot-torso",
+      "src": "assets/eleven/robot-torso.png",
+      "width": 440,
+      "height": 269
+    },
+    {
+      "id": "img_r27skb4",
+      "name": "robot-head",
+      "src": "assets/eleven/robot-head.png",
+      "width": 420,
+      "height": 233
+    }
+  ],
+  "skeleton": {
+    "bones": [
+      {
+        "id": "bone_zmtadb2",
+        "name": "root",
+        "parent": null,
+        "length": 0,
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_pvyn9b5",
+        "name": "body",
+        "parent": "bone_zmtadb2",
+        "length": 0,
+        "x": 0,
+        "y": 40,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_b21mhb6",
+        "name": "neck",
+        "parent": "bone_pvyn9b5",
+        "length": 20,
+        "x": 0,
+        "y": 178,
+        "rotation": 90,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_fzip5b7",
+        "name": "head",
+        "parent": "bone_b21mhb6",
+        "length": 0,
+        "x": 12,
+        "y": 0,
+        "rotation": -90,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_8md22b8",
+        "name": "antenna",
+        "parent": "bone_fzip5b7",
+        "length": 50,
+        "x": 0,
+        "y": 146,
+        "rotation": 90,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      },
+      {
+        "id": "bone_lz077b9",
+        "name": "mouth",
+        "parent": "bone_fzip5b7",
+        "length": 0,
+        "x": 0,
+        "y": 54,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shearX": 0,
+        "shearY": 0,
+        "inherit": "normal"
+      }
+    ],
+    "slots": [
+      {
+        "id": "slot_mkqveba",
+        "name": "antenna-stick",
+        "bone": "bone_8md22b8",
+        "color": "#ffffff",
+        "attachment": "rect",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_39o7fbb",
+        "name": "antenna-ball",
+        "bone": "bone_8md22b8",
+        "color": "#ffffff",
+        "attachment": "ellipse",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_doozcbc",
+        "name": "torso",
+        "bone": "bone_pvyn9b5",
+        "color": "#ffffff",
+        "attachment": "robot-torso",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_n67lcbd",
+        "name": "light",
+        "bone": "bone_pvyn9b5",
+        "color": "#ffffff",
+        "attachment": "ellipse",
+        "blend": "additive"
+      },
+      {
+        "id": "slot_6zlzkbe",
+        "name": "head",
+        "bone": "bone_fzip5b7",
+        "color": "#ffffff",
+        "attachment": "robot-head",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_l8t95bf",
+        "name": "eye-l",
+        "bone": "bone_fzip5b7",
+        "color": "#ffffff",
+        "attachment": "ellipse",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_mkmjubg",
+        "name": "eye-r",
+        "bone": "bone_fzip5b7",
+        "color": "#ffffff",
+        "attachment": "ellipse",
+        "blend": "normal"
+      },
+      {
+        "id": "slot_i1d65bh",
+        "name": "mouth",
+        "bone": "bone_lz077b9",
+        "color": "#ffffff",
+        "attachment": "mouth-rest",
+        "blend": "normal"
+      }
+    ],
+    "skins": [
+      {
+        "id": "skin_default",
+        "name": "default",
+        "attachments": {
+          "slot_mkqveba": {
+            "rect": {
+              "type": "shape",
+              "name": "rect",
+              "shape": "rect",
+              "x": 22,
+              "y": 0,
+              "rotation": 0,
+              "width": 50,
+              "height": 7,
+              "radius": 3,
+              "fill": "#5c6f8f",
+              "stroke": "#1e2638",
+              "strokeWidth": 2
+            }
+          },
+          "slot_39o7fbb": {
+            "ellipse": {
+              "type": "shape",
+              "name": "ellipse",
+              "shape": "ellipse",
+              "x": 50,
+              "y": 0,
+              "rotation": 0,
+              "width": 22,
+              "height": 22,
+              "radius": 0,
+              "fill": "#ff5d5d",
+              "stroke": "#1e2638",
+              "strokeWidth": 2
+            }
+          },
+          "slot_doozcbc": {
+            "robot-torso": {
+              "type": "region",
+              "name": "robot-torso",
+              "image": "img_ju2h3b3",
+              "x": 0,
+              "y": 94,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 308,
+              "height": 188.29999999999998,
+              "color": "#ffffff"
+            }
+          },
+          "slot_n67lcbd": {
+            "ellipse": {
+              "type": "shape",
+              "name": "ellipse",
+              "shape": "ellipse",
+              "x": -43,
+              "y": 110,
+              "rotation": 0,
+              "width": 22,
+              "height": 22,
+              "radius": 0,
+              "fill": "#5dff9e99"
+            }
+          },
+          "slot_6zlzkbe": {
+            "robot-head": {
+              "type": "region",
+              "name": "robot-head",
+              "image": "img_r27skb4",
+              "x": 0,
+              "y": 74,
+              "rotation": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "width": 294,
+              "height": 163.1,
+              "color": "#ffffff"
+            },
+            "head-hit": {
+              "type": "boundingBox",
+              "name": "head-hit",
+              "vertices": [
+                -147,
+                -7.549999999999997,
+                147,
+                -7.549999999999997,
+                147,
+                155.55,
+                -147,
+                155.55
+              ]
+            }
+          },
+          "slot_l8t95bf": {
+            "ellipse": {
+              "type": "shape",
+              "name": "ellipse",
+              "shape": "ellipse",
+              "x": -46,
+              "y": 94,
+              "rotation": 0,
+              "width": 34,
+              "height": 34,
+              "radius": 0,
+              "fill": "#8ad4ff"
+            }
+          },
+          "slot_mkmjubg": {
+            "ellipse": {
+              "type": "shape",
+              "name": "ellipse",
+              "shape": "ellipse",
+              "x": 46,
+              "y": 94,
+              "rotation": 0,
+              "width": 34,
+              "height": 34,
+              "radius": 0,
+              "fill": "#8ad4ff"
+            }
+          },
+          "slot_i1d65bh": {
+            "mouth-rest": {
+              "type": "shape",
+              "name": "mouth-rest",
+              "shape": "rect",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 64,
+              "height": 6,
+              "radius": 3,
+              "fill": "#8ad4ff"
+            },
+            "mouth-closed": {
+              "type": "shape",
+              "name": "mouth-closed",
+              "shape": "rect",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 52,
+              "height": 10,
+              "radius": 5,
+              "fill": "#8ad4ff"
+            },
+            "mouth-small": {
+              "type": "shape",
+              "name": "mouth-small",
+              "shape": "ellipse",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 38,
+              "height": 15,
+              "radius": 0,
+              "fill": "#8ad4ff"
+            },
+            "mouth-open": {
+              "type": "shape",
+              "name": "mouth-open",
+              "shape": "ellipse",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 54,
+              "height": 28,
+              "radius": 0,
+              "fill": "#8ad4ff"
+            },
+            "mouth-wide": {
+              "type": "shape",
+              "name": "mouth-wide",
+              "shape": "rect",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 80,
+              "height": 34,
+              "radius": 16,
+              "fill": "#8ad4ff"
+            },
+            "mouth-round": {
+              "type": "shape",
+              "name": "mouth-round",
+              "shape": "ellipse",
+              "x": 0,
+              "y": 0,
+              "rotation": 0,
+              "width": 28,
+              "height": 28,
+              "radius": 0,
+              "fill": "#8ad4ff"
+            }
+          }
+        }
+      }
+    ],
+    "ik": [],
+    "transform": [],
+    "path": [],
+    "physics": []
+  },
+  "events": [],
+  "animations": [
+    {
+      "id": "anim_jmfvhbk",
+      "name": "idle",
+      "duration": 3,
+      "timelines": [
+        {
+          "target": "bone",
+          "id": "bone_8md22b8",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.5,
+              "value": 84,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 3,
+              "value": 90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_fzip5b7",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.5,
+              "value": -91.5,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 3,
+              "value": -90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_l8t95bf",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff",
+              "curve": "linear"
+            },
+            {
+              "time": 2.6,
+              "value": "#ffffff",
+              "curve": "linear"
+            },
+            {
+              "time": 2.7,
+              "value": "#ffffff22",
+              "curve": "linear"
+            },
+            {
+              "time": 2.8,
+              "value": "#ffffff",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_mkmjubg",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff",
+              "curve": "linear"
+            },
+            {
+              "time": 2.6,
+              "value": "#ffffff",
+              "curve": "linear"
+            },
+            {
+              "time": 2.7,
+              "value": "#ffffff22",
+              "curve": "linear"
+            },
+            {
+              "time": 2.8,
+              "value": "#ffffff",
+              "curve": "linear"
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_n67lcbd",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff",
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.5,
+              "value": "#ffffff55",
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 3,
+              "value": "#ffffff",
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "anim_ygusvbl",
+      "name": "talk",
+      "duration": 6.833333333333333,
+      "timelines": [
+        {
+          "target": "slot",
+          "id": "slot_i1d65bh",
+          "property": "attachment",
+          "keys": [
+            {
+              "time": 0,
+              "value": "mouth-round",
+              "curve": "stepped"
+            },
+            {
+              "time": 0.03333333333333333,
+              "value": "mouth-open",
+              "curve": "stepped"
+            },
+            {
+              "time": 0.13333333333333333,
+              "value": "mouth-rest",
+              "curve": "stepped"
+            },
+            {
+              "time": 0.3,
+              "value": "mouth-wide",
+              "curve": "stepped"
+            },
+            {
+              "time": 0.4,
+              "value": "mouth-round",
+              "curve": "stepped"
+            },
+            {
+              "time": 0.4666666666666667,
+              "value": "mouth-rest",
+              "curve": "stepped"
+            },
+            {
+              "time": 1,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 1.0666666666666667,
+              "value": "mouth-open",
+              "curve": "stepped"
+            },
+            {
+              "time": 1.2,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 1.5333333333333334,
+              "value": "mouth-closed",
+              "curve": "stepped"
+            },
+            {
+              "time": 1.5666666666666667,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 1.7666666666666666,
+              "value": "mouth-open",
+              "curve": "stepped"
+            },
+            {
+              "time": 1.8333333333333333,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 1.9666666666666666,
+              "value": "mouth-rest",
+              "curve": "stepped"
+            },
+            {
+              "time": 2.4,
+              "value": "mouth-wide",
+              "curve": "stepped"
+            },
+            {
+              "time": 2.5,
+              "value": "mouth-open",
+              "curve": "stepped"
+            },
+            {
+              "time": 2.566666666666667,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 2.8666666666666667,
+              "value": "mouth-closed",
+              "curve": "stepped"
+            },
+            {
+              "time": 3.033333333333333,
+              "value": "mouth-round",
+              "curve": "stepped"
+            },
+            {
+              "time": 3.1333333333333333,
+              "value": "mouth-rest",
+              "curve": "stepped"
+            },
+            {
+              "time": 3.566666666666667,
+              "value": "mouth-open",
+              "curve": "stepped"
+            },
+            {
+              "time": 3.6333333333333333,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 3.7,
+              "value": "mouth-closed",
+              "curve": "stepped"
+            },
+            {
+              "time": 3.933333333333333,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 4.266666666666667,
+              "value": "mouth-open",
+              "curve": "stepped"
+            },
+            {
+              "time": 4.433333333333334,
+              "value": "mouth-closed",
+              "curve": "stepped"
+            },
+            {
+              "time": 4.5,
+              "value": "mouth-open",
+              "curve": "stepped"
+            },
+            {
+              "time": 4.6,
+              "value": "mouth-rest",
+              "curve": "stepped"
+            },
+            {
+              "time": 5.233333333333333,
+              "value": "mouth-round",
+              "curve": "stepped"
+            },
+            {
+              "time": 5.433333333333334,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 5.566666666666666,
+              "value": "mouth-round",
+              "curve": "stepped"
+            },
+            {
+              "time": 5.633333333333334,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 5.7,
+              "value": "mouth-closed",
+              "curve": "stepped"
+            },
+            {
+              "time": 5.833333333333333,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 5.9,
+              "value": "mouth-round",
+              "curve": "stepped"
+            },
+            {
+              "time": 5.966666666666667,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 6.033333333333333,
+              "value": "mouth-closed",
+              "curve": "stepped"
+            },
+            {
+              "time": 6.166666666666667,
+              "value": "mouth-wide",
+              "curve": "stepped"
+            },
+            {
+              "time": 6.266666666666667,
+              "value": "mouth-round",
+              "curve": "stepped"
+            },
+            {
+              "time": 6.366666666666666,
+              "value": "mouth-wide",
+              "curve": "stepped"
+            },
+            {
+              "time": 6.5,
+              "value": "mouth-open",
+              "curve": "stepped"
+            },
+            {
+              "time": 6.566666666666666,
+              "value": "mouth-small",
+              "curve": "stepped"
+            },
+            {
+              "time": 6.7,
+              "value": "mouth-rest",
+              "curve": "stepped"
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_fzip5b7",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": -90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.8,
+              "value": -87,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.6,
+              "value": -92,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 2.4,
+              "value": -88,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 6.843310657596372,
+              "value": -90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "bone",
+          "id": "bone_8md22b8",
+          "property": "rotation",
+          "keys": [
+            {
+              "time": 0,
+              "value": 90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.4,
+              "value": 100,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.9,
+              "value": 82,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 1.5,
+              "value": 96,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 2.2,
+              "value": 84,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 6.843310657596372,
+              "value": 90,
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "target": "slot",
+          "id": "slot_n67lcbd",
+          "property": "color",
+          "keys": [
+            {
+              "time": 0,
+              "value": "#ffffff",
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 0.2,
+              "value": "#ffd166",
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 6.643310657596372,
+              "value": "#ffd166",
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            },
+            {
+              "time": 6.843310657596372,
+              "value": "#ffffff",
+              "curve": [
+                0.42,
+                0,
+                0.58,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "events": [],
+      "audio": [
+        {
+          "time": 0,
+          "sound": "snd_29j7gbj"
+        }
+      ]
+    }
+  ],
+  "stateMachines": [
+    {
+      "id": "sm_1fywubm",
+      "name": "robot",
+      "inputs": [
+        {
+          "id": "in_flad5bn",
+          "name": "talk",
+          "type": "trigger",
+          "default": false
+        }
+      ],
+      "bindings": [],
+      "layers": [
+        {
+          "id": "sm_1fywubm_layer1",
+          "name": "Layer 1",
+          "entry": "st_vpmnnbo",
+          "states": [
+            {
+              "id": "st_vpmnnbo",
+              "name": "idle",
+              "type": "animation",
+              "animation": "anim_jmfvhbk",
+              "loop": true,
+              "speed": 1,
+              "x": 120,
+              "y": 120
+            },
+            {
+              "id": "st_c681xbp",
+              "name": "talk",
+              "type": "animation",
+              "animation": "anim_ygusvbl",
+              "loop": false,
+              "speed": 1,
+              "onComplete": "st_vpmnnbo",
+              "x": 380,
+              "y": 120
+            }
+          ],
+          "transitions": [
+            {
+              "id": "tr_66o3ebq",
+              "from": "st_vpmnnbo",
+              "to": "st_c681xbp",
+              "conditions": [
+                {
+                  "input": "in_flad5bn",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "duration": 0.15,
+              "exitTime": null
+            }
+          ]
+        }
+      ],
+      "listeners": [
+        {
+          "id": "lis_gssg1br",
+          "name": "click",
+          "slot": "slot_6zlzkbe",
+          "event": "click",
+          "actions": [
+            {
+              "type": "fireTrigger",
+              "input": "in_flad5bn"
+            }
+          ]
+        }
+      ],
+      "scripts": []
+    }
+  ],
+  "scripts": [],
+  "audio": {
+    "master": 1,
+    "muted": false,
+    "assets": [
+      {
+        "id": "aud_symgtbi",
+        "name": "robot-voice",
+        "src": "assets/eleven/robot-voice.wav",
+        "duration": 6.843
+      }
+    ],
+    "buses": [
+      {
+        "id": "bus_sfx",
+        "name": "sfx",
+        "volume": 1,
+        "muted": false
+      },
+      {
+        "id": "bus_music",
+        "name": "music",
+        "volume": 1,
+        "muted": false
+      },
+      {
+        "id": "bus_ui",
+        "name": "ui",
+        "volume": 1,
+        "muted": false
+      }
+    ],
+    "sounds": [
+      {
+        "id": "snd_29j7gbj",
+        "name": "robot-voice",
+        "asset": "aud_symgtbi",
+        "bus": "bus_sfx",
+        "volume": 1,
+        "rate": 1,
+        "loop": false,
+        "fadeIn": 0,
+        "fadeOut": 0
+      }
+    ]
+  }
+}
