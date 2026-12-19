@@ -34,6 +34,10 @@ jobs:
           distribution: zulu
           java-version: '17'
           cache: gradle
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: pnpm for the OpenBone editor build
+        run: npm install -g pnpm@10.34.10 && echo OPENBONE_PNPM=pnpm >> $GITHUB_ENV
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Run native queue concurrency test

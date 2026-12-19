@@ -27,6 +27,15 @@ for p in HOME LUZ HARRIKHA GALLERY CHAR_STUDIO KNOWLEDGE DRAW PRODUCTION CENTER 
   alive || die "the app closed on page $p"
   shot "$(printf %02d $n)-$p"; n=$((n+1))
 done
+# غرفة العظام (OpenBone): تنفتح بمثال، ثم القطة البنفسجية، ثم المحرر الأصلي الكامل
+adb shell am start -f 0x20000000 -n $act --es mersam.page OPENBONE >/dev/null; sleep 10
+alive || die "the app closed in the bones room"; shot ob-1-room
+o=$(log | grep "openbone open" | tail -1); echo "openbone: $o" | tee -a smoke/results.txt
+echo "$o" | grep -q "bones=[1-9]" || die "the bones room did not load an OpenBone project"
+adb shell am start -f 0x20000000 -n $act --es mersam.page OPENBONE_EDITOR >/dev/null; sleep 30
+alive || die "the app closed in the OpenBone editor"; shot ob-2-editor
+log | grep "obedit" | tail -8 | tee -a smoke/results.txt
+log | grep -q "obedit bridge ready" || die "the OpenBone editor page did not load"
 # الأوامر تنرسل ببث (يوصل حتى لو المحرر فوق الدردشة)
 bc() { adb shell "am broadcast -a com.shakhbat.SMOKE -p $pkg $1" >/dev/null; }
 say() { bc "--es mersam.say '$1'"; }

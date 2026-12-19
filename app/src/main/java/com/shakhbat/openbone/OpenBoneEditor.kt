@@ -126,7 +126,7 @@ fun OpenBoneEditorScreen(go: (Page) -> Unit) {
                     post { note = msg }
                 }
                 @JavascriptInterface fun error(m: String) { post { note = "خطأ بالمحرر: ${m.take(160)}" } }
-                @JavascriptInterface fun ready() {}
+                @JavascriptInterface fun ready() { android.util.Log.i("MERSAM", "obedit bridge ready") }
                 @JavascriptInterface fun openLink(url: String) {
                     if (url.startsWith("https://")) post { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
                 }
@@ -145,6 +145,7 @@ fun OpenBoneEditorScreen(go: (Page) -> Unit) {
                     return true // المحرر ما يطلع لمواقع ثانية
                 }
                 override fun onPageFinished(view: WebView, url: String) {
+                    android.util.Log.i("MERSAM", "obedit page ${Uri.parse(url).path}")
                     view.evaluateJavascript("window.__shakhbatLang && window.__shakhbatLang($arabic)", null)
                     val proj = pendingProjectHolder.getAndSet(null) ?: return
                     // المحرر يكمل تهيئته بعد التحميل: نعطيه لحظة ثم «نسقط» الملف عليه
@@ -155,6 +156,10 @@ fun OpenBoneEditorScreen(go: (Page) -> Unit) {
                 }
             }
             webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                    if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) android.util.Log.w("MERSAM", "obedit console ${m.message().take(200)}")
+                    return true
+                }
                 override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                     chooser?.onReceiveValue(null); chooser = cb
                     runCatching { pick.launch(arrayOf("*/*")) }.onFailure { cb.onReceiveValue(null); chooser = null }

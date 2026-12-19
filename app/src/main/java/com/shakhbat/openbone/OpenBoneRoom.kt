@@ -150,6 +150,7 @@ fun OpenBoneRoom(go: (Page) -> Unit) {
             else { useSm = false; anim = doc.animations.firstOrNull()?.name; anim?.let { stage.play(it, true) } }
             stage.isPlaying = true; playing = true; stage.speed = speed.toDouble()
             stage.resetView(); note = "انفتح: ${s.name}"; tick++
+            android.util.Log.i("MERSAM", "openbone open ${s.exampleFile ?: s.name} bones=${stage.instance?.skeleton?.bones?.size} anims=${doc.animations.size} sm=${doc.stateMachines.size}")
         }.onFailure { note = "تعذر الفتح: ${it.message}" }
     }
 
