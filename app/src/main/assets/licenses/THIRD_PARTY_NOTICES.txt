@@ -32,7 +32,8 @@ Components included in the application (APK)
 3. Android Jetpack / AndroidX libraries:
    Jetpack Compose (ui, material3, material-icons-extended - Material Icons),
    activity-compose, lifecycle-viewmodel-compose, lifecycle-runtime-compose,
-   annotation, and their transitive AndroidX dependencies
+   annotation, webkit (androidx.webkit, for the OpenBone editor), and their
+   transitive AndroidX dependencies
    Copyright The Android Open Source Project / Google LLC
    License: Apache License 2.0 (section B)
 
