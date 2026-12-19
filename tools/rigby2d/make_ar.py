@@ -51,4 +51,7 @@ patch('src/editor/prefs.js', [
 patch('test/i18n.test.js', [
     ("const COMPLETE = ['zh-CN', 'zh-TW', 'ru', 'it'];", "const COMPLETE = ['zh-CN', 'zh-TW', 'ru', 'it', 'ar'];"),
 ])
+patch('src/editor/main.js', [
+    ("const app = new App();\n", "const app = new App();\nwindow.__shakhbatApp = app; // Shakhbat: the app bridge imports PSD characters sent from the studio\n"),
+])
 print(f'ar.js: {len(ar)} texts')

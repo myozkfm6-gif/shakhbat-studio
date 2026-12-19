@@ -1,0 +1,123 @@
+[
+ {
+  "file": "01-haykal-rig-animations.mp4",
+  "caption": "هيكل (مبني على Rigby2D): شخصية ركّبت لها عظام بالمحرر وطلعت 3 حركات (نظرة، تلويح، تأرجح) بفيديو واحد من مساحة «الفيلم».",
+  "intro": "استوديو شخبط — نتائج تجارب المحركات: هيكل (Rigby2D) وسينفيغ وOpenBone، وكل شخصيات المحركات صارت داخل الاستوديو بغرفة «شخصيات المحركات». (30 ملف)"
+ },
+ {
+  "file": "02-haykal-demo-nila.png",
+  "caption": "هيكل: نيلا مضمّنة بالتطبيق (بإذن Rigby2D) — 39 عظمة و42 خانة، تنفتح بدون نت."
+ },
+ {
+  "file": "03-haykal-demo-rigbytron.png",
+  "caption": "هيكل: ريغبوترون مضمّن ويفتح بعظامه."
+ },
+ {
+  "file": "04-haykal-demo-mammoth.png",
+  "caption": "هيكل: الماموث مضمّن ويفتح بعظامه."
+ },
+ {
+  "file": "05-haykal-demo-scene.png",
+  "caption": "هيكل: المشهد مضمّن ويفتح."
+ },
+ {
+  "file": "06-haykal-psd-tml.png",
+  "caption": "شخصية PSD2Live (تي إم إل) انفتحت بهيكل: 22 طبقة جاهزة تركب لها عظام."
+ },
+ {
+  "file": "07-haykal-psd-ds.png",
+  "caption": "شخصية PSD2Live (السمكة السمينة) انفتحت بهيكل: 24 طبقة."
+ },
+ {
+  "file": "08-synfig-walk.mp4",
+  "caption": "سينفيغ: دورة مشي، مُخرجة بمحرك سينفيغ نفسه."
+ },
+ {
+  "file": "09-synfig-stickman.mp4",
+  "caption": "سينفيغ: رجل العصا بهيكل عظمي."
+ },
+ {
+  "file": "10-synfig-prologue_kid.mp4",
+  "caption": "سينفيغ: الطفل."
+ },
+ {
+  "file": "11-synfig-eye.mp4",
+  "caption": "سينفيغ: العين المتحركة."
+ },
+ {
+  "file": "12-synfig-preambletaffy.mp4",
+  "caption": "سينفيغ: حلوى التافي."
+ },
+ {
+  "file": "13-synfig-star.mp4",
+  "caption": "سينفيغ: النجمة."
+ },
+ {
+  "file": "14-openbone-cat-shakhbat-engine.mp4",
+  "caption": "OpenBone: cat shakhbat engine"
+ },
+ {
+  "file": "15-openbone-openbone-cat-expressive.mp4",
+  "caption": "OpenBone: openbone cat expressive"
+ },
+ {
+  "file": "16-openbone-openbone-cat-orange.mp4",
+  "caption": "OpenBone: openbone cat orange"
+ },
+ {
+  "file": "17-openbone-openbone-tail-cat.mp4",
+  "caption": "OpenBone: openbone tail cat"
+ },
+ {
+  "file": "18-openbone-openbone-rocket-rig.mp4",
+  "caption": "OpenBone: openbone rocket rig"
+ },
+ {
+  "file": "19-openbone-knight-attack.mp4",
+  "caption": "OpenBone: knight attack"
+ },
+ {
+  "file": "20-openbone-walker-walk.mp4",
+  "caption": "OpenBone: walker walk"
+ },
+ {
+  "file": "21-openbone-fox-talk.mp4",
+  "caption": "OpenBone: fox talk"
+ },
+ {
+  "file": "22-openbone-windswept-gust.mp4",
+  "caption": "OpenBone: windswept gust"
+ },
+ {
+  "file": "23-openbone-aster-combo.mp4",
+  "caption": "OpenBone: aster combo"
+ },
+ {
+  "file": "24-openbone-pearl-of-the-deep-big_win.mp4",
+  "caption": "OpenBone: pearl of the deep big win"
+ },
+ {
+  "file": "25-openbone-openbone-all-46.mp4",
+  "caption": "OpenBone: openbone all 46"
+ },
+ {
+  "file": "26-openbone-cat-bones.png",
+  "caption": "OpenBone: cat bones"
+ },
+ {
+  "file": "27-openbone-cat-rig.png",
+  "caption": "OpenBone: cat rig"
+ },
+ {
+  "file": "28-openbone-rocket-rig.png",
+  "caption": "OpenBone: rocket rig"
+ },
+ {
+  "file": "29-openbone-rocket-rig-side.png",
+  "caption": "OpenBone: rocket rig side"
+ },
+ {
+  "file": "30-openbone-characters-sheet.png",
+  "caption": "OpenBone: characters sheet"
+ }
+]

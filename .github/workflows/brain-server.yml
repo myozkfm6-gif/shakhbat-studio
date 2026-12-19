@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: probe | deploy | agentstest | labtest | botmedia | physics | kb | opstest | backuptest | status | telegram | diag | bench | bot | apk
+        description: probe | deploy | agentstest | labtest | botmedia | physics | kb | opstest | backuptest | status | telegram | diag | bench | bot | apk | report | media
         required: true
         default: probe
       model_a:
@@ -131,5 +131,10 @@ jobs:
                      sshpass -e scp -q -P "$P" server/ops/tg.py server/ops/send_report.py "$U@$H:/opt/shakhbat/ops/"
                      sshpass -e scp -q -P "$P" docs/agents/M9_REPORT_AR.md docs/agents/physics-14.png docs/agents/physics-muscle.png docs/agents/game-assets.png "$U@$H:/opt/shakhbat/reports/"
                      $S 'cd /opt/shakhbat/ops && python3 send_report.py /opt/shakhbat/reports' ;;
+            media)   # صور وفيديوهات النتائج (media/tg) لصاحب البوت بتيليجرام، بالترتيب المكتوب بـ captions.json
+                     $S 'rm -rf /opt/shakhbat/media-out && mkdir -p /opt/shakhbat/media-out'
+                     sshpass -e scp -q -P "$P" server/ops/tg.py server/ops/send_media.py "$U@$H:/opt/shakhbat/ops/"
+                     sshpass -e scp -q -r -P "$P" media/tg/. "$U@$H:/opt/shakhbat/media-out/"
+                     $S 'cd /opt/shakhbat/ops && python3 send_media.py /opt/shakhbat/media-out' ;;
             *) echo "unknown action"; exit 1 ;;
           esac

@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN = "mersam.open"
         /** شخبط: مشروع جديد يرسم بيه شخبط الخطة المنتظرة في [com.shakhbat.paint.LivePainter.pending]. */
         const val EXTRA_PAINT = "shakhbat.paint"
+        /** شخبط: ملف (PSD شخصية من مكتبة الشخصيات) يُستورد كمشروع جديد بطبقاته، بنفس مسار «استيراد» بشاشة المشاريع. */
+        const val EXTRA_IMPORT = "shakhbat.import"
     }
 
     /** شخبط: مهمة رسم جديدة على المشروع المفتوح نفسه (تصحيح موضعي وهو فاتح المحرر). */
@@ -104,6 +106,12 @@ class MainActivity : ComponentActivity() {
     private fun handleWorkIntent(intent: android.content.Intent?) {
         // مرسام: فتح مشروع محدد من غرفة شخبط
         intent?.getStringExtra(EXTRA_OPEN)?.let { pid -> intent.removeExtra(EXTRA_OPEN); app.openIfExists(pid); return }
+        intent?.getStringExtra(EXTRA_IMPORT)?.let { u ->
+            intent.removeExtra(EXTRA_IMPORT)
+            val uri = android.net.Uri.parse(u)
+            if (app.screen.value is Screen.Editor) editor.closeProject { app.goProjects(); app.importBackup(uri) } else app.importBackup(uri)
+            return
+        }
         if (intent?.getBooleanExtra(EXTRA_PAINT, false) == true) {
             intent.removeExtra(EXTRA_PAINT)
             val job = com.shakhbat.paint.LivePainter.pending ?: return

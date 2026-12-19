@@ -4,6 +4,11 @@
     <!-- شخبط: صور مرجعية وفيديوهات الإنتاج (للمشاركة والفتح بمشغل الهاتف) -->
     <files-path name="shakhbat" path="shakhbat/" />
     <files-path name="mersam" path="mersam/" />
+    <!-- هيكل: المشاريع والملفات المصدّرة (للمشاركة) -->
+    <files-path name="haykal" path="haykal/" />
+    <!-- مكتبة شخصيات المحركات (فتح PSD بشخبط، مشاركة، تشغيل الفيديو) -->
+    <files-path name="characters" path="characters/" />
+    <external-files-path name="haykal_exports" path="haykal-exports/" />
     <!-- 0.4.0: снимок QR-кода кисти системной камерой (временный файл) -->
     <cache-path name="qr" path="qr/" />
 </paths>

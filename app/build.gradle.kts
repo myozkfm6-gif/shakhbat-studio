@@ -16,7 +16,7 @@ android {
         applicationId = "com.shakhbat.studio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 121
+        versionCode = 123
         versionName = "0.8.24"
         // пакет 14: короткий хеш коммита сборки (в CI - GITHUB_SHA) - виден в окне экспорта, чтобы проверять, какая сборка установлена
         // اختبار المحاكي الآلي فقط: يسمح لأمر adb بإرسال رسالة لمكاري. مطفأ بكل نسخة عادية.
@@ -178,7 +178,7 @@ val rigbyEditor by tasks.registering(Exec::class) {
     workingDir(rigbyWork)
     val out = rigbyOut.map { it.dir("rigby2d/editor") }
     commandLine("npx", "vite", "build", "--outDir", out.get().asFile.path, "--emptyOutDir")
-    inputs.files(fileTree(rigbyUp) { include("src/**", "index.html", "panel.html", "render.html", "splash.html", "vite.config.js", "public/**") })
+    inputs.files(fileTree(rigbyUp) { include("src/**", "branding/**", "index.html", "panel.html", "render.html", "splash.html", "vite.config.js", "public/**") })
     inputs.dir(rigbyOverlay)
     outputs.dir(out)
 }
