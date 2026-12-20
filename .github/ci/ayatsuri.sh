@@ -6,6 +6,7 @@ pkg=com.shakhbat.studio
 act=$pkg/com.shakhbat.ayatsuri.AyatsuriActivity
 mkdir -p smoke
 adb install -r smoke.apk || exit 1
+adb shell pm grant com.shakhbat.studio android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb logcat -c
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 alive() { adb shell pidof $pkg >/dev/null; }
