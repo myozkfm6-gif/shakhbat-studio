@@ -398,7 +398,7 @@ class ProviderStore private constructor(private val context: Context) {
         /** أخطاء ما تنحل بالإعادة: طلب مرفوض، مفتاح، صلاحية، نموذج غير موجود. */
         private val PERMANENT = setOf(400, 401, 403, 404)
         /** نماذج Kilo المجانية الي ترد بنص فعلي (مقاسة)؛ غيرها ينرجع للافتراضي. */
-        val KILO_OK = setOf("nvidia/nemotron-3-ultra-550b-a55b:free", "upstage/solar-mini-4-5-free", "kilo-auto/free")
+        val KILO_OK = setOf("nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "upstage/solar-mini-4-5-free", "kilo-auto/free", "openrouter/free")
         val REMOVED = setOf("horde", "keylessai", "visco", "ovh", "groq")
         @Volatile private var inst: ProviderStore? = null
         fun get(context: Context): ProviderStore = inst ?: synchronized(this) { inst ?: ProviderStore(context.applicationContext).also { inst = it } }

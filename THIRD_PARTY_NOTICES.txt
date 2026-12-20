@@ -512,3 +512,28 @@ Added in MERSAM STUDIO (personal, non-commercial modified version of VibeToon)
    own headless tool (tools/psd2live/export-rigs.sh) from its CC0 example
    PSDs. Rust crates added: jni 0.21 (MIT OR Apache-2.0); the runtime's own
    miniz_oxide (MIT OR Zlib OR Apache-2.0) and ruzstd (MIT).
+
+20. Synfig (synfig/synfig, commit 714deeea) — synfig-core and its modules are
+   GPL-2.0-or-later / GPL-3.0 (see synfig/upstream/LICENSE).
+   Full source: synfig/upstream. Use and redistribution approved by the
+   project owners. Shipped in the app: libsynfig.so and the 19 original
+   modules (lyr_std, lyr_freetype, mod_png, mod_gif, mod_svg, mod_jpeg,
+   mod_bmp, mod_ppm, mod_filter, mod_geometry, mod_gradient, mod_noise,
+   mod_particle, mod_openexr, mod_dv, mod_ffmpeg, mod_imagemagick,
+   mod_yuv420p, mod_example), built for Android by synfig/shakhbat
+   (build-all.sh). Shakhbat changes: one Android patch in
+   synfig-core/src/synfig/module.cpp (modules opened with dlopen by library
+   name; synfig/shakhbat/prepare.py) and a JNI bridge
+   (synfig/shakhbat/jni/synfig_jni.cpp, libshakhbat_synfig.so) used by the
+   «سينفيغ» room. The Synfig Studio GTK editor is not built for Android.
+   Libraries built from source and linked into libsynfig.so (exact
+   versions and sha256 in synfig/shakhbat/fetch-sources.sh):
+   glib 2.90.2, glibmm 2.66.10, libsigc++ 2.12.1, libxml++ 2.42.3,
+   libtool/libltdl 2.6.2, proxy-libintl (LGPL-2.1-or-later);
+   libxml2 2.15.4, libffi 3.8.3 (MIT); pcre2 10.49 (BSD-3-Clause);
+   fftw 3.3.11 (GPL-2.0-or-later); libpng 1.6.59 (libpng license);
+   libjpeg-turbo 3.1.3 (IJG and BSD-3-Clause); freetype 2.15.0 (FreeType
+   License); fribidi 1.0.16 (LGPL-2.1-or-later); harfbuzz 14.4.0 (MIT);
+   Imath 3.2.3 and OpenEXR 3.4.16 with its bundled libdeflate and OpenJPH
+   (BSD-3-Clause / MIT / BSD-2-Clause); libc++ from the Android NDK
+   (Apache-2.0 with LLVM exception).

@@ -1,0 +1,14 @@
+target_sources(libsynfig
+    PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/taskblendsw.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/taskblursw.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/taskcontoursw.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/taskdistortsw.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/tasklayersw.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/taskmeshsw.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/taskpaintpixelsw.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/taskpixelcolormatrixsw.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/taskpixelgammasw.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/tasktransformationaffinesw.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/tasksw.cpp"
+)

@@ -13,7 +13,26 @@ shot() { sleep 1; adb exec-out screencap -p > "smoke/$1.png"; echo "shot $1"; }
 dumplog() { adb logcat -d > smoke/logcat.txt; grep -iE "ayatsuri|wgpu|egui|eframe|RustPanic|panicked|FATAL|DEBUG +:" smoke/logcat.txt | tail -200 > smoke/ayatsuri-log.txt; }
 die() { echo "FAIL: $1" | tee -a smoke/results.txt; shot zz-fail; dumplog; tail -80 smoke/ayatsuri-log.txt; exit 1; }
 
-adb shell am start -n $act >/dev/null; sleep 40
+# النشاط مو مُصدَّر، فينفتح مثل المستخدم: من غرفة أياتسوري بزر «افتح محرر أياتسوري»
+main=$pkg/com.mersam.android.ui.MersamActivity
+tapText() { # يدوس أول عنصر نصه يحتوي $1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > smoke/ui.xml 2>/dev/null
+  local b; b=$(python3 - "$1" <<'PY'
+import re, sys
+s=open('smoke/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s):
+    if sys.argv[1] in m.group(1):
+        x1,y1,x2,y2=map(int,m.groups()[1:]); print((x1+x2)//2,(y1+y2)//2); break
+PY
+)
+  [ -n "$b" ] || return 1
+  adb shell input tap $b
+}
+adb shell am start -n $main >/dev/null; sleep 15
+adb shell am start -f 0x20000000 -n $main --es mersam.page AYATSURI >/dev/null; sleep 6
+shot 00-ayatsuri-room
+tapText "افتح محرر أياتسوري" || die "no open-editor button in the Ayatsuri room"
+sleep 40
 alive || die "the Ayatsuri editor closed right after launch"
 shot 01-start
 sleep 20; shot 02-later
@@ -29,7 +48,6 @@ echo "PASS: Ayatsuri2D started, drew frames, still alive after a tap" | tee -a s
 
 # ── غرفة PSD2Live: مشغّل p2l_runtime الأصلي يشغّل دمية tml.p2lrt ──
 adb shell am force-stop $pkg; adb logcat -c
-main=$pkg/com.mersam.android.ui.MersamActivity
 adb shell am start -n $main >/dev/null; sleep 15
 adb shell am start -f 0x20000000 -n $main --es mersam.page PSD2LIVE >/dev/null; sleep 6
 shot 10-psd2live-room
@@ -63,3 +81,56 @@ open('smoke/results.txt','a').write(f'psd2live drawn={dark} moving={diff}\n')
 raise SystemExit(0 if dark>2000 and diff>50 else 1)
 PY
 echo "PASS: PSD2Live room played tml.p2lrt and it moves" | tee -a smoke/results.txt
+
+# ── أداة synfig الأصلية (سطر الأوامر) على المحاكي: ترسم walk.sifz لصورة PNG بنفس النواة والوحدات ──
+cli=build/synfig-work/cli/x86_64/synfig
+if [ -f "$cli" ]; then
+  adb shell rm -rf /data/local/tmp/syn; adb shell mkdir -p /data/local/tmp/syn
+  for f in app/build/generated/synfig-jni/x86_64/*.so "$cli" app/src/main/assets/characters/synfig/walk.sifz; do adb push "$f" /data/local/tmp/syn/ >/dev/null; done
+  printf 'lyr_std\nlyr_freetype\nmod_png\nmod_gif\nmod_svg\nmod_jpeg\nmod_ppm\nmod_bmp\nmod_filter\nmod_geometry\nmod_gradient\nmod_noise\nmod_particle\nmod_openexr\nmod_dv\nmod_ffmpeg\nmod_imagemagick\nmod_yuv420p\nmod_example\n' > smoke/synfig_modules.cfg
+  adb push smoke/synfig_modules.cfg /data/local/tmp/syn/ >/dev/null
+  adb shell "cd /data/local/tmp/syn && chmod 755 synfig && HOME=/data/local/tmp/syn LD_LIBRARY_PATH=. SYNFIG_MODULE_LIST=./synfig_modules.cfg ./synfig --version; HOME=/data/local/tmp/syn LD_LIBRARY_PATH=. SYNFIG_MODULE_LIST=./synfig_modules.cfg ./synfig walk.sifz -t png -o walk.png --time 1 -w 480 -h 270" 2>&1 | tail -20 | tee smoke/synfig-cli.txt
+  adb pull /data/local/tmp/syn/walk.png smoke/30-synfig-cli-walk.png >/dev/null 2>&1 || true
+  if [ -s smoke/30-synfig-cli-walk.png ]; then echo "PASS: synfig command line rendered walk.sifz on Android" | tee -a smoke/results.txt
+  else echo "FAIL: synfig command line produced no image" | tee -a smoke/results.txt; fi
+fi
+
+# ── غرفة سينفيغ: نواة synfig-core الأصلية ووحداتها ترسم مشهد walk.sifz، تشغّله، وتصدّره GIF ──
+adb shell am force-stop $pkg; adb logcat -c
+adb shell am start -n $main >/dev/null; sleep 15
+adb shell am start -f 0x20000000 -n $main --es mersam.page SYNFIG >/dev/null; sleep 12
+shot 20-synfig-room
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > smoke/ui-synfig.xml 2>/dev/null
+grep -q "ما انحملت" smoke/ui-synfig.xml && die "synfig libraries did not load"
+grep -o 'سينفيغ جاهز[^"]*' smoke/ui-synfig.xml | head -1 | tee -a smoke/results.txt
+grep -q "سينفيغ جاهز" smoke/ui-synfig.xml || die "synfig did not start (no ready line)"
+tapText "مشي بسيط" || die "no walk sample in the Synfig room"
+sleep 25; shot 21-synfig-walk
+tapText "تشغيل" || die "no play button after opening walk.sifz"
+sleep 3; shot 22-synfig-play-a
+sleep 2; shot 23-synfig-play-b
+tapText "إيقاف" || true
+alive || die "the app closed while synfig played walk.sifz"
+adb shell input swipe 540 1600 540 600 400; sleep 2
+tapText "تصدير GIF" || die "no GIF export button"
+sleep 60; shot 24-synfig-export
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > smoke/ui-synfig2.xml 2>/dev/null
+grep -o 'انحفظ [^"]*' smoke/ui-synfig2.xml | head -1 | tee -a smoke/results.txt
+adb logcat -d > smoke/logcat-synfig.txt
+grep -E "ShakhbatSynfig" smoke/logcat-synfig.txt | tail -60 > smoke/synfig-log.txt
+syncrash=$(grep -ciE "FATAL EXCEPTION|UnsatisfiedLinkError|signal 11|SIGSEGV|SIGABRT" smoke/logcat-synfig.txt)
+echo "synfig crash lines: $syncrash" | tee -a smoke/results.txt
+[ "$syncrash" -eq 0 ] || die "crash in the Synfig room"
+grep -q "انحفظ " smoke/ui-synfig2.xml || die "synfig GIF export did not finish"
+python3 - <<'PY' || die "synfig drew nothing or did not animate"
+from PIL import Image
+a=Image.open('smoke/22-synfig-play-a.png').convert('RGB'); b=Image.open('smoke/23-synfig-play-b.png').convert('RGB')
+w,h=a.size; box=(0,int(h*0.2),w,int(h*0.6))
+ca=a.crop(box); cb=b.crop(box)
+ink=sum(1 for p in ca.getdata() if max(p)-min(p)>40 or sum(p)<300)
+diff=sum(1 for p,q in zip(ca.getdata(),cb.getdata()) if abs(p[0]-q[0])+abs(p[1]-q[1])+abs(p[2]-q[2])>30)
+print('synfig ink pixels',ink,'moving pixels',diff)
+open('smoke/results.txt','a').write(f'synfig ink={ink} moving={diff}\n')
+raise SystemExit(0 if ink>2000 and diff>50 else 1)
+PY
+echo "PASS: Synfig room rendered walk.sifz with synfig-core, played it and exported a GIF" | tee -a smoke/results.txt

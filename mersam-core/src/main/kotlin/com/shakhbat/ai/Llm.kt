@@ -34,7 +34,7 @@ object Llm {
             limitNote = "النماذج :free بحد يومي؛ الباقي برصيد", privacy = "يمرر الطلب لمزود النموذج؛ بعض النماذج المجانية تسجل الطلبات", keyUrl = "openrouter.ai/keys"),
         Preset("pollinations", "Pollinations (نص)", "https://text.pollinations.ai/openai", "openai-direct", "openai-fast", false, keyless = true, trust = "medium", defaultOn = false,
             limitNote = "معطّل افتراضياً: من 16-12 المزود يرفض كل أسماء النماذج المجانية (مقاس). بدون مفتاح: رد واحد كل 45 ثانية", privacy = "خدمة مجتمعية: نص طلبك يروح لها؛ لا ترسل بيانات خاصة", keyUrl = "enter.pollinations.ai"),
-        Preset("kilo", "Kilo Gateway", "https://ai-gateway.kilo.ai/api/v1", "openai", "nvidia/nemotron-3-ultra-550b-a55b:free", false, keyless = true, trust = "medium", defaultOn = true,
+        Preset("kilo", "Kilo Gateway", "https://ai-gateway.kilo.ai/api/v1", "openai", "nvidia/nemotron-3.5-super-vl:free", false, keyless = true, trust = "medium", defaultOn = true,
             limitNote = "نماذج مجانية بدون تسجيل بحد بالساعة (غير موثق رسمياً)", privacy = "ممكن تُسجل الطلبات"),
         Preset("cloudflare", "Cloudflare Workers AI", "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1", "openai", "@cf/meta/llama-3.1-8b-instruct", true,
             limitNote = "حد يومي مجاني (Neurons)", keyUrl = "dash.cloudflare.com (ويحتاج رقم الحساب بالعنوان)"),

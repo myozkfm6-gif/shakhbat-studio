@@ -321,3 +321,17 @@ val p2lBuild by tasks.registering(Exec::class) {
 }
 android.sourceSets["main"].jniLibs.srcDir(p2lJni)
 tasks.named("preBuild") { dependsOn(p2lBuild) }
+
+// ───── نواة Synfig الأصلية (synfig-core ووحداتها، GPL-3.0) + جسر JNI (synfig/shakhbat) ─────
+// تنبني من المصدر بكل مكتباتها (glib/glibmm، libxml، fftw، png، jpeg، freetype، harfbuzz، OpenEXR...) لكل معمارية.
+// أول بناء طويل؛ بعده يعيد بس الي تغيّر (العمل محفوظ بـ build/synfig-work).
+val synfigWork = rootProject.layout.buildDirectory.dir("synfig-work")
+val synfigJni = layout.buildDirectory.dir("generated/synfig-jni")
+val synfigBuild by tasks.registering(Exec::class) {
+    inputs.dir(rootProject.file("synfig/shakhbat")); inputs.dir(rootProject.file("synfig/upstream/synfig-core/src"))
+    outputs.dir(synfigJni)
+    environment("ANDROID_NDK_HOME", android.ndkDirectory.path)
+    commandLine(listOf("bash", rootProject.file("synfig/shakhbat/build-all.sh").path, synfigWork.get().asFile.path, synfigJni.get().asFile.path) + ayatsuriAbis.keys)
+}
+android.sourceSets["main"].jniLibs.srcDir(synfigJni)
+tasks.named("preBuild") { dependsOn(synfigBuild) }

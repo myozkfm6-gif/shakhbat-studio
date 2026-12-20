@@ -112,7 +112,10 @@ class UmamoActivity : ComponentActivity() {
 	 */
 	private fun openFrom(intent: Intent?) {
 		if (intent?.action == Intent.ACTION_VIEW) {
-			intent.data?.let { documentUri -> openRequests.request(documentUri.toString()) }
+			// a file:// uri is opened by its path (the shell reads a non-content string as a file path)
+			intent.data?.let { documentUri ->
+				openRequests.request(if (documentUri.scheme == "file") documentUri.path ?: documentUri.toString() else documentUri.toString())
+			}
 		}
 	}
 }
