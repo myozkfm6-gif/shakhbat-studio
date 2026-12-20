@@ -75,6 +75,14 @@ printf 'Name: zlib\nDescription: zlib from the NDK sysroot\nVersion: 1.3.0\nLibs
 auto_build libffi $X/libffi-3.8.3 --disable-docs --disable-multi-os-directory
 cmake_build pcre2 $X/pcre2-10.49 -DPCRE2_BUILD_TESTS=OFF -DPCRE2_BUILD_PCRE2GREP=OFF -DPCRE2_SUPPORT_JIT=OFF
 meson_build intl $X/proxy-libintl
+# glib is linked statically into libsynfig.so. There, C++ static constructors
+# can run before glib's own constructor and take quarks too early; g_quark_init
+# then aborts ("quark_seq_id == 0") and the app crashes in the Synfig room.
+# Give the original glib and gobject constructors init priorities so they run
+# first (glib 101, then gobject 102). Same functions, only the order changes.
+sed -i 's/^G_DEFINE_CONSTRUCTOR(glib_init_ctor)$/static void __attribute__((constructor(101))) glib_init_ctor (void);/' $X/glib-2.90.2/glib/glib-init.c
+sed -i 's/^G_DEFINE_CONSTRUCTOR (gobject_init_ctor)$/static void __attribute__((constructor(102))) gobject_init_ctor (void);/' $X/glib-2.90.2/gobject/gtype.c
+grep -q 'constructor(101))) glib_init_ctor' $X/glib-2.90.2/glib/glib-init.c && grep -q 'constructor(102))) gobject_init_ctor' $X/glib-2.90.2/gobject/gtype.c || { echo "glib constructor-order patch did not apply"; exit 1; }
 meson_build glib $X/glib-2.90.2 -Dtests=false -Dintrospection=disabled -Dnls=disabled -Dselinux=disabled -Dxattr=false -Dlibmount=disabled -Dman-pages=disabled -Ddocumentation=false -Dsysprof=disabled -Dlibelf=disabled -Dglib_debug=disabled
 meson_build sigc $X/libsigc++-2.12.1 -Dmaintainer-mode=true -Dbuild-examples=false -Dbuild-tests=false -Dbuild-documentation=false -Dvalidation=false
 meson_build glibmm $X/glibmm-2.66.10 -Dmaintainer-mode=true -Dbuild-examples=false -Dbuild-documentation=false
