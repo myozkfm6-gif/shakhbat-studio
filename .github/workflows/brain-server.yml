@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: probe | deploy | agentstest | labtest | botmedia | physics | kb | opstest | backuptest | status | telegram | diag | bench | bot | apk | report | media
+        description: probe | deploy | obtest | agentstest | labtest | botmedia | physics | kb | opstest | backuptest | status | telegram | diag | bench | bot | apk | report | media
         required: true
         default: probe
       model_a:
@@ -93,6 +93,7 @@ jobs:
                      echo "== specialists lab (real self-tests via gateway)"; for t in photo_cartoon style_measure pose inbetween continuity camera replay estimate memory object_locator; do printf "%s: " $t; curl -s -m 180 -X POST -H "Authorization: Bearer $(cat $D/api.key)" -H "Content-Type: application/json" -d "{}" http://127.0.0.1:8090/team/v1/specialists/$t/test | head -c 300; echo; done
                      echo "== resources"; free -m | head -2; cat /proc/loadavg; systemctl show shakhbat-agents -p MemoryCurrent -p NRestarts; journalctl -u shakhbat-agents --no-pager --since "-60 min" | grep -ci "error\|traceback"; rm -rf /tmp/agents-livetest' ;;
             botmedia) $S 'cd /opt/shakhbat/ops && timeout 900 /opt/shakhbat/venv-agents/bin/python bot_media_test.py 2>&1 | grep -v -i warning' ;;
+            obtest)  $S 'cd /opt/shakhbat/agents-src && SHAKHBAT_HOME=/opt/shakhbat DATA_DIR=/tmp/ob-live timeout 1500 /opt/shakhbat/venv-agents/bin/python ob_live.py --send 2>&1 | grep -v -i warning; rm -rf /tmp/ob-live' ;;
             physics) $S 'cd /opt/shakhbat/ops && timeout 1500 /opt/shakhbat/venv-agents/bin/python bot_physics_test.py 2>&1 | grep -v -i warning; free -m | head -2' ;;
             labtest) $S 'D=/opt/shakhbat; echo "== specialists lab (real self-tests via gateway)"; for t in photo_cartoon style_measure pose inbetween continuity camera replay estimate memory visual_dissector world_memory artist_prefs object_locator limb_hand; do printf "%s: " $t; curl -s -m 180 -X POST -H "Authorization: Bearer $(cat $D/api.key)" -H "Content-Type: application/json" -d "{}" http://127.0.0.1:8090/team/v1/specialists/$t/test | head -c 300; echo; done; free -m | head -2' ;;
             kb)      git fetch -q --depth 1 origin claude/kb-private && git show FETCH_HEAD:index.enc > /tmp/index.enc
