@@ -9,6 +9,8 @@ adb install -r smoke.apk || exit 1
 adb logcat -c
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 alive() { adb shell pidof $pkg >/dev/null; }
+# أياتسوري يشتغل بعمليته الخاصة (:ayatsuri) حتى ثقله ما يعلّك الاستوديو
+aya() { adb shell pidof $pkg:ayatsuri >/dev/null; }
 shot() { sleep 1; adb exec-out screencap -p > "smoke/$1.png"; echo "shot $1"; }
 dumplog() { adb logcat -d > smoke/logcat.txt; grep -iE "ayatsuri|wgpu|egui|eframe|RustPanic|panicked|FATAL|DEBUG +:" smoke/logcat.txt | tail -200 > smoke/ayatsuri-log.txt; }
 die() { echo "FAIL: $1" | tee -a smoke/results.txt; shot zz-fail; dumplog; tail -80 smoke/ayatsuri-log.txt; exit 1; }
@@ -33,13 +35,18 @@ adb shell am start -f 0x20000000 -n $main --es mersam.page AYATSURI >/dev/null; 
 shot 00-ayatsuri-room
 tapText "افتح محرر أياتسوري" || die "no open-editor button in the Ayatsuri room"
 sleep 40
-alive || die "the Ayatsuri editor closed right after launch"
+aya || die "the Ayatsuri editor closed right after launch"
 shot 01-start
 sleep 20; shot 02-later
-alive || die "the editor closed while running"
+aya || die "the editor closed while running"
 # نقرة بالوسط (تسد شاشة البداية/الحوار إذا موجود) وبعدها صورة ثانية
 adb shell input tap 540 1200; sleep 8; shot 03-after-tap
-alive || die "the editor closed after a tap"
+aya || die "the editor closed after a tap"
+# الاستوديو نفسه يرد وأياتسوري شغال: نرجع له ونتأكد إنه يرسم شاشته بسرعة
+adb shell am start -f 0x20000000 -n $main --es mersam.page ROOMS_MAX >/dev/null; sleep 4; shot 04-studio-while-ayatsuri
+alive || die "the studio died while Ayatsuri runs"
+grep -q "غرف max" <(adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml) || die "the studio did not answer while Ayatsuri runs (no Rooms max page)"
+echo "PASS: the studio answers while Ayatsuri runs in its own process" | tee -a smoke/results.txt
 dumplog
 panics=$(grep -ciE "panicked at|RustPanic|FATAL EXCEPTION|signal 11|SIGSEGV|SIGABRT" smoke/logcat.txt)
 echo "panic/crash lines: $panics" | tee -a smoke/results.txt
@@ -189,3 +196,19 @@ open('smoke/results.txt','a').write(f'synfig ink={ink} moving={diff}\n')
 raise SystemExit(0 if ink>2000 and diff>50 else 1)
 PY
 echo "PASS: Synfig room rendered walk.sifz with synfig-core, played it and exported a GIF" | tee -a smoke/results.txt
+
+# ── تشغيل طويل بسينفيغ: العين (مشهد ثقيل بتدرجات وتشويه) تشتغل 25 ثانية والتطبيق يبقى حي ويرد ──
+adb logcat -c
+adb shell am start -f 0x20000000 -n $main --es mersam.page SYNFIG >/dev/null; sleep 5
+adb shell input swipe 540 600 540 1800 300; sleep 1; adb shell input swipe 540 600 540 1800 300; sleep 2
+tapText "العين" || die "no eye sample in the Synfig room"
+sleep 20; shot 25-synfig-eye
+tapText "تشغيل" || die "no play button after opening eye.sifz"
+for i in 1 2 3 4 5; do sleep 5; alive || die "the app closed while synfig played eye.sifz (${i}x5s)"; done
+shot 26-synfig-eye-playing
+tapText "إيقاف" || die "the studio did not answer while synfig played (no stop button)"
+adb logcat -d > smoke/logcat-synfig-eye.txt
+c=$(grep -ciE "FATAL EXCEPTION|signal 11|SIGSEGV|SIGABRT|ANR in" smoke/logcat-synfig-eye.txt)
+echo "synfig eye crash/ANR lines: $c" | tee -a smoke/results.txt
+[ "$c" -eq 0 ] || die "crash or ANR while synfig played eye.sifz"
+echo "PASS: Synfig played eye.sifz for 25 s, app alive and answering" | tee -a smoke/results.txt

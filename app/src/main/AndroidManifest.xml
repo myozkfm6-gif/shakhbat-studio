@@ -44,10 +44,11 @@
             android:windowSoftInputMode="adjustResize"
             android:exported="false" />
         <!-- مرسام: الواجهة الرئيسية الجديدة هي نقطة الدخول؛ المحرر الأصلي يفتح منها -->
-        <!-- أياتسوري (GPL-3.0): المحرر الأصلي بـ Rust (egui + wgpu) كمكتبة libayatsuri_android.so، بنشاط NativeActivity بمهمة منفصلة -->
+        <!-- أياتسوري (GPL-3.0): المحرر الأصلي بـ Rust (egui + wgpu) كمكتبة libayatsuri_android.so، بنشاط NativeActivity بمهمة وعملية منفصلة (:ayatsuri) حتى ثقله ما يعلّك الاستوديو -->
         <activity
             android:name="com.shakhbat.ayatsuri.AyatsuriActivity"
             android:label="أياتسوري"
+            android:process=":ayatsuri"
             android:exported="false"
             android:launchMode="singleTask"
             android:taskAffinity="com.shakhbat.ayatsuri"
@@ -60,6 +61,7 @@
         <activity
             android:name="com.shakhbat.umamo.UmamoActivity"
             android:label="أومامو"
+            android:process=":umamo"
             android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity="com.shakhbat.umamo"

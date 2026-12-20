@@ -8,7 +8,7 @@ mkdir -p smoke
 adb install -r smoke.apk || exit 1
 adb logcat -c
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
-alive() { adb shell pidof $pkg >/dev/null; }
+alive() { adb shell pidof $pkg:umamo >/dev/null; }  # أومامو بعمليته الخاصة (:umamo)
 shot() { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; sleep 1; adb exec-out screencap -p > "smoke/$1.png"; echo "shot $1"; }
 dumplog() { adb logcat -d > smoke/logcat.txt; }
 die() { echo "FAIL: $1" | tee -a smoke/results.txt; shot zz-fail; dumplog; grep -E "AndroidRuntime|FATAL|umamo|Umamo|GLES|EGL" smoke/logcat.txt | tail -60; exit 1; }
@@ -42,7 +42,7 @@ alive || die "the editor closed while opening the sample puppet"
 shot 03-puppet-open
 sleep 10; shot 04-puppet-later
 dumplog
-pid=$(adb shell pidof $pkg | tr -d '\r')
+pid=$(adb shell pidof $pkg:umamo | tr -d "\r")
 # بس أسطر عملية شخبط (الأسطر الثانية بالسجل من النظام والمحاكي نفسه)
 errs=$(grep -E " $pid +[0-9]+ " smoke/logcat.txt | grep -ciE "GL_INVALID|glError|shader.*(fail|error)|link.*fail|EGL_BAD|FATAL EXCEPTION|failed to read")
 grep -iE "umamo|gles|egl" smoke/logcat.txt | grep -iE "error|fail|warn" | tail -40 > smoke/gl-warnings.txt
