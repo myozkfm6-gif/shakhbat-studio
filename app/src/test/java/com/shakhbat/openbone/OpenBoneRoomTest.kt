@@ -34,7 +34,7 @@ class OpenBoneRoomTest {
     @Test fun every_example_exists_in_the_original_repo() {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "openbone/upstream").isDirectory }
         OpenBoneLibrary.examples.forEach { e -> assertTrue("${e.file} مفقود", (File(root, "openbone/upstream/examples/${e.file}").isFile || File(root, "app/src/main/assets/openbone/editor/examples/${e.file}").isFile)) }
-        assertEquals(14, OpenBoneLibrary.examples.size)
+        assertEquals(15, OpenBoneLibrary.examples.size)
     }
 
     @Test fun reset_page_keeps_a_backup_and_goes_on() {
@@ -67,6 +67,22 @@ class OpenBoneExamplesLoadTest {
                 inst.dispose()
             }
         }
+    }
+
+    /** عين سينفيغ: 7 عظام والقزحية تتحرك وياها، والجفن يبدّل حالاته الخمسة بالرمش. */
+    @Test fun synfig_eye_rig_moves_its_iris_and_blinks() {
+        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "openbone/upstream").isDirectory }
+        val doc = com.openbone.runtime.data.DocumentLoader.load(File(root, "app/src/main/assets/openbone/editor/examples/synfig-eye-rig.obone").readBytes())
+        val inst = com.openbone.runtime.OpenBoneInstance(doc)
+        assertEquals(7, inst.skeleton.bones.size)
+        inst.play("look around (تدور)", true); inst.advance(0.01)
+        val iris = inst.skeleton.findBone("iris (اسحبها)")!!
+        val x0 = iris.x; inst.advance(1.0); val x1 = iris.x
+        assertTrue("القزحية ما تحركت: $x0 → $x1", kotlin.math.abs(x1 - x0) > 10)
+        val lid = inst.skeleton.slots.first { it.name() == "eyelid" }
+        inst.play("blink (ترمش)", false); inst.advance(0.13)
+        assertEquals("synfig-eye-skin-closed", lid.attachmentName)
+        inst.dispose()
     }
 
     @Test fun purple_cat_has_its_four_new_moves() {
