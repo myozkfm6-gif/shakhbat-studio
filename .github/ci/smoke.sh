@@ -36,6 +36,13 @@ adb shell am start -f 0x20000000 -n $act --es mersam.page OPENBONE_EDITOR >/dev/
 alive || die "the app closed in the OpenBone editor"; shot ob-2-editor
 log | grep "obedit" | tail -8 | tee -a smoke/results.txt
 log | grep -q "obedit bridge ready" || die "the OpenBone editor page did not load"
+# غرفة هيكل (مبني على Rigby2D) ومحرره الأصلي المعرّب: لازم الجسر يجهز والصفحة تنفتح بدون أخطاء JS قاتلة
+adb shell am start -f 0x20000000 -n $act --es mersam.page HAYKAL >/dev/null; sleep 8
+alive || die "the app closed in the Haykal room"; shot hk-1-room
+adb shell am start -f 0x20000000 -n $act --es mersam.page HAYKAL_EDITOR >/dev/null; sleep 35
+alive || die "the app closed in the Haykal editor"; shot hk-2-editor
+log | grep "haykal" | tail -8 | tee -a smoke/results.txt
+log | grep -q "haykal bridge ready" || die "the Haykal editor page did not load"
 # الأوامر تنرسل ببث (يوصل حتى لو المحرر فوق الدردشة)
 bc() { adb shell "am broadcast -a com.shakhbat.SMOKE -p $pkg $1" >/dev/null; }
 say() { bc "--es mersam.say '$1'"; }
