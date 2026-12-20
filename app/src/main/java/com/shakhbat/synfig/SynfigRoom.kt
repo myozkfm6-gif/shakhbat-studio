@@ -66,6 +66,7 @@ val SYNFIG_SAMPLES = listOf(
     SynfigSample("characters/synfig/walk.sifz", "مشي بسيط"),
     SynfigSample("characters/synfig/stickman.sifz", "رجل العصا"),
     SynfigSample("characters/synfig/prologue_kid.sifz", "الطفل"),
+    SynfigSample("characters/synfig/prologue_kid_dance.sifz", "الطفل يرقص"),
     SynfigSample("characters/synfig/eye.sifz", "العين"),
     SynfigSample("characters/synfig/eyes.sifz", "العيون"),
     SynfigSample("characters/synfig/headmo.sifz", "الرأس"),
