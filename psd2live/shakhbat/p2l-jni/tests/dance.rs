@@ -32,3 +32,27 @@ fn video_dance_plays_with_planted_feet() {
         assert!((p.0 - f0.0).abs() < 8. && (p.1 as i32 - f0.1 as i32).abs() <= 2, "feet slid at frame {}: {:?} vs {:?}", want[k], p, f0);
     }
 }
+
+/// رقصة الفيديو على «ستار لان» بعظامها الحقيقية: كل الفريمات تنرسم، الذراع تنرفع فوق الراس، والقدمين ثابتات
+#[test]
+fn star_lan_dance_plays_with_planted_feet() {
+    let rig = std::fs::read(root().join("app/src/main/assets/psd2live/rigs/star_lan.p2lrt")).expect("star_lan rig");
+    let text = std::fs::read_to_string(root().join("app/src/main/assets/psd2live/dances/star_lan-video-dance.p2ldance")).expect("dance");
+    let (w, h) = (360u32, 640u32);
+    let want = [0usize, 54, 120, 198, 252, 330];
+    let (n, frames) = shakhbat_p2l::dance_frames_for_test(&rig, &text, &want, w, h).expect("dance");
+    assert_eq!(n, 350, "frame count");
+    for (k, f) in frames.iter().enumerate() {
+        let opaque = f.chunks(4).filter(|p| p[3] > 0).count();
+        assert!(opaque > (w * h) as usize / 25, "frame {} almost empty: {opaque}", want[k]);
+    }
+    let moved = diff(&frames[0], &frames[1]);
+    eprintln!("pixels changed 0→54: {moved}");
+    assert!(moved > 1500, "the arms did not move: {moved}");
+    let f0 = feet(&frames[0], w as usize, h as usize);
+    for (k, f) in frames.iter().enumerate() {
+        let p = feet(f, w as usize, h as usize);
+        eprintln!("frame {}: feet {:?}", want[k], p);
+        assert!((p.0 - f0.0).abs() < 10. && (p.1 as i32 - f0.1 as i32).abs() <= 3, "feet slid at frame {}: {:?} vs {:?}", want[k], p, f0);
+    }
+}

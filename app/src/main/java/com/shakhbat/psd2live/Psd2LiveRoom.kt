@@ -55,12 +55,14 @@ data class P2lSample(val asset: String, val title: String, val note: String)
 val P2L_SAMPLES = listOf(
     P2lSample("psd2live/rigs/tml.p2lrt", "تي إم إل", "رمش وخمول وإيماء وهز رأس وفيزياء"),
     P2lSample("psd2live/rigs/ds.p2lrt", "السمكة السمينة", "مثال الحركات والفيزياء"),
+    P2lSample("psd2live/rigs/star_lan.p2lrt", "ستار لان", "هيكل عظمي كامل: ذراعين وساعدين ورجلين وجذع"),
 )
 
 /** رقصات جاهزة داخل التطبيق (assets/psd2live/dances) ويا الدمية الي تناسبها. */
 data class P2lDance(val asset: String, val title: String, val rig: String)
 val P2L_DANCES = listOf(
     P2lDance("psd2live/dances/video-dance.p2ldance", "رقصة الفيديو", "psd2live/rigs/ds.p2lrt"),
+    P2lDance("psd2live/dances/star_lan-video-dance.p2ldance", "رقصة ستار لان", "psd2live/rigs/star_lan.p2lrt"),
 )
 
 /**
