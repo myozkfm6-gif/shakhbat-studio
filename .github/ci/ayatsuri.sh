@@ -82,6 +82,29 @@ raise SystemExit(0 if dark>2000 and diff>50 else 1)
 PY
 echo "PASS: PSD2Live room played tml.p2lrt and it moves" | tee -a smoke/results.txt
 
+# ── رقصة جاهزة: «رقصة الفيديو» على دمية السمكة السمينة (معاملات فريم بفريم + أذرع بعظمتين) ──
+tapText "رقصة الفيديو" || die "no ready-dance button in the PSD2Live room"
+sleep 3; shot 13-dance-a
+sleep 1.2; shot 14-dance-b
+alive || die "the app closed while dancing"
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > smoke/ui-dance.xml 2>/dev/null
+grep -q "فريم" smoke/ui-dance.xml || die "the dance did not start (no frame counter)"
+adb logcat -d > smoke/logcat-dance.txt
+dcrash=$(grep -ciE "FATAL EXCEPTION|UnsatisfiedLinkError|signal 11|SIGSEGV|SIGABRT" smoke/logcat-dance.txt)
+[ "$dcrash" -eq 0 ] || die "crash while dancing"
+python3 - <<'PY' || die "the dance does not move"
+from PIL import Image
+a=Image.open('smoke/13-dance-a.png').convert('RGB'); b=Image.open('smoke/14-dance-b.png').convert('RGB')
+w,h=a.size; box=(0,int(h*0.15),w,int(h*0.8))
+ca=a.crop(box); cb=b.crop(box)
+orange=sum(1 for p in ca.getdata() if p[0]>230 and 110<p[1]<170 and p[2]<70)
+diff=sum(1 for p,q in zip(ca.getdata(),cb.getdata()) if abs(p[0]-q[0])+abs(p[1]-q[1])+abs(p[2]-q[2])>40)
+print('orange',orange,'moving',diff)
+open('smoke/results.txt','a').write(f'dance orange={orange} moving={diff}\n')
+raise SystemExit(0 if orange>20000 and diff>800 else 1)
+PY
+echo "PASS: the ready dance plays in the PSD2Live room and moves" | tee -a smoke/results.txt
+
 # ── أداة synfig الأصلية (سطر الأوامر) على المحاكي: ترسم walk.sifz لصورة PNG بنفس النواة والوحدات ──
 cli=build/synfig-work/cli/x86_64/synfig
 if [ -f "$cli" ]; then

@@ -4,7 +4,8 @@
 #![allow(non_snake_case)]
 // الدوال تجي من المشغل الأصلي؛ هذا السطر يضمن ربطه
 extern crate p2l_runtime;
-use jni::objects::{JByteArray, JByteBuffer, JClass, JFloatArray};
+pub mod dance;
+use jni::objects::{JByteArray, JByteBuffer, JClass, JFloatArray, JString};
 use jni::sys::{jboolean, jfloat, jint, jlong, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 use std::ffi::{c_char, CStr, CString};
@@ -208,6 +209,47 @@ pub extern "system" fn Java_com_shakhbat_psd2live_P2lNative_render(env: JNIEnv, 
     }
 }
 
+// ---------- رقصات جاهزة (.p2ldance): معاملات فريم بفريم + أذرع بعظمتين + كاميرا ثابتة القدمين ----------
+fn dance_ptr(d: jlong) -> Option<&'static mut dance::Dance> {
+    if d == 0 { None } else { Some(unsafe { &mut *(d as usize as *mut dance::Dance) }) }
+}
+/// يقرأ نص الرقصة ويربطه بالدمية [h]: يرجّع مقبض الرقصة، أو 0 ويسجّل السبب بـ lastError
+#[no_mangle]
+pub extern "system" fn Java_com_shakhbat_psd2live_P2lNative_danceLoad(mut env: JNIEnv, _: JClass, h: jlong, text: JString) -> jlong {
+    let t: String = match env.get_string(&text) { Ok(s) => s.into(), Err(e) => { *LAST_ERROR.lock().unwrap() = e.to_string(); return 0; } };
+    match dance::Dance::parse(&t).and_then(|mut d| d.bind(rig(h) as *mut dance::Rig).map(|_| d)) {
+        Ok(d) => Box::into_raw(Box::new(d)) as usize as jlong,
+        Err(e) => { *LAST_ERROR.lock().unwrap() = e; 0 }
+    }
+}
+#[no_mangle]
+pub extern "system" fn Java_com_shakhbat_psd2live_P2lNative_danceFrames(_: JNIEnv, _: JClass, d: jlong) -> jint {
+    dance_ptr(d).map(|d| d.frames() as jint).unwrap_or(0)
+}
+#[no_mangle]
+pub extern "system" fn Java_com_shakhbat_psd2live_P2lNative_danceFps(_: JNIEnv, _: JClass, d: jlong) -> jfloat {
+    dance_ptr(d).map(|d| d.fps).unwrap_or(24.0)
+}
+#[no_mangle]
+pub extern "system" fn Java_com_shakhbat_psd2live_P2lNative_danceName(mut env: JNIEnv, _: JClass, d: jlong) -> jstring {
+    let n = dance_ptr(d).map(|d| d.name.clone()).unwrap_or_default();
+    jstr(&mut env, n)
+}
+/// فريم [frame] من الرقصة على الدمية [h] ورسمه إلى [buf] بحجم width×height
+#[no_mangle]
+pub extern "system" fn Java_com_shakhbat_psd2live_P2lNative_danceStep(env: JNIEnv, _: JClass, d: jlong, h: jlong, frame: jint, buf: JByteBuffer, width: jint, height: jint) -> jboolean {
+    let Some(dn) = dance_ptr(d) else { return JNI_FALSE };
+    let (Ok(ptr), Ok(cap)) = (env.get_direct_buffer_address(&buf), env.get_direct_buffer_capacity(&buf)) else { return JNI_FALSE };
+    let (w, hh) = (width.max(1) as u32, height.max(1) as u32);
+    if cap < (w * hh * 4) as usize { return JNI_FALSE; }
+    let px = unsafe { std::slice::from_raw_parts_mut(ptr, (w * hh * 4) as usize) };
+    if dn.step(rig(h) as *mut dance::Rig, frame.max(0) as usize, px, w, hh) { JNI_TRUE } else { JNI_FALSE }
+}
+#[no_mangle]
+pub extern "system" fn Java_com_shakhbat_psd2live_P2lNative_danceFree(_: JNIEnv, _: JClass, d: jlong) {
+    if d != 0 { drop(unsafe { Box::from_raw(d as usize as *mut dance::Dance) }); }
+}
+
 /// اختبار بدون JVM: يستعمله اختبار المضيف حتى يتأكد إن الجسر يحمّل ويرسم ملف .p2lrt حقيقي.
 pub fn render_file_for_test(bytes: &[u8], w: u32, h: u32, seconds: f32) -> Result<(Vec<u8>, usize, usize), String> {
     let mut err = vec![0 as c_char; 512];
@@ -237,4 +279,24 @@ pub fn render_file_for_test(bytes: &[u8], w: u32, h: u32, seconds: f32) -> Resul
         return Err("p2l_render failed".into());
     }
     Ok((px, params, clips))
+}
+
+/// اختبار بدون JVM للرقصات: يشغّل كل فريمات [dance_text] بالتسلسل (حتى الفيزياء تمشي صح) ويرجّع الفريمات المطلوبة
+pub fn dance_frames_for_test(rig_bytes: &[u8], dance_text: &str, want: &[usize], w: u32, h: u32) -> Result<(usize, Vec<Vec<u8>>), String> {
+    let mut err = vec![0 as c_char; 512];
+    let r = unsafe { p2l_rig_load(rig_bytes.as_ptr(), rig_bytes.len(), err.as_mut_ptr(), err.len()) };
+    if r.is_null() { return Err(cstr(err.as_ptr())); }
+    let res = (|| {
+        let mut d = dance::Dance::parse(dance_text)?;
+        d.bind(r as *mut dance::Rig)?;
+        let mut out = vec![];
+        let mut px = vec![0u8; (w * h * 4) as usize];
+        for f in 0..d.frames() {
+            if !d.step(r as *mut dance::Rig, f, &mut px, w, h) { return Err(format!("render failed at {f}")); }
+            if want.contains(&f) { out.push(px.clone()); }
+        }
+        Ok((d.frames(), out))
+    })();
+    unsafe { p2l_rig_free(r) };
+    res
 }

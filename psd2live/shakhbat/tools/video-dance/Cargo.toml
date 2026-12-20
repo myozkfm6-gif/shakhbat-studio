@@ -1,0 +1,8 @@
+[package]
+name = "p2ldance"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+p2l-runtime = { path = "../../../upstream/runtime" }
+[profile.release]
+opt-level = 3

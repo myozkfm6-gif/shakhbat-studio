@@ -32,6 +32,16 @@ object P2lNative {
     @JvmStatic external fun update(h: Long, dt: Float)
     /** يرسم بالراسم البرمجي الأصلي إلى [buf] مباشر (RGBA مضروب بألفا = ARGB_8888 بالأندرويد). */
     @JvmStatic external fun render(h: Long, buf: ByteBuffer, width: Int, height: Int): Boolean
+
+    // رقصات جاهزة (.p2ldance): معاملات فريم بفريم + أذرع بعظمتين (كتف وكوع) + القدمين ثابتات
+    /** يربط نص الرقصة بالدمية [h]؛ يرجّع 0 إذا الدمية ما تناسب الرقصة (السبب بـ [lastError]). */
+    @JvmStatic external fun danceLoad(h: Long, text: String): Long
+    @JvmStatic external fun danceFrames(d: Long): Int
+    @JvmStatic external fun danceFps(d: Long): Float
+    @JvmStatic external fun danceName(d: Long): String
+    /** يطبّق فريم [frame] ويرسمه؛ لازم تمشي الفريمات بالتسلسل حتى فيزياء الشعر والذيل تكون صح. */
+    @JvmStatic external fun danceStep(d: Long, h: Long, frame: Int, buf: ByteBuffer, width: Int, height: Int): Boolean
+    @JvmStatic external fun danceFree(d: Long)
 }
 
 /** دمية محمّلة بالمشغل؛ تنقفل بـ [close]. */
