@@ -56,7 +56,7 @@ cmake_build() {
   echo "== $n"
   rm -rf $B/$n
   cmake -S $s -B $B/$n -G Ninja -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake -DANDROID_ABI=$ABI -DANDROID_PLATFORM=android-$API \
-    -DCMAKE_INSTALL_PREFIX=$P -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=$P -DCMAKE_FIND_ROOT_PATH=$P -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_BUILD_TYPE=Release "$@" > $B/$n.log 2>&1 || { tail -40 $B/$n.log; exit 1; }
+    -DCMAKE_INSTALL_PREFIX=$P -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=$P -DCMAKE_FIND_ROOT_PATH=$P -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 "$@" > $B/$n.log 2>&1 || { tail -40 $B/$n.log; exit 1; }
   ninja -C $B/$n -j$J install >> $B/$n.log 2>&1 || { tail -60 $B/$n.log; exit 1; }
   done_mark $n
 }

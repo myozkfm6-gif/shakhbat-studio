@@ -9,7 +9,7 @@ POOL=http://archive.ubuntu.com/ubuntu/pool
 while read -r sum path; do
   [ -z "$sum" ] && continue
   f=$(basename "$path")
-  if ! echo "$sum  $f" | sha256sum -c --status 2>/dev/null; then
+  if ! echo "$sum  $f" | sha256sum -c --status >/dev/null 2>&1; then
     for i in 1 2 3 4 5 6; do
       curl -sf --max-time 600 -o "$f.part" "$POOL/$path" && mv "$f.part" "$f" && break
       echo "retry $f ($i)" >&2; sleep $((i * 5))
