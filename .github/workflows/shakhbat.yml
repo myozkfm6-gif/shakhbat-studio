@@ -3,6 +3,8 @@ name: Shakhbat build, tests and emulator check
 on:
   push:
     branches: [ claude/shakhbat-studio ]
+    # media for Telegram does not touch the app: a media-only push must not cancel a running check
+    paths-ignore: [ 'media/**' ]
   workflow_dispatch:
 
 concurrency:

@@ -144,6 +144,8 @@ jobs:
             media)   # صور وفيديوهات النتائج (media/tg) لصاحب البوت بتيليجرام، بالترتيب المكتوب بـ captions.json
                      $S 'rm -rf /opt/shakhbat/media-out && mkdir -p /opt/shakhbat/media-out'
                      sshpass -e scp -q -P "$P" server/ops/tg.py server/ops/send_media.py "$U@$H:/opt/shakhbat/ops/"
+                     # items with "src" point at files already in the repo (puppets, projects): copy them in, no duplicates in git
+                     python3 -c "import json,shutil; [shutil.copy(i['src'], 'media/tg/'+i['file']) for i in json.load(open('media/tg/captions.json')) if i.get('src')]"
                      sshpass -e scp -q -r -P "$P" media/tg/. "$U@$H:/opt/shakhbat/media-out/"
                      $S 'cd /opt/shakhbat/ops && python3 send_media.py /opt/shakhbat/media-out' ;;
             *) echo "unknown action"; exit 1 ;;
