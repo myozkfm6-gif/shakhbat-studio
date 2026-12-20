@@ -30,8 +30,8 @@ class Settings(BaseSettings):
     agent_model_kilo: str = "nvidia/nemotron-3.5-super-vl:free"
     # مجموعة نماذج Kilo المجانية: الطلبات تتوزع عليها بالتناوب حتى ما يوصل نموذج واحد لحد المعدل،
     # والي يرد 429 أو يتأخر ينركن دقيقة ويروح الطلب فوراً للي بعده (بدل انتظار أو مزود بطيء)
-    agent_models_kilo: str = ("nvidia/nemotron-3.5-super-vl:free,kilo-auto/free,"
-                              "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free,upstage/solar-mini-4-5-free")
+    agent_models_kilo: str = ("kilo-auto/free,nvidia/nemotron-3.5-super-vl:free,"
+                              "upstage/solar-mini-4-5-free,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free")
     # نماذج خفيفة سريعة بس ضعيفة بالرسم: ما تستلم شغل الوكلاء الثقيلين (heavy_agents)
     light_models: str = "upstage/solar-mini-4-5-free"
     heavy_agents: str = "drawing,animator,planner,code_engineer"

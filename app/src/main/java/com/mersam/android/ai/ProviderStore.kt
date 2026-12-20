@@ -224,6 +224,9 @@ class ProviderStore private constructor(private val context: Context) {
         val key = keyOf(p)
         if (p.info.needsKey && key.isNullOrBlank()) throw ApiError("ما مدخل مفتاح لـ«${p.name}»")
         var tries = 0
+        // Kilo المجاني: إذا نموذج تفكير صرف الرد كله بالتفكير (رد فارغ) أو انرفض، نجرب النموذج المجاني الي بعده بنفس المزود
+        val kiloNext = if (p.preset == "kilo") KILO_FALLBACK.filter { it != model(p) }.toMutableList() else mutableListOf()
+        var useModel = model(p)
         while (true) {
             // المزودات المجانية: نحترم الفاصل الأدنى بين طلبين بدل ما ننرفض
             val gap = Llm.minGapMs(p.preset) - (System.currentTimeMillis() - (lastCallAt[p.id] ?: 0L))
@@ -231,7 +234,7 @@ class ProviderStore private constructor(private val context: Context) {
             lastCallAt[p.id] = System.currentTimeMillis()
             try {
                 // سيرفرك الخاص معالجه بطيء (نواتين مشتركتين): ننطيه وقت أطول بدل ما نقطع الرد بنصه
-                val r = Llm.chat(p.protocol, p.baseUrl, model(p), key, system, msgs, maxTokens, image = image,
+                val r = Llm.chat(p.protocol, p.baseUrl, useModel, key, system, msgs, maxTokens, image = image,
                     readTimeoutMs = when (p.preset) { "brain" -> 600_000; "bunduq" -> 300_000; else -> 90_000 },
                     // سيرفرك وبندق: الرد يتدفق ويبين أول بأول
                     onDelta = if (p.preset == "brain" || p.preset == "bunduq") onDelta else null,
@@ -246,6 +249,11 @@ class ProviderStore private constructor(private val context: Context) {
                 if ((e.status == 429 || e.status == 402) && tries++ < 1) {
                     val wait = Llm.retryAfterSec(e.message ?: "")?.let { (it + 2).coerceAtMost(60) * 1000L } ?: if (e.status == 429) 22_000L else null
                     if (wait != null) { Thread.sleep(wait); continue }
+                }
+                if (kiloNext.isNotEmpty() && (e.status in setOf(0, 400, 404, 503) || "فارغ" in (e.message ?: ""))) {
+                    useModel = kiloNext.removeAt(0)
+                    android.util.Log.i("MERSAM", "llm retry provider=kilo model=$useModel")
+                    continue
                 }
                 throw ApiError(e.message ?: "فشل")
             }
@@ -398,6 +406,8 @@ class ProviderStore private constructor(private val context: Context) {
         /** أخطاء ما تنحل بالإعادة: طلب مرفوض، مفتاح، صلاحية، نموذج غير موجود. */
         private val PERMANENT = setOf(400, 401, 403, 404)
         /** نماذج Kilo المجانية الي ترد بنص فعلي (مقاسة)؛ غيرها ينرجع للافتراضي. */
+        /** ترتيب البدائل المجانية بـ Kilo لما النموذج الأول يرجع فارغ: غير المفكرة أول. */
+        val KILO_FALLBACK = listOf("kilo-auto/free", "upstage/solar-mini-4-5-free", "nvidia/nemotron-3.5-super-vl:free", "openrouter/free")
         val KILO_OK = setOf("nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "upstage/solar-mini-4-5-free", "kilo-auto/free", "openrouter/free")
         val REMOVED = setOf("horde", "keylessai", "visco", "ovh", "groq")
         @Volatile private var inst: ProviderStore? = null
