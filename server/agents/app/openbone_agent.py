@@ -196,6 +196,9 @@ async def run_openbone(payload: dict, client: ModelClient, emit: Callable[[dict]
             failed = [r for r in results if not r["ok"] and r.get("error") != "أداة ممنوعة هنا"]
             if report["ok"] and o.get("done") and not failed:
                 break
+            # the model sent nothing new and the inspector is happy: the work is done
+            if report["ok"] and not results and rnd >= 1:
+                break
             if report["ok"] and o.get("done") and len(failed) <= 2 and rnd >= 1:
                 break
             msgs += [{"role": "assistant", "content": json.dumps({"say": say, "calls": f"[{len(results)} خطوة]", "done": o.get("done")}, ensure_ascii=False)},
