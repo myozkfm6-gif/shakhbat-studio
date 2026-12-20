@@ -16,8 +16,8 @@ android {
         applicationId = "com.shakhbat.studio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 126
-        versionName = "0.8.27"
+        versionCode = 127
+        versionName = "0.8.28"
         // пакет 14: короткий хеш коммита сборки (в CI - GITHUB_SHA) - виден в окне экспорта, чтобы проверять, какая сборка установлена
         // اختبار المحاكي الآلي فقط: يسمح لأمر adb بإرسال رسالة لمكاري. مطفأ بكل نسخة عادية.
         buildConfigField("boolean", "SMOKE", if (System.getenv("MERSAM_SMOKE") == "1") "true" else "false")
