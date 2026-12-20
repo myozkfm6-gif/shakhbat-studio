@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -215,11 +216,7 @@ fun SynfigRoom(go: (Page) -> Unit) {
             Box(Modifier.fillMaxWidth().onGloballyPositioned { docY = it.positionInParent().y.toInt() }) { Card {
                 Text(title, color = p.text, fontSize = 15.sp)
                 Text("${d.width}×${d.height} · ${"%.0f".format(d.fps)} إطار/ث · ${"%.2f".format(d.duration)} ث · ${d.layers.size} طبقة", color = p.text2, fontSize = 11.sp)
-                Box(Modifier.fillMaxWidth().aspectRatio(d.width.toFloat() / d.height.coerceAtLeast(1)).padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE2E8F0))) {
-                    frame?.let { Image(it.asImageBitmap(), contentDescription = title, modifier = Modifier.fillMaxSize()) }
-                }
-                Text("الزمن ${"%.2f".format(time)} ث · رسم الإطار $renderMs ملي ثانية", color = p.text2, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-                if (d.duration > 0) Slider(value = time.toFloat(), valueRange = d.begin.toFloat()..d.end.toFloat(), onValueChange = { playing = false; time = it.toDouble() })
+                // أزرار التشغيل والتصدير فوق المعاينة حتى تبين بدون سحب، حتى لو المشهد طولي
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (d.duration > 0) Chip(if (playing) "⏸ إيقاف" else "▶ تشغيل") { playing = !playing }
                     if (d.duration > 0) Chip("⏮ البداية") { playing = false; time = d.begin }
@@ -228,6 +225,14 @@ fun SynfigRoom(go: (Page) -> Unit) {
                     Chip("🖼 تصدير الإطار PNG") { export("png", "png", true, "image/png") }
                     if (d.duration > 0) Chip("🧩 ورقة رسوم PNG") { export("png-spritesheet", "png", false, "image/png") }
                 }
+                // المعاينة: عرضها كامل بس طولها ما يعبر 340dp، فالمشاهد الطولية ما تدفع الأزرار برّه الشاشة
+                Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.heightIn(max = 340.dp).aspectRatio(d.width.toFloat() / d.height.coerceAtLeast(1), matchHeightConstraintsFirst = true).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE2E8F0))) {
+                        frame?.let { Image(it.asImageBitmap(), contentDescription = title, modifier = Modifier.fillMaxSize()) }
+                    }
+                }
+                Text("الزمن ${"%.2f".format(time)} ث · رسم الإطار $renderMs ملي ثانية", color = p.text2, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                if (d.duration > 0) Slider(value = time.toFloat(), valueRange = d.begin.toFloat()..d.end.toFloat(), onValueChange = { playing = false; time = it.toDouble() })
             } }
             Card {
                 Text("الطبقات (${d.layers.size})", color = p.text, fontSize = 15.sp)
