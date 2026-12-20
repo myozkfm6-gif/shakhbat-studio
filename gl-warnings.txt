@@ -1,0 +1,2 @@
+12-20 17:05:23.354  3147  3353 I Bugle   : BugleStartup: Done initializing with enabled individual init failures.
+12-20 17:05:23.438  4300  4367 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS

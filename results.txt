@@ -1,0 +1,2 @@
+gl/fatal error lines: 0
+PASS: Umamo opened, quick setup passed, sample puppet (ret.psd) opened, app alive
