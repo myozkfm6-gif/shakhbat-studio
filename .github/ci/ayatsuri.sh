@@ -105,6 +105,26 @@ raise SystemExit(0 if orange>20000 and diff>800 else 1)
 PY
 echo "PASS: the ready dance plays in the PSD2Live room and moves" | tee -a smoke/results.txt
 
+# ── «رقصة ستار لان»: تفتح دمية ستار لان (هيكل عظمي كامل) وترقص رقصة الفيديو على عظامها ──
+tapText "رقصة ستار لان" || die "no Star Lan dance button"
+sleep 8; shot 15-starlan-a
+sleep 1.5; shot 16-starlan-b
+alive || die "the app closed while Star Lan danced"
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > smoke/ui-starlan.xml 2>/dev/null
+grep -q "رقصة ستار لان — فريم" smoke/ui-starlan.xml || die "the Star Lan dance did not start"
+python3 - <<'PY' || die "the Star Lan dance does not move"
+from PIL import Image
+a=Image.open('smoke/15-starlan-a.png').convert('RGB'); b=Image.open('smoke/16-starlan-b.png').convert('RGB')
+w,h=a.size; box=(0,int(h*0.15),w,int(h*0.85))
+ca=a.crop(box); cb=b.crop(box)
+orange=sum(1 for p in ca.getdata() if p[0]>230 and 110<p[1]<170 and p[2]<70)
+diff=sum(1 for p,q in zip(ca.getdata(),cb.getdata()) if abs(p[0]-q[0])+abs(p[1]-q[1])+abs(p[2]-q[2])>40)
+print('starlan orange',orange,'moving',diff)
+open('smoke/results.txt','a').write(f'starlan orange={orange} moving={diff}\n')
+raise SystemExit(0 if orange>20000 and diff>800 else 1)
+PY
+echo "PASS: Star Lan dances on her own bones in the PSD2Live room" | tee -a smoke/results.txt
+
 # ── أداة synfig الأصلية (سطر الأوامر) على المحاكي: ترسم walk.sifz لصورة PNG بنفس النواة والوحدات ──
 cli=build/synfig-work/cli/x86_64/synfig
 if [ -f "$cli" ]; then

@@ -38,6 +38,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -160,7 +162,20 @@ fun Psd2LiveRoom(go: (Page) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // بعد فتح دمية ننزل لبطاقتها حتى تبين الدمية والحركة بدون سحب (الأزرار فوك صارت صفوف أكثر)
+    val scroll = rememberScrollState()
+    var rigY by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(rig, rigY) { if (rig != null && rigY > 0) scroll.animateScrollTo(rigY) }
+    // الرقصات الجاهزة: قبل فتح دمية تبين بالبطاقة الأولى، وبعد الفتح فوك معاينة الدمية حتى تبين وياها بدون سحب
+    val dances: @Composable () -> Unit = {
+            Text("رقصات جاهزة", color = p.text, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                P2L_DANCES.forEach { dn -> Chip((if (dance != 0L && danceTitle == dn.title) "▶ " else "💃 ") + dn.title) { startDance(dn) } }
+                if (dance != 0L) Chip("⏹ وقّف الرقصة") { stopDance() }
+                Chip(if (orange) "✓ خلفية برتقالية" else "خلفية برتقالية") { orange = !orange }
+            }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Title("غرفة PSD2Live", "مشغّل PSD2Live الأصلي: دمى حية بالفيزياء والحركات")
         Card {
             Text(if (P2lNative.loaded) "المشغل ${runCatching { P2lNative.version() }.getOrDefault("")} جاهز" else "مكتبة المشغل ما انحملت على هذا الجهاز", color = p.text2, fontSize = 12.sp)
@@ -173,18 +188,14 @@ fun Psd2LiveRoom(go: (Page) -> Unit) {
                 Chip("📂 افتح ملف .p2lrt") { picker.launch(arrayOf("*/*")) }
                 Chip("👥 شخصيات المحركات") { go(Page.ENGINE_CHARS) }
             }
-            Text("رقصات جاهزة", color = p.text, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                P2L_DANCES.forEach { dn -> Chip((if (dance != 0L && danceTitle == dn.title) "▶ " else "💃 ") + dn.title) { startDance(dn) } }
-                if (dance != 0L) Chip("⏹ وقّف الرقصة") { stopDance() }
-                Chip(if (orange) "✓ خلفية برتقالية" else "خلفية برتقالية") { orange = !orange }
-            }
+            if (rig == null) dances()
             error?.let { Text("⚠️ $it", color = Color(0xFFEF4444), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
         }
         val r = rig
         if (r != null) {
-            Card {
+            Box(Modifier.fillMaxWidth().onGloballyPositioned { rigY = it.positionInParent().y.toInt() }) { Card {
                 Text(title, color = p.text, fontSize = 15.sp)
+                dances()
                 Box(
                     Modifier.fillMaxWidth().aspectRatio(r.canvas[0] / r.canvas[1].coerceAtLeast(1f)).clip(RoundedCornerShape(12.dp)).background(if (orange) Color(0xFFFF8C1A) else Color(0xFFF1F5F9))
                         .pointerInput(r) {
@@ -221,7 +232,7 @@ fun Psd2LiveRoom(go: (Page) -> Unit) {
                         values[pr.index] = it; P2lNative.setParameter(r.handle, pr.index, it)
                     })
                 }
-            }
+            } }
         }
         Card {
             Text("المصدر والترخيص", color = p.text, fontSize = 15.sp)
