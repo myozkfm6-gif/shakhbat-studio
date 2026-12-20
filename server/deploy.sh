@@ -9,7 +9,7 @@ PUB_HOST="${PUB_HOST:-}"; PUB_PORT="${PUB_PORT:-}"
 export DEBIAN_FRONTEND=noninteractive
 D=/opt/shakhbat; mkdir -p $D/models $D/bin $D/brain $D/ops $D/kb $D/logs $D/tmp $D/backups
 apt-get update -qq
-apt-get install -y -qq curl unzip ca-certificates openssl python3 libgomp1 ufw fail2ban unattended-upgrades >/dev/null
+apt-get install -y -qq curl unzip xz-utils ca-certificates openssl python3 libgomp1 ufw fail2ban unattended-upgrades >/dev/null
 # llama.cpp official prebuilt (kept if already present)
 if [ ! -x $D/bin/llama-server ]; then
   url=$(curl -s https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | python3 -c 'import sys,json
@@ -119,6 +119,15 @@ if [ -d /root/up/agents ]; then
   apt-get install -y -qq libegl1 libgles2 libgl1 libglib2.0-0 fonts-noto-core libfribidi0 libharfbuzz0b ffmpeg >/dev/null 2>&1 || true
   $D/venv-agents/bin/pip install -q "$D/agents-src[vision]" >/dev/null 2>&1 && echo "vision tools installed" || echo "vision tools NOT installed"
   mkdir -p $D/agents-data; chmod 700 $D/agents-data
+  # وكيل محرك العظام: خادم OpenBone MCP الأصلي بـ Node 22 الرسمي (nodejs.org) بمجلد خاص، ما يلمس نظام السيرفر
+  if [ -f $D/agents-src/openbone/openbone-mcp.mjs ]; then
+    if [ ! -x $D/node/bin/node ] || ! $D/node/bin/node -e 'process.exit(+process.versions.node.split(".")[0] < 20)'; then
+      NV=$(curl -s https://nodejs.org/dist/index.json | python3 -c 'import sys,json;print(next(x["version"] for x in json.load(sys.stdin) if x["version"].startswith("v22.")))')
+      rm -rf $D/node && mkdir -p $D/node && curl -sL "https://nodejs.org/dist/$NV/node-$NV-linux-x64.tar.xz" | tar -xJ --strip-components=1 -C $D/node
+    fi
+    mkdir -p $D/openbone && cp -f $D/agents-src/openbone/openbone-mcp.mjs $D/agents-src/openbone/package.json $D/agents-src/openbone/LICENSE.openbone $D/openbone/
+    (cd $D/openbone && PATH=$D/node/bin:$PATH nice -n 10 npm install --omit=dev --no-audit --no-fund -q >/dev/null 2>&1) && echo "openbone mcp: $($D/node/bin/node --version)" || echo "openbone mcp NOT installed"
+  fi
   [ -f $D/agents.env ] || printf 'AGENT_PROVIDERS=%s\n' "${AGENT_PROVIDERS:-kilo,bunduq,local}" > $D/agents.env
   [ -n "${AGENT_PROVIDERS:-}" ] && sed -i "s/^AGENT_PROVIDERS=.*/AGENT_PROVIDERS=$AGENT_PROVIDERS/" $D/agents.env
   chmod 600 $D/agents.env

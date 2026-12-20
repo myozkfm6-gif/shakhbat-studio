@@ -70,6 +70,9 @@ def classify(message: str, task_type: str = "auto") -> str:
     # «قابلة للتحريك / جاهزة للتحريك» وصف للشخصية (طبقات وأجزاء منفصلة)، مو طلب تحريك هسه
     m = re.sub(r"(قابل[ةه]?|جاهز[ةه]?|صالح[ةه]?) لل?تحريك", " ", m)
     hits = [k for k, rx in PATTERNS if re.search(rx, m)]
+    # محرك العظام OpenBone: وكيل خاص يبني الشخصية بأدوات الخادم الأصلي (openbone_agent)
+    if t == "openbone" or re.search(r"openbone|open bone|اوبن ?بون|أوبن ?بون|محرك العظام|غرفة العظام|بالعظام", m):
+        return "openbone"
     if t == "pixel" or "pixel" in hits:   # غرفة البكسل: محرك ووكيل خاص (pixel_agent)
         return "pixel"
     if "episode" in hits:   # «سوي حلقة» أوضح من كلمات الأخطاء (مثل «يعلقون صورة» ≠ «التطبيق يعلق»)

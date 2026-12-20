@@ -104,8 +104,9 @@ class JobManager:
             async with self.slots:
                 j.status = "running"; j.started = time.time()
                 self._emit(j, {"type": "started"})
-                from app import pixel_agent, supervisor
-                fn = pixel_agent.run_pixel if supervisor.classify(str(j.payload.get("message", "")), j.payload.get("task_type") or "auto") == "pixel" else run_workflow
+                from app import openbone_agent, pixel_agent, supervisor
+                kind = supervisor.classify(str(j.payload.get("message", "")), j.payload.get("task_type") or "auto")
+                fn = {"pixel": pixel_agent.run_pixel, "openbone": openbone_agent.run_openbone}.get(kind, run_workflow)
                 res = await asyncio.wait_for(fn(j.payload, self.client, lambda e: self._emit(j, e)), settings.job_timeout_seconds)
                 j.result = res; j.status = res.get("status") or "completed"
         except asyncio.CancelledError:

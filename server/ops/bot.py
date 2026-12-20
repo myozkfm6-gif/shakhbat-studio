@@ -207,6 +207,8 @@ def team(text, chat):
     body = r.get("reply") or "خلص بدون رد."
     if r.get("kind") == "pixel":
         send_pixel(chat, r, text)
+    if r.get("kind") == "openbone":
+        send_openbone(chat, r, text)
     if r.get("drawing"):
         team_render(jid, chat, text)
         enqueue({"type": "team_draw", "job": jid, "text": text})
@@ -269,6 +271,21 @@ def send_pixel(chat, r, cap):
         send_bytes(chat, base64.b64decode(r["preview_png"]), ".png", "photo", ("🟩 " + cap)[:900] + note)
     if r.get("preview_gif"):
         send_bytes(chat, base64.b64decode(r["preview_gif"]), ".gif", "animation", "🎞 تحريك البكسل")
+
+
+def send_openbone(chat, r, cap):
+    """نتيجة محرك العظام (OpenBone): الشخصية، صورة العظام، الحركة GIF، وملف المشروع .obone (ينفتح بغرفة العظام بالتطبيق)."""
+    import base64
+    ins = r.get("inspect") or {}
+    note = f"\n🦴 {ins.get('bones', 0)} عظمة، {ins.get('slots', 0)} جزء، الحركة: {r.get('animation') or '—'}"
+    if r.get("preview_png"):
+        send_bytes(chat, base64.b64decode(r["preview_png"]), ".png", "photo", ("🦴 " + cap)[:800] + note)
+    if r.get("rig_png"):
+        send_bytes(chat, base64.b64decode(r["rig_png"]), ".png", "photo", "🦴 ربط العظام")
+    if r.get("preview_gif"):
+        send_bytes(chat, base64.b64decode(r["preview_gif"]), ".gif", "animation", "🎞 الحركة من محرك OpenBone")
+    if r.get("obone"):
+        send_bytes(chat, r["obone"].encode("utf-8"), ".obone", "document", "📦 ملف المشروع: افتحه بغرفة العظام أو المحرر بالتطبيق وعدّل عليه")
 
 
 def pixel_media(file_id, tok, chat, kind, cap):
