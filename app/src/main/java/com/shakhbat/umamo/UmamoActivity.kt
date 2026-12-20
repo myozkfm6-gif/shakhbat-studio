@@ -111,11 +111,24 @@ class UmamoActivity : ComponentActivity() {
 	 * @param Intent? intent The intent to read.
 	 */
 	private fun openFrom(intent: Intent?) {
+		// شخبط: دمية مثال مضمنة بالتطبيق (PSD بطبقات من أصول الشخصيات) تنسخ لملفات التطبيق وتنفتح بالمسار
+		intent?.getStringExtra(EXTRA_SAMPLE)?.takeIf { it.startsWith("characters/") && !it.contains("..") }?.let { asset ->
+			val out = java.io.File(filesDir, "umamo-samples/" + asset.substringAfterLast('/')).apply { parentFile?.mkdirs() }
+			runCatching { assets.open(asset).use { i -> out.outputStream().use { i.copyTo(it) } } }
+				.onSuccess { openRequests.request(out.absolutePath) }
+				.onFailure { println("[Umamo] sample $asset not copied: ${it.message}") }
+			return
+		}
 		if (intent?.action == Intent.ACTION_VIEW) {
 			// a file:// uri is opened by its path (the shell reads a non-content string as a file path)
 			intent.data?.let { documentUri ->
 				openRequests.request(if (documentUri.scheme == "file") documentUri.path ?: documentUri.toString() else documentUri.toString())
 			}
 		}
+	}
+
+	companion object {
+		/** مسار أصل داخل assets (characters/...) لدمية مثال تنفتح مباشرة. */
+		const val EXTRA_SAMPLE = "shakhbat.sample"
 	}
 }

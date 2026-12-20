@@ -52,6 +52,7 @@ fun UmamoRoom(go: (Page) -> Unit) {
             PrimaryButton("افتح محرر أومامو", icon = "pen-tool") { launch() }
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip("🎭 افتح الدمية المثال (ريت PSD)") { ctx.startActivity(Intent(ctx, UmamoActivity::class.java).putExtra(UmamoActivity.EXTRA_SAMPLE, "characters/umamo/ret.psd")) }
                 Chip("📂 افتح دمية .uma من الهاتف") { picker.launch(arrayOf("*/*")) }
                 Chip("👥 شخصيات المحركات") { go(Page.ENGINE_CHARS) }
             }
