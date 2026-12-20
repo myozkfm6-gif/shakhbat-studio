@@ -79,7 +79,7 @@ fun FloatingNav(tabs: List<Page>, current: Page, go: (Page) -> Unit) {
                 val bump by androidx.compose.animation.core.animateFloatAsState(if (sel) 1f else 0.94f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "bump")
                 // كل زر له حصة ثابتة من العرض (المختار أعرض): ما ينضغط أي زر حتى على الشاشات الضيقة
                 Row(
-                    Modifier.weight(if (sel) 2f else 1f).graphicsLayer { scaleX = bump; scaleY = bump }.clip(RoundedCornerShape(20.dp)).background(bg)
+                    Modifier.weight(if (sel) (if (tabs.size > 5) 2.8f else 2f) else 1f).graphicsLayer { scaleX = bump; scaleY = bump }.clip(RoundedCornerShape(20.dp)).background(bg)
                         .clickable(remember { MutableInteractionSource() }, null) { haptic(); go(t) }
                         .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center

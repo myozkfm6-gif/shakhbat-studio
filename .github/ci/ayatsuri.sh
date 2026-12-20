@@ -175,8 +175,9 @@ tapText "إيقاف" || true
 alive || die "the app closed while synfig played walk.sifz"
 adb shell input swipe 540 1600 540 600 400; sleep 2
 tapText "تصدير GIF" || die "no GIF export button"
-sleep 60; shot 24-synfig-export
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > smoke/ui-synfig2.xml 2>/dev/null
+# التصدير بالمحاكي (بدون معالج رسومي) ياخذ ~0.7 ث للإطار: ننتظر لحد 4 دقايق لحد ما يطلع «انحفظ»
+for i in $(seq 1 24); do sleep 10; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > smoke/ui-synfig2.xml 2>/dev/null; grep -q "انحفظ " smoke/ui-synfig2.xml && break; done
+shot 24-synfig-export
 grep -o 'انحفظ [^"]*' smoke/ui-synfig2.xml | head -1 | tee -a smoke/results.txt
 adb logcat -d > smoke/logcat-synfig.txt
 grep -E "ShakhbatSynfig" smoke/logcat-synfig.txt | tail -60 > smoke/synfig-log.txt
