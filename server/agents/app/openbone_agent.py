@@ -78,7 +78,8 @@ def _schema(t: dict) -> dict:
 def build_system(tools: list[dict], w: int, h: int, ox: float, oy: float) -> str:
     by = {t["name"]: t for t in tools}
     core = "\n".join(f"{n}: {json.dumps(_schema(by[n]), ensure_ascii=False, separators=(',', ':'))}" for n in CORE if n in by)
-    cat = "\n".join(f"{t['name']}: {re.split(r'(?<=[.!])\\s', (t.get('description') or '').strip())[0][:140]}"
+    sentence_end = re.compile(r"(?<=[.!])\s")
+    cat = "\n".join(t["name"] + ": " + sentence_end.split((t.get("description") or "").strip())[0][:140]
                     for t in tools if t["name"] not in BLOCKED)
     return (SYSTEM.replace("{GUIDE}", GUIDE.replace("{W}", str(w)).replace("{H}", str(h)).replace("{OX}", str(int(ox))).replace("{OY}", str(int(oy))))
             .replace("{CORE}", core).replace("{CATALOG}", cat))
