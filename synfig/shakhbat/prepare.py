@@ -63,6 +63,8 @@ patch("synfig-core/src/synfig/module.cpp",
 			return false;
 		}
 		Module::constructor_type ctor = (Module::constructor_type)dlsym(so, (module_name + "_LTX_new_instance").c_str());
+		// layer modules declare MODULE_INVENTORY_BEGIN(libmod_x): the entry point carries the lib prefix
+		if (!ctor) ctor = (Module::constructor_type)dlsym(so, ("lib" + module_name + "_LTX_new_instance").c_str());
 		if (!ctor) {
 			if(callback)callback->error(strprintf(_("Unable to find entrypoint in module \\"%s\\" (%s)"), module_name.c_str(), dlerror()));
 			return false;

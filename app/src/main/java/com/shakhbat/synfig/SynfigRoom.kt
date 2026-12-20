@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
@@ -190,7 +192,11 @@ fun SynfigRoom(go: (Page) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // بعد فتح مشهد ننزل لبطاقته حتى تبين المعاينة وأزرار التشغيل والتصدير بدون سحب
+    val scroll = rememberScrollState()
+    var docY by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(doc, docY) { if (doc != null && docY > 0) scroll.animateScrollTo(docY) }
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Title("غرفة سينفيغ", "نواة Synfig الأصلية: رسوم متجهة متحركة")
         Card {
             Text(status ?: if (SynfigNative.loaded) "أشغّل سينفيغ…" else "مكتبة سينفيغ ما انحملت على هذا الجهاز", color = p.text2, fontSize = 12.sp)
@@ -205,7 +211,7 @@ fun SynfigRoom(go: (Page) -> Unit) {
         }
         val d = doc
         if (d != null) {
-            Card {
+            Box(Modifier.fillMaxWidth().onGloballyPositioned { docY = it.positionInParent().y.toInt() }) { Card {
                 Text(title, color = p.text, fontSize = 15.sp)
                 Text("${d.width}×${d.height} · ${"%.0f".format(d.fps)} إطار/ث · ${"%.2f".format(d.duration)} ث · ${d.layers.size} طبقة", color = p.text2, fontSize = 11.sp)
                 Box(Modifier.fillMaxWidth().aspectRatio(d.width.toFloat() / d.height.coerceAtLeast(1)).padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE2E8F0))) {
@@ -221,7 +227,7 @@ fun SynfigRoom(go: (Page) -> Unit) {
                     Chip("🖼 تصدير الإطار PNG") { export("png", "png", true, "image/png") }
                     if (d.duration > 0) Chip("🧩 ورقة رسوم PNG") { export("png-spritesheet", "png", false, "image/png") }
                 }
-            }
+            } }
             Card {
                 Text("الطبقات (${d.layers.size})", color = p.text, fontSize = 15.sp)
                 Text("فعّل أو أطفِ أي طبقة، ودوس على اسمها حتى تعدّل خصائصها.", color = p.text2, fontSize = 11.sp)

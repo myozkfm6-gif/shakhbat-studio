@@ -89,10 +89,22 @@ if [ -f "$cli" ]; then
   for f in app/build/generated/synfig-jni/x86_64/*.so "$cli" app/src/main/assets/characters/synfig/walk.sifz; do adb push "$f" /data/local/tmp/syn/ >/dev/null; done
   printf 'lyr_std\nlyr_freetype\nmod_png\nmod_gif\nmod_svg\nmod_jpeg\nmod_ppm\nmod_bmp\nmod_filter\nmod_geometry\nmod_gradient\nmod_noise\nmod_particle\nmod_openexr\nmod_dv\nmod_ffmpeg\nmod_imagemagick\nmod_yuv420p\nmod_example\n' > smoke/synfig_modules.cfg
   adb push smoke/synfig_modules.cfg /data/local/tmp/syn/ >/dev/null
-  adb shell "cd /data/local/tmp/syn && chmod 755 synfig && HOME=/data/local/tmp/syn LD_LIBRARY_PATH=. SYNFIG_MODULE_LIST=./synfig_modules.cfg ./synfig --version; HOME=/data/local/tmp/syn LD_LIBRARY_PATH=. SYNFIG_MODULE_LIST=./synfig_modules.cfg ./synfig walk.sifz -t png -o walk.png --time 1 -w 480 -h 270" 2>&1 | tail -20 | tee smoke/synfig-cli.txt
+  adb shell "cd /data/local/tmp/syn && chmod 755 synfig && HOME=/data/local/tmp/syn LD_LIBRARY_PATH=. SYNFIG_MODULE_LIST=./synfig_modules.cfg ./synfig --version; HOME=/data/local/tmp/syn LD_LIBRARY_PATH=. SYNFIG_MODULE_LIST=./synfig_modules.cfg ./synfig walk.sifz -t png -o walk.png --time 1 -w 480 -h 270" 2>&1 | tee smoke/synfig-cli.txt | tail -20
   adb pull /data/local/tmp/syn/walk.png smoke/30-synfig-cli-walk.png >/dev/null 2>&1 || true
-  if [ -s smoke/30-synfig-cli-walk.png ]; then echo "PASS: synfig command line rendered walk.sifz on Android" | tee -a smoke/results.txt
-  else echo "FAIL: synfig command line produced no image" | tee -a smoke/results.txt; fi
+  # the picture must hold drawn shapes, not just the background colour
+  # (with the layer modules missing synfig still writes a flat image)
+  if [ -s smoke/30-synfig-cli-walk.png ] && python3 - <<'PY'
+from PIL import Image
+im = Image.open('smoke/30-synfig-cli-walk.png').convert('RGB')
+cols = im.getcolors(1 << 20) or []
+cols.sort(reverse=True)
+other = sum(c for c, _ in cols[1:]) / (im.width * im.height)
+print(f"synfig cli: {len(cols)} colours, {other:.1%} of pixels drawn")
+raise SystemExit(0 if len(cols) > 8 and other > 0.02 else 1)
+PY
+  then echo "PASS: synfig command line rendered walk.sifz on Android" | tee -a smoke/results.txt
+  else echo "FAIL: synfig command line drew nothing" | tee -a smoke/results.txt; fi
+  if grep -q "Unable to find entrypoint" smoke/synfig-cli.txt; then echo "FAIL: synfig modules without an entry point: $(grep -o 'module "[^"]*"' smoke/synfig-cli.txt | tr '\n' ' ')" | tee -a smoke/results.txt; fi
 fi
 
 # ── غرفة سينفيغ: نواة synfig-core الأصلية ووحداتها ترسم مشهد walk.sifz، تشغّله، وتصدّره GIF ──
