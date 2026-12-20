@@ -1,0 +1,14 @@
+PASS: the studio answers while Ayatsuri runs in its own process
+panic/crash lines: 0
+PASS: Ayatsuri2D started, drew frames, still alive after a tap
+psd2live crash lines: 0
+psd2live drawn=49255 moving=4544
+PASS: PSD2Live room played tml.p2lrt and it moves
+dance orange=57168 moving=6713
+PASS: the ready dance plays in the PSD2Live room and moves
+starlan orange=60621 moving=4744
+PASS: Star Lan dances on her own bones in the PSD2Live room
+PASS: synfig command line rendered walk.sifz on Android
+سينفيغ جاهز: 19 وحدة، أهداف الإخراج: 13
+synfig crash lines: 0
+FAIL: synfig GIF export did not finish

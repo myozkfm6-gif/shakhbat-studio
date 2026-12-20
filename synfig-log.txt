@@ -1,0 +1,60 @@
+12-20 18:35:20.608  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_bmp"
+12-20 18:35:20.610  7612  7642 I ShakhbatSynfig: task: Success for "mod_bmp"
+12-20 18:35:20.610  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_dv"
+12-20 18:35:20.611  7612  7642 I ShakhbatSynfig: task: Success for "mod_dv"
+12-20 18:35:20.611  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_example"
+12-20 18:35:20.613  7612  7642 I ShakhbatSynfig: task: Success for "mod_example"
+12-20 18:35:20.613  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_ffmpeg"
+12-20 18:35:20.615  7612  7642 I ShakhbatSynfig: task: Success for "mod_ffmpeg"
+12-20 18:35:20.615  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_filter"
+12-20 18:35:20.617  7612  7642 I ShakhbatSynfig: task: Success for "mod_filter"
+12-20 18:35:20.617  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_geometry"
+12-20 18:35:20.620  7612  7642 I ShakhbatSynfig: task: Success for "mod_geometry"
+12-20 18:35:20.620  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_gif"
+12-20 18:35:20.622  7612  7642 I ShakhbatSynfig: task: Success for "mod_gif"
+12-20 18:35:20.622  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_gradient"
+12-20 18:35:20.625  7612  7642 I ShakhbatSynfig: task: Success for "mod_gradient"
+12-20 18:35:20.625  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_imagemagick"
+12-20 18:35:20.627  7612  7642 I ShakhbatSynfig: task: Success for "mod_imagemagick"
+12-20 18:35:20.627  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_jpeg"
+12-20 18:35:20.629  7612  7642 I ShakhbatSynfig: task: Success for "mod_jpeg"
+12-20 18:35:20.629  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_noise"
+12-20 18:35:20.632  7612  7642 I ShakhbatSynfig: task: Success for "mod_noise"
+12-20 18:35:20.632  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_openexr"
+12-20 18:35:20.637  7612  7642 I ShakhbatSynfig: task: Success for "mod_openexr"
+12-20 18:35:20.637  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_particle"
+12-20 18:35:20.639  7612  7642 I ShakhbatSynfig: task: Success for "mod_particle"
+12-20 18:35:20.640  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_png"
+12-20 18:35:20.641  7612  7642 I ShakhbatSynfig: task: Success for "mod_png"
+12-20 18:35:20.641  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_ppm"
+12-20 18:35:20.643  7612  7642 I ShakhbatSynfig: task: Success for "mod_ppm"
+12-20 18:35:20.643  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_svg"
+12-20 18:35:20.647  7612  7642 I ShakhbatSynfig: task: Success for "mod_svg"
+12-20 18:35:20.647  7612  7642 I ShakhbatSynfig: task: Attempting to register "mod_yuv420p"
+12-20 18:35:20.649  7612  7642 I ShakhbatSynfig: task: Success for "mod_yuv420p"
+12-20 18:35:20.649  7612  7642 I ShakhbatSynfig: task: DONE
+12-20 18:36:21.787  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 24
+12-20 18:36:22.381  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 25
+12-20 18:36:23.218  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 26
+12-20 18:36:24.113  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 27
+12-20 18:36:24.888  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 28
+12-20 18:36:25.825  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 29
+12-20 18:36:26.758  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 30
+12-20 18:36:27.499  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 31
+12-20 18:36:28.247  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 32
+12-20 18:36:29.154  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 33
+12-20 18:36:29.938  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 34
+12-20 18:36:30.765  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 35
+12-20 18:36:31.732  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 36
+12-20 18:36:32.458  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 37
+12-20 18:36:33.356  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 38
+12-20 18:36:34.322  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 39
+12-20 18:36:35.127  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 40
+12-20 18:36:35.998  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 41
+12-20 18:36:36.991  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 42
+12-20 18:36:37.735  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 43
+12-20 18:36:38.584  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 44
+12-20 18:36:39.481  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 45
+12-20 18:36:40.282  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 46
+12-20 18:36:41.099  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 47
+12-20 18:36:42.024  7612  7643 I ShakhbatSynfig: task: /storage/emulated/0/Android/data/com.shakhbat.studio/files/synfig_export/walk_1797791781.gif 48

@@ -1,0 +1,30 @@
+synfig-tool unknown
+synfig(7578) [18:35:04] info: rendering threads 2
+synfig(7578) [18:35:04] info: Loading lyr_std..
+synfig(7578) [18:35:04] info: Loading lyr_freetype..
+synfig(7578) [18:35:04] info: Loading mod_png..
+synfig(7578) [18:35:04] info: Loading mod_gif..
+synfig(7578) [18:35:04] info: Loading mod_svg..
+synfig(7578) [18:35:04] info: Loading mod_jpeg..
+synfig(7578) [18:35:04] info: Loading mod_ppm..
+synfig(7578) [18:35:04] info: Loading mod_bmp..
+synfig(7578) [18:35:04] info: Loading mod_filter..
+synfig(7578) [18:35:04] info: Loading mod_geometry..
+synfig(7578) [18:35:04] info: Loading mod_gradient..
+synfig(7578) [18:35:04] info: Loading mod_noise..
+synfig(7578) [18:35:04] info: Loading mod_particle..
+synfig(7578) [18:35:04] info: Loading mod_openexr..
+synfig(7578) [18:35:04] info: Loading mod_dv..
+synfig(7578) [18:35:04] info: Loading mod_ffmpeg..
+synfig(7578) [18:35:04] info: Loading mod_imagemagick..
+synfig(7578) [18:35:04] info: Loading mod_yuv420p..
+synfig(7578) [18:35:04] info: Loading mod_example..
+synfig(7578) [18:35:04] info: Loading file: /data/local/tmp/syn/walk.sifz
+[31msynfig(7578) [18:35:04] error: Unable to open /data/local/tmp/syn/animation.lst[0m
+[31msynfig(7578) [18:35:04] error: No images in list[0m
+[33msynfig(7578) [18:35:04] warning: /data/local/tmp/syn/walk.sifz:<bool>:6897: Layer 'super_sample' rejected value for parameter 'scanline'[0m
+[33msynfig(7578) [18:35:04] warning: /data/local/tmp/syn/walk.sifz:<bool>:6900: Layer 'super_sample' rejected value for parameter 'alpha_aware'[0m
+[33msynfig(7578) [18:35:04] warning: Time(): No unit provided in time code, assuming FRAMES ("1")[0m
+synfig(7578) [18:35:04] info: 	w: 480, h: 270, a: 1, pxaspect: 1.000000, imaspect: 1.777778, span: 4.924429
+synfig(7578) [18:35:04] info: 	tl: [-2.146006,1.207128], br: [2.146006,-1.207128], focus: [0.000000,0.000000]
+walk.sifz ==> walk.png: DONE
