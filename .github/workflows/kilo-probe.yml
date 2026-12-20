@@ -1,5 +1,5 @@
 name: kilo-probe
-# Read only: which request options stop free Kilo models from spending the whole budget on hidden reasoning.
+# Read only: list Kilo's free models right now and check which answer a short request.
 on: workflow_dispatch
 jobs:
   probe:
@@ -8,26 +8,23 @@ jobs:
       - run: |
           python3 - <<'PY'
           import json, time, urllib.request
-          def post(body, t=90):
-              req = urllib.request.Request("https://ai-gateway.kilo.ai/api/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "ShakhbatStudio/1.0"})
+          H = {"Content-Type": "application/json", "User-Agent": "ShakhbatStudio/1.0"}
+          d = json.load(urllib.request.urlopen(urllib.request.Request("https://ai-gateway.kilo.ai/api/v1/models", headers=H), timeout=60))
+          free = []
+          for m in d.get("data", []):
+              p = m.get("pricing") or {}
+              if m["id"].endswith(":free") or m["id"].endswith("/free") or (str(p.get("prompt")) in ("0", "0.0") and str(p.get("completion")) in ("0", "0.0")):
+                  free.append(m["id"])
+          print("free models:", len(free))
+          msg = [{"role": "system", "content": "رد بـJSON فقط: {\"ok\": true, \"word\": كلمة عربية}"}, {"role": "user", "content": "قطة"}]
+          for m in free:
               t0 = time.time()
               try:
-                  d = json.load(urllib.request.urlopen(req, timeout=t)); c = (d.get("choices") or [{}])[0].get("message", {})
-                  u = d.get("usage") or {}
-                  return f"{time.time()-t0:5.1f}s content={len(c.get('content') or ''):5} reasoning={len(c.get('reasoning') or c.get('reasoning_content') or ''):5} out_tokens={u.get('completion_tokens')} ok_json={(c.get('content') or '').strip().startswith('{')}"
-              except urllib.error.HTTPError as e: return f"HTTP {e.code} {e.read()[:160]}"
-              except Exception as e: return f"ERR {type(e).__name__}"
-          sysm = "أنت مخرج فني. رد بـJSON فقط بالمفاتيح style و palette (5 ألوان hex) و line و composition."
-          msg = [{"role": "system", "content": sysm}, {"role": "user", "content": "شخصية بنت صغيرة شعرها أحمر"}]
-          variants = {
-            "plain": {},
-            "reasoning_off": {"reasoning": {"enabled": False}},
-            "effort_none": {"reasoning": {"effort": "none"}},
-            "effort_low_excl": {"reasoning": {"effort": "low", "exclude": True}},
-            "max_reason_200": {"reasoning": {"max_tokens": 200}},
-            "json_mode": {"response_format": {"type": "json_object"}, "reasoning": {"enabled": False}},
-          }
-          for m in ["nvidia/nemotron-3-ultra-550b-a55b:free", "z-ai/glm-5.3:free", "nvidia/nemotron-3.5-super-vl:free", "upstage/solar-mini-4-5-free", "recursive/flint-v1.1:free", "kilo-auto/free"]:
-              for name, extra in variants.items():
-                  print(f"{m:48} {name:16}", post({"model": m, "messages": msg, "max_tokens": 900, "temperature": 0.3, **extra}), flush=True); time.sleep(4)
+                  r = json.load(urllib.request.urlopen(urllib.request.Request("https://ai-gateway.kilo.ai/api/v1/chat/completions",
+                      json.dumps({"model": m, "messages": msg, "max_tokens": 300, "temperature": 0.2}).encode(), H), timeout=90))
+                  c = ((r.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                  print(f"OK   {m:55} {time.time()-t0:5.1f}s {c.strip()[:60]!r}", flush=True)
+              except urllib.error.HTTPError as e: print(f"HTTP {e.code} {m:55} {e.read()[:120]}", flush=True)
+              except Exception as e: print(f"ERR  {m:55} {type(e).__name__}", flush=True)
+              time.sleep(3)
           PY
