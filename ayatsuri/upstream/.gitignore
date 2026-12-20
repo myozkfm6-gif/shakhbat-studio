@@ -1,0 +1,29 @@
+/target
+**/target
+*.rar
+*.zip
+*.7z
+result
+
+# Test models are never committed. Only fingerprints and manifests.
+# See ../ayatsuri2d-research/docs/09-test-corpus.md
+/corpus
+**/corpus/**/*.moc3
+**/corpus/**/*.model3.json
+**/corpus/**/*.png
+**/*.cmo3
+
+.DS_Store
+*.swp
+
+# Personal study material, not part of the project.
+/study
+
+# release artifacts from packaging/
+/dist/
+
+# only the workspace lockfile is committed
+crates/*/Cargo.lock
+
+# metas a local Unity writes into the package checkout; the pack makes its own
+sdk/unity/**/*.meta

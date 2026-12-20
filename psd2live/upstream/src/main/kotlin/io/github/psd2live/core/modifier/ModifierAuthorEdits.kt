@@ -1,0 +1,42 @@
+package io.github.psd2live.core.modifier
+
+import io.github.psd2live.format.model.Canvas
+import io.github.psd2live.format.model.RigIR
+
+/** An ordinary authoring stage; its existing override journal carries edits, while generators remain live. */
+internal object ModifierAuthorEdits {
+    const val TYPE = "author/adjustments"
+
+    fun append(stack: RigModifierStack, targets: List<ModifierTarget>): RigModifierStack {
+        val next = stack.add(TYPE, 1, targets, presetGroup = "author_edits")
+        val instance = next.instances.last()
+        // An identity materialized stage has no frozen generator output or upstream read dependency.
+        // Only its ordinary override journal modifies the current input, using the same replay as canvas edits.
+        val empty = AppliedModifierNode.encode(RigIR(Canvas(1f, 1f), emptyList()))
+        val node = AppliedModifierNode(empty, empty, instance.capability(provides = emptySet()), emptySet(), emptyMap(),
+            setOf("mesh", "deformer", "part", "parameter", "hierarchy", "relations"), null, reads = emptyList())
+        return next.copy(appliedNodes = next.appliedNodes + (instance.id to node))
+    }
+
+    /** Reuse or extend the terminal non-baseline author adjustment stage so consecutive post-modifier edits coalesce cleanly. */
+    fun ensureTerminal(stack: RigModifierStack, targets: List<ModifierTarget>): Pair<RigModifierStack, String> {
+        val normalized = targets.distinct()
+        val last = stack.instances.lastOrNull()
+        if (last != null && last.type == TYPE && last.enabled && last.id in stack.appliedNodes &&
+            stack.overrides[last.id].orEmpty().none { "mesh_baseline" in it }) {
+            if (last.targets.containsAll(normalized)) return stack to last.id
+            val merged = (last.targets + normalized).distinct()
+            val updatedInstance = last.copy(targets = merged)
+            val updatedNode = stack.appliedNodes.getValue(last.id).let { node ->
+                node.copy(capability = node.capability.copy(targets = merged))
+            }
+            val next = stack.copy(
+                instances = stack.instances.dropLast(1) + updatedInstance,
+                appliedNodes = stack.appliedNodes + (last.id to updatedNode),
+            )
+            return next to last.id
+        }
+        val appended = append(stack, normalized)
+        return appended to appended.instances.last().id
+    }
+}

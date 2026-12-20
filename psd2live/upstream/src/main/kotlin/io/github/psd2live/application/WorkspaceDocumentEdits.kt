@@ -1,0 +1,711 @@
+package io.github.psd2live.application
+
+import io.github.psd2live.document.*
+import io.github.psd2live.algorithms.motion.*
+import io.github.psd2live.algorithms.swing.*
+import io.github.psd2live.core.*
+import io.github.psd2live.core.modifier.ModifierAuthorEdits
+import io.github.psd2live.core.modifier.ModifierTarget
+import io.github.psd2live.core.modifier.RigModifierStack
+import io.github.psd2live.project.*
+import kotlinx.serialization.json.*
+import io.github.psd2live.rig.model.Parameter
+import io.github.psd2live.document.ParameterKind
+
+/** A request is a pure candidate edit; it has no paths, jobs, UI projection or history effects. */
+data class WorkspaceDocumentOperation(val operation: String, val request: JsonObject, val alias: String? = null)
+
+interface WorkspaceDocumentPort {
+    suspend fun applyDocumentEdits(state: String, summary: String, edits: List<WorkspaceDocumentOperation>,
+                                  author: MutationAuthor): WorkspaceMutationResult
+    suspend fun previewDocumentEdits(state: String, edits: List<WorkspaceDocumentOperation>): JsonObject
+    /** [WorkspaceDocumentCommands.previewRegeneration] on the current workspace. */
+    suspend fun previewRegeneration(state: String, edits: List<WorkspaceDocumentOperation>): JsonObject
+    /** Dry-run [edits] with full candidate preparation, variable resolution, and validation without committing. */
+    suspend fun dryRunDocumentEdits(state: String, edits: List<WorkspaceDocumentOperation>): JsonObject =
+        throw UnsupportedOperationException("dry_run is not supported by this WorkspaceDocumentPort")
+}
+
+internal object WorkspaceDocumentEdits {
+    val supported: Set<String> = setOf("settings_update", "layer_classify", "layer_mesh_update",
+        "parameter_create", "parameter_update", "parameter_delete", "rig_deform", "keyform_apply",
+        "rig_edit_structure", "object_edit_appearance", "vertex_group_update", WorkspaceDrawOrderEdits.OP, WorkspaceRasterEdits.REBUILD_MESH, WorkspaceStructureMeshEdits.OP, WorkspaceMeshFillStrokeEdits.OP) + WorkspaceLayerTransform.supported +
+        WorkspaceRasterCommands.supported + WorkspaceLayerEdits.supported + WorkspaceAssetLayerEdits.supported + WorkspacePartitionCommands.supported + WorkspaceGenerationUpdate.supported + WorkspaceWarpEdits.supported + WorkspaceWarpControlEdits.supported +
+        setOf("auto", "put", "patch", "enable", "bone", "move", "bind", "remove", "delete").map { "skeleton_$it" } +
+        setOf("put", "delete", "seed_builtin", "set_key", "delete_key", "remove_curve", "pose", "move_keys", "delete_keys", "paste_keys", "replace_keys", "preset", "create", "duplicate", "rename", "properties", "close_loop", "set_event", "delete_event").map { "motion_$it" } +
+        setOf("warp", "rotation", "glue", "topology").map { "canvas_$it" } +
+        setOf("put", "delete", "deform").map { "path_$it" } +
+        setOf("swing_put", "swing_delete", "interior_put", "interior_delete") + WorkspacePhysicsEdits.batchable + WorkspaceSimulationEdits.supported + WorkspaceCanvasWeightEdits.supported + WorkspaceCanvasDeformEdits.supported + WorkspaceTextureEdits.supported +
+        WorkspaceLayoutEdits.supported + WorkspaceMaterialEdits.supported + WorkspaceHitAreaEdits.supported + WorkspaceRuntimeExtensionEdits.supported + WorkspaceSidecarEdits.supported + WorkspaceObjectEdits.supported + WorkspaceModifierEdits.supported + WorkspaceShadowEdits.supported
+
+    /**
+     * [operation] on the complete editing document. Layout generation state only gates automatic semantic rigging;
+     * every mesh, including one placed since the last generation, accepts the ordinary authoring commands.
+     */
+    fun apply(operation: WorkspaceDocumentOperation, document: WorkspaceDocument, model: RigPreviewModel,
+              simulationWork: WorkspaceSimulationWork = WorkspaceSimulationWork.Direct,
+              physicsWork: WorkspacePhysicsWork = WorkspacePhysicsWork.Direct,
+              rasterWork: WorkspaceRasterWork = WorkspaceRasterWork.Direct,
+              assetResources: WorkspaceAssetWorkflow? = null,
+              draftInputs: WorkspaceModifierDraftInputs? = null,
+              bakeSourceClipId: String? = null): WorkspaceDocument =
+        // A layer an edit gave pixels of its own no longer shows its material.
+        WorkspaceReferenceMeshes.ensure(WorkspaceMaterialLinks.reconcile(document,
+            applyGenerated(operation, document, model, simulationWork, physicsWork, rasterWork, assetResources, draftInputs,
+                bakeSourceClipId)), model)
+
+    /** [layerId] showing [raster] over its unchanged rectangle, as `layer_replace_image` does. */
+    fun replaceImage(document: WorkspaceDocument, model: RigPreviewModel, layerId: String, raster: io.github.psd2live.document.art.LayerRaster,
+                     fit: WorkspaceImageFit = WorkspaceImageFit.STRETCH): WorkspaceDocument =
+        WorkspaceTextureEdits.apply(document, model, WorkspaceTextureEdit.ReplaceImage(layerId, WorkspaceTextureImage.Raster(raster), fit, false))
+
+    private fun applyGenerated(operation: WorkspaceDocumentOperation, document: WorkspaceDocument, model: RigPreviewModel,
+              simulationWork: WorkspaceSimulationWork, physicsWork: WorkspacePhysicsWork, rasterWork: WorkspaceRasterWork,
+              assetResources: WorkspaceAssetWorkflow?, draftInputs: WorkspaceModifierDraftInputs?,
+              bakeSourceClipId: String?): WorkspaceDocument {
+        val request = operation.request
+        WorkspaceArtPrimitives.requireCurrentReferences(document.rigEdits, model, request)
+        // Every document operation, not only journal edits: a copy over the bangs is made anew on each build.
+        refuseCopies(model, request)
+        return when (operation.operation) {
+            in WorkspaceModifierEdits.supported, "modifier_rebind" -> WorkspaceModifierEdits.apply(operation, document, model, rasterWork, draftInputs)
+            WorkspaceDrawOrderEdits.OP -> WorkspaceDrawOrderEdits.apply(document, model, request)
+            WorkspaceLayerTransform.OP -> WorkspaceLayerTransform.apply(document, model, request)
+            WorkspaceRasterEdits.REBUILD_MESH -> WorkspaceRasterEdits.rebuildMesh(document, model, request.text("layer_id"), rasterWork)
+            WorkspaceStructureMeshEdits.OP -> WorkspaceStructureMeshEdits.apply(document, model, request, rasterWork)
+            WorkspaceMeshFillStrokeEdits.OP -> WorkspaceMeshFillStrokeEdits.apply(document, model, request, rasterWork)
+            in WorkspaceTextureEdits.supported -> WorkspaceTextureEdits.apply(operation, document, model, rasterWork::checkpoint)
+            in WorkspaceLayoutEdits.supported -> WorkspaceLayoutEdits.apply(operation, document, model, rasterWork)
+            in WorkspaceMaterialEdits.supported -> WorkspaceMaterialEdits.apply(operation, document, model, rasterWork)
+            in WorkspaceCanvasWeightEdits.supported -> WorkspaceCanvasWeightEdits.apply(operation, document, model)
+            in WorkspaceCanvasDeformEdits.supported -> WorkspaceCanvasDeformEdits.apply(operation, document, model)
+            in WorkspaceWarpEdits.supported -> WorkspaceWarpEdits.apply(document, model, request)
+            in WorkspaceWarpControlEdits.supported -> WorkspaceWarpControlEdits.apply(operation, document, model)
+            in WorkspaceDepthSplitEdits.supported -> WorkspaceDepthSplitEdits.apply(operation, document, model, rasterWork)
+            in WorkspacePartitionEdits.supported -> WorkspacePartitionEdits.apply(operation, document, model, rasterWork)
+            in WorkspaceGenerationUpdate.supported -> WorkspaceGenerationUpdate.apply(operation, document, model, rasterWork)
+            in WorkspaceLayerEdits.supported -> WorkspaceLayerEdits.apply(document, model, operation)
+            in WorkspaceAssetLayerEdits.supported -> WorkspaceAssetLayerEdits.apply(document, model, operation, assetResources, rasterWork::checkpoint)
+            in WorkspaceSimulationEdits.supported -> WorkspaceSimulationEdits.apply(operation, document, model, simulationWork).document
+            in WorkspaceShadowEdits.supported -> WorkspaceShadowEdits.apply(operation, document, model, rasterWork)
+            in WorkspaceHitAreaEdits.supported -> WorkspaceHitAreaEdits.apply(operation, document, model)
+            in WorkspaceRuntimeExtensionEdits.supported -> WorkspaceRuntimeExtensionEdits.apply(operation, document, model)
+            in WorkspaceSidecarEdits.supported -> WorkspaceSidecarEdits.apply(operation, document, model)
+            in WorkspaceObjectEdits.supported -> WorkspaceObjectEdits.apply(operation, document, model)
+            "settings_update" -> settings(document, model, request.getValue("changes").jsonObject)
+            "layer_mesh_update" -> mesh(document, model, request.text("layer_id"), request["changes"]?.jsonObject,
+                request["reset"]?.jsonPrimitive?.boolean ?: false)
+            "layer_classify" -> {
+                require(listOf("type", "role", "side", "parameter", "switch_id", "part").any { it in request }) { "Provide at least one classification field" }
+                val id = request.text("layer_id")
+                val current = WorkspaceLayoutEdits.classification(document, model, id)
+                classify(document, model, id, LayerClassificationOverride(
+                    request["type"]?.jsonPrimitive?.content?.uppercase()?.let(LayerType::valueOf) ?: current.type,
+                    request["role"]?.jsonPrimitive?.content?.uppercase()?.let(SemanticTag::valueOf) ?: current.tag,
+                    request["side"]?.jsonPrimitive?.content?.uppercase()?.let(Side::valueOf) ?: current.side,
+                    request["parameter"]?.jsonPrimitive?.content ?: current.parameter,
+                    request["switch_id"]?.jsonPrimitive?.int ?: current.switchId,
+                    // part: a role word, none for no role, auto to let the analysis guess again.
+                    when (val part = request["part"]?.jsonPrimitive?.content) {
+                        null -> document.layerOverrides[id]?.role
+                        "auto" -> null
+                        "none" -> PartRole.PLAIN
+                        else -> requireNotNull(PartRole.ofWord(part)) { "Unknown part: $part" }
+                    }))
+            }
+            "parameter_create", "parameter_update", "parameter_delete" -> parameter(document, model,
+                operation.operation.removePrefix("parameter_"), request)
+            "rig_deform" -> journal(document, model, JsonArray(request.getValue("changes").jsonArray.map {
+                JsonObject(it.jsonObject + ("op" to JsonPrimitive("deform"))) }))
+            "keyform_apply" -> journal(document, model, request.getValue("changes").jsonArray)
+            "rig_edit_structure", "object_edit_appearance" -> {
+                val edits = request.getValue("edits").jsonArray
+                if (operation.operation == "rig_edit_structure") require(edits.none {
+                    it.jsonObject["kind"]?.jsonPrimitive?.content == "parameter" &&
+                        it.jsonObject["action"]?.jsonPrimitive?.content in setOf("create", "update", "delete")
+                }) { "Use parameter operations for parameter definitions" }
+                journal(document, model, buildJsonArray { add(buildJsonObject { put("op", "structure"); put("edits", edits) }) })
+            }
+            "vertex_group_update" -> {
+                val command = if (request["delete"]?.jsonPrimitive?.boolean == true) buildJsonObject {
+                    put("op", "vertex_group_delete"); put("target", request.text("target")); put("name", request.text("name"))
+                } else {
+                    require("rule" in request) { "rule is required unless delete=true" }
+                    JsonObject(request - "delete" + ("op" to JsonPrimitive("vertex_group_rule")))
+                }
+                journal(document, model, JsonArray(listOf(command)))
+            }
+            "interior_put" -> document.copy(rigEdits=io.github.psd2live.core.interior.NativeInteriorAuthoring.put(model,document.rigEdits,request))
+            "interior_delete" -> document.copy(rigEdits=io.github.psd2live.core.interior.InteriorLifecycle.delete(model, document.rigEdits, request.text("target")))
+            "swing_put" -> SwingAuthoring.request(request).let { swing(document, model.rig.puppet, it.edit, it.estimatePhysics) }
+            "swing_delete" -> removeSwing(document, model, request.text("id"), request["bake"]?.jsonPrimitive?.boolean ?: false)
+            in WorkspacePhysicsEdits.batchable -> WorkspacePhysicsEdits.apply(operation, document, model, physicsWork)
+            "path_put", "path_delete", "path_deform" -> {
+                val command = when (operation.operation) {
+                    "path_put" -> WorkspacePathEdits.createPutCommand(model.rig.puppet, request).second
+                    "path_delete" -> WorkspacePathEdits.createDeleteCommand(request).second
+                    else -> WorkspacePathEdits.createDeformCommand(request)
+                }
+                journal(document, model, JsonArray(listOf(command)))
+            }
+            else -> when {
+                operation.operation.startsWith("canvas_") -> {
+                    val command = WorkspaceCanvasCommands.create(model.rig.puppet, operation.operation.removePrefix("canvas_"), request)
+                    // A mesh already as Delaunay as it can be is no change, not a refusal.
+                    if (operation.operation == "canvas_topology" && request["action"]?.jsonPrimitive?.content == "retriangulate" &&
+                        !WorkspaceMeshTopology.changes(model.rig.puppet, command)) document
+                    else journal(document, model, JsonArray(listOf(command)))
+                }
+                operation.operation.startsWith("source_paint_") -> paint(document, model,
+                    JsonObject(request + ("mode" to JsonPrimitive(operation.operation.removePrefix("source_paint_")))), rasterWork)
+                operation.operation.startsWith("skeleton_") -> skeleton(document, model,
+                    JsonObject(request + ("mode" to JsonPrimitive(operation.operation.removePrefix("skeleton_")))))
+                operation.operation == "motion_preset" -> WorkspaceSkeletonMotionEdits.preset(document, request)
+                operation.operation.startsWith("motion_") -> motion(document, model,
+                    JsonObject(request + ("mode" to JsonPrimitive(operation.operation.removePrefix("motion_")))), bakeSourceClipId)
+                else -> throw IllegalArgumentException("Operation cannot edit a document draft: ${operation.operation}")
+            }
+        }
+    }
+
+    /** Document-only view of [WorkspaceSettingsIntent]; draft commands also apply its authored-pose releases. */
+    fun settings(document: WorkspaceDocument, model: RigPreviewModel, changes: JsonObject): WorkspaceDocument =
+        document.copy(settings = WorkspaceSettingsIntent.parse(document, model, changes).settings)
+
+    /**
+     * [document] with layer [id] classified as [classification]. A generated layer keeps the classification the rig was
+     * generated with until the next generation: the new one waits in [WorkspaceGeneration.pendingClassifications]. A
+     * layer the generators have not read yet takes it at once.
+     */
+    fun classify(document: WorkspaceDocument, model: RigPreviewModel, id: String, classification: LayerClassificationOverride): WorkspaceDocument {
+        require(classification.switchId >= 0) { "switch_id must be nonnegative" }
+        val layer = model.analysis.layers.firstOrNull { it.source.id.raw == id } ?: throw IllegalArgumentException("Layer not found: $id")
+        require(id !in document.deletedLayerIds) { "Layer is deleted: $id" }
+        // A role the user names must be the layer's; one left to the analysis matches whatever it guessed.
+        fun matches(current: LayerSemantic) = current.type == classification.type && current.tag == classification.tag &&
+            current.side == classification.side && current.parameter == classification.parameter && current.switchId == classification.switchId &&
+            when (val role = classification.role) { null -> document.layerOverrides[id]?.role == null; PartRole.PLAIN -> current.role == null; else -> current.role == role }
+        val generation = document.layout.generation
+        if (!generation.generated || id in WorkspaceLayoutPreview.pendingIds(document)) {
+            return if (matches(layer.semantic) && id !in generation.pendingClassifications) document
+                else document.copy(layerOverrides = document.layerOverrides + (id to classification))
+        }
+        val waiting = if (matches(layer.semantic)) generation.pendingClassifications - id else generation.pendingClassifications + (id to classification)
+        return if (waiting == generation.pendingClassifications) document
+            else document.copy(layout = document.layout.copy(generation = generation.copy(pendingClassifications = waiting)))
+    }
+
+    fun mesh(document: WorkspaceDocument, model: RigPreviewModel, id: String, changes: JsonObject?, reset: Boolean): WorkspaceDocument {
+        require(reset || changes?.isNotEmpty() == true) { "Provide layer mesh changes or reset" }
+        require(document.source.layers.any { it.id.raw == id } && id !in document.deletedLayerIds) { "Layer not found: $id" }
+        if (reset) return document.copy(meshOverrides = document.meshOverrides - id)
+        val change = requireNotNull(changes)
+        val allowed = setOf("outerMargin", "edgeMode", "edgeWidth", "maxEdgeDistance", "interiorDensity", "fillAlgorithm", "suppressBoundaryDiagonals", "fillParameters", "wrap", "alphaCoverage", "alphaThreshold")
+        require(change.keys.all { it in allowed }) { "Unknown layer mesh setting" }
+        val base = document.meshOverrides[id] ?: document.config().defaultMeshSettings(model.analysis.layers.firstOrNull { it.source.id.raw == id }?.semantic?.tag)
+        fun number(key: String, fallback: Float, range: ClosedFloatingPointRange<Float>) = change[key]?.jsonPrimitive?.float
+            ?.also { require(it.isFinite() && it in range) { "$key is outside its UI range" } } ?: fallback
+        val alphaThreshold = change["alphaThreshold"]?.jsonPrimitive?.int
+            ?.also { require(it in 0..255) { "alphaThreshold is outside its UI range" } } ?: base.alphaThreshold
+        val settings = MeshSettings(number("outerMargin", base.outerMargin, 0f..32f),
+            change["edgeMode"]?.jsonPrimitive?.content?.let(MeshEdgeMode::valueOf) ?: base.edgeMode,
+            number("edgeWidth", base.edgeWidth, 0.5f..32f), number("maxEdgeDistance", base.maxEdgeDistance, 1.5f..128f),
+            number("interiorDensity", base.interiorDensity, 6f..256f),
+            change["fillAlgorithm"]?.jsonPrimitive?.content?.let(MeshFillAlgorithm::valueOf) ?: base.fillAlgorithm,
+            change["suppressBoundaryDiagonals"]?.jsonPrimitive?.boolean ?: base.suppressBoundaryDiagonals,
+            change["fillParameters"]?.jsonObject?.let { WorkspaceSettingsCodec.mergeFillParameters(base.fillParameters, it) } ?: base.fillParameters,
+            number("wrap", base.wrap, io.github.psd2live.core.MeshWrap.range),
+            change["alphaCoverage"]?.jsonPrimitive?.boolean ?: base.alphaCoverage,
+            alphaThreshold)
+        return if (settings == base) document else document.copy(meshOverrides = document.meshOverrides + (id to settings))
+    }
+
+    fun parameter(document: WorkspaceDocument, model: RigPreviewModel, mode: String, request: JsonObject): WorkspaceDocument {
+        val id = request.text("parameter_id").trim()
+        val current = model.rig.puppet.parameters.firstOrNull { it.id.raw == id }
+        if (mode == "delete") {
+            io.github.psd2live.core.RigRefusal.found(current != null, "parameter:$id") { "Parameter not found: $id" }
+            // A generator's own parameter goes with the generator; once the user has taken it in, it is theirs to delete.
+            if (id in GeneratedParameterAdoption.generated(model.rig.puppet, model.authored.rig.puppet))
+                throw io.github.psd2live.core.RigRefusal(io.github.psd2live.core.RigRefusal.Code.OWNED_BY_GENERATOR, "$id belongs to a swing or simulation; remove that instead", "parameter:$id")
+            return appendParameterCommand(document, model, mode, id).withMotionClips { MotionClips.withoutParameter(it, id) }
+                .let { it.copy(rigEdits = ModelSidecars.withoutParameter(it.rigEdits, id)) }
+        }
+        if (mode == "create") {
+            require(Regex("[A-Za-z][A-Za-z0-9_]{0,63}").matches(id)) { "New parameter ID must be 1-64 ASCII letters, digits, or underscores and start with a letter" }
+            io.github.psd2live.core.RigRefusal.free(current == null, "parameter:$id") { "Parameter already exists: $id" }
+        } else {
+            require(mode == "update") { "Unknown parameter edit: $mode" }
+            io.github.psd2live.core.RigRefusal.found(current != null, "parameter:$id") { "Parameter not found: $id" }
+            require(listOf("name", "min", "max", "default", "kind", "repeat").any { it in request }) { "parameter_update requires at least one editable field" }
+        }
+        val kind = request["kind"]?.jsonPrimitive?.content?.let { raw ->
+            runCatching { ParameterKind.valueOf(raw.trim().uppercase()) }.getOrElse { throw IllegalArgumentException("Parameter kind must be normal or blend_shape") }
+        } ?: current?.kind ?: ParameterKind.NORMAL
+        val edit = RigParameterEdit(id, request["name"]?.jsonPrimitive?.content?.trim() ?: requireNotNull(current).name,
+            request["min"]?.jsonPrimitive?.float ?: current?.min ?: if (kind == ParameterKind.BLEND_SHAPE) 0f else -1f,
+            request["max"]?.jsonPrimitive?.float ?: current?.max ?: 1f,
+            request["default"]?.jsonPrimitive?.float ?: current?.default ?: 0f, kind,
+            request["repeat"]?.jsonPrimitive?.boolean ?: current?.repeat ?: false,
+            created = mode == "create" || document.rigEdits.parameterEdits.any { it.id == id && it.created })
+        if (mode == "update" && current != null && current.min == edit.min &&
+            current.max == edit.max && current.default == edit.default && current.kind == edit.kind && current.repeat == edit.repeat) {
+            if (current.name == edit.name) return document
+            if (document.rigEdits.modifierStack != null) return journal(document, model, buildJsonArray {
+                addJsonObject {
+                    put("op", "structure")
+                    putJsonArray("edits") { addJsonObject {
+                        put("action", "rename"); put("kind", "parameter"); put("id", id); put("name", edit.name)
+                    } }
+                }
+            })
+        }
+        if (mode == "update" && current != null && document.rigEdits.modifierStack != null &&
+            model.authored.rig.puppet.parameters.none { it.id.raw == id }) {
+            require(edit.kind == current.kind && edit.repeat == current.repeat) {
+                "A generated parameter keeps its kind and repeat mode"
+            }
+            return journal(document, model, buildJsonArray {
+                addJsonObject {
+                    put("op", "structure")
+                    putJsonArray("edits") { addJsonObject {
+                        put("action", "update"); put("kind", "parameter"); put("id", id); put("name", edit.name)
+                        put("min", edit.min); put("max", edit.max); put("default", edit.default)
+                    } }
+                }
+            })
+        }
+        return appendParameterCommand(document, model, mode, id, edit).withMotionClips { MotionClips.withParameterRange(it, id, edit.min, edit.max, edit.repeat) }
+            .let { it.copy(rigEdits = ModelSidecars.withParameterRange(it.rigEdits, id, edit.min, edit.max)) }
+    }
+
+    /**
+     * Motions keep playing within the axes they drive: a narrowed or deleted axis takes their keys with it, and the
+     * expression entries on it likewise ([ModelSidecars]).
+     */
+    private fun WorkspaceDocument.withMotionClips(change: (List<MotionClip>) -> List<MotionClip>): WorkspaceDocument {
+        val clips = change(rigEdits.motionClips)
+        return if (clips == rigEdits.motionClips) this else copy(rigEdits = rigEdits.copy(motionClips = clips))
+    }
+
+    /**
+     * Definitions must replay in authoring order: deleting an axis happens after its authored forms. A generated
+     * parameter it changes is taken into the document first ([GeneratedParameterAdoption]).
+     */
+    private fun appendParameterCommand(document: WorkspaceDocument, model: RigPreviewModel, action: String, id: String,
+                                       edit: RigParameterEdit? = null): WorkspaceDocument {
+        val command = buildJsonObject {
+            put("op", "structure")
+            putJsonArray("edits") { add(buildJsonObject {
+                put("action", action); put("kind", "parameter"); put("id", id)
+                edit?.let {
+                    put("name", it.name); put("min", it.min); put("max", it.max); put("default", it.default)
+                    put("parameter_kind", it.kind.name); put("repeat", it.repeat)
+                }
+            }) }
+        }
+        val journal = GeneratedParameterAdoption.adopted(model.rig.puppet, model.authored.rig.puppet, listOf(command))
+        return document.copy(rigEdits = document.rigEdits.copy(authoringJournal = document.rigEdits.authoringJournal + journal))
+    }
+
+    fun journal(document: WorkspaceDocument, model: RigPreviewModel, edits: JsonArray): WorkspaceDocument {
+        refuseCopies(model, edits)
+        WorkspaceMeshPointEdits.record(document, model, edits)?.let { return it }
+        WorkspaceMeshPointEdits.recordWeights(document, model, edits)?.let { return it }
+        // Recorded on the shown rig, they replay on the authored one, before the generators.
+        val stage = GeometryEditStages.stage(edits)
+        val selected = GeometryEditStages.resolve(model, stage)
+        val clean = GeometryEditStages.clean(edits)
+        if (stage != "auto") GeometryEditStages.validateExplicit(selected.puppet, clean)
+        val recorded = if (stage != "auto" && selected.generator == null)
+            JournalRecording.Entries(RigAuthoringJournal.compile(selected.puppet, clean).second)
+        else JournalRecording.record(selected.puppet, model.authored.rig.puppet, document.rigEdits, clean, model.primitiveSkins,
+            selected.report, selected.generator)
+        var overlay = document.rigEdits
+        val journal = if (overlay.modifierStack == null) recorded.commands else {
+            val (updatedStack, ordinary) = routeModifierCommands(
+                stack = RigModifierStack.fromJson(overlay.modifierStack),
+                document = document,
+                model = model,
+                stage = stage,
+                report = selected.report,
+                recorded = recorded,
+            )
+            overlay = overlay.copy(modifierStack = updatedStack.toJson())
+            ordinary
+        }
+        // A deleted Warp leaves the swings that moved it in the same step.
+        val next = document.copy(rigEdits = SwingAuthoring.withoutTargets(overlay.copy(
+            authoringJournal = document.rigEdits.authoringJournal + journal), SwingAuthoring.deletedDeformers(journal)))
+        return rebakeInteriors(next, model, journal)
+    }
+
+    private fun modifierTargetFor(kind: String, id: String): ModifierTarget? = when (kind) {
+        "mesh", "art_mesh", "ART_MESH" -> ModifierTarget("mesh", id)
+        "warp", "rotation", "warp_deformer", "rotation_deformer", "deformer" -> ModifierTarget("deformer", id)
+        else -> null
+    }
+
+    private fun overrideTargetOf(command: JsonObject): Pair<String, String>? {
+        if (GeneratedOverrides.isOverride(command)) {
+            val t = command["target"]?.jsonPrimitive?.contentOrNull ?: return null
+            val k = t.substringBefore(':', "")
+            val i = t.substringAfter(':', "")
+            return if (k.isNotEmpty() && i.isNotEmpty()) k to i else null
+        }
+        return when (command["op"]?.jsonPrimitive?.contentOrNull) {
+            "canvas_geometry" -> {
+                val raw = command["kind"]?.jsonPrimitive?.contentOrNull ?: return null
+                val id = command["id"]?.jsonPrimitive?.contentOrNull ?: return null
+                val norm = if (raw in setOf("warp", "rotation")) raw else "mesh"
+                norm to id
+            }
+            RigBezierJournal.OP -> command["id"]?.jsonPrimitive?.contentOrNull?.let { "warp" to it }
+            "set" -> if ("geometry" !in command) null else {
+                val t = command["target"]?.jsonPrimitive?.contentOrNull ?: return null
+                val raw = t.substringBefore(':', "")
+                val id = t.substringAfter(':', "")
+                val norm = when (raw) {
+                    "warp", "warp_deformer" -> "warp"
+                    "rotation", "rotation_deformer" -> "rotation"
+                    "mesh", "art_mesh" -> "mesh"
+                    else -> return null
+                }
+                if (id.isEmpty()) null else norm to id
+            }
+            else -> null
+        }
+    }
+
+    /**
+     * Route compiled authoring commands onto their matching modifier stage or a terminal
+     * [ModifierAuthorEdits] stage, keeping un-modified ordinary commands in the base journal.
+     */
+    private fun routeModifierCommands(
+        stack: RigModifierStack,
+        document: WorkspaceDocument,
+        model: RigPreviewModel,
+        stage: String,
+        report: JsonObject?,
+        recorded: JournalRecording.Entries,
+    ): Pair<RigModifierStack, List<JsonObject>> {
+        var currentStack = stack
+        val evaluation = if (stage == "auto") model.modifierEvaluation else null
+        val finalIr = evaluation?.outputs?.lastOrNull()
+        val finalPuppet = model.rig.puppet
+        val stagePuppets = HashMap<Int, io.github.psd2live.rig.model.PuppetModel>()
+        fun puppetAt(index: Int) = stagePuppets.getOrPut(index) {
+            io.github.psd2live.rig.model.RigIrMapper.fromIr(requireNotNull(evaluation).outputs[index])
+        }
+        val autoGraph = if (stage == "auto") DocumentGenerators.graph(
+            document.rigEdits, primitives = model.primitiveSkins, modifierReport = report,
+        ) else null
+        val ordinary = ArrayList<JsonObject>()
+        val terminalCommands = ArrayList<JsonObject>()
+        val terminalTargets = ArrayList<ModifierTarget>()
+        val currentInstanceIds = currentStack.instances.mapTo(HashSet()) { it.id }
+
+        fun findMatchingDownstreamStage(afterIndex: Int, command: JsonObject): String? {
+            val eval = evaluation ?: return null
+            val endIr = finalIr ?: return null
+            val matchIndex = (afterIndex + 1..eval.entries.lastIndex).firstOrNull { j ->
+                val cand = eval.entries[j]
+                cand.status == io.github.psd2live.core.modifier.ModifierStatus.ACTIVE &&
+                    cand.instance.id in currentInstanceIds &&
+                    cand.instance.type !in setOf("physics", "motion") &&
+                    GeneratedOverrides.stageMatchesOverride(puppetAt(j), eval.outputs[j], finalPuppet, endIr, command)
+            } ?: return null
+            return eval.entries[matchIndex].instance.id
+        }
+
+        for (command in recorded.commands) {
+            val owner = command["generator"]?.jsonPrimitive?.contentOrNull
+            if (owner?.startsWith("modifier:") == true &&
+                (GeneratedOverrides.isOverride(command) || command["op"]?.jsonPrimitive?.content in setOf("structure", "parameter_keys", "delete"))) {
+                val instance = owner.removePrefix("modifier:")
+                if (evaluation != null && finalIr != null && GeneratedOverrides.isOverride(command)) {
+                    val idx = evaluation.stack.instances.indexOfFirst { it.id == instance }
+                    if (idx >= 0 && !GeneratedOverrides.stageMatchesOverride(puppetAt(idx), evaluation.outputs[idx], finalPuppet, finalIr, command)) {
+                        val nextOwner = findMatchingDownstreamStage(idx, command)
+                        if (nextOwner != null) {
+                            val moved = JsonObject(command + ("generator" to JsonPrimitive("modifier:$nextOwner")))
+                            currentStack = currentStack.withOverrides(nextOwner, currentStack.overrides[nextOwner].orEmpty() + moved)
+                        } else {
+                            overrideTargetOf(command)?.let { (k, i) -> modifierTargetFor(k, i)?.let(terminalTargets::add) }
+                            terminalCommands += command
+                        }
+                        continue
+                    }
+                }
+                currentStack = currentStack.withOverrides(instance, currentStack.overrides[instance].orEmpty() + command)
+            } else {
+                val gt = if (autoGraph != null) overrideTargetOf(command) else null
+                val touched = gt != null && (
+                    DocumentGenerators.owner(autoGraph!!, "object:${gt.first}:${gt.second}")?.id?.startsWith("modifier:") == true ||
+                        DocumentGenerators.owner(autoGraph, DocumentGenerators.modifiedGeometry(gt.first, gt.second))?.id?.startsWith("modifier:") == true
+                    )
+                if (touched) {
+                    val (kind, id) = requireNotNull(gt)
+                    modifierTargetFor(kind, id)?.let(terminalTargets::add)
+                    terminalCommands += command
+                } else {
+                    ordinary += command
+                }
+            }
+        }
+        if (terminalCommands.isNotEmpty()) {
+            val (updated, terminalOwner) = ModifierAuthorEdits.ensureTerminal(currentStack, terminalTargets)
+            currentStack = updated
+            val rewritten = terminalCommands.map { cmd ->
+                if (GeneratedOverrides.isOverride(cmd)) JsonObject(cmd + ("generator" to JsonPrimitive("modifier:$terminalOwner"))) else cmd
+            }
+            currentStack = currentStack.withOverrides(terminalOwner, currentStack.overrides[terminalOwner].orEmpty() + rewritten)
+        }
+        if (recorded.evaluatedOpacity.isNotEmpty()) {
+            val targets = recorded.evaluatedOpacity.map { command ->
+                ModifierTarget("mesh", command.getValue("target").jsonPrimitive.content.removePrefix("mesh:"))
+            }.distinct()
+            val (updated, owner) = ModifierAuthorEdits.ensureTerminal(currentStack, targets)
+            currentStack = updated.withOverrides(owner, updated.overrides[owner].orEmpty() + recorded.evaluatedOpacity)
+        }
+        return currentStack to ordinary
+    }
+
+    /**
+     * Edits that change a mesh carrying an interior effect - its topology or its rest shape, by any command that names
+     * the mesh - bake the effect again on the edited mesh in the same step, as the structure rebuild does, so the point
+     * tools work on interior meshes as on any other. Only effects that matched their mesh before the edit and no longer
+     * match it after are baked; one already out of date stays as it was. A bake the new mesh cannot take (its area
+     * checks, or another refusal the bake raises) does not refuse the edit: the effect keeps its recipe and reports the
+     * mesh mismatch until it is baked again. Cancellation and programming errors are never swallowed.
+     */
+    private fun rebakeInteriors(document: WorkspaceDocument, model: RigPreviewModel, journal: List<JsonObject>): WorkspaceDocument {
+        val effects = document.rigEdits.interiorEffects
+        if (effects.isEmpty() || journal.isEmpty()) return document
+        // A cheap filter first: only an effect whose mesh the batch names can have changed, so drags, weights and
+        // deformer edits elsewhere never pay for the authored replay below.
+        val named = journal.map { it.toString() }
+        val candidates = effects.filter { effect -> named.any { "\"${effect.target}\"" in it || "\"mesh:${effect.target}\"" in it } }
+        if (candidates.isEmpty()) return document
+        val before = model.authored.rig.puppet
+        fun stamp(puppet: io.github.psd2live.rig.model.PuppetModel, target: String) =
+            puppet.drawables.firstOrNull { it.id.raw == target }?.mesh?.let(io.github.psd2live.core.interior.InteriorMeshStamp::of)
+        val current = candidates.filter { stamp(before, it.target) == it.meshStamp }
+        if (current.isEmpty()) return document
+        val authored = model.authoredPuppet(document.rigEdits)
+        var overlay = document.rigEdits
+        for (effect in current) {
+            val stamped = stamp(authored, effect.target) ?: continue
+            if (stamped == effect.meshStamp) continue
+            overlay = try {
+                io.github.psd2live.core.interior.NativeInteriorAuthoring.put(model, overlay, buildJsonObject { put("target", effect.target) }, authored)
+            } catch (cancelled: java.util.concurrent.CancellationException) {
+                throw cancelled
+            } catch (refused: IllegalArgumentException) {
+                // The bake's own refusals (require / check / error): its area limits, a texture it cannot read.
+                overlay
+            } catch (refused: IllegalStateException) {
+                overlay
+            }
+        }
+        return document.copy(rigEdits = overlay)
+    }
+
+    /** The request fields that name a mesh to act on: the split's reference fields, an edited object's id, its masks and parent. */
+    private val copyReferenceFields = WorkspaceArtPrimitives.referenceFields + setOf("id", "ids", "masked_by", "mask_ids", "source", "sources", "target", "targets")
+
+    /**
+     * Refuses [edits] whose reference fields ([copyReferenceFields]) name a copy over the bangs the shown rig holds - as
+     * an id, or as `<kind>:<id>` - with [WorkspaceGeneratedCopyEdit]: the authored rig has no such mesh, and the finished
+     * one would make it anew. Names, search text and other free strings are not references.
+     */
+    fun refuseCopies(model: RigPreviewModel, edits: JsonElement) {
+        val copies = model.rig.seeThroughCopies
+        if (copies.isEmpty()) return
+        fun visit(element: JsonElement, reference: Boolean) {
+            when (element) {
+                is JsonObject -> element.forEach { (key, child) -> visit(child, key in copyReferenceFields) }
+                is JsonArray -> element.forEach { visit(it, reference) }
+                is JsonPrimitive -> if (reference && element.isString) {
+                    val text = element.content
+                    val id = if (text in copies) text else text.substringAfter(':', "").takeIf { it in copies }
+                    if (id != null) throw WorkspaceGeneratedCopyEdit(id, copies.getValue(id))
+                }
+                else -> Unit
+            }
+        }
+        visit(edits, false)
+    }
+
+    fun paint(document: WorkspaceDocument, model: RigPreviewModel, request: JsonObject,
+              work: WorkspaceRasterWork = WorkspaceRasterWork.Direct): WorkspaceDocument {
+        return WorkspaceRasterEdits.paint(document, model, request, work)
+    }
+
+    fun skeleton(document: WorkspaceDocument, model: RigPreviewModel, request: JsonObject): WorkspaceDocument {
+        // Deleting drops the armature itself; auto or put can build a new one afterwards.
+        if (request.text("mode") == "delete") {
+            requireNotNull(document.rigEdits.skeleton) { "No skeleton to delete" }
+            return document.copy(rigEdits = document.rigEdits.copy(skeleton = null))
+        }
+        // The automatic armature binds only what the bake can: meshes under the IDs the generated rig gives them.
+        val spec = if (request.text("mode") == "patch") {
+            val edits = request.getValue("edits").jsonArray
+            require(edits.size in 1..128)
+            val intents = edits.map { WorkspaceSkeletonDraftSchemas.parse(it.jsonObject) { null } }
+            SkeletonDraftEdits.applyAll(requireNotNull(document.rigEdits.skeleton), model, intents).spec
+        } else WorkspaceSkeletonMotionEdits.skeleton(document.rigEdits.skeleton, request) {
+            SkeletonAutoBuilder.build(model.copy(config = model.config.copy(rigEdits = document.rigEdits)))
+        }
+        SkeletonDraftEdits.validated(spec, model.rig.puppet.drawables.mapTo(HashSet()) { it.id.raw })
+        WorkspaceObjectEdits.refuseUnbakedBindings(spec, document.rigEdits.skeleton, document.rigEdits, model.rig)
+        return document.copy(rigEdits = document.rigEdits.copy(skeleton = spec).withSkeletonNode())
+    }
+
+    private fun motion(document: WorkspaceDocument, model: RigPreviewModel, request: JsonObject,
+               bakeSourceClipId: String? = null): WorkspaceDocument {
+        val parameters = model.rig.puppet.parameters
+        val ranges = parameters.associate { it.id.raw to (it.min..it.max) }
+        val overlay = document.rigEdits
+        val current = MotionCatalog.entries(overlay)
+        val clips = WorkspaceSkeletonMotionEdits.motion(
+            current, request, ranges, overlay.skeleton, overlay.motionPresets,
+            MotionLoops.keyLimits(parameters), parameters, overlay.idRenames.parameters,
+            reserveBuiltinNames = overlay.modifierStack == null)
+        if (bakeSourceClipId != null) {
+            require(request["mode"]?.jsonPrimitive?.content == "put")
+            val source = current.single { it.id == bakeSourceClipId }
+            val baked = clips.last()
+            require(current.none { it.id == baked.id }) { "Baking must add a new motion" }
+            val next = MotionCatalog.replacing(overlay, clips)
+            val stack = overlay.modifierStack?.let(RigModifierStack::fromJson)
+            val materialized = materializedMotion(overlay, source, stack) ?: return document.copy(rigEdits = next)
+            val written = AppliedMotionRecords.update(
+                baked.copy(fileStem = MotionClips.exportStems(clips).getValue(baked.id)), source, materialized)
+            return document.copy(rigEdits = next.copy(motionSources = next.motionSources +
+                (baked.id to AppliedMotionRecords.source(baked, written))))
+        }
+        if (request["mode"]?.jsonPrimitive?.content == "duplicate") {
+            val stack = overlay.modifierStack?.let(RigModifierStack::fromJson)
+            val owner = stack?.instances?.firstOrNull { it.id !in stack.appliedNodes && it.type == "motion" && it.outputId("motion") == request["id"]?.jsonPrimitive?.content }
+            if (owner != null) {
+                val copy = clips.last()
+                val next = stack.add("motion", owner.version, owner.targets, MotionClips.toJson(copy),
+                    outputAliases = mapOf("motion" to copy.id))
+                return document.copy(rigEdits = document.rigEdits.copy(modifierStack = next.toJson()))
+            }
+            val sourceId = request.getValue("id").jsonPrimitive.content
+            val record = current.single { it.id == sourceId }
+            val appliedOwner = stack?.instances?.asReversed()?.firstOrNull { instance ->
+                stack.appliedNodes[instance.id]?.authoredMotions.orEmpty().any { MotionClips.fromJson(it).id == sourceId }
+            }
+            if (appliedOwner != null) {
+                val copy = clips.last().let { it.copy(fileStem = MotionClips.exportStems(clips).getValue(it.id)) }
+                val node = stack.appliedNodes.getValue(appliedOwner.id).duplicateMotion(sourceId, copy)
+                return document.copy(rigEdits = document.rigEdits.copy(modifierStack =
+                    stack.copy(appliedNodes = stack.appliedNodes + (appliedOwner.id to node)).toJson()))
+            }
+            val materialized = materializedMotion(overlay, record, stack)
+            if (materialized != null) {
+                val copy = clips.last()
+                val raw = materialized.copy(id = copy.id, name = copy.name, file = MotionClips.exportStems(clips).getValue(copy.id),
+                    group = copy.exportGroup ?: if (copy.loop) "Idle" else copy.name)
+                val next = MotionCatalog.replacing(overlay, clips.dropLast(1) + copy)
+                return document.copy(rigEdits = next.copy(motionSources = next.motionSources +
+                    (copy.id to AppliedMotionRecords.source(copy, raw))))
+            }
+        }
+        return document.copy(rigEdits = MotionCatalog.replacing(overlay, clips))
+    }
+
+    private fun materializedMotion(overlay: RigEditOverlay, record: MotionClip, stack: RigModifierStack?) =
+        stack?.instances?.asReversed()?.firstNotNullOfOrNull { instance ->
+            stack.appliedNodes[instance.id]?.materializedMotions()?.firstOrNull { it.id == record.id }
+        } ?: overlay.motionSources[record.id]?.let { AppliedMotionRecords.compile(record, it) }
+
+    fun swing(document: WorkspaceDocument, puppet: io.github.psd2live.rig.model.PuppetModel, edit: RigSwingEdit, estimatePhysics: Boolean): WorkspaceDocument {
+        document.rigEdits.modifierStack?.let { raw ->
+            val stack = io.github.psd2live.core.modifier.RigModifierStack.fromJson(raw)
+            val owner = SwingCatalog.owner(document.rigEdits, edit.id)
+            val source = if (estimatePhysics) SwingAuthoring.resized(puppet, edit) else edit
+            val targets = source.targets.map { target ->
+                owner?.targets?.firstOrNull { it.id == target }
+                    ?: io.github.psd2live.core.modifier.ModifierTarget(if (puppet.deformers.any { it.id.raw == target }) "deformer" else "mesh", target)
+            }
+            val next = if (owner == null) {
+                val chosenId = stack.peekNextId(source.id)
+                stack.add("swing", 1, targets, source.toJson(), id = source.id,
+                    outputAliases = SemanticOutputAliases.forSwing(chosenId, source))
+            } else {
+                stack.update(owner.id) { it.copy(targets = targets, config = JsonObject(it.config + source.toJson())) }
+            }
+            return document.copy(rigEdits = document.rigEdits.copy(modifierStack = next.toJson()))
+        }
+        val overlay = SwingAuthoring.put(document.rigEdits, puppet, edit, estimatePhysics)
+        val physics = overlay.swingEdits.single { it.id == edit.id }.hasPhysics
+        return document.copy(rigEdits = overlay, settings = if (!physics) document.settings else
+            JsonObject(document.settings + ("generatePhysics" to JsonPrimitive(true))))
+    }
+
+    fun removeSwing(document: WorkspaceDocument, model: RigPreviewModel, id: String, bake: Boolean): WorkspaceDocument {
+        SwingCatalog.owner(document.rigEdits, id)?.let { owner ->
+            require(!bake) { "Use modifier_apply to apply the prefix through this swing" }
+            return WorkspaceModifierEdits.apply(WorkspaceDocumentOperation("modifier_remove",
+                buildJsonObject { put("id", owner.id) }), document, model)
+        }
+        return document.copy(rigEdits = if (bake) SwingAuthoring.bake(document.rigEdits, model.rig.puppet, id, model.authored.rig.puppet)
+            else SwingAuthoring.remove(document.rigEdits, id))
+    }
+
+    fun physicsCatalog(document: WorkspaceDocument, model: RigPreviewModel): List<PhysicsGroup> =
+        PhysicsCatalog.groups(model, document.config())
+
+    fun physics(document: WorkspaceDocument, model: RigPreviewModel, arguments: JsonObject): WorkspaceDocument {
+        val id = arguments.text("id")
+        require(physicsCatalog(document, model).none { it.id == id && it.origin == PhysicsOrigin.MODIFIER }) {
+            "$id belongs to a modifier; use modifier_update or modifier_enable on its owner"
+        }
+        val request = PhysicsAuthoring.request(physicsCatalog(document, model), arguments,
+            model.rig.puppet.parameters.mapTo(HashSet()) { it.id.raw })
+        if (document.rigEdits.modifierStack != null && request.edit != null && AppliedPhysics.owner(document.rigEdits, id) == null) {
+            val authored = model.authored.rig.puppet.parameters.mapTo(HashSet()) { it.id.raw }
+            val generated = model.rig.puppet.parameters.mapTo(HashSet()) { it.id.raw } - authored
+            require(request.edit.parameters.none { it in generated }) { "Generated parameter references belong in a physics modifier; use modifier_add or modifier_update" }
+        }
+        var overlay = document.rigEdits
+        val settings = document.settings.toMutableMap()
+        request.edit?.let { overlay = PhysicsAuthoring.put(overlay, it, request.generated) }
+        request.enabled?.let { enabled ->
+            val flag = mapOf(PhysicsGenerator.FRONT_HAIR_ID to "physicsFrontHair",
+                PhysicsGenerator.BACK_HAIR_ID to "physicsBackHair", PhysicsGenerator.EYE_JELLY_ID to "physicsEyeJelly")[id]
+            if (flag != null) settings[flag] = JsonPrimitive(enabled)
+            else overlay = PhysicsAuthoring.setEnabled(overlay, id, enabled)
+        }
+        if (document.rigEdits.modifierStack == null && (request.edit != null || request.enabled == true)) settings["generatePhysics"] = JsonPrimitive(true)
+        return document.copy(rigEdits = overlay, settings = JsonObject(settings))
+    }
+
+    fun removePhysics(document: WorkspaceDocument, model: RigPreviewModel, id: String): WorkspaceDocument {
+        require(id.isNotBlank()) { "Physics group ID is required" }
+        val group = physicsCatalog(document, model).firstOrNull { it.id == id }
+            ?: throw IllegalArgumentException("Physics group not found: $id")
+        require(group.origin != PhysicsOrigin.MODIFIER) { "$id belongs to a modifier; use modifier_enable or modifier_remove on its owner" }
+        require(document.rigEdits.physicsEdits.any { it.id == id } || AppliedPhysics.owner(document.rigEdits, id) != null) {
+            "$id is generated; physics_put enabled=false turns it off, or edit its source (swing, skeleton, preset setting)"
+        }
+        return document.copy(rigEdits = PhysicsAuthoring.remove(document.rigEdits, id, group.generated != null))
+    }
+
+    fun configurePhysics(document: WorkspaceDocument, model: RigPreviewModel, order: List<String>?, fps: Int?): WorkspaceDocument {
+        require(order != null || fps != null) { "Give order or fps" }
+        if (order != null && document.rigEdits.modifierStack != null) require(order.all { id -> document.rigEdits.physicsEdits.any { it.id == id } }) {
+            "Generated physics order follows the modifier stack; use modifier_move"
+        }
+        var overlay = document.rigEdits
+        order?.let { overlay = PhysicsAuthoring.order(overlay, physicsCatalog(document, model), it) }
+        fps?.let { overlay = PhysicsAuthoring.setFps(overlay, it) }
+        return document.copy(rigEdits = overlay)
+    }
+
+    private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
+}

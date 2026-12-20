@@ -1,0 +1,177 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+    paths-ignore:
+      - 'docs/**'
+      - 'README*.md'
+      - 'LICENSE'
+      - 'THIRD_PARTY_NOTICES.md'
+      - 'licenses/**'
+      - '.github/release-notes.md'
+  pull_request:
+    branches: [master, main]
+    paths-ignore:
+      - 'docs/**'
+      - 'README*.md'
+      - 'LICENSE'
+      - 'THIRD_PARTY_NOTICES.md'
+      - 'licenses/**'
+      - '.github/release-notes.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, ubuntu-24.04-arm, windows-11-arm]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test pinned example download tooling (no downloads)
+        run: python -m unittest discover -s tools/examples -p 'test_*.py'
+
+      - name: Test MCP script client (no server)
+        run: python -m unittest discover -s tools -p 'test_*.py'
+
+      - name: Set up JDK 25 (JetBrains Runtime)
+        uses: ./.github/actions/setup-jbr
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # The x64 images come with Rust; the arm64 ones may not.
+      - name: Set up Rust (arm64)
+        if: runner.arch == 'ARM64'
+        uses: dtolnay/rust-toolchain@stable
+
+      # Skiko's linux-arm64 library links EGL/GL; Linux Xvfb OpenGL tests also need xvfb and Mesa software DRI (llvmpipe).
+      - name: Install EGL/GL and Xvfb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pkgs=()
+          if [[ "$RUNNER_ARCH" == ARM64 ]]; then pkgs+=(libegl1 libgl1); fi
+          command -v xvfb-run >/dev/null 2>&1 || pkgs+=(xvfb)
+          dpkg -s libgl1-mesa-dri >/dev/null 2>&1 || pkgs+=(libgl1-mesa-dri)
+          if [[ "${#pkgs[@]}" -gt 0 ]]; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends "${pkgs[@]}"
+          fi
+
+      - uses: ./.github/actions/test-native
+
+      - name: Test Godot shader generation
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          rustc --edition=2021 --test runtime/godot/src/shaders.rs -o "$RUNNER_TEMP/shader-tests"
+          "$RUNNER_TEMP/shader-tests"
+
+      - name: Test and package application
+        shell: bash
+        env:
+          PSD2LIVE_NATIVE_REQUIRED: '1'
+          PSD2LIVE_PLUGIN_GIT_TEST: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
+        run: |
+          tasks=(test)
+          if [[ "$RUNNER_ARCH" == X64 ]]; then tasks+=(pluginBuildTest); fi
+          if [[ "$RUNNER_OS" == Linux ]]; then tasks+=(packageDeb); else tasks+=(createDistributable); fi
+          extra_args=(--no-daemon)
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            extra_args+=(-Ppsd2live.testHeap=1536m)
+          fi
+          ./gradlew "${tasks[@]}" "${extra_args[@]}"
+
+      - name: Test OpenGL RenderGroup compositing (Linux Xvfb)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          PSD2LIVE_NATIVE_REQUIRED: '1'
+          PSD2LIVE_REQUIRE_GL_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          xvfb-run -a -s "-screen 0 1280x800x24 +iglx" \
+            ./gradlew :test --rerun --tests 'io.github.psd2live.render.GlCanvasRenderGroupTest' --no-daemon
+
+      - name: Verify packaged Windows worker
+        if: runner.os == 'Windows'
+        run: python packaging/smoke-test-workers.py build/compose/binaries/main/app/PSD2Live
+
+      - name: Verify packaged Linux launcher and worker
+        if: runner.os == 'Linux'
+        run: |
+          dpkg-deb -x build/compose/binaries/main/deb/*.deb "$RUNNER_TEMP/deb-root"
+          deb_apps=("$RUNNER_TEMP"/deb-root/opt/*)
+          test "${#deb_apps[@]}" -eq 1
+          python3 packaging/linux/smoke-test.py "${deb_apps[0]}"
+          python3 packaging/smoke-test-workers.py "${deb_apps[0]}"
+
+      - name: Upload test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          retention-days: 7
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+            !runtime/**
+            !plugins/*/target/**
+
+  macos:
+    name: Test and package (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.timeout_minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            timeout_minutes: 60
+          - runner: macos-15-intel
+            arch: x86_64
+            # Cold Intel builds assemble the isolated workers before the full JVM suite.
+            # Leave time for that suite, DMG packaging, and the mounted-package smoke test.
+            # A cold run spent 27 minutes compiling, then hit 90 minutes during tests.
+            # Keep the complete suite and packaging checks; allow their measured cold-build cost.
+            timeout_minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/package-macos
+        id: package
+        with:
+          architecture: ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: ${{ steps.package.outputs.dmg }}
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: macos-test-results-${{ matrix.arch }}
+          retention-days: 7
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+            !runtime/**
+            !plugins/*/target/**

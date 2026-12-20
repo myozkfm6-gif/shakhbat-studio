@@ -245,3 +245,79 @@ val umamoResources by tasks.registering(Sync::class) {
 android.sourceSets["main"].assets.srcDir(umamoResOut)
 android.sourceSets["main"].java.srcDir(umamoWork.map { it.dir("shakhbat-android-viewport") })
 tasks.named("preBuild") { dependsOn(umamoAars, umamoResources) }
+
+// ───── محرر أياتسوري الأصلي (GPL-3.0، بموافقة): Rust + egui + wgpu، ينبني من ayatsuri/upstream بـ cargo ─────
+// نسخة العمل = المصدر + طبقة شخبط (غلاف android_main، نوافذ ملفات الأندرويد بدل rfd، العربي) بـ tools/ayatsuri/prepare.py.
+// الناتج libayatsuri_android.so لكل معمارية، ويشغله AyatsuriActivity (NativeActivity).
+val ayatsuriUp = rootProject.file("ayatsuri/upstream")
+val ayatsuriOverlay = rootProject.file("ayatsuri/shakhbat")
+val ayatsuriWork = rootProject.layout.buildDirectory.dir("ayatsuri-work")
+val ayatsuriTarget = rootProject.layout.buildDirectory.dir("ayatsuri-target")
+val ayatsuriJni = layout.buildDirectory.dir("generated/ayatsuri-jni")
+val ayatsuriAbis = mapOf("arm64-v8a" to "aarch64-linux-android", "armeabi-v7a" to "armv7-linux-androideabi", "x86_64" to "x86_64-linux-android")
+val ayatsuriPrepare by tasks.registering(Exec::class) {
+    inputs.dir(ayatsuriUp); inputs.dir(ayatsuriOverlay); inputs.file(rootProject.file("tools/ayatsuri/prepare.py"))
+    outputs.dir(ayatsuriWork)
+    commandLine("python3", rootProject.file("tools/ayatsuri/prepare.py").path, ayatsuriUp.path, ayatsuriOverlay.path, ayatsuriWork.get().asFile.path)
+}
+val ayatsuriBuild by tasks.registering(Exec::class) {
+    dependsOn(ayatsuriPrepare)
+    inputs.dir(ayatsuriUp); inputs.dir(ayatsuriOverlay)
+    outputs.dir(ayatsuriJni)
+    workingDir(ayatsuriWork)
+    val ndk = android.ndkDirectory
+    val bin = File(ndk, "toolchains/llvm/prebuilt/linux-x86_64/bin")
+    environment("ANDROID_NDK_HOME", ndk.path)
+    environment("CARGO_TARGET_DIR", ayatsuriTarget.get().asFile.path)
+    for ((_, triple) in ayatsuriAbis) {
+        val clang = if (triple.startsWith("armv7")) "armv7a-linux-androideabi26-clang" else "$triple" + "26-clang"
+        val key = triple.replace('-', '_')
+        environment("CC_$key", File(bin, clang).path)
+        environment("CXX_$key", File(bin, "$clang++").path)
+        environment("AR_$key", File(bin, "llvm-ar").path)
+        environment("CARGO_TARGET_${key.uppercase()}_LINKER", File(bin, clang).path)
+    }
+    val targets = ayatsuriAbis.values.flatMap { listOf("--target", it) }
+    commandLine(listOf("sh", "-c", "rustup target add ${ayatsuriAbis.values.joinToString(" ")} >/dev/null 2>&1; exec \"$@\"", "sh",
+        "cargo", "build", "--release", "--locked", "-p", "ayatsuri-android") + targets)
+    doLast {
+        for ((abi, triple) in ayatsuriAbis) {
+            val so = ayatsuriTarget.get().file("$triple/release/libayatsuri_android.so").asFile
+            check(so.isFile) { "missing $so" }
+            so.copyTo(ayatsuriJni.get().file("$abi/libayatsuri_android.so").asFile, overwrite = true)
+        }
+    }
+}
+android.sourceSets["main"].jniLibs.srcDir(ayatsuriJni)
+tasks.named("preBuild") { dependsOn(ayatsuriBuild) }
+
+// ───── مشغّل PSD2Live الأصلي (p2l_runtime، MIT) + جسر JNI صغير (psd2live/shakhbat/p2l-jni) ─────
+// الناتج libshakhbat_p2l.so لكل معمارية، وتستعمله غرفة PSD2Live (P2lNative).
+val p2lCrate = rootProject.file("psd2live/shakhbat/p2l-jni")
+val p2lTarget = rootProject.layout.buildDirectory.dir("p2l-target")
+val p2lJni = layout.buildDirectory.dir("generated/p2l-jni")
+val p2lBuild by tasks.registering(Exec::class) {
+    inputs.dir(p2lCrate); inputs.dir(rootProject.file("psd2live/upstream/runtime/src")); inputs.file(rootProject.file("psd2live/upstream/runtime/Cargo.toml"))
+    outputs.dir(p2lJni)
+    workingDir(p2lCrate)
+    val ndk = android.ndkDirectory
+    val bin = File(ndk, "toolchains/llvm/prebuilt/linux-x86_64/bin")
+    environment("CARGO_TARGET_DIR", p2lTarget.get().asFile.path)
+    for ((_, triple) in ayatsuriAbis) {
+        val clang = if (triple.startsWith("armv7")) "armv7a-linux-androideabi26-clang" else "$triple" + "26-clang"
+        environment("CARGO_TARGET_${triple.uppercase().replace('-', '_')}_LINKER", File(bin, clang).path)
+        environment("CC_${triple.replace('-', '_')}", File(bin, clang).path)
+        environment("AR_${triple.replace('-', '_')}", File(bin, "llvm-ar").path)
+    }
+    val targets = ayatsuriAbis.values.flatMap { listOf("--target", it) }
+    commandLine(listOf("cargo", "build", "--release", "--locked", "--lib") + targets)
+    doLast {
+        for ((abi, triple) in ayatsuriAbis) {
+            val so = p2lTarget.get().file("$triple/release/libshakhbat_p2l.so").asFile
+            check(so.isFile) { "missing $so" }
+            so.copyTo(p2lJni.get().file("$abi/libshakhbat_p2l.so").asFile, overwrite = true)
+        }
+    }
+}
+android.sourceSets["main"].jniLibs.srcDir(p2lJni)
+tasks.named("preBuild") { dependsOn(p2lBuild) }

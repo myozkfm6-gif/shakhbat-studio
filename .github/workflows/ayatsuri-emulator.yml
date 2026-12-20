@@ -1,0 +1,48 @@
+name: ayatsuri and psd2live rooms on the emulator
+# يبني التطبيق (ويا مكتبتي أياتسوري ومشغّل PSD2Live من Rust)، يشغّل محرر Ayatsuri2D الأصلي، ويشغّل دمية tml.p2lrt بغرفة PSD2Live على محاكي أندرويد 13.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Free runner disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules || true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '21', cache: gradle }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: pnpm for the OpenBone editor build
+        run: npm install -g pnpm@10.34.10 && echo OPENBONE_PNPM=pnpm >> $GITHUB_ENV
+      - name: Rust Android targets
+        run: rustup update stable && rustup default stable && rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+      - run: chmod +x ./gradlew
+      - name: Build the app
+        run: ./gradlew --no-daemon assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk smoke.apk && ./gradlew --stop
+      - name: Pillow for the screenshot checks
+        run: python3 -m pip install --quiet pillow
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Ayatsuri2D on Android 13
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/ci/ayatsuri.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ayatsuri-emulator, path: smoke, if-no-files-found: ignore }
+      - name: Publish the screenshots to the ci-ayatsuri branch
+        if: always()
+        run: |
+          mkdir -p /tmp/r && cp smoke/*.png smoke/*.txt /tmp/r/ 2>/dev/null || true
+          cd /tmp/r && git init -q -b ci-ayatsuri && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -q -m "ayatsuri ${GITHUB_SHA::7}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-ayatsuri && echo "pushed ci-ayatsuri"

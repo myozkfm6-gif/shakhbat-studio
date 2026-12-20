@@ -1,0 +1,729 @@
+package io.github.psd2live.render
+
+import org.jetbrains.skia.BlendMode
+import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.ClipMode
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorSpace
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.DirectContext
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.Picture
+import org.jetbrains.skia.PictureRecorder
+import org.jetbrains.skia.PixelGeometry
+import org.jetbrains.skia.RTreeFactory
+import org.jetbrains.skia.Rect
+import org.jetbrains.skia.Surface
+import org.jetbrains.skia.SurfaceProps
+import org.jetbrains.skiko.SkikoRenderDelegate
+import java.lang.reflect.Field
+import java.lang.reflect.Method
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * A view the window draws itself under its Compose picture, every frame: a playing preview. Its canvas leaves a
+ * transparent hole in the picture where it sits, and [paint] fills it with the view's latest frame. [left] and
+ * [top] are in the Compose scene's pixels, [width] × [height] the hole.
+ */
+class CompositedView(
+	val left: Float,
+	val top: Float,
+	val width: Float,
+	val height: Float,
+	/** Views paint from the lowest [order] up: an edit canvas's overlay over its artwork. */
+	val order: Int = 0,
+	/**
+	 * Views of one [layer] (the edit canvas's artwork and overlay) paint together into a texture multisampled like
+	 * the window's picture, drawn again only when one of them is [stale]: their shapes antialias as they would in the
+	 * picture, an overlay blends with the artwork under it, and an unchanged frame is one texture. Null paints onto the
+	 * window every frame.
+	 */
+	val layer: String? = null,
+	val stale: () -> Boolean = { true },
+	/** Optional pre-pass that updates cached recordings if stale and returns true when content changed. */
+	val prepare: (() -> Boolean)? = null,
+	/** True when the prepared view has zero draw operations and can be skipped without rasterizing an MSAA layer. */
+	val isEmpty: () -> Boolean = { false },
+	/** When true, paints over the cached Compose picture rather than under a cleared hole (e.g. live HUD text on translucent bars). */
+	val abovePicture: Boolean = false,
+	/** Draws the view at the origin on [canvas] with [frame], the view's latest texture (null before its first). */
+	val paint: (canvas: Canvas, frame: GpuFrame?) -> Unit,
+)
+
+/**
+ * Draws a window from its Compose picture cached on the GPU and the [CompositedView]s under it.
+ *
+ * Compose Desktop redraws the whole window for any change, and replaying every panel's drawing costs most of a
+ * frame. A preview playing at the display's rate (240 Hz and more) would make the window pay that every refresh
+ * for a change in one canvas. Here Compose still runs every frame (recomposition, layout, recording: cheap when
+ * little changed), but its recording is replayed into [surfaces] only when something in it asked to be drawn or laid
+ * out again: every such request passes through the scene's `SnapshotInvalidationTracker`, whose callback this
+ * counts. A frame where only previews moved is the cached picture over their textures.
+ *
+ * When a localized panel scrolls or updates, [SceneDirtyRegionTracker] + [RTreeFactory] update only the integer-snapped
+ * dirty scissor rectangle on the cached surface ring while copying unchanged regions 1:1 with `BlendMode.SRC` and
+ * `ClipMode.DIFFERENCE` (zero overdraw, zero extra per-panel VRAM surfaces, and up to 85% lower CPU/GPU bandwidth on
+ * both discrete GPUs and legacy integrated GPUs).
+ *
+ * Compose's internals are reached via [SkikoInternals]; when that fails, or the window's context is not the current
+ * one, the window draws as it always did ([active] is false and canvases draw their frames themselves).
+ */
+internal class WindowCompositor(private val gpu: WindowGpu, private val inner: SkikoRenderDelegate) : AutoCloseable {
+	private class ViewSlot(
+		override val key: String,
+		@Volatile override var value: CompositedView,
+	) : Map.Entry<String, CompositedView>
+
+	private val views = ConcurrentHashMap<String, CompositedView>()
+	private val viewSlots = ConcurrentHashMap<String, ViewSlot>()
+	@Volatile private var painted: List<Map.Entry<String, CompositedView>> = emptyList()
+	private var viewsDirty = false
+	private var layersDirty = false
+	private val invalidated = AtomicBoolean(true)
+	private val fullInvalidated = AtomicBoolean(true)
+	private var closed = false
+	private var hooked: Boolean? = null
+	private var sceneLazy: Lazy<*>? = null
+	private var hookedScene: Any? = null
+	private var installedHook: InvalidationHook? = null
+	private var directMediator = false
+	private var sceneHasInvalidationsMethod: Method? = null
+	private var frameClock: Any? = null
+	private var frameClockHasAwaitersMethod: Method? = null
+	private var sceneOffset: () -> Pair<Float, Float> = { 0f to 0f }
+	private var updateSceneOffset: (() -> Unit)? = null
+	private var offsetX = 0f
+	private var offsetY = 0f
+	private val recorder = PictureRecorder()
+	private val rtreeFactory = RTreeFactory()
+	private val copySrcPaint = Paint().apply {
+		isAntiAlias = false
+		blendMode = BlendMode.SRC
+	}
+	private val dirtyTracker = SceneDirtyRegionTracker()
+	private val partialReplayFrames = AtomicLong(0L)
+	private val skippedCleanFrames = AtomicLong(0L)
+	private val surfaces = arrayOfNulls<Surface>(RING_SLOTS)
+	private val images = arrayOfNulls<Image>(RING_SLOTS)
+	private var activeSlot = -1
+	private var width = 0
+	private var height = 0
+	private var windowRect: Rect = Rect.makeWH(0f, 0f)
+	/** The antialiasing samples and subpixel geometry [surfaces] and the layers were made with; changes rebuild them. */
+	private var samples = 0
+	private var layerSamples = 0
+	private var pixelGeometry: PixelGeometry = PixelGeometry.UNKNOWN
+	private val layers = HashMap<String, Layer>()
+	private val viewComparator = compareBy<Map.Entry<String, CompositedView>>(
+		{ if (it.value.abovePicture) 1 else 0 },
+		{ if (it.value.layer != null) 0 else it.value.order },
+		{ it.value.layer ?: it.key },
+		{ it.value.order },
+	)
+
+	private val currentImage: Image?
+		get() = if (activeSlot in 0 until RING_SLOTS) images[activeSlot] else null
+
+	private class Layer(firstSurface: Surface, val width: Int, val height: Int) {
+		val surfaces = arrayOfNulls<Surface>(RING_SLOTS).also { it[0] = firstSurface }
+		val images = arrayOfNulls<Image>(RING_SLOTS)
+		var activeSlot = 0
+		var memberKeys: List<String> = emptyList()
+
+		val currentImage: Image?
+			get() = if (activeSlot in 0 until RING_SLOTS) images[activeSlot] else null
+
+		fun invalidateImage() {
+			for (i in 0 until RING_SLOTS) {
+				images[i]?.close()
+				images[i] = null
+			}
+			memberKeys = emptyList()
+		}
+
+		fun close(releaseGpuResources: Boolean = true) {
+			for (i in 0 until RING_SLOTS) {
+				if (releaseGpuResources) {
+					runCatching { images[i]?.close() }
+					runCatching { surfaces[i]?.close() }
+				} else {
+					DeadContextRetainer.retain(images[i])
+					DeadContextRetainer.retain(surfaces[i])
+				}
+				images[i] = null
+				surfaces[i] = null
+			}
+		}
+	}
+
+	/**
+	 * Single-slot indirection installed on `SnapshotInvalidationTracker.invalidate`. Replacing a [WindowCompositor]
+	 * on the same scene simply retargets [target] instead of chaining closures and leaking prior compositors.
+	 */
+	private class InvalidationHook(
+		val original: () -> Unit,
+		@Volatile var target: WindowCompositor?,
+	) : () -> Unit {
+		override fun invoke() {
+			target?.let {
+				it.invalidated.set(true)
+				onInvalidate?.invoke()
+			}
+			original()
+		}
+	}
+
+	/** Frames whose Compose picture was replayed, and all frames: how often the cache held, for the tools. Kept by
+	 * the window, so a compositor made again for a wrapped delegate goes on counting. */
+	private val pictureFrames get() = gpu.pictureFrames
+	private val frames get() = gpu.composedFrames
+
+	/** Whether this frame composites: canvases leave holes for their views only then. */
+	@Volatile var active = false
+		private set
+
+	/** Current invalidation flag; exposed for unit testing. */
+	internal fun isInvalidated(): Boolean = invalidated.get()
+
+	internal fun consumeInvalidationForTest(): Boolean = invalidated.getAndSet(false)
+
+	internal fun partialReplayFramesForTest(): Long = partialReplayFrames.get()
+
+	internal fun skippedCleanFramesForTest(): Long = skippedCleanFrames.get()
+
+	internal fun viewForTest(viewId: String): CompositedView? = views[viewId]
+
+	fun show(viewId: String, view: CompositedView) {
+		val prev = views.put(viewId, view)
+		if (prev === view) return
+		val geomChanged = prev == null ||
+			prev.left != view.left ||
+			prev.top != view.top ||
+			prev.width != view.width ||
+			prev.height != view.height
+		val orderOrLayerChanged = prev == null ||
+			prev.abovePicture != view.abovePicture ||
+			prev.order != view.order ||
+			prev.layer != view.layer
+		val existingSlot = viewSlots[viewId]
+		if (existingSlot != null && !orderOrLayerChanged) {
+			existingSlot.value = view
+		} else {
+			synchronized(views) {
+				val slot = viewSlots[viewId]
+				if (slot != null) {
+					slot.value = view
+				} else {
+					viewSlots[viewId] = ViewSlot(viewId, view)
+				}
+				viewsDirty = true
+				if (prev == null || prev.layer != view.layer) layersDirty = true
+			}
+		}
+		if (geomChanged) {
+			if (prev != null) {
+				dirtyTracker.recordHoleBounds(prev.left, prev.top, prev.left + prev.width, prev.top + prev.height)
+			}
+			dirtyTracker.recordHoleBounds(view.left, view.top, view.left + view.width, view.top + view.height)
+			invalidated.set(true)
+		}
+	}
+
+	fun hide(viewId: String) {
+		val removed = views.remove(viewId)
+		if (removed != null) {
+			synchronized(views) {
+				viewSlots.remove(viewId)
+				viewsDirty = true
+				layersDirty = true
+			}
+			dirtyTracker.recordHoleBounds(removed.left, removed.top, removed.left + removed.width, removed.top + removed.height)
+			invalidated.set(true)
+		}
+	}
+
+	fun hide(viewId: String, expected: CompositedView) {
+		if (views.remove(viewId, expected)) {
+			synchronized(views) {
+				viewSlots.remove(viewId)
+				viewsDirty = true
+				layersDirty = true
+			}
+			dirtyTracker.recordHoleBounds(expected.left, expected.top, expected.left + expected.width, expected.top + expected.height)
+			invalidated.set(true)
+		}
+	}
+
+	internal fun snapshotViews(): Map<String, CompositedView> =
+		if (views.isEmpty()) emptyMap() else HashMap(views)
+
+	internal fun copyViewsFrom(previous: WindowCompositor) {
+		if (previous.views.isEmpty()) return
+		synchronized(views) {
+			for ((k, v) in previous.views) {
+				views[k] = v
+				viewSlots[k] = ViewSlot(k, v)
+			}
+			viewsDirty = true
+			layersDirty = true
+		}
+	}
+
+	/** Root coordinates to the window surface; only queried by opt-in pixel diagnostics when not compositing. */
+	internal fun presentationOffset(): Pair<Float, Float>? = if (hook()) sceneOffset() else null
+
+	/** Exposes view sort order for unit testing. */
+	internal fun sortedViewIdsForTest(): List<String> = sortViewsIfNeeded().map { it.key }
+
+	private fun sortViewsIfNeeded() = synchronized(views) {
+		if (!viewsDirty) return@synchronized painted
+		viewsDirty = false
+		// Views of different places do not overlap: only a layer's members need an order, and they stay together.
+		val list = ArrayList<Map.Entry<String, CompositedView>>(views.size)
+		for ((k, v) in views) {
+			val slot = viewSlots[k]?.also { it.value = v } ?: ViewSlot(k, v).also { viewSlots[k] = it }
+			list.add(slot)
+		}
+		list.sortWith(viewComparator)
+		painted = list
+		list
+	}
+
+	/** Draws the next frame of the picture across the entire window. */
+	fun invalidate() {
+		fullInvalidated.set(true)
+		invalidated.set(true)
+	}
+
+	internal fun activeSlotForTest(): Int = activeSlot
+
+	internal fun allocatedSurfaceCountForTest(): Int = surfaces.count { it != null }
+
+	private fun allocateRingSurface(skia: DirectContext, w: Int, h: Int, targetSamples: Int, geom: PixelGeometry): Surface? {
+		val info = ImageInfo(w, h, ColorType.RGBA_8888, ColorAlphaType.PREMUL, ColorSpace.sRGB)
+		val props = SurfaceProps(geom)
+		// Skiko throws, rather than returning null, when the GPU cannot make the target.
+		return MultisampledWindow.target(skia, info, props, targetSamples)
+			?: runCatching { Surface.makeRenderTarget(skia, false, info, 0, props) }.getOrNull()
+	}
+
+	private fun clearSurfaceRing(releaseGpuResources: Boolean) {
+		for (i in 0 until RING_SLOTS) {
+			if (releaseGpuResources) {
+				runCatching { images[i]?.close() }
+				runCatching { surfaces[i]?.close() }
+			} else {
+				DeadContextRetainer.retain(images[i])
+				DeadContextRetainer.retain(surfaces[i])
+			}
+			images[i] = null
+			surfaces[i] = null
+		}
+		activeSlot = -1
+	}
+
+	/** Renders a frame onto [canvas]; false when the window must draw as before (Compose straight onto it). */
+	fun render(canvas: Canvas, width: Int, height: Int, nanoTime: Long, skia: DirectContext): Boolean {
+		if (closed || width <= 0 || height <= 0) return false
+		if (!hook()) return false
+		frames.incrementAndGet()
+		val sizeChanged = width != this.width || height != this.height
+		val samplesNow = MultisampledWindow.effectiveSamples()
+		val layerSamplesNow = MultisampledWindow.clampSamples(maxOf(samplesNow, GraphicsSettings.current.canvasAntialiasing.samples))
+		val geometryNow = gpu.pixelGeometry ?: PixelGeometry.UNKNOWN
+		val samplesChanged = samplesNow != samples
+		val layerSamplesChanged = layerSamplesNow != layerSamples
+		val geometryChanged = geometryNow != pixelGeometry
+		if (layerSamplesChanged || geometryChanged) {
+			layers.values.forEach { it.close() }
+			layers.clear()
+			this.layerSamples = layerSamplesNow
+		}
+		if (sizeChanged || surfaces[0] == null || samplesChanged || geometryChanged) {
+			// Cleared before the new one is made: a failed allocation must not leave a closed surface to draw into.
+			clearSurfaceRing(releaseGpuResources = true)
+			val first = allocateRingSurface(skia, width, height, samplesNow, geometryNow) ?: return false
+			surfaces[0] = first
+			activeSlot = 0
+			this.width = width
+			this.height = height
+			this.windowRect = Rect.makeWH(width.toFloat(), height.toFloat())
+			this.samples = samplesNow
+			this.layerSamples = layerSamplesNow
+			this.pixelGeometry = geometryNow
+			dirtyTracker.resetBaseline()
+			fullInvalidated.set(true)
+			invalidated.set(true)
+		}
+		if (surfaces[0] == null) return false
+		val forcedRebuild = sizeChanged || samplesChanged || geometryChanged
+		if (composeNeedsRender(forcedRebuild)) {
+			val picture: Picture = try {
+				active = true
+				val recording = recorder.beginRecording(windowRect, rtreeFactory)
+				inner.onRender(recording, width, height, nanoTime)
+				recorder.finishRecordingAsPicture()
+			} catch (failure: Throwable) {
+				// Always close an open recording so the reused PictureRecorder is not left in an invalid native state.
+				runCatching { recorder.finishRecordingAsPicture().close() }
+				throw failure
+			} finally {
+				active = false
+			}
+			updateSceneOffset?.invoke()
+			try {
+				// Requests made while Compose rendered (the snapshot changes it applied first) are this frame's.
+				val prevImage = currentImage
+				val forceFull = forcedRebuild || fullInvalidated.getAndSet(false) || prevImage == null
+				val shouldReplay = invalidated.getAndSet(false) || forceFull
+				val dirtyOutcome = dirtyTracker.consumeDirtyRegion(width, height, offsetX, offsetY, forceFull = forceFull)
+				if (shouldReplay || dirtyOutcome !is DirtyRegionOutcome.Clean) {
+					if (!forceFull && dirtyOutcome is DirtyRegionOutcome.Clean && prevImage != null) {
+						skippedCleanFrames.incrementAndGet()
+					} else {
+						pictureFrames.incrementAndGet()
+						// Advance across a 3-slot surface ring whenever a snapshot is already live: `SkiaLayer.picture` holds the
+						// previous frame's SkImage until AFTER `onRender` returns, and rotating across 3 slots guarantees the
+						// reused slot's snapshot was released two frames ago (`fSurface->unique() == true`), eliminating full-window
+						// D3D12 `CreateCommittedResource` Copy-On-Write allocations on every scroll/resize frame.
+						val nextSlot = if (prevImage == null && activeSlot in 0 until RING_SLOTS) {
+							activeSlot
+						} else {
+							((if (activeSlot < 0) 0 else activeSlot) + 1) % RING_SLOTS
+						}
+						images[nextSlot]?.close()
+						images[nextSlot] = null
+						var slotToDraw = nextSlot
+						var target = surfaces[slotToDraw]
+						var singleSlotFallback = false
+						if (target == null) {
+							target = allocateRingSurface(skia, width, height, samples, pixelGeometry)
+							if (target != null) {
+								surfaces[slotToDraw] = target
+							} else {
+								// Ultra-low-VRAM integrated GPU fallback: reuse active slot safely with full redraw.
+								slotToDraw = activeSlot.coerceAtLeast(0)
+								images[slotToDraw]?.close()
+								images[slotToDraw] = null
+								target = surfaces[slotToDraw] ?: return false
+								target.notifyContentWillChange(org.jetbrains.skia.ContentChangeMode.DISCARD)
+								singleSlotFallback = true
+							}
+						}
+						val partialRect = if (!singleSlotFallback && !forceFull && dirtyOutcome is DirtyRegionOutcome.Partial) {
+							partialReplayFrames.incrementAndGet()
+							dirtyOutcome.rect
+						} else {
+							null
+						}
+						replayPictureIntoTarget(
+							target = target,
+							picture = picture,
+							prevImage = if (partialRect != null) prevImage else null,
+							partialRect = partialRect,
+							copyPaint = copySrcPaint,
+						)
+						images[slotToDraw] = target.makeImageSnapshot()
+						activeSlot = slotToDraw
+					}
+				}
+			} finally {
+				picture.close()
+			}
+		} else {
+			updateSceneOffset?.invoke()
+			if (!directMediator && gpu.hasReplacedWrapper) {
+				gpu.skipInnerComposeRender = true
+				val saved = canvas.save()
+				try {
+					inner.onRender(canvas, width, height, nanoTime)
+				} finally {
+					canvas.restoreToCount(saved)
+					gpu.skipInnerComposeRender = false
+				}
+			}
+		}
+		val dx = offsetX
+		val dy = offsetY
+		val backdrop = gpu.backdropArgb
+		if (backdrop != 0) canvas.clear(backdrop)
+		val shown = sortViewsIfNeeded()
+		fun paintRange(startIdx: Int, above: Boolean): Int {
+			var i = startIdx
+			while (i < shown.size && shown[i].value.abovePicture == above) {
+				val view = shown[i].value
+				val layer = view.layer
+				var end = i + 1
+				if (layer != null) {
+					while (end < shown.size && shown[end].value.abovePicture == above && shown[end].value.layer == layer) end++
+				}
+				// Snap view translation to physical device pixels so 1:1 textures (GpuFrame, cached overlay layers,
+				// checkerboard shaders) never resample across fractional HiDPI subpixel boundaries.
+				val rawLeft = dx + view.left
+				val rawTop = dy + view.top
+				val snappedLeft = kotlin.math.round(rawLeft)
+				val snappedTop = kotlin.math.round(rawTop)
+				val clipX = rawLeft - snappedLeft
+				val clipY = rawTop - snappedTop
+				canvas.save()
+				canvas.translate(snappedLeft, snappedTop)
+				canvas.clipRect(Rect.makeLTRB(clipX, clipY, clipX + view.width, clipY + view.height))
+				try {
+					val paintedLayer = layer != null && paintLayer(layer, shown.subList(i, end), canvas, skia)
+					if (!paintedLayer) {
+						for (k in i until end) shown[k].value.paint(canvas, gpu.resources.frame(shown[k].key))
+					}
+				} finally {
+					canvas.restore()
+				}
+				i = end
+			}
+			return i
+		}
+		val firstAbove = paintRange(0, above = false)
+		if (layersDirty && layers.isNotEmpty()) {
+			layersDirty = false
+			val kept = shown.mapNotNullTo(HashSet()) { it.value.layer }
+			layers.entries.removeIf { (name, layer) -> (name !in kept).also { if (it) layer.close() } }
+		} else {
+			layersDirty = false
+		}
+		currentImage?.let { canvas.drawImage(it, 0f, 0f) }
+		if (firstAbove < shown.size) paintRange(firstAbove, above = true)
+		return true
+	}
+
+	override fun close() = close(releaseGpuResources = true)
+
+	/**
+	 * Releases compositor state. When [releaseGpuResources] is false (the window's GL context and `DirectContext`
+	 * have already been destroyed by Skiko), GPU-backed `Surface`/`Image` objects are retained via
+	 * [DeadContextRetainer] instead of calling `.close()`, preventing NVIDIA/Skia hangs on a dead `HGLRC`.
+	 */
+	fun close(releaseGpuResources: Boolean) {
+		if (closed) return
+		closed = true
+		installedHook?.let { hook -> if (hook.target === this) hook.target = null }
+		installedHook = null
+		dirtyTracker.close()
+		hookedScene = null
+		sceneLazy = null
+		frameClock = null
+		updateSceneOffset = null
+		views.clear()
+		viewSlots.clear()
+		painted = emptyList()
+		layers.values.forEach { it.close(releaseGpuResources) }
+		layers.clear()
+		clearSurfaceRing(releaseGpuResources)
+		runCatching { copySrcPaint.close() }
+		runCatching { rtreeFactory.close() }
+		runCatching { recorder.close() }
+	}
+
+	private fun sameMemberKeys(cached: List<String>, members: List<Map.Entry<String, CompositedView>>): Boolean {
+		if (cached.size != members.size) return false
+		for (idx in cached.indices) if (cached[idx] != members[idx].key) return false
+		return true
+	}
+
+	/**
+	 * Paints [members] of a shared multisampled [name] layer onto [canvas], re-rasterizing only when a member changed
+	 * or membership changed, and skipping the MSAA clear/resolve pass completely when all members recorded zero draw ops.
+	 * Returns false only when no GPU render target could be allocated (so the caller falls back to direct painting).
+	 */
+	private fun paintLayer(
+		name: String,
+		members: List<Map.Entry<String, CompositedView>>,
+		canvas: Canvas,
+		skia: DirectContext,
+	): Boolean {
+		var anyChanged = false
+		var hasNonEmpty = false
+		for ((_, view) in members) {
+			val prep = view.prepare
+			val changed = if (prep != null) prep() else view.stale()
+			if (changed) anyChanged = true
+			if (!view.isEmpty()) hasNonEmpty = true
+		}
+		if (!hasNonEmpty) {
+			layers[name]?.invalidateImage()
+			return true
+		}
+		val first = members.first().value
+		val w = kotlin.math.ceil(first.width).toInt().coerceAtLeast(1)
+		val h = kotlin.math.ceil(first.height).toInt().coerceAtLeast(1)
+		var layer = layers[name]
+		var redraw = layer?.currentImage == null || anyChanged || !sameMemberKeys(layer.memberKeys, members)
+		if (layer == null || layer.width != w || layer.height != h) {
+			layers.remove(name)?.close()
+			val surface = allocateRingSurface(skia, w, h, layerSamples, pixelGeometry) ?: return false
+			layer = Layer(surface, w, h).also { layers[name] = it }
+			redraw = true
+		}
+		if (redraw) {
+			val nextSlot = if (layer.currentImage == null) {
+				layer.activeSlot
+			} else {
+				(layer.activeSlot + 1) % RING_SLOTS
+			}
+			layer.images[nextSlot]?.close()
+			layer.images[nextSlot] = null
+			var slotToDraw = nextSlot
+			var target = layer.surfaces[slotToDraw]
+			if (target == null) {
+				target = allocateRingSurface(skia, w, h, layerSamples, pixelGeometry)
+				if (target != null) {
+					layer.surfaces[slotToDraw] = target
+				} else {
+					slotToDraw = layer.activeSlot
+					layer.images[slotToDraw]?.close()
+					layer.images[slotToDraw] = null
+					target = layer.surfaces[slotToDraw] ?: return false
+					target.notifyContentWillChange(org.jetbrains.skia.ContentChangeMode.DISCARD)
+				}
+			}
+			target.canvas.clear(0)
+			for ((viewId, view) in members) {
+				if (!view.isEmpty()) view.paint(target.canvas, gpu.resources.frame(viewId))
+			}
+			layer.images[slotToDraw] = target.makeImageSnapshot()
+			layer.activeSlot = slotToDraw
+			layer.memberKeys = members.map { it.key }
+		}
+		layer.currentImage?.let { canvas.drawImage(it, 0f, 0f) }
+		return true
+	}
+
+	companion object {
+		internal const val RING_SLOTS = 3
+
+		/** Called on every draw or layout request the compositor sees; for the development tools. */
+		@Volatile var onInvalidate: (() -> Unit)? = null
+
+		/**
+		 * Updates [target] with [picture]. When [partialRect] and [prevImage] are provided, copies unchanged pixels 1:1
+		 * outside [partialRect] with `BlendMode.SRC` (`ClipMode.DIFFERENCE`, zero overdraw) and clears + replays
+		 * [picture] inside [partialRect] (`ClipMode.INTERSECT`, accelerated by [RTreeFactory]).
+		 */
+		internal fun replayPictureIntoTarget(
+			target: Surface,
+			picture: Picture,
+			prevImage: Image?,
+			partialRect: Rect?,
+			copyPaint: Paint,
+		) {
+			val canvas = target.canvas
+			if (partialRect != null && prevImage != null) {
+				val copySaved = canvas.save()
+				try {
+					canvas.clipRect(partialRect, ClipMode.DIFFERENCE, false)
+					canvas.drawImage(prevImage, 0f, 0f, copyPaint)
+				} finally {
+					canvas.restoreToCount(copySaved)
+				}
+				val drawSaved = canvas.save()
+				try {
+					canvas.clipRect(partialRect, ClipMode.INTERSECT, false)
+					canvas.clear(0)
+					canvas.drawPicture(picture)
+				} finally {
+					canvas.restoreToCount(drawSaved)
+				}
+			} else {
+				canvas.clear(0)
+				canvas.drawPicture(picture)
+			}
+		}
+	}
+
+	private fun composeNeedsRender(forced: Boolean): Boolean {
+		androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+		if (forced) {
+			fullInvalidated.set(true)
+			invalidated.set(true)
+			return true
+		}
+		if (invalidated.get() || currentImage == null) return true
+		val scene = hookedScene ?: return true
+		val hasInvalidations = sceneHasInvalidationsMethod ?: return true
+		val clock = frameClock ?: return true
+		val hasAwaiters = frameClockHasAwaitersMethod ?: return true
+		if (!directMediator && !gpu.hasReplacedWrapper) return true
+		return runCatching {
+			(hasInvalidations.invoke(scene) as Boolean) || (hasAwaiters.invoke(clock) as Boolean) || invalidated.get()
+		}.getOrDefault(true)
+	}
+
+	/**
+	 * Wraps the invalidation callback of [inner]'s scene, so a draw or layout request marks the cached picture
+	 * stale; also finds how the mediator places the scene in the window. False when Compose is not as expected.
+	 */
+	private fun hook(): Boolean {
+		// A scene made again (another render API) has a tracker of its own.
+		if (hooked == true && sceneLazy?.value !== hookedScene) {
+			dirtyTracker.detach()
+			hooked = null
+		}
+		hooked?.let { return it }
+		val ok = runCatching {
+			val mediator = SkikoInternals.mediatorOf(inner) ?: error("no Compose scene mediator")
+			val lazyField = SkikoInternals.findField(mediator.javaClass, "scene\$delegate") ?: error("no scene\$delegate")
+			val lazy = lazyField.get(mediator) as Lazy<*>
+			val scene = lazy.value ?: error("no scene")
+			val offsetGetter = offsetOf(mediator) ?: error("ComposeSceneMediator placement fields unavailable")
+			sceneLazy = lazy
+			hookedScene = scene
+			directMediator = (inner === mediator)
+			sceneHasInvalidationsMethod = SkikoInternals.findDeclaredMethod(scene.javaClass, "hasInvalidations")
+			frameClock = SkikoInternals.findField(scene.javaClass, "frameClock")?.get(scene)
+			frameClockHasAwaitersMethod = frameClock?.let { fc -> SkikoInternals.findDeclaredMethod(fc.javaClass, "getHasAwaiters") }
+			val trackerField = SkikoInternals.findField(scene.javaClass, "snapshotInvalidationTracker") ?: error("no snapshotInvalidationTracker")
+			val tracker = trackerField.get(scene) ?: error("no tracker")
+			val invalidateField = SkikoInternals.findField(tracker.javaClass, "invalidate") ?: error("no tracker.invalidate")
+			@Suppress("UNCHECKED_CAST")
+			val existing = invalidateField.get(tracker) as () -> Unit
+			val hook = if (existing is InvalidationHook) {
+				existing.target = this
+				existing
+			} else {
+				InvalidationHook(existing, this).also { invalidateField.set(tracker, it) }
+			}
+			installedHook = hook
+			sceneOffset = offsetGetter
+			dirtyTracker.attach(scene)
+			fullInvalidated.set(true)
+			invalidated.set(true)
+			true
+		}.onFailure { System.err.println("Window compositor unavailable: $it") }.getOrDefault(false)
+		hooked = ok
+		return ok
+	}
+
+	/** Where the mediator translates the scene to (`ComposeSceneMediator.onRender`): its bounds less its component's place. */
+	private fun offsetOf(mediator: Any): (() -> Pair<Float, Float>)? {
+		val bounds: Field = SkikoInternals.findField(mediator.javaClass, "sceneBoundsInPx") ?: return null
+		val componentMethod: Method = SkikoInternals.findDeclaredMethod(mediator.javaClass, "getContentComponent") ?: return null
+		var cachedComponent: java.awt.Component? = runCatching { componentMethod.invoke(mediator) as? java.awt.Component }.getOrNull()
+		updateSceneOffset = {
+			runCatching {
+				val rect = bounds.get(mediator) as? androidx.compose.ui.geometry.Rect
+				val content = cachedComponent ?: (componentMethod.invoke(mediator) as? java.awt.Component)?.also { cachedComponent = it }
+				val scale = gpu.contentScale
+				offsetX = -((rect?.left ?: 0f) - (content?.x ?: 0) * scale)
+				offsetY = -((rect?.top ?: 0f) - (content?.y ?: 0) * scale)
+			}.onFailure {
+				offsetX = 0f
+				offsetY = 0f
+			}
+		}
+		return offset@{
+			updateSceneOffset?.invoke()
+			offsetX to offsetY
+		}
+	}
+}

@@ -1,0 +1,1 @@
+# Exact file/symbol debt, reduced when a dependency is removed. No package or wildcard exemptions.

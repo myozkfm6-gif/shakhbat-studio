@@ -1,0 +1,21 @@
+[package]
+name = "shakhbat-p2l"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "شخبط: جسر JNI لمشغّل PSD2Live الأصلي (p2l_runtime) على الأندرويد"
+publish = false
+
+[lib]
+name = "shakhbat_p2l"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# المشغّل الأصلي كما هو (MIT)، بدون طبقة Cubism (تحتاج مكتبة مغلقة)
+p2l-runtime = { path = "../../upstream/runtime" }
+jni = { version = "0.21", default-features = false }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

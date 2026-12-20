@@ -1,0 +1,23 @@
+# تطبيق أياتسوري على الأندرويد: نفس غلاف eframe مال تطبيق سطح المكتب (apps/ayatsuri) حول المحرر الأصلي
+# ayatsuri-editor، بس يبدأ من android_main بدل main. يتبني مكتبة libayatsuri_android.so لـ AyatsuriActivity.
+[package]
+name = "ayatsuri-android"
+version.workspace = true
+edition = "2024"
+license = "GPL-3.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ayatsuri-editor = { workspace = true }
+ayatsuri-render = { workspace = true }
+ayatsuri-pen = { workspace = true }
+egui = { workspace = true }
+eframe = { workspace = true, features = ["default_fonts", "wgpu", "android-native-activity"] }
+log = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.15"
+winit = { version = "0.30.13", default-features = false, features = ["android-native-activity", "rwh_06"] }

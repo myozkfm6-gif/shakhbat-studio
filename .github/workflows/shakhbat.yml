@@ -29,6 +29,8 @@ jobs:
         with: { node-version: '22' }
       - name: pnpm for the OpenBone editor build
         run: npm install -g pnpm@10.34.10 && echo OPENBONE_PNPM=pnpm >> $GITHUB_ENV
+      - name: Rust Android targets (Ayatsuri2D)
+        run: rustup update stable && rustup default stable && rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
       - run: chmod +x ./gradlew
       - name: Makari and engine tests (mersam-core)
         run: ./gradlew --no-daemon :mersam-core:test

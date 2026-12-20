@@ -1,0 +1,259 @@
+package io.github.psd2live.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.psd2live.application.assetbridge.AssetBridgeConstants
+import io.github.psd2live.i18n.tr
+import io.github.psd2live.project.WorkspaceStore
+import io.github.psd2live.ui.state.PSD2LiveState
+import io.github.psd2live.ui.state.PSD2LiveViewModel
+import io.github.psd2live.ui.theme.LocalToolColors
+import io.github.psd2live.ui.theme.LocalToolTypography
+import io.github.psd2live.ui.utils.DesktopUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.isRegularFile
+
+/** Where the app keeps things outside projects: the folders the files topic lists. */
+internal object AppDataFolders {
+	val workspaces: Path get() = WorkspaceStore.defaultRoot()
+	val home: Path get() = Path.of(System.getProperty("user.home"), ".psd2live")
+	val logs: Path get() = home.resolve("logs")
+	val upscaleRuntime: Path get() = AssetBridgeConstants.defaultRuntimeDir()
+	val assetBridgeCache: Path get() = AssetBridgeConstants.defaultCacheDir()
+	/** The `mcp` command's default store; a run with `--store` keeps its own elsewhere. */
+	val headlessStore: Path get() = Path.of(System.getProperty("user.home"), "psd2live-mcp")
+	val temp: Path get() = Path.of(System.getProperty("java.io.tmpdir")).toAbsolutePath().normalize()
+
+	/**
+	 * Where the settings live: Java Preferences, whose store depends on the system, under the `io/github/psd2live`
+	 * and `io.github.psd2live.*` nodes. Not a folder to open, so the page shows it as text.
+	 */
+	val preferences: String get() {
+		val os = System.getProperty("os.name").orEmpty().lowercase()
+		return when {
+			os.contains("win") -> "HKEY_CURRENT_USER\\Software\\JavaSoft\\Prefs"
+			os.contains("mac") -> "~/Library/Preferences/com.apple.java.util.prefs.plist"
+			else -> "~/.java/.userPrefs"
+		}
+	}
+
+	/**
+	 * What earlier runs left in the system's temporary folder: the preview, download, upscale and motion sample
+	 * folders, which a run deletes when done or on exit and an abnormal exit leaves behind. Only entries older than
+	 * this process count, so nothing this run is using is touched. Extracted projects (`psd2live-project-`) are
+	 * left out: the workspace store keeps track of them, keeps one a recovery still needs, and reclaims the rest.
+	 */
+	fun tempLeftovers(): List<Path> = runCatching {
+		val started = ProcessHandle.current().info().startInstant().orElse(null)?.toEpochMilli() ?: return emptyList()
+		Files.list(temp).use { entries ->
+			entries.filter { entry ->
+				val name = entry.fileName.toString()
+				TempPrefixes.any(name::startsWith) &&
+					runCatching { Files.getLastModifiedTime(entry).toMillis() < started }.getOrDefault(false)
+			}.toList()
+		}
+	}.getOrDefault(emptyList())
+
+	private val TempPrefixes = listOf(
+		"psd2live-preview-model-", "psd2live-cubism-", "psd2live-motion-sample-",
+		AssetBridgeConstants.TEMP_DIR_PREFIX,
+	)
+
+	/**
+	 * Where the app is installed: the packaged launcher's folder, which jpackage names in `jpackage.app-path`. A run
+	 * from the sources has no launcher, so it is the folder the app was started in.
+	 */
+	val install: Path get() = System.getProperty("jpackage.app-path")?.takeIf(String::isNotBlank)
+		?.let { runCatching { Path.of(it).toAbsolutePath().parent }.getOrNull() }
+		?: Path.of(System.getProperty("user.dir")).toAbsolutePath()
+}
+
+/**
+ * The files and data topic: the recent files and the last folder exported to, and the folders it keeps
+ * outside projects with their sizes. Sizes are walked off the GUI thread and read again after a clear.
+ */
+@Composable
+internal fun SettingsFilesSection(state: PSD2LiveState, viewModel: PSD2LiveViewModel) {
+	SettingsSectionDescription(tr("settings.files.desc"))
+
+	SettingsGroup(tr("settings.files.recent")) {
+		val psds = state.recentFiles.count { it.endsWith(".psd", ignoreCase = true) }
+		EntryRow(
+			label = tr("settings.files.recent.list"),
+			value = tr("settings.files.recent.count", (state.recentFiles.size - psds).toString(), psds.toString()),
+			mono = false,
+			clear = RowAction(tr("settings.files.data.clear"), state.recentFiles.isNotEmpty(), viewModel::clearRecentFiles),
+		)
+	}
+
+	SettingsGroup(tr("settings.files.export")) {
+		val lastExport = remember { viewModel.lastExportDirectory }
+		EntryRow(
+			label = tr("settings.files.export.last"),
+			value = lastExport ?: tr("settings.files.export.none"),
+			mono = lastExport != null,
+			muted = lastExport == null,
+			open = RowAction(tr("settings.files.open"), lastExport != null) { lastExport?.let(DesktopUtils::openDirectory) },
+		)
+	}
+
+	SettingsGroup(tr("settings.files.data")) {
+		FolderRow(tr("settings.files.data.install"), AppDataFolders.install)
+		FolderRow(tr("settings.files.data.workspaces"), AppDataFolders.workspaces)
+		FolderRow(tr("settings.files.data.logs"), AppDataFolders.logs, clearable = true)
+		FolderRow(tr("settings.files.data.upscaleRuntime"), AppDataFolders.upscaleRuntime, clearable = true)
+		FolderRow(tr("settings.files.data.assetBridgeCache"), AppDataFolders.assetBridgeCache, clearable = true)
+		FolderRow(tr("settings.files.data.headlessStore"), AppDataFolders.headlessStore)
+		TempLeftoversRow()
+		EntryRow(
+			label = tr("settings.files.data.preferences"),
+			value = AppDataFolders.preferences,
+			open = RowAction(tr("dialog.agent.copy")) { DesktopUtils.copyToClipboard(AppDataFolders.preferences) },
+		)
+		SettingsHint(tr("settings.files.data.clearHint"))
+	}
+}
+
+/** Formats a byte count for display in the Files & Data settings page. */
+private fun formatBytes(bytes: Long): String = when {
+	bytes >= 1024 * 1024 -> "%.1f MB".format(bytes / (1024.0 * 1024.0))
+	bytes >= 1024 -> "%.1f KB".format(bytes / 1024.0)
+	else -> "$bytes B"
+}
+
+/** A folder with its size, opened in the file manager; [clearable] (null for never) offers deleting what is in it. */
+@Composable
+private fun FolderRow(label: String, folder: Path, clearable: Boolean? = null) {
+	val scope = rememberCoroutineScope()
+	var size by remember(folder) { mutableStateOf<Long?>(null) }
+	var generation by remember { mutableStateOf(0) }
+	LaunchedEffect(folder, generation) { size = withContext(Dispatchers.IO) { folderSize(folder) } }
+	val exists = size != null && size!! >= 0
+	EntryRow(
+		label = label,
+		value = folder.toString(),
+		info = when (val bytes = size) {
+			null -> "…"
+			-1L -> tr("settings.files.data.missing")
+			else -> formatBytes(bytes)
+		},
+		open = RowAction(tr("settings.files.open"), exists) { DesktopUtils.openDirectory(folder) },
+		clear = clearable?.let { allowed ->
+			RowAction(tr("settings.files.data.clear"), allowed && exists && size!! > 0) {
+				scope.launch {
+					withContext(Dispatchers.IO) { clearFolder(folder) }
+					generation++
+				}
+			}
+		},
+	)
+}
+
+/** The leftovers in the temporary folder: how many and how large, opened at the folder, cleared together. */
+@Composable
+private fun TempLeftoversRow() {
+	val scope = rememberCoroutineScope()
+	var found by remember { mutableStateOf<Pair<Int, Long>?>(null) }
+	var generation by remember { mutableStateOf(0) }
+	LaunchedEffect(generation) {
+		found = withContext(Dispatchers.IO) {
+			AppDataFolders.tempLeftovers().let { entries -> entries.size to entries.sumOf { maxOf(0L, folderSize(it)) } }
+		}
+	}
+	EntryRow(
+		label = tr("settings.files.data.temp"),
+		value = AppDataFolders.temp.toString(),
+		info = found?.let { (count, bytes) ->
+			if (count == 0) tr("settings.files.data.temp.none") else tr("settings.files.data.temp.found", count.toString(), formatBytes(bytes))
+		} ?: "…",
+		open = RowAction(tr("settings.files.open")) { DesktopUtils.openDirectory(AppDataFolders.temp) },
+		clear = RowAction(tr("settings.files.data.clear"), (found?.first ?: 0) > 0) {
+			scope.launch {
+				withContext(Dispatchers.IO) { AppDataFolders.tempLeftovers().forEach(::deleteEntry) }
+				generation++
+			}
+		},
+	)
+}
+
+/** A button in one of a row's two action columns. */
+private class RowAction(val text: String, val enabled: Boolean = true, val onClick: () -> Unit)
+
+/** Width of a row's size column and of each action column, shared so every row's buttons line up. */
+private val InfoColumn = 104.dp
+private val ActionColumn = 56.dp
+
+/**
+ * One row of the topic: the value, a size column and two action columns, open then clear. A row without an action
+ * keeps its column empty, so the buttons of every row stand in the same place.
+ */
+@Composable
+private fun EntryRow(
+	label: String,
+	value: String,
+	mono: Boolean = true,
+	muted: Boolean = false,
+	info: String? = null,
+	open: RowAction? = null,
+	clear: RowAction? = null,
+) {
+	SettingsRow(label) {
+		Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+			Value(value, Modifier.weight(1f), mono = mono, muted = muted)
+			Value(info.orEmpty(), Modifier.width(InfoColumn), muted = true, end = true)
+			for (action in listOf(open, clear)) Box(Modifier.width(ActionColumn)) {
+				if (action != null) CompactButton(action.text, onClick = action.onClick, enabled = action.enabled, height = 22.dp,
+					modifier = Modifier.fillMaxWidth())
+			}
+		}
+	}
+}
+
+@Composable
+private fun Value(text: String, modifier: Modifier = Modifier, mono: Boolean = false, muted: Boolean = false, end: Boolean = false) {
+	val typography = LocalToolTypography.current
+	Text(
+		text,
+		style = if (mono) typography.monoSmall.copy(fontSize = 11.sp) else typography.caption.copy(fontSize = 11.sp),
+		color = if (muted) LocalToolColors.current.textMuted else LocalToolColors.current.textPrimary,
+		maxLines = 1,
+		overflow = TextOverflow.Ellipsis,
+		textAlign = if (end) TextAlign.End else TextAlign.Start,
+		modifier = modifier,
+	)
+}
+
+/** The bytes of the files under [folder] (or of [folder] when it is a file), or -1 when it does not exist. */
+private fun folderSize(folder: Path): Long = runCatching {
+	if (Files.isRegularFile(folder)) return Files.size(folder)
+	if (!Files.isDirectory(folder)) return -1L
+	Files.walk(folder).use { paths -> paths.filter { it.isRegularFile() }.mapToLong { runCatching { Files.size(it) }.getOrDefault(0L) }.sum() }
+}.getOrDefault(-1L)
+
+/** Deletes what is inside [folder], keeping the folder itself. */
+private fun clearFolder(folder: Path) {
+	if (!Files.isDirectory(folder)) return
+	Files.walk(folder).use { paths ->
+		paths.sorted(Comparator.reverseOrder()).filter { it != folder }.forEach { runCatching { Files.deleteIfExists(it) } }
+	}
+}
+
+/** Deletes a file, or a folder with everything in it. */
+private fun deleteEntry(entry: Path) {
+	if (!Files.exists(entry)) return
+	Files.walk(entry).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach { runCatching { Files.deleteIfExists(it) } } }
+}

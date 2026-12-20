@@ -1,0 +1,46 @@
+name: Set up JetBrains Runtime 25
+description: >-
+  Installs a pinned JBR 25 SDK from JetBrains' download mirror. setup-java's jetbrains distribution resolves the
+  version from GitHub's release list, which intermittently comes back without JBR 25 and fails the job.
+runs:
+  using: composite
+  steps:
+    - name: Resolve JBR SDK archive
+      id: jbr
+      shell: bash
+      env:
+        JBR_VERSION: 25.0.5.1
+        JBR_BUILD: b635.117
+      run: |
+        case "${RUNNER_OS}-${RUNNER_ARCH}" in
+          Linux-X64) platform=linux-x64 ;;
+          Linux-ARM64) platform=linux-aarch64 ;;
+          Windows-X64) platform=windows-x64 ;;
+          Windows-ARM64) platform=windows-aarch64 ;;
+          *) echo "No JBR SDK for ${RUNNER_OS}-${RUNNER_ARCH}" >&2; exit 1 ;;
+        esac
+        file="jbrsdk-${JBR_VERSION}-${platform}-${JBR_BUILD}.tar.gz"
+        echo "file=${RUNNER_TEMP}/${file}" >> "$GITHUB_OUTPUT"
+        echo "url=https://cache-redirector.jetbrains.com/intellij-jbr/${file}" >> "$GITHUB_OUTPUT"
+        echo "cache_key=jbrsdk-${JBR_VERSION}-${platform}-${JBR_BUILD}" >> "$GITHUB_OUTPUT"
+        echo "arch=$([ "${RUNNER_ARCH}" = ARM64 ] && echo aarch64 || echo x64)" >> "$GITHUB_OUTPUT"
+    - name: Cache JBR SDK archive
+      id: jbr-cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.jbr.outputs.file }}
+        key: ${{ steps.jbr.outputs.cache_key }}
+    - name: Download JBR SDK
+      if: steps.jbr-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        JBR_FILE: ${{ steps.jbr.outputs.file }}
+        JBR_URL: ${{ steps.jbr.outputs.url }}
+      run: curl -fsSL --retry 5 --retry-all-errors -o "${JBR_FILE}" "${JBR_URL}"
+    - name: Install JBR SDK
+      uses: actions/setup-java@v5
+      with:
+        distribution: jdkfile
+        jdk-file: ${{ steps.jbr.outputs.file }}
+        java-version: "25"
+        architecture: ${{ steps.jbr.outputs.arch }}

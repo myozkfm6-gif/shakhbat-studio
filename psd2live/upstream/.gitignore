@@ -1,0 +1,62 @@
+.gradle/
+build/
+out/
+*.log
+.umamo-sync-backup/
+
+# Native renderer local CMake output (wrapper sources under native/ are tracked)
+native/live2d_renderer/build/
+native/**/CMakeFiles/
+native/**/cmake_install.cmake
+native/**/CMakeCache.txt
+
+# Live2D Cubism Proprietary SDK & Binaries
+# The project does NOT distribute official proprietary Live2D SDK files.
+src/main/resources/cubism/
+cubism/
+# Our own clean-room source modules are tracked, never proprietary SDK archives or binaries.
+!/targets/cubism/
+!/targets/cubism/src/**/
+!/runtime/src/cubism/
+!/runtime/src/cubism/**
+*CubismSdk*
+CubismSdk*/
+!src/**/*.kt
+*.dll
+*.so
+*.dylib
+*.obj
+*.lib
+*.exp
+__pycache__/
+*.pyc
+.kotlin/
+.vscode/
+dist/
+
+# Example binaries are downloaded from the pinned external catalog.
+examples/tml/psd-input/
+examples/tml/moc3-cmo3-output/
+examples/ds/psd-input/
+examples/ds/moc3-cmo3-output/
+examples/star_lan/psd-input/
+examples/star_lan/moc3-cmo3-output/
+examples/star_lan/prj/
+examples/star_lan/webp-output/
+
+# Everything kept only on this machine: notes, the archive of outdated docs and attempts, reference samples.
+/local/
+
+# Local agent logs, test reports, benchmarks, drafts, and archived docs (never committed).
+/log_md/
+
+# Developer-built algorithm plugin examples
+/examples/plugins/csharp/bin/
+/examples/plugins/csharp/obj/
+/examples/plugins/rust/target/
+
+# Agent paste dumps
+/pastes/
+
+# User-installed Live2D Cubism SDK for local p2lrt compilation/testing (never redistributed)
+runtime/.cubism-sdk/

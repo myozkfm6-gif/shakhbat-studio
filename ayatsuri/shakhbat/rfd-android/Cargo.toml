@@ -1,0 +1,14 @@
+# بديل شخبط لـ rfd على الأندرويد: نفس واجهة FileDialog اللي يستخدمها محرر أياتسوري، بس النوافذ هي نوافذ
+# الأندرويد نفسها (ACTION_OPEN_DOCUMENT / CREATE_DOCUMENT / OPEN_DOCUMENT_TREE) عبر AyatsuriActivity.
+[package]
+name = "rfd"
+version = "0.17.2"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"

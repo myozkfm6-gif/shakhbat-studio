@@ -34,16 +34,21 @@ tap_text "متابعة" && sleep 6
 shot 02-after-quick-setup
 alive || die "the editor closed after the quick setup"
 
-# 2) دمية حقيقية: ننسخها لملفات التطبيق ونفتحها بنية VIEW مثل مدير الملفات
-adb push ret.uma /data/local/tmp/ret.uma >/dev/null
-adb shell "run-as $pkg sh -c 'mkdir -p files && cp /data/local/tmp/ret.uma files/ret.uma && ls -l files/ret.uma'"
-adb shell am start -a android.intent.action.VIEW -d "file:///data/user/0/$pkg/files/ret.uma" -t application/vnd.umamo.uma+zip -n $act >/dev/null
+# 2) دمية حقيقية: نسخة التصحيح مو debuggable فما نگدر run-as؛ نحطها بمجلد ملفات التطبيق الخارجي
+# (التطبيق يقراه بدون صلاحيات) ونفتحها بنية VIEW مثل مدير الملفات
+ext=/sdcard/Android/data/$pkg/files
+adb shell mkdir -p $ext
+adb push ret.uma $ext/ret.uma || die "could not copy ret.uma to the device"
+adb shell ls -l $ext/ret.uma
+adb shell am start -a android.intent.action.VIEW -d "file://$ext/ret.uma" -t application/vnd.umamo.uma+zip -n $act >/dev/null
 sleep 25
 alive || die "the editor closed while opening ret.uma"
 shot 03-puppet-open
 sleep 10; shot 04-puppet-later
 dumplog
-errs=$(grep -ciE "GL_INVALID|glError|shader.*(fail|error)|link.*fail|EGL_BAD|FATAL EXCEPTION" smoke/logcat.txt)
+pid=$(adb shell pidof $pkg | tr -d '\r')
+# بس أسطر عملية شخبط (الأسطر الثانية بالسجل من النظام والمحاكي نفسه)
+errs=$(grep -E " $pid +[0-9]+ " smoke/logcat.txt | grep -ciE "GL_INVALID|glError|shader.*(fail|error)|link.*fail|EGL_BAD|FATAL EXCEPTION|failed to read")
 grep -iE "umamo|gles|egl" smoke/logcat.txt | grep -iE "error|fail|warn" | tail -40 > smoke/gl-warnings.txt
 echo "gl/fatal error lines: $errs" | tee -a smoke/results.txt
 [ "$errs" -eq 0 ] || die "GLES or fatal errors in the log"

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "modern",
+    "name": "Stylized Rig · Clothing Simulation (Recommended)",
+    "nameKey": "modifier.baseline.modern",
+    "baseline": "modern"
+  },
+  {
+    "id": "modern-dynamic",
+    "name": "Stylized Rig · Full Simulation",
+    "nameKey": "modifier.preset.modernDynamic",
+    "baseline": "modern",
+    "choices": {
+      "frontHair": "SIMULATION",
+      "backHair": "SIMULATION"
+    }
+  },
+  {
+    "id": "modern-hair",
+    "name": "Stylized Rig · Classic Physics",
+    "nameKey": "modifier.preset.modernHair",
+    "baseline": "modern",
+    "choices": {
+      "clothing": false
+    }
+  },
+  {
+    "id": "modern-motion",
+    "name": "Stylized Rig · Basic Motions",
+    "nameKey": "modifier.preset.modernMotion",
+    "baseline": "modern",
+    "choices": {
+      "frontHair": "OFF",
+      "backHair": "OFF",
+      "clothing": false,
+      "eyeJelly": false
+    }
+  },
+  {
+    "id": "modern-light",
+    "name": "Stylized Rig · No Simulation",
+    "nameKey": "modifier.preset.modernLight",
+    "baseline": "modern",
+    "choices": {
+      "motionBasic": false,
+      "motionSkeleton": false,
+      "frontHair": "OFF",
+      "backHair": "OFF",
+      "clothing": false,
+      "eyeJelly": false,
+      "mouthOutline": false
+    }
+  },
+  {
+    "id": "legacy",
+    "name": "Classic Amplitude Rig · Clothing Simulation",
+    "nameKey": "modifier.baseline.legacy",
+    "baseline": "legacy"
+  },
+  {
+    "id": "legacy-dynamic",
+    "name": "Classic Amplitude Rig · Full Simulation",
+    "nameKey": "modifier.preset.legacyDynamic",
+    "baseline": "legacy",
+    "choices": {
+      "frontHair": "SIMULATION",
+      "backHair": "SIMULATION"
+    }
+  },
+  {
+    "id": "legacy-hair",
+    "name": "Classic Amplitude Rig · Classic Physics",
+    "nameKey": "modifier.preset.legacyHair",
+    "baseline": "legacy",
+    "choices": {
+      "clothing": false
+    }
+  },
+  {
+    "id": "legacy-motion",
+    "name": "Classic Amplitude Rig · Basic Motions",
+    "nameKey": "modifier.preset.legacyMotion",
+    "baseline": "legacy",
+    "choices": {
+      "frontHair": "OFF",
+      "backHair": "OFF",
+      "clothing": false,
+      "eyeJelly": false
+    }
+  },
+  {
+    "id": "legacy-light",
+    "name": "Classic Amplitude Rig · No Simulation",
+    "nameKey": "modifier.preset.legacyLight",
+    "baseline": "legacy",
+    "choices": {
+      "motionBasic": false,
+      "motionSkeleton": false,
+      "frontHair": "OFF",
+      "backHair": "OFF",
+      "clothing": false,
+      "eyeJelly": false,
+      "mouthOutline": false
+    }
+  },
+  {
+    "id": "empty",
+    "name": "Empty (Meshes Only)",
+    "nameKey": "modifier.baseline.empty",
+    "baseline": "empty"
+  }
+]
