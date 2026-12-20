@@ -81,4 +81,19 @@ class OpenBoneExamplesLoadTest {
         inst.advance(0.01); val x0 = rootBone.x; inst.advance(3.95); val x1 = rootBone.x
         assertTrue("ما مشت عرض اللوحة: $x0 → $x1", x0 < -doc.width / 2.0 && x1 > doc.width / 2.0)
     }
+
+    /** المراجعة الثانية للتعريب: الجرد الكامل لنصوص المحرر لازم يكون بالملف، وكل ترجمة نصية فيها عربي. */
+    @Test fun editor_arabic_inventory() {
+        val f = listOf(File("src/main/assets/shakhbat/openbone-ar.js"), File("app/src/main/assets/shakhbat/openbone-ar.js")).first { it.exists() }
+        val pairs = Regex("\"((?:[^\"\\\\]|\\\\.)*)\": \"((?:[^\"\\\\]|\\\\.)*)\"").findAll(f.readText()).map { it.groupValues[1] to it.groupValues[2] }.toList()
+        assertTrue("entries=${pairs.size}", pairs.size >= 1000)
+        val keys = pairs.toMap()
+        for (k in listOf("Animate from video…", "Auto-rig character…", "Lip sync…", "Command palette", "Export format", "Weight paint tool"))
+            assertTrue("missing $k", keys.containsKey(k))
+        val arabic = Regex("[\\u0600-\\u06FF]")
+        val noArabic = pairs.filter { (k, v) -> Regex("[a-z]{4} [a-z]{3}").containsMatchIn(k) && !arabic.containsMatchIn(v) }
+        assertTrue("untranslated: ${noArabic.take(5)}", noArabic.isEmpty())
+        val bridge = f.resolveSibling("openbone-bridge.js").readText()
+        assertTrue(bridge.contains("window.__OB_AR"))
+    }
 }

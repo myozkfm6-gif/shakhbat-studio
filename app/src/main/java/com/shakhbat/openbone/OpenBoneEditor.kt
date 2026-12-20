@@ -79,13 +79,14 @@ r.onerror=function(){location.replace(${js(next)})};</script>"""
         val p = path.substringBefore('?').ifEmpty { "index.html" }
         if (p == "__shakhbat/reset.html") return@PathHandler null // تنخدم من shouldInterceptRequest (تحتاج الاستعلام)
         if (p == "__shakhbat/bridge.js") return@PathHandler WebResourceResponse("text/javascript", "utf-8", ctx.assets.open("shakhbat/openbone-bridge.js"))
+        if (p == "__shakhbat/ar.js") return@PathHandler WebResourceResponse("text/javascript", "utf-8", ctx.assets.open("shakhbat/openbone-ar.js"))
         val file = if (p.endsWith("/")) p + "index.html" else p
         val direct = runCatching { ctx.assets.open(DIR + file) }.getOrNull()
         val fallback = if (direct == null && !file.contains('.')) runCatching { ctx.assets.open(DIR + "index.html") }.getOrNull() else null
         val stream = direct ?: fallback ?: return@PathHandler null
         if (file.endsWith("index.html") || !file.contains('.')) {
             // نحقن الجسر قبل كود المحرر (بدون تعديل ملف المحرر الأصلي)
-            val html = stream.use { it.readBytes().toString(Charsets.UTF_8) }.replaceFirst("<head>", "<head><script src=\"/__shakhbat/bridge.js\"></script>")
+            val html = stream.use { it.readBytes().toString(Charsets.UTF_8) }.replaceFirst("<head>", "<head><script src=\"/__shakhbat/ar.js\"></script><script src=\"/__shakhbat/bridge.js\"></script>")
             WebResourceResponse("text/html", "utf-8", ByteArrayInputStream(html.toByteArray()))
         } else WebResourceResponse(mime(file), null, stream)
     }

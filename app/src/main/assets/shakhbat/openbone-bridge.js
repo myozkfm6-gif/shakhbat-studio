@@ -88,6 +88,7 @@
     "Length": "الطول", "Parent": "الأب", "Children": "الأبناء", "Search": "بحث", "Filter": "تصفية", "Zoom": "تكبير", "Fit": "ملاءمة",
     "Reset": "إعادة ضبط", "Apply": "تطبيق", "OK": "تمام", "Yes": "نعم", "No": "لا", "Back": "رجوع", "Next": "التالي", "Previous": "السابق"
   };
+  if (window.__OB_AR) for (var k in window.__OB_AR) if (!AR[k]) AR[k] = window.__OB_AR[k];
   var on = (function () { try { return localStorage.getItem("shakhbat.lang") !== "en"; } catch (e) { return true; } })();
   var orig = new WeakMap();
   function tr(node) {
