@@ -12,6 +12,10 @@ bash "$HERE/fetch-sources.sh" "$WORK/src"
 python3 "$HERE/prepare.py" "$HERE/../upstream" "$WORK"
 for ABI in "$@"; do
   bash "$HERE/build-deps.sh" "$ABI" "$WORK/src/x" "$WORK"
+  # glib is linked in through pkg-config flags, which ninja does not track:
+  # drop a libsynfig.so older than the glib archive so it is linked again
+  L="$WORK/$ABI/build/synfig/output/lib/libsynfig.so"
+  if [ -f "$L" ] && [ "$WORK/$ABI/prefix/lib/libglib-2.0.a" -nt "$L" ]; then rm -f "$L"; fi
   # rebuild the core whenever the prepared sources or the bridge changed
   rm -f "$WORK/$ABI/build/synfig/build.ninja"
   bash "$HERE/build-core.sh" "$ABI" "$WORK" "$WORK/synfig-src" "$HERE/wrap"

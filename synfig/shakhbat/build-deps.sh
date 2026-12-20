@@ -83,7 +83,8 @@ meson_build intl $X/proxy-libintl
 sed -i 's/^G_DEFINE_CONSTRUCTOR(glib_init_ctor)$/static void __attribute__((constructor(101))) glib_init_ctor (void);/' $X/glib-2.90.2/glib/glib-init.c
 sed -i 's/^G_DEFINE_CONSTRUCTOR (gobject_init_ctor)$/static void __attribute__((constructor(102))) gobject_init_ctor (void);/' $X/glib-2.90.2/gobject/gtype.c
 grep -q 'constructor(101))) glib_init_ctor' $X/glib-2.90.2/glib/glib-init.c && grep -q 'constructor(102))) gobject_init_ctor' $X/glib-2.90.2/gobject/gtype.c || { echo "glib constructor-order patch did not apply"; exit 1; }
-meson_build glib $X/glib-2.90.2 -Dtests=false -Dintrospection=disabled -Dnls=disabled -Dselinux=disabled -Dxattr=false -Dlibmount=disabled -Dman-pages=disabled -Ddocumentation=false -Dsysprof=disabled -Dlibelf=disabled -Dglib_debug=disabled
+# "glib-ordered" (not "glib"): an older cache holds .done-glib from before the patch above
+meson_build glib-ordered $X/glib-2.90.2 -Dtests=false -Dintrospection=disabled -Dnls=disabled -Dselinux=disabled -Dxattr=false -Dlibmount=disabled -Dman-pages=disabled -Ddocumentation=false -Dsysprof=disabled -Dlibelf=disabled -Dglib_debug=disabled
 meson_build sigc $X/libsigc++-2.12.1 -Dmaintainer-mode=true -Dbuild-examples=false -Dbuild-tests=false -Dbuild-documentation=false -Dvalidation=false
 meson_build glibmm $X/glibmm-2.66.10 -Dmaintainer-mode=true -Dbuild-examples=false -Dbuild-documentation=false
 cmake_build libxml2 $X/libxml2-2.15.4 -DLIBXML2_WITH_PYTHON=OFF -DLIBXML2_WITH_ICONV=ON -DLIBXML2_WITH_LZMA=OFF -DLIBXML2_WITH_ZLIB=ON -DLIBXML2_WITH_TESTS=OFF -DLIBXML2_WITH_PROGRAMS=OFF -DLIBXML2_WITH_ICU=OFF
