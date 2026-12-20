@@ -16,8 +16,8 @@ android {
         applicationId = "com.shakhbat.studio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 123
-        versionName = "0.8.24"
+        versionCode = 124
+        versionName = "0.8.25"
         // пакет 14: короткий хеш коммита сборки (в CI - GITHUB_SHA) - виден в окне экспорта, чтобы проверять, какая сборка установлена
         // اختبار المحاكي الآلي فقط: يسمح لأمر adb بإرسال رسالة لمكاري. مطفأ بكل نسخة عادية.
         buildConfigField("boolean", "SMOKE", if (System.getenv("MERSAM_SMOKE") == "1") "true" else "false")
@@ -92,16 +92,36 @@ dependencies {
     implementation(project(":mersam-core"))
     implementation(project(":openbone-android"))   // OpenBone (MIT): المشغل الأصلي + OpenBoneView
     implementation("androidx.webkit:webkit:1.12.1")   // WebViewAssetLoader لمحرر OpenBone الأصلي
-    implementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.05.01"))   // Compose 1.11.2: نفس إصدار أومامو
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.compose.ui:ui")
-    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.annotation:annotation:1.9.1")
     // 0.4.0: чтение QR-кодов кистей с фото/скриншота (генератор QR - свой, domain/qr)
     implementation("com.google.zxing:core:3.5.3")
+
+    // أومامو (GPL-3.0، بموافقة أصحابه): وحداته الأصلية تُبنى من umamo/ بأداة بنائه هو (umamoAars) وتنضاف هنا
+    implementation(fileTree(rootProject.layout.buildDirectory.dir("umamo-aars")) { include("*.aar") })
+    implementation("org.jetbrains.compose.components:components-resources:1.11.1")
+    implementation("org.jetbrains.compose.runtime:runtime:1.11.1")
+    implementation("org.jetbrains.compose.foundation:foundation:1.11.1")
+    implementation("org.jetbrains.compose.ui:ui:1.11.1")
+    implementation("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.9.6")
+    implementation("org.jetbrains.kotlin:kotlin-reflect:2.4.10")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.8.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-io-core:0.9.0")
+    implementation("org.jetbrains.kotlinx:atomicfu:0.28.0")
+    implementation("app.cash.sqldelight:android-driver:2.3.2")
+    implementation("com.squareup.okio:okio:3.17.0")
+    implementation("io.github.vinceglb:filekit-core:0.14.2")
+    implementation("io.github.vinceglb:filekit-dialogs:0.14.2")
+    implementation("org.jdom:jdom:1.1.3")
+    implementation("androidx.documentfile:documentfile:1.1.0")
 
     testImplementation("junit:junit:4.13.2")
     // لقطات شاشات Compose على الجهاز الافتراضي (Robolectric) بدون محاكي: نشوف الشاشة صورة حقيقية
@@ -125,6 +145,8 @@ val exportDebugApk = tasks.register<Copy>("exportDebugApk") {
 // APK в папку копируется только по запросу: gradlew assembleDebug exportDebugApk
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+// Compose 1.11: معلومات المصدر (للمعاينة والأدوات فقط) تكبّر دوال التطبيق الكبيرة (TimelinePanel) فوق حد 64KB للدالة
+composeCompiler { includeSourceInformation.set(false) }
 
 // ───── محرر OpenBone الأصلي (MIT): ينبني من openbone/upstream بـ pnpm ويندمج بالـ APK تحت assets/openbone/editor ─────
 // المصدر ما يتغير؛ نشغل نفس أمر البناء الأصلي (pnpm build) وننسخ الناتج. الأمثلة وMediaPipe جوه الناتج نفسه.
@@ -184,3 +206,42 @@ val rigbyEditor by tasks.registering(Exec::class) {
 }
 android.sourceSets["main"].assets.srcDir(rigbyOut)
 tasks.named("preBuild") { dependsOn(rigbyEditor) }
+
+// ───── أومامو (Umamo، GPL-3.0 بموافقة أصحابه): محرر الدمى ثنائية الأبعاد الأصلي ─────
+// المصدر الأصلي (umamo/upstream، بدون خطوط Noto CJK الكبيرة) + طبقة شخبط (umamo/shakhbat: جهاز رسم GLES 3.0،
+// سياق EGL، العربي) تنجمع بمجلد البناء بـ tools/umamo/prepare.py، وتنبني وحداته بأداة بنائه هو (gradlew الخاص بيه)
+// لمكتبات AAR تنضاف للتطبيق، وملفات العارض تتولد من نسخة سطح المكتب الأصلية.
+val umamoUp = rootProject.file("umamo/upstream")
+val umamoOverlay = rootProject.file("umamo/shakhbat")
+val umamoWork = rootProject.layout.buildDirectory.dir("umamo-work")
+val umamoModules = listOf("format", "geometry", "reimport", "storage", "settings", "render", "runtime", "interop", "edit", "ui")
+val umamoPrepare by tasks.registering(Exec::class) {
+    commandLine("python3", rootProject.file("tools/umamo/prepare.py").path, umamoUp.path, umamoOverlay.path, umamoWork.get().asFile.path)
+    inputs.dir(umamoUp); inputs.dir(umamoOverlay); inputs.file(rootProject.file("tools/umamo/prepare.py"))
+    outputs.dir(umamoWork.map { it.dir("shakhbat-android-viewport") })
+    outputs.upToDateWhen { umamoWork.get().file("gradlew").asFile.exists() }
+}
+val umamoBuild by tasks.registering(Exec::class) {
+    dependsOn(umamoPrepare)
+    workingDir(umamoWork)
+    commandLine(listOf("./gradlew", "--no-daemon", "-q") + umamoModules.map { ":$it:assembleAndroidMain" } +
+        listOf(":ui:prepareComposeResourcesTaskForCommonMain"))
+    inputs.dir(umamoUp); inputs.dir(umamoOverlay)
+    outputs.files(umamoModules.map { m -> umamoWork.map { it.file("module/$m/build/outputs/aar/$m.aar") } })
+    outputs.dir(umamoWork.map { it.dir("module/ui/build/generated/compose/resourceGenerator/preparedResources/commonMain/composeResources") })
+}
+val umamoAars by tasks.registering(Sync::class) {
+    dependsOn(umamoBuild)
+    umamoModules.forEach { m -> from(umamoWork.map { it.file("module/$m/build/outputs/aar/$m.aar") }) }
+    into(rootProject.layout.buildDirectory.dir("umamo-aars"))
+}
+val umamoResOut = layout.buildDirectory.dir("generated/umamo-assets")
+val umamoResources by tasks.registering(Sync::class) {
+    dependsOn(umamoBuild)
+    // موارد Compose Multiplatform بأندرويد تنقرا من assets/composeResources/<الحزمة>/
+    from(umamoWork.map { it.dir("module/ui/build/generated/compose/resourceGenerator/preparedResources/commonMain/composeResources") })
+    into(umamoResOut.map { it.dir("composeResources/org.umamo.ui.resources") })
+}
+android.sourceSets["main"].assets.srcDir(umamoResOut)
+android.sourceSets["main"].java.srcDir(umamoWork.map { it.dir("shakhbat-android-viewport") })
+tasks.named("preBuild") { dependsOn(umamoAars, umamoResources) }

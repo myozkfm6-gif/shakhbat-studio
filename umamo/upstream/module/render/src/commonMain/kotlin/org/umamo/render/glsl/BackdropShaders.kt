@@ -1,0 +1,135 @@
+package org.umamo.render.glsl
+
+// The canvas backdrop's GLSL - the world-aligned grid and the world-origin axis lines.
+//
+// One source serves the desktop and Android backends, differing only in the preamble, so the two cannot
+// drift apart in the math.
+//
+// Metal shares none of this; see GlslDialect.
+
+/**
+ * The full-screen pass's vertex shader: one oversized triangle covering the viewport.
+ *
+ * No vertex buffer - the three corners are derived from `gl_VertexID`, so no attributes are needed (and
+ * on a core profile, only an empty VAO).
+ *
+ * @param GlslDialect dialect The target flavor.
+ * @return String The ready-to-compile source.
+ */
+internal fun gridVertexShader(dialect: GlslDialect): String =
+	glslHeader(dialect) +
+		"""
+		void main() {
+			// id 0 -> (-1,-1), 1 -> (-1,3), 2 -> (3,-1): one oversized triangle covering the viewport.
+			gl_Position = vec4(float(gl_VertexID / 2) * 4.0 - 1.0, float(gl_VertexID % 2) * 4.0 - 1.0, 0.0, 1.0);
+		}
+		""".trimIndent()
+
+/**
+ * The world-aligned grid backdrop's fragment shader, projected through the same world-to-NDC affine as
+ * the puppet.  Opaque, so it both clears and paints in one pass.
+ *
+ * @param GlslDialect dialect The target flavor.
+ * @return String The ready-to-compile source.
+ */
+internal fun gridFragmentShader(dialect: GlslDialect): String =
+	glslHeader(dialect) +
+		"""
+		out vec4 fragColor;
+		uniform vec2 viewportSize;
+		uniform vec4 worldToNdc;      // scaleX, scaleY, offsetX, offsetY
+		uniform vec2 majorSpacing;    // world units per major cell, per axis
+		uniform float subdivisions;   // minor lines per major cell
+		uniform float lineWidthPx;    // line half-width in framebuffer pixels
+		uniform vec3 backgroundColor;
+		uniform vec3 majorColor;
+		uniform vec3 minorColor;
+		uniform vec2 gridOrigin;   // world point a major line passes through (the world axes)
+		uniform int useSurface;       // 1: a UV scene's surface bounds the grid
+		uniform vec4 surfaceBounds;   // the surface's minX, minY, maxX, maxY in world units
+		uniform vec3 surroundColor;   // painted outside the surface
+		uniform vec3 frameColor;      // the border just outside the surface's edge
+		uniform float frameWidthPx;   // the border's width in framebuffer pixels
+
+		// Anti-aliased line coverage for a coordinate on a lattice of the given spacing.  cellDist is the
+		// fractional distance to the nearest line in cell units (0 on a line, 0.5 mid-cell); scaling it by
+		// spacing / worldPerPixel converts it to framebuffer pixels, so the band stays a constant on-screen
+		// width at any zoom - derived from the affine, not GLSL derivatives, so it is driver-independent.
+		float lineCoverage(vec2 world, vec2 spacing, vec2 worldPerPixel) {
+			vec2 cell = world / spacing;
+			vec2 cellDist = abs(fract(cell - 0.5) - 0.5);
+			vec2 pixelDist = cellDist * spacing / worldPerPixel;
+			float nearestPx = min(pixelDist.x, pixelDist.y);
+			return 1.0 - smoothstep(0.0, lineWidthPx, nearestPx);
+		}
+
+		void main() {
+			vec2 ndc = (gl_FragCoord.xy / viewportSize) * 2.0 - 1.0;
+			vec2 world = (ndc - worldToNdc.zw) / worldToNdc.xy;
+			// World units per framebuffer pixel, from the affine: an NDC span of 2 covers viewportSize pixels
+			// and worldToNdc.xy world units per NDC unit.  abs() drops the Y-axis flip sign.
+			vec2 worldPerPixel = abs((2.0 / viewportSize) / worldToNdc.xy);
+			// Anchor the lattice on the world origin (the axes), so a major line always crosses the axes
+			// rather than falling mid-cell for an arbitrary canvas size.
+			vec2 gridWorld = world - gridOrigin;
+			vec2 minorSpacing = majorSpacing / max(subdivisions, 1.0);
+			// Fade the minor lines out as their on-screen spacing collapses, so a zoomed-out grid does not
+			// alias into a solid wash: minorScreenPx is the minor spacing measured in framebuffer pixels.
+			vec2 minorScreenPx = minorSpacing / worldPerPixel;
+			float minorFade = clamp((min(minorScreenPx.x, minorScreenPx.y) - 4.0) / 8.0, 0.0, 1.0);
+			float minor = lineCoverage(gridWorld, minorSpacing, worldPerPixel) * minorFade;
+			float major = lineCoverage(gridWorld, majorSpacing, worldPerPixel);
+			vec3 color = mix(backgroundColor, minorColor, minor);
+			color = mix(color, majorColor, major);
+			if (useSurface == 1) {
+				// How far outside the surface this fragment sits, in framebuffer pixels (negative inside):
+				// beyond the border the surround, across the border's band its color, inside the grid.  The
+				// band lies wholly outside the edge, so the surface drawn over the grid never covers it.
+				vec2 belowPx = (surfaceBounds.xy - world) / worldPerPixel;
+				vec2 abovePx = (world - surfaceBounds.zw) / worldPerPixel;
+				float outsidePx = max(max(belowPx.x, belowPx.y), max(abovePx.x, abovePx.y));
+				if (outsidePx > 0.0) {
+					float frame = clamp(frameWidthPx - outsidePx + 0.5, 0.0, 1.0);
+					color = mix(surroundColor, frameColor, frame);
+				}
+			}
+			fragColor = vec4(color, 1.0);
+		}
+		""".trimIndent()
+
+/**
+ * One world-origin axis line's vertex shader.
+ *
+ * The two endpoints come from `gl_VertexID` (-1 / +1 along the line); the fixed coordinate and the
+ * orientation arrive as uniforms, so one program draws both axes.
+ *
+ * @param GlslDialect dialect The target flavor.
+ * @return String The ready-to-compile source.
+ */
+internal fun axisVertexShader(dialect: GlslDialect): String =
+	glslHeader(dialect) +
+		"""
+		uniform float linePositionNdc;
+		uniform float lineVertical;
+		void main() {
+			float along = float(gl_VertexID) * 2.0 - 1.0;
+			vec2 position = mix(vec2(along, linePositionNdc), vec2(linePositionNdc, along), lineVertical);
+			gl_Position = vec4(position, 0.0, 1.0);
+		}
+		""".trimIndent()
+
+/**
+ * The axis line's fragment shader: a flat, opaque line color.
+ *
+ * @param GlslDialect dialect The target flavor.
+ * @return String The ready-to-compile source.
+ */
+internal fun axisFragmentShader(dialect: GlslDialect): String =
+	glslHeader(dialect) +
+		"""
+		out vec4 fragColor;
+		uniform vec3 lineColor;
+		void main() {
+			fragColor = vec4(lineColor, 1.0);
+		}
+		""".trimIndent()

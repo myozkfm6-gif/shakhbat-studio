@@ -1,0 +1,85 @@
+{
+	"localization": {
+		"locale": "en"
+	},
+	"input": {
+		"keybinding": {
+			"preset": "default",
+			"overrides": {}
+		},
+		"pen": {
+			"backend": "auto"
+		}
+	},
+	"interface": {
+		"theme": "dark",
+		"historyLimit": 200,
+		"layout": {
+			"workspaces": []
+		},
+		"parameters": {
+			"repeatControl": "dial"
+		},
+		"preferences": {
+			"collapsedSections": []
+		}
+	},
+	"viewport": {
+		"zoomStepPercent": 1.0,
+		"zoomStepCoarsePercent": 5.0,
+		"selectionHighlightColor": "#FF338CFF",
+		"activeSelectionHighlightColor": "#FF7DE400",
+		"warningColor": "#FFFF5A5A",
+		"pinnedPlacementColor": "#FFB266FF",
+		"grid": {
+			"scale": 100.0,
+			"subdivisions": 10
+		},
+		"uvGrid": {
+			"scale": 256.0,
+			"subdivisions": 8
+		},
+		"rendering": {
+			"supersample": true,
+			"supersampleWhileResizing": true
+		},
+		"meshEdit": {
+			"vertexIdle": "#FFFF00EC",
+			"vertexSelected": "#FFFF7A00",
+			"vertexActive": "#FF7DE400",
+			"edgeIdle": "#99000000",
+			"edgeSelected": "#FFFF7A00",
+			"edgeActive": "#FF7DE400",
+			"faceIdle": "#22000000",
+			"faceSelected": "#66FF7A00",
+			"faceActive": "#FF7DE400"
+		},
+		"deformer": {
+			"latticeIdle": "#80FFFFFF",
+			"latticeSelected": "#FF338CFF",
+			"latticeActive": "#FF7DE400",
+			"latticePending": "#FFDF8431",
+			"latticeHover": "#FFFF00EC"
+		},
+		"showToolbar": true,
+		"showSidebar": true
+	},
+	"import": {
+		"parameterTemplate": "humanoid",
+		"alignment": "center",
+		"watchMode": "auto",
+		"deleteArtIgnoresLayer": false,
+		"layerPositionsFromWorldAxes": false,
+		"birthMesh": "automatic"
+	},
+	"meshGeneration": {
+		"preset": "standard"
+	},
+	"app": {
+		"launchCount": 0,
+		"showLowMemoryNotice": true,
+		"checkForUpdates": true,
+		"lastUpdateCheck": 0,
+		"skippedUpdateVersion": ""
+	}
+}

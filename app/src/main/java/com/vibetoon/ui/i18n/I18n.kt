@@ -135,8 +135,9 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current
 ) = androidx.compose.material3.Text(
-    L(text), modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration, textAlign,
-    lineHeight, overflow, softWrap, maxLines, minLines, onTextLayout, style
+    L(text), modifier, color, fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
+    letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight,
+    overflow = overflow, softWrap = softWrap, maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout, style = style
 )
 
 @Composable
@@ -159,6 +160,8 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current
 ) = androidx.compose.material3.Text(
-    text, modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration, textAlign,
-    lineHeight, overflow, softWrap, maxLines, minLines, emptyMap(), onTextLayout ?: {}, style
+    text, modifier, color, fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
+    letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight,
+    overflow = overflow, softWrap = softWrap, maxLines = maxLines, minLines = minLines, inlineContent = emptyMap(),
+    onTextLayout = onTextLayout ?: {}, style = style
 )

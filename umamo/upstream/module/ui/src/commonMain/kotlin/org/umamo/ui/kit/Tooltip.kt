@@ -1,0 +1,60 @@
+package org.umamo.ui.kit
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import org.umamo.ui.theme.LocalUmamoColors
+import org.umamo.ui.theme.LocalUmamoShapes
+import org.umamo.ui.theme.LocalUmamoTypography
+
+/**
+ * The widest a tooltip's label runs before it wraps.  A control's name never reaches it; a row's
+ * description is a sentence or two, and without the cap it would draw as one line across the window.
+ */
+private val TOOLTIP_MAX_WIDTH = 280.dp
+
+/**
+ * Wraps [content] with a hover tooltip showing [text], revealed after a short mouse dwell; touch platforms
+ * have no hover and render the content unchanged.  The caller's layout [modifier] rides on the wrapper
+ * (the outermost node) so alignment and weight still resolve against the parent.
+ *
+ * The label is meant to double as the control's accessible description, so the on-screen hint and the
+ * accessible name stay in lockstep.
+ *
+ * @param String   text     The tooltip label; blank attaches no tooltip.
+ * @param Modifier modifier The layout modifier, applied to the wrapper.
+ * @param Function content  The control the tooltip describes.
+ */
+@Composable
+expect fun Tooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit)
+
+/**
+ * The tooltip's floating card: a small rounded popover reading like the kit's menus, with the label in the
+ * primary text color.  Shared by the desktop [Tooltip] and by every other transient label that should read
+ * as a tooltip (the near-cursor notice and the relation-pick badge position one through [modifier]), so no
+ * hand-rolled card drifts out of step with it.
+ *
+ * @param String   text     The tooltip label.
+ * @param Modifier modifier The layout modifier, applied to the card (a caller may position it).
+ */
+@Composable
+internal fun TooltipCard(text: String, modifier: Modifier = Modifier) {
+	val colors = LocalUmamoColors.current
+	Surface(
+		modifier = modifier,
+		color = colors.menuBackground,
+		shape = LocalUmamoShapes.current.small,
+		border = BorderStroke(1.dp, colors.panelBorder),
+		shadowElevation = 4.dp,
+	) {
+		Text(
+			text = text,
+			style = LocalUmamoTypography.current.labelMedium,
+			color = colors.text,
+			modifier = Modifier.widthIn(max = TOOLTIP_MAX_WIDTH).padding(horizontal = 8.dp, vertical = 4.dp),
+		)
+	}
+}

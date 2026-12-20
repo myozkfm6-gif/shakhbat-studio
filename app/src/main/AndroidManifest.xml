@@ -44,6 +44,39 @@
             android:windowSoftInputMode="adjustResize"
             android:exported="false" />
         <!-- مرسام: الواجهة الرئيسية الجديدة هي نقطة الدخول؛ المحرر الأصلي يفتح منها -->
+        <!-- أومامو (GPL-3.0): نشاط المحرر الأصلي بمهمة منفصلة؛ يفتح ملفات .uma من مدير الملفات مثل تطبيقه الأصلي -->
+        <activity
+            android:name="com.shakhbat.umamo.UmamoActivity"
+            android:label="أومامو"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.shakhbat.umamo"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@android:style/Theme.Material.NoActionBar">
+            <intent-filter android:label="أومامو">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/vnd.umamo.uma+zip" />
+            </intent-filter>
+            <intent-filter android:label="أومامو">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/zip" />
+                <data android:pathSuffix=".uma" />
+                <data android:pathPattern=".*\\.uma" />
+                <data android:pathPattern=".*\\..*\\.uma" />
+                <data android:pathPattern=".*\\..*\\..*\\.uma" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.uma" />
+            </intent-filter>
+        </activity>
         <activity
             android:name="com.mersam.android.ui.MersamActivity"
             android:exported="true"

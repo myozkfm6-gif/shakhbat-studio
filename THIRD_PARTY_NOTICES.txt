@@ -442,3 +442,35 @@ Added in MERSAM STUDIO (personal, non-commercial modified version of VibeToon)
      plugin's stickman), GPL-3.0, stored gzip-compressed (.sifz) with videos
      rendered by Synfig 1.5.1. Use approved by the project owners.
    - Umamo test/ret.psd, GPL-3.0. Use approved by the project owners.
+
+16. Umamo (umamoorg/umamo, commit f0280ead) — GPL-3.0-or-later. The original
+   Kotlin Multiplatform editor (modules format, geometry, reimport, storage,
+   settings, render, runtime, interop, edit, ui, and the desktop viewport
+   service) is built from source in umamo/upstream and shipped in the app as
+   the «أومامو» room (UmamoActivity). Use and redistribution approved by the
+   project owners. Full source: umamo/upstream (LICENSE included).
+   Shakhbat changes, all in umamo/shakhbat and tools/umamo/prepare.py:
+   - an OpenGL ES 3.0 render device (gles/*) replacing the desktop OpenGL one,
+     with the deformed-position store moved from a texture buffer to an RG32F
+     texture (ES 3.0 has no texture buffers);
+   - an EGL off-screen context in place of GLFW for the viewport service;
+   - the Arabic UI catalog (values-ar, 1320 strings), Arabic as the first-run
+     language, and right-to-left layout for Arabic;
+   - compileSdk/targetSdk 36 to match the host app;
+   - the Noto Sans CJK fonts (SIL OFL, ~80 MB) removed; the device's own fonts
+     render Chinese, Japanese and Korean. See umamo/EXCLUDED.md.
+
+17. Libraries the Umamo editor needs at run time (bundled through the Umamo
+   AARs and listed in app/build.gradle.kts):
+   - JetBrains Compose Multiplatform: components-resources, foundation,
+     runtime, ui, lifecycle-runtime-compose — Apache License 2.0.
+   - Kotlin and kotlinx: kotlin-reflect, kotlinx-coroutines-android,
+     kotlinx-serialization-json, kotlinx-datetime, kotlinx-io-core, atomicfu —
+     Apache License 2.0.
+   - SQLDelight android-driver (app.cash.sqldelight) — Apache License 2.0.
+   - Okio (com.squareup.okio) — Apache License 2.0.
+   - AndroidX documentfile — Apache License 2.0.
+   - FileKit filekit-core and filekit-dialogs (io.github.vinceglb) — MIT
+     License, Copyright (c) Vincent Guillebaud.
+   - JDOM 1.1.3 (org.jdom) — JDOM license (Apache-style). This product
+     includes software developed by the JDOM Project (http://www.jdom.org/).

@@ -1,0 +1,197 @@
+package org.umamo.interop.moc3.export
+
+import org.umamo.format.moc3.Moc3
+import org.umamo.format.moc3.MocDocument
+import org.umamo.format.moc3.moc.CanvasInfo
+import org.umamo.format.moc3.moc.MocVersion
+import org.umamo.interop.ExportNotice
+import org.umamo.interop.ExportReport
+import org.umamo.interop.moc3.Moc3ExportOptions
+import org.umamo.interop.mocVersion
+import org.umamo.runtime.model.PuppetModel
+
+/**
+ * Lowers a [PuppetModel] into a [MocDocument] - the semantic half of writing a `.moc3` from a rig
+ * that may never have been one.
+ *
+ * This is a FULL SYNTHESIS, deliberately unlike the CMO3 export's state-based reconcile.  That
+ * reconcile exists to preserve unmodeled XML the writer does not understand; a MOC3 has no such
+ * payload once every section index is modeled, so there is nothing to carry and a reference
+ * container would only constrain the output.  A CMO3-origin or UMA-origin document
+ * therefore exports exactly like a MOC3-origin one.
+ *
+ * THE LOAD-BEARING INVARIANT, which every geometry path here depends on:
+ * `drawable.mesh.localPositions[i] + cell.positionDeltas[i]` is the drawable's ABSOLUTE position in its
+ * parent-deformer space, for every document origin.  Every importer measures the deltas from a base in
+ * that space, and `restMeshesToCanvasSpace` sets only the canvas mesh, so one lowering serves every
+ * origin.
+ *
+ * An export ALWAYS writes: anything it cannot express becomes an [ExportNotice] rather than a silent
+ * drop, and hidden objects are CARRIED with their flag clear unless [Moc3ExportOptions] says otherwise.
+ *
+ * This object is only the orchestrator.  The work sits in per-concern producers beside it -
+ * [resolveExportEligibility] for what gets written at all, then [lowerParameters], [lowerRenderOrder],
+ * [lowerParts], [lowerDeformers], [lowerArtMeshes], [lowerGlues], [lowerOffscreens], and
+ * [lowerBlendShapes] - over one immutable [Moc3ExportContext] and three collaborators each producer
+ * takes explicitly: the [Moc3KeyformPool] it interns bindings into, the [Moc3ExportIds] it claims
+ * written ids from, and the [Moc3ExportNotices] it reports through.  A producer's signature is
+ * therefore the statement of what it can change.
+ *
+ * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
+ */
+object Moc3Export {
+	/**
+	 * The lowered document plus whatever the lowering could not express.
+	 *
+	 * @property MocDocument     document   The document to bake.
+	 * @property ExportReport    report     The advisory findings; empty for a fully-lowered export.
+	 * @property Moc3WrittenIds  writtenIds What each object's id was written as, for the sidecars that
+	 *                                      have to name the same objects (see [Moc3WrittenIds]).
+	 */
+	class Lowered(
+		val document: MocDocument,
+		val report: ExportReport,
+		val writtenIds: Moc3WrittenIds,
+	)
+
+	/**
+	 * Lowers [puppet] into a [MocDocument] at [version], stripping whatever that version cannot carry.
+	 *
+	 * The strip runs FIRST, on the model (see [Moc3VersionDowngrade]), so every producer works on a rig
+	 * the target version can express completely - and the loss is reported against entities the rigger
+	 * recognizes rather than against section indices.
+	 *
+	 * @param PuppetModel puppet  The rig to export.
+	 * @param MocVersion  version The moc version to target; the document's own runtime target by default.
+	 * @param Moc3ExportOptions options What the rigger chose to include; the default is the
+	 *   options-less behavior.
+	 * @return Lowered The document and its notices.
+	 */
+	fun toMocDocument(
+		puppet: PuppetModel,
+		version: MocVersion = puppet.runtimeTarget.mocVersion(),
+		options: Moc3ExportOptions = Moc3ExportOptions.Default,
+	): Lowered {
+		val noticeSink = Moc3ExportNotices()
+		val downgraded = Moc3VersionDowngrade.strip(puppet, version)
+		noticeSink.addStripNotices(downgraded.notices)
+		// Everything below works on the STRIPPED rig, never the parameter.  The two are the same object
+		// whenever the target carries every feature the rig uses, which is every corpus export and every
+		// re-target upward - so reading the parameter by mistake is invisible on all of them.  Naming
+		// them apart is what makes the mistake say so.
+		val downgradedPuppet = downgraded.puppet
+		val eligibility = resolveExportEligibility(downgradedPuppet, options)
+		val plan = Moc3IndexPlan.of(downgradedPuppet, eligibility.drawables, eligibility.parts)
+		val context = Moc3ExportContext(downgradedPuppet, version, eligibility, plan, options)
+		val pool = Moc3KeyformPool { parameterId -> plan.parameterIndex(parameterId) }
+		// Built from the plan, so every id the file will contain is claimed before the first record is
+		// written and an id too wide for the record can only be shortened INTO a free name.
+		val ids = Moc3ExportIds(plan, downgradedPuppet.glues, noticeSink)
+
+		// Neither of these two interns: a parameter is an axis objects bind TO, and the render-order tree
+		// addresses objects that already exist.
+		val parameters = lowerParameters(context, ids)
+		val renderOrderGroups = lowerRenderOrder(downgradedPuppet, plan)
+
+		// The four producers below intern into the shared pool IN THIS ORDER, and that order is the
+		// file's binding numbering.  Reordering them is semantically harmless - the numbering is a
+		// permutation nothing downstream reads - but it is also the visible symptom of a producer moving
+		// relative to a data dependency it has, which is not harmless.  Moc3ExportBindingOrderTest pins
+		// it so that second thing cannot happen quietly.
+		val loweredParts = lowerParts(context, pool, ids, noticeSink)
+		val parts = loweredParts.records
+		val deformers = lowerDeformers(context, pool, ids, noticeSink)
+		val artMeshes = lowerArtMeshes(context, pool, ids, noticeSink)
+		val glues = lowerGlues(downgradedPuppet, context, pool, ids, noticeSink)
+
+		// LAST, so drop notices trail the per-object findings rather than leading them.  The eligibility
+		// pass runs first, but a rigger reads its findings better after the rest.
+		noticeSink.reportDroppedDrawables(eligibility.droppedDrawables)
+
+		val document =
+			MocDocument(
+				version = version,
+				canvas =
+					CanvasInfo(
+						pixelsPerUnit = context.pixelsPerUnit,
+						// MOC3 §5.3 CanvasInfo originX / originY: read off the same mapping every converted
+						// position went through, so the record and the geometry share one origin.
+						originX = context.canvas.originX,
+						originY = context.canvas.originY,
+						width = downgradedPuppet.canvasWidth,
+						height = downgradedPuppet.canvasHeight,
+					),
+				parameters = parameters,
+				keyformBindings = pool.bindings().associateBy { binding -> binding.index },
+				parts = parts,
+				deformers = deformers,
+				artMeshes = artMeshes,
+				glues = glues,
+				renderOrderGroups = renderOrderGroups,
+				offscreens =
+					if (context.offscreensEnabled) {
+						lowerOffscreens(downgradedPuppet, plan, loweredParts.keyformsByPartId, context.colorsEnabled, noticeSink)
+					} else {
+						emptyList()
+					},
+				// Blend shapes arrived in Cubism 4.2; a lower target simply carries none.
+				blendShapes =
+					if (version.byteValue < 4) {
+						emptyList()
+					} else {
+						lowerBlendShapes(
+							plan.drawables,
+							plan.deformers,
+							plan.parts,
+							plan.parameters,
+							plan,
+							context.canvas,
+							{ parentId -> context.spaceOfParent(parentId) },
+							{ rotation -> context.rotationScaleFactorFor(rotation) },
+							context.colorsEnabled,
+						)
+					},
+			)
+
+		return Lowered(document, noticeSink.report(), ids.writtenIds())
+	}
+
+	/**
+	 * Lowers [puppet] and bakes it to `.moc3` bytes.
+	 *
+	 * @param PuppetModel puppet  The rig to export.
+	 * @param MocVersion  version The moc version to target; the document's own runtime target by default.
+	 * @param Moc3ExportOptions options What the rigger chose to include; the default is the
+	 *   options-less behavior.
+	 * @return Pair The bytes and the advisory report.
+	 */
+	fun write(
+		puppet: PuppetModel,
+		version: MocVersion = puppet.runtimeTarget.mocVersion(),
+		options: Moc3ExportOptions = Moc3ExportOptions.Default,
+	): Pair<ByteArray, ExportReport> {
+		val lowered = toMocDocument(puppet, version, options)
+
+		return Moc3.write(lowered.document) to lowered.report
+	}
+
+	/**
+	 * The pixels-per-unit a bake of [puppet] should carry: the scale a MOC3-origin document's file already
+	 * had, else the canvas WIDTH, the official editor's bake default (21 of the 25 corpus bakes use it
+	 * exactly).  The export dialog seeds its scale field from this function, which is why it is public.
+	 *
+	 * A moc's canvas scale is a BAKE parameter, not a project property: every corpus `.cmo3` stores
+	 * `CModelInfo.pixelsPerUnit = 1`, and writing that literal 1 would store the whole rig at PIXEL scale,
+	 * which every runtime then draws hundreds of times too large.
+	 *
+	 * @param PuppetModel puppet The rig being exported.
+	 * @return Float The canvas scale to write.
+	 */
+	fun mocPixelsPerUnitFor(puppet: PuppetModel): Float {
+		// Told apart by NULL, never by magnitude: 1 is a legitimate bake scale, so a `> 1` test would
+		// rescale a moc that baked at 1 by the canvas width.
+		puppet.pixelsPerUnit?.let { recorded -> return recorded }
+
+		return puppet.canvasWidth.takeIf { width -> width > 0f } ?: 1f
+	}
+}
