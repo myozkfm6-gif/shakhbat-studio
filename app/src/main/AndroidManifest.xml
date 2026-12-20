@@ -61,7 +61,6 @@
         <activity
             android:name="com.shakhbat.umamo.UmamoActivity"
             android:label="أومامو"
-            android:process=":umamo"
             android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity="com.shakhbat.umamo"
