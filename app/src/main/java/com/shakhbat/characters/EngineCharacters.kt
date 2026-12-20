@@ -50,10 +50,8 @@ object EngineCharacters {
         // PSD2Live: شخصيات بطبقات PSD + نموذج Live2D (moc3) بحركات رمش/خمول/إيماء/هز وفيزياء
         Character("tml", "تي إم إل", "شخصية بطبقات PSD مع نموذج متحرك: رمش وخمول وإيماء وهز رأس وفيزياء.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", "$P2L_CREDIT — مولّدة بالذكاء الاصطناعي حسب وصف المؤلف", "characters/psd2live/tml/tml.psd", rig = "psd2live/rigs/tml.p2lrt"),
         Character("ds", "السمكة السمينة", "مثال الحركات والفيزياء: شخصية مجتمعية (ليست شعاراً رسمياً لأي جهة).", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "characters/psd2live/ds/ds.psd", rig = "psd2live/rigs/ds.p2lrt"),
-        Character("star_lan", "ستار لان", "مثال المفاصل والخامات: شخصية أصلية مقسّمة بطبقات PSD.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "star_lan/psd-input/star_lan.psd",
-            pack = Pack("$P2L/assets-v1/star_lan-1.0.0.zip", 97_000_000, ""), rig = "psd2live/rigs/star_lan.p2lrt"),
-        Character("kirishima-mio", "كيريشيما ميو", "شخصية بجسم كامل مقسّمة بطبقات، مع تصدير Cubism وVTube Studio.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "kirishima-mio/kirishima_mio_fullbody_layers.psd",
-            pack = Pack("$P2L/assets-v2/kirishima-mio-1.0.0.zip", 86_000_000, ""), rig = "psd2live/rigs/kirishima-mio.p2lrt"),
+        Character("star_lan", "ستار لان", "مثال المفاصل والخامات: شخصية أصلية مقسّمة بطبقات PSD.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "characters/psd2live/star_lan/star_lan.psd", rig = "psd2live/rigs/star_lan.p2lrt"),
+        Character("kirishima-mio", "كيريشيما ميو", "شخصية بجسم كامل مقسّمة بطبقات، مع تصدير Cubism وVTube Studio.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "characters/psd2live/kirishima-mio/kirishima_mio_fullbody_layers.psd", rig = "psd2live/rigs/kirishima-mio.p2lrt"),
         Character("hiakari-inori", "هياكاري إينوري", "أكبر مثال: محاكاة معقدة و13 حركة (تشجيع، قفز، تلويح، خجل، ركلة...). الحزمة كبيرة جداً.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "hiakari-inori/psd-input/hiakari_inori_layers_v3.psd",
             pack = Pack("$P2L/assets-v2/hiakari-inori-1.0.0.zip", 659_000_000, ""), rig = "psd2live/rigs/hiakari-inori.p2lrt"),
         Character("ds-girl", "فتاة الحوت", "شخصية Live2D كاملة. ترخيصها غير تجاري: للتعلم والاستخدام غير التجاري فقط.", Engine.PSD2LIVE, Kind.PSD, "CC-BY-NC-4.0", "النمذجة: Ruka2 — المرجع الأصلي: Earmer Carey — بمساعدة PSD2Live", "ds-girl/psd-input/ds-girl.psd",
