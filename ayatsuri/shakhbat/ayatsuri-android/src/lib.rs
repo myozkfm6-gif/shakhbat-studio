@@ -77,19 +77,10 @@ fn point_folders_at(app: &AndroidApp) {
     set("XDG_CACHE_HOME", "cache");
 }
 
-/// خط عربي (Noto Sans Arabic، OFL) مقصوص للحروف العربية والمسافة بس: egui يشكّل الحروف بـ harfrust ويرتبها
-/// من اليمين لليسار داخل المقطع العربي، واللاتيني والأرقام تبقى بخط المحرر الأصلي فتنكتب من اليسار لليمين.
-fn add_arabic_font(ctx: &egui::Context) {
-    use egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
-    let data = egui::FontData::from_static(include_bytes!("../fonts/NotoSansArabic-Shakhbat.ttf"));
-    ctx.add_font(FontInsert::new(
-        "shakhbat-arabic",
-        data,
-        vec![
-            InsertFontFamily { family: egui::FontFamily::Proportional, priority: FontPriority::Highest },
-            InsertFontFamily { family: egui::FontFamily::Monospace, priority: FontPriority::Lowest },
-        ],
-    ));
+/// خط عربي (Noto Sans Arabic، OFL) مقصوص للحروف العربية والمسافة بس: egui يشكّل الحروف ويرتبها من اليمين لليسار
+/// داخل المقطع العربي، واللاتيني والأرقام تبقى بخط المحرر الأصلي. ينسجّل بالثيم حتى يبقى لما الإعدادات تعيد بناء الخطوط.
+fn add_arabic_font() {
+    ayatsuri_editor::theme::add_extra_font("shakhbat-arabic", include_bytes!("../fonts/NotoSansArabic-Shakhbat.ttf"));
 }
 
 #[unsafe(no_mangle)]
@@ -105,8 +96,8 @@ fn android_main(app: AndroidApp) {
         "ayatsuri2d",
         options,
         Box::new(move |cc| {
+            add_arabic_font();
             ayatsuri_editor::theme::install(&cc.egui_ctx);
-            add_arabic_font(&cc.egui_ctx);
             let mut editor = EditorUi::new();
             if let Some(rs) = &cc.wgpu_render_state {
                 rs.device.on_uncaptured_error(std::sync::Arc::new(|e: eframe::wgpu::Error| {

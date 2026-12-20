@@ -289,7 +289,7 @@ fun SettingsScreen(onTheme: (Look) -> Unit, onUx: (Ux) -> Unit, onTabs: (List<Pa
                 Column {
                     Title("شريط التنقل", "اختار لحد 5 أقسام تظهر بالأسفل.")
                     FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Page.entries.forEach { pg -> Chip(pg.ar, selected = pg in tabs) { val n = if (pg in tabs) tabs - pg else (tabs + pg).takeLast(5); if (n.isNotEmpty()) onTabs(n) } }
+                        Page.entries.forEach { pg -> Chip(pg.ar, selected = pg in tabs) { val n = if (pg in tabs) tabs - pg else (tabs + pg).takeLast(6); if (n.isNotEmpty()) onTabs(n) } }
                     }
                 }
             }

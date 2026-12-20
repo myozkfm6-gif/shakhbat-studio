@@ -11,7 +11,8 @@ import java.util.zip.ZipInputStream
 /**
  * مكتبة شخصيات المحركات: كل شخصية وجدناها داخل المحركات الخمسة (وOpenBone عنده مكتبته بغرفته)، مع مصدرها وترخيصها.
  * - مضمّنة بالتطبيق: ملفاتها تحت assets/characters/ (أو داخل محرر هيكل لعروض Rigby2D).
- * - للتنزيل: حزم PSD2Live الكبيرة (عشرات إلى مئات الميغابايت) تتنزّل من إصدار مستودعها الرسمي عند الطلب، ونتحقق من SHA-256.
+ * - كل شخصيات PSD2Live مضمّنة كدمى جاهزة للتحريك (.p2lrt، مصدّرة بأداة PSD2Live نفسها).
+ * - اختياري: ملف PSD الأصلي بطبقاته للتعديل (حزم كبيرة) يتنزّل من إصدار مستودعها الرسمي عند الطلب، ونتحقق من SHA-256.
  */
 object EngineCharacters {
 
@@ -34,6 +35,8 @@ object EngineCharacters {
         val main: String,
         val video: String? = null,
         val pack: Pack? = null,
+        /** دمية PSD2Live جاهزة للتحريك مضمّنة بالتطبيق (assets)، مصدّرة بأداة PSD2Live من مشروع الشخصية. */
+        val rig: String? = null,
     ) {
         val thumb get() = "characters/thumbs/${engine.name.lowercase()}-$id.png"
         val bundled get() = pack == null
@@ -45,16 +48,16 @@ object EngineCharacters {
 
     val all: List<Character> = listOf(
         // PSD2Live: شخصيات بطبقات PSD + نموذج Live2D (moc3) بحركات رمش/خمول/إيماء/هز وفيزياء
-        Character("tml", "تي إم إل", "شخصية بطبقات PSD مع نموذج متحرك: رمش وخمول وإيماء وهز رأس وفيزياء.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", "$P2L_CREDIT — مولّدة بالذكاء الاصطناعي حسب وصف المؤلف", "characters/psd2live/tml/tml.psd"),
-        Character("ds", "السمكة السمينة", "مثال الحركات والفيزياء: شخصية مجتمعية (ليست شعاراً رسمياً لأي جهة).", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "characters/psd2live/ds/ds.psd"),
+        Character("tml", "تي إم إل", "شخصية بطبقات PSD مع نموذج متحرك: رمش وخمول وإيماء وهز رأس وفيزياء.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", "$P2L_CREDIT — مولّدة بالذكاء الاصطناعي حسب وصف المؤلف", "characters/psd2live/tml/tml.psd", rig = "psd2live/rigs/tml.p2lrt"),
+        Character("ds", "السمكة السمينة", "مثال الحركات والفيزياء: شخصية مجتمعية (ليست شعاراً رسمياً لأي جهة).", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "characters/psd2live/ds/ds.psd", rig = "psd2live/rigs/ds.p2lrt"),
         Character("star_lan", "ستار لان", "مثال المفاصل والخامات: شخصية أصلية مقسّمة بطبقات PSD.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "star_lan/psd-input/star_lan.psd",
-            pack = Pack("$P2L/assets-v1/star_lan-1.0.0.zip", 97_000_000, "")),
+            pack = Pack("$P2L/assets-v1/star_lan-1.0.0.zip", 97_000_000, ""), rig = "psd2live/rigs/star_lan.p2lrt"),
         Character("kirishima-mio", "كيريشيما ميو", "شخصية بجسم كامل مقسّمة بطبقات، مع تصدير Cubism وVTube Studio.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "kirishima-mio/kirishima_mio_fullbody_layers.psd",
-            pack = Pack("$P2L/assets-v2/kirishima-mio-1.0.0.zip", 86_000_000, "")),
+            pack = Pack("$P2L/assets-v2/kirishima-mio-1.0.0.zip", 86_000_000, ""), rig = "psd2live/rigs/kirishima-mio.p2lrt"),
         Character("hiakari-inori", "هياكاري إينوري", "أكبر مثال: محاكاة معقدة و13 حركة (تشجيع، قفز، تلويح، خجل، ركلة...). الحزمة كبيرة جداً.", Engine.PSD2LIVE, Kind.PSD, "CC0-1.0", P2L_CREDIT, "hiakari-inori/psd-input/hiakari_inori_layers_v3.psd",
-            pack = Pack("$P2L/assets-v2/hiakari-inori-1.0.0.zip", 659_000_000, "")),
+            pack = Pack("$P2L/assets-v2/hiakari-inori-1.0.0.zip", 659_000_000, ""), rig = "psd2live/rigs/hiakari-inori.p2lrt"),
         Character("ds-girl", "فتاة الحوت", "شخصية Live2D كاملة. ترخيصها غير تجاري: للتعلم والاستخدام غير التجاري فقط.", Engine.PSD2LIVE, Kind.PSD, "CC-BY-NC-4.0", "النمذجة: Ruka2 — المرجع الأصلي: Earmer Carey — بمساعدة PSD2Live", "ds-girl/psd-input/ds-girl.psd",
-            pack = Pack("$P2L/assets-v3/ds-girl-1.0.0.zip", 228_000_000, "")),
+            pack = Pack("$P2L/assets-v3/ds-girl-1.0.0.zip", 228_000_000, ""), rig = "psd2live/rigs/ds-girl.p2lrt"),
         // Rigby2D: عروض الشخصيات (بإذن فريق Rigby2D، docs/licenses/rigby2d-permission)
         Character("nila", "نيلا", "شخصية Rigby2D الأنثى: مشروع كامل بالعظام والحركات والتعابير.", Engine.RIGBY, Kind.HAYKAL, "Rigby2D Demo Content License (بإذن)", "© Rigby2D", "nila"),
         Character("rigbytron", "ريغبوترون", "الروبوت التعليمي لـ Rigby2D: هيكل عظمي كامل وحركات.", Engine.RIGBY, Kind.HAYKAL, "Rigby2D Demo Content License (بإذن)", "© Rigby2D", "rigbytron"),

@@ -287,6 +287,8 @@ JNIEXPORT jboolean FN(render)(JNIEnv* e, jclass, jlong h, jdouble time, jobject 
 		if (!t->render(nullptr)) { g_error = "render failed"; return false; }
 		// straight alpha RGBA -> premultiplied RGBA for ARGB_8888 bitmaps
 		const size_t n = (size_t)w * hh;
+		// never read or write past either buffer, whatever the target produced
+		if (px.size() < n * 4 || e->GetDirectBufferCapacity(buf) < (jlong)(n * 4)) { g_error = "render produced a short frame"; return false; }
 		for (size_t k = 0; k < n; ++k) {
 			const unsigned a = px[k * 4 + 3];
 			dst[k * 4 + 0] = (unsigned char)(px[k * 4 + 0] * a / 255);

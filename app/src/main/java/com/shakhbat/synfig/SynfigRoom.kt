@@ -51,6 +51,8 @@ import com.mersam.android.ui.LocalPal
 import com.mersam.android.ui.Page
 import com.mersam.android.ui.Title
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.conflate
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -110,7 +112,9 @@ fun SynfigRoom(go: (Page) -> Unit) {
         status = if (e.isEmpty()) "سينفيغ جاهز: ${SynfigNative.moduleCount()} وحدة، أهداف الإخراج: ${SynfigNative.targets().split(',').size}" else null
         if (e.isNotEmpty()) error = e
     }
-    DisposableEffect(Unit) { onDispose { doc?.close() } }
+    // الإغلاق بخيط خلفي وبعد ما يخلص أي رسم شغال (ما نحرر مشهد والمحرك يرسمه، وما نعلّك الواجهة)
+    fun closeLater(d: SynfigDoc?) { if (d != null) kotlin.concurrent.thread(name = "synfig-close") { kotlinx.coroutines.runBlocking { lock.withLock { d.close() } } } }
+    DisposableEffect(Unit) { onDispose { closeLater(doc) } }
 
     fun openFile(f: File, name: String) {
         scope.launch {
@@ -119,7 +123,7 @@ fun SynfigRoom(go: (Page) -> Unit) {
                 lock.withLock { runCatching { SynfigNative.start(ctx).takeIf { it.isNotEmpty() }?.let { error(it) }; SynfigDoc.open(f) } }
             }
             busy = null
-            r.onSuccess { d -> doc?.close(); doc = d; title = name; time = d.begin; openLayer = -1; playing = false; version++; error = null }
+            r.onSuccess { d -> closeLater(doc); doc = d; title = name; time = d.begin; openLayer = -1; playing = false; version++; error = null }
                 .onFailure { error = "تعذّر الفتح: ${it.message}" }
         }
     }
@@ -139,28 +143,35 @@ fun SynfigRoom(go: (Page) -> Unit) {
             .onSuccess { openFile(f, name) }.onFailure { error = it.message }
     }
 
-    // الرسم: كل تغيير بالزمن أو المستند يرسم إطار جديد بمحرك Synfig
-    LaunchedEffect(doc, time, version) {
+    // الرسم: خيط رسم واحد لكل مستند. يرسم آخر زمن مطلوب فقط (conflate) فما تتكدس الإطارات حتى لو المحرك أبطأ من التشغيل،
+    // ونفس الذاكرة المباشرة تنعاد كل إطار، والواجهة ما تنتظر المحرك أبداً.
+    LaunchedEffect(doc, version) {
         val d = doc ?: return@LaunchedEffect
         val w = PREVIEW_W
         val h = (w * d.height.toDouble() / d.width.coerceAtLeast(1)).toInt().coerceIn(120, 960)
-        val bmp = withContext(Dispatchers.Default) {
-            lock.withLock {
-                val buf = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder())
-                val t0 = System.nanoTime()
-                val ok = SynfigNative.render(d.handle, time, buf, w, h)
-                renderMs = ((System.nanoTime() - t0) / 1_000_000).toInt()
-                if (!ok) null else Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { buf.rewind(); it.copyPixelsFromBuffer(buf) }
+        val buf = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder())
+        snapshotFlow { time }.conflate().collect { t ->
+            val bmp = withContext(Dispatchers.Default) {
+                lock.withLock {
+                    if (d.closed) return@withLock null
+                    val t0 = System.nanoTime()
+                    buf.clear()
+                    val ok = SynfigNative.render(d.handle, t, buf, w, h)
+                    renderMs = ((System.nanoTime() - t0) / 1_000_000).toInt()
+                    if (!ok) null else Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { buf.rewind(); it.copyPixelsFromBuffer(buf) }
+                }
             }
+            if (bmp != null) frame = bmp else if (!d.closed) { playing = false; error = "فشل الرسم: ${SynfigNative.lastError()}" }
         }
-        if (bmp != null) frame = bmp else error = "فشل الرسم: ${SynfigNative.lastError()}"
     }
-    // التشغيل: يتقدم الزمن بعد ما يخلص كل إطار، فالسرعة الظاهرة هي سرعة المحرك الحقيقية على الجهاز
+    // التشغيل: الزمن يتقدم بسرعة المشهد الحقيقية، والرسم ياخذ آخر زمن متوفر (يقفز إطارات إذا الجهاز أبطأ بدل ما يعلّك)
     LaunchedEffect(playing, doc) {
         val d = doc ?: return@LaunchedEffect
+        var last = System.nanoTime()
         while (playing) {
             delay((1000.0 / d.fps).toLong().coerceAtLeast(16))
-            time = if (time + 1 / d.fps > d.end) d.begin else time + 1 / d.fps
+            val now = System.nanoTime(); val dt = (now - last) / 1e9; last = now
+            time = if (time + dt > d.end) d.begin else time + dt
         }
     }
 
@@ -258,7 +269,11 @@ fun SynfigRoom(go: (Page) -> Unit) {
 @Composable
 private fun LayerParams(d: SynfigDoc, layer: Int, version: Int, changed: () -> Unit) {
     val p = LocalPal.current
-    val params = remember(d, layer, version) { runCatching { d.params(layer) }.getOrDefault(emptyList()) }
+    // قراءة وكتابة الخصائص بخيط خلفي: المحرك ممكن يكون مشغول يرسم إطار، والواجهة ما لازم تنتظره
+    val params by androidx.compose.runtime.produceState(emptyList<SynfigDoc.Param>(), d, layer, version) {
+        value = withContext(Dispatchers.IO) { runCatching { if (d.closed) emptyList() else d.params(layer) }.getOrDefault(emptyList()) }
+    }
+    val pscope = rememberCoroutineScope()
     Column(Modifier.padding(start = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (params.isEmpty()) Text("ما بيها خصائص قابلة للعرض.", color = p.text2, fontSize = 11.sp)
         params.forEach { pr ->
@@ -267,7 +282,7 @@ private fun LayerParams(d: SynfigDoc, layer: Int, version: Int, changed: () -> U
                 Text("$label: متحركة بمفاتيح زمنية (تتعدل بمحرر سينفيغ)", color = p.text2, fontSize = 11.sp)
                 return@forEach
             }
-            fun set(v: DoubleArray) { if (SynfigNative.paramSet(d.handle, layer, pr.index, v)) changed() }
+            fun set(v: DoubleArray) { pscope.launch { if (withContext(Dispatchers.IO) { !d.closed && SynfigNative.paramSet(d.handle, layer, pr.index, v) }) changed() } }
             when (pr.kind) {
                 1 -> NumberRow(label, pr.values[0], if (pr.name == "amount") 0.0..1.0 else rangeAround(pr.values[0])) { set(doubleArrayOf(it)) }
                 3 -> NumberRow(label, pr.values[0], rangeAround(pr.values[0]), whole = true) { set(doubleArrayOf(Math.round(it).toDouble())) }

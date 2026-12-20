@@ -48,6 +48,8 @@ import com.mersam.android.ui.Chip
 import com.mersam.android.ui.LocalPal
 import com.mersam.android.ui.Page
 import com.mersam.android.ui.Title
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -58,10 +60,16 @@ val P2L_SAMPLES = listOf(
     P2lSample("psd2live/rigs/tml.p2lrt", "تي إم إل", "رمش وخمول وإيماء وهز رأس وفيزياء"),
     P2lSample("psd2live/rigs/ds.p2lrt", "السمكة السمينة", "مثال الحركات والفيزياء"),
     P2lSample("psd2live/rigs/star_lan.p2lrt", "ستار لان", "هيكل عظمي كامل: ذراعين وساعدين ورجلين وجذع"),
+    P2lSample("psd2live/rigs/kirishima-mio.p2lrt", "كيريشيما ميو", "جسم كامل بطبقات"),
+    P2lSample("psd2live/rigs/hiakari-inori.p2lrt", "هياكاري إينوري", "محاكاة معقدة: ذيل وشعر وملابس"),
+    P2lSample("psd2live/rigs/ds-girl.p2lrt", "فتاة الحوت", "شخصية كاملة (CC-BY-NC: غير تجاري)"),
 )
 
 /** رقصات جاهزة داخل التطبيق (assets/psd2live/dances) ويا الدمية الي تناسبها. */
 data class P2lDance(val asset: String, val title: String, val rig: String)
+/** صفحة ثانية (شخصيات المحركات) تطلب فتح دمية معيّنة أول ما تنفتح الغرفة. */
+object P2lOpen { @Volatile var asset: String? = null }
+
 val P2L_DANCES = listOf(
     P2lDance("psd2live/dances/video-dance.p2ldance", "رقصة الفيديو", "psd2live/rigs/ds.p2lrt"),
     P2lDance("psd2live/dances/star_lan-video-dance.p2ldance", "رقصة ستار لان", "psd2live/rigs/star_lan.p2lrt"),
@@ -162,6 +170,13 @@ fun Psd2LiveRoom(go: (Page) -> Unit) {
         }
     }
 
+    // دمية مطلوبة من صفحة ثانية (شخصيات المحركات): تنفتح أول ما تنفتح الغرفة
+    LaunchedEffect(Unit) {
+        val a = P2lOpen.asset ?: return@LaunchedEffect
+        P2lOpen.asset = null
+        val bytes = withContext(Dispatchers.IO) { runCatching { ctx.assets.open(a).use { it.readBytes() } }.getOrNull() }
+        if (bytes == null) error = "ما لگيت $a" else open(bytes, P2L_SAMPLES.firstOrNull { it.asset == a }?.title ?: "دمية")
+    }
     // بعد فتح دمية ننزل لبطاقتها حتى تبين الدمية والحركة بدون سحب (الأزرار فوك صارت صفوف أكثر)
     val scroll = rememberScrollState()
     var rigY by remember { mutableIntStateOf(-1) }

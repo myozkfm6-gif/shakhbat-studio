@@ -45,6 +45,22 @@ if (ov / "i18n").exists():
     patch("crates/editor/src/i18n.rs",
           "    let wants = sys_locale::get_locales().collect::<Vec<_>>();\n",
           "    let mut wants = sys_locale::get_locales().collect::<Vec<_>>();\n    if cfg!(target_os = \"android\") {\n        wants.insert(0, \"ar\".into());\n    }\n")
+# خطوط إضافية (الخط العربي على الأندرويد): install() تعيد بناء الخطوط كل ما تتبدل الإعدادات (الوضع الداكن، الحجم)
+# فالخط المضاف بـ ctx.add_font يضيع وتطلع الحروف مربعات. نسجّله هنا فينضاف ويه كل بناء.
+patch("crates/editor/src/theme.rs",
+      "    ctx.set_fonts(fonts);\n}\n",
+      "    for (name, data) in EXTRA_FONTS.lock().map(|g| g.clone()).unwrap_or_default() {\n"
+      "        fonts.font_data.insert(name.clone(), std::sync::Arc::new(egui::FontData::from_static(data)));\n"
+      "        if let Some(list) = fonts.families.get_mut(&egui::FontFamily::Proportional) { list.insert(0, name.clone()); }\n"
+      "        if let Some(list) = fonts.families.get_mut(&egui::FontFamily::Monospace) { list.push(name.clone()); }\n"
+      "    }\n"
+      "    ctx.set_fonts(fonts);\n}\n\n"
+      "/// شخبط: خطوط تنضاف بكل install() (أولها بالخط العادي، وآخرها بخط الكود).\n"
+      "static EXTRA_FONTS: std::sync::Mutex<Vec<(String, &'static [u8])>> = std::sync::Mutex::new(Vec::new());\n\n"
+      "/// شخبط: يسجّل خط يبقى ثابت مهما انعاد بناء الخطوط. ينادى قبل install().\n"
+      "pub fn add_extra_font(name: &str, data: &'static [u8]) {\n"
+      "    if let Ok(mut g) = EXTRA_FONTS.lock() && !g.iter().any(|(n, _)| n == name) { g.push((name.to_string(), data)); }\n"
+      "}\n")
 # فتح مجلد بمدير الملفات: الأندرويد ما بيه xdg-open، فيروح لنشاط أياتسوري
 patch("crates/editor/src/windows/render.rs",
       "/// Show a folder in the system's file browser.\nfn open_folder(path: &std::path::Path) {",

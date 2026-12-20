@@ -79,7 +79,8 @@ class SynfigDoc private constructor(val handle: Long, val file: File) : AutoClos
         Param(p, SynfigNative.paramName(handle, layer, p), SynfigNative.paramLabel(handle, layer, p), v[0].toInt(), v[1] != 0.0, v.copyOfRange(2, 6))
     }
 
-    override fun close() = SynfigNative.free(handle)
+    @Volatile var closed = false; private set
+    override fun close() { if (!closed) { closed = true; SynfigNative.free(handle) } }
 
     companion object {
         fun open(f: File): SynfigDoc {

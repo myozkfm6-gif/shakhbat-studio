@@ -51,12 +51,15 @@ import java.io.File
  * (PSD أو مشاريع العرض)، أو شغّل فيديو سينفيغ المُخرج منها، أو شاركها. الكبيرة تتنزل عند الطلب.
  */
 @OptIn(ExperimentalLayoutApi::class)
+/** فلتر يجي من «غرف max»: يفتح الغرفة على شخصيات محرك واحد. */
+object CharsFilter { @Volatile var engine: Engine? = null }
+
 @Composable
 fun CharactersRoom(go: (Page) -> Unit) {
     val p = LocalPal.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var filter by remember { mutableStateOf<Engine?>(null) }
+    var filter by remember { mutableStateOf<Engine?>(CharsFilter.engine.also { CharsFilter.engine = null }) }
     var note by remember { mutableStateOf<String?>(null) }
     var tick by remember { mutableIntStateOf(0) }
     val progress = remember { mutableStateMapOf<String, String>() }
@@ -154,9 +157,11 @@ fun CharactersRoom(go: (Page) -> Unit) {
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     val busy = progress[c.id]
+                    // الدمية الجاهزة مضمّنة بالتطبيق: تتحرك فوراً بدون أي تنزيل
+                    c.rig?.let { rig -> Chip("🎭 حرّكها بـPSD2Live") { com.shakhbat.psd2live.P2lOpen.asset = rig; go(Page.PSD2LIVE) } }
                     when {
                         busy != null -> Text(busy, color = p.text, fontSize = 12.sp)
-                        !ready -> Chip("⬇ نزّلها (${(c.pack?.bytes ?: 0) / 1_000_000} م.ب)") { download(c) }
+                        !ready -> Chip("⬇ ملف PSD الأصلي للتعديل (اختياري، ${(c.pack?.bytes ?: 0) / 1_000_000} م.ب)") { download(c) }
                         else -> {
                             if (c.kind == Kind.PSD) Chip("🎨 افتح بشخبط") { openShakhbat(c) }
                             if (c.kind == Kind.PSD || c.kind == Kind.HAYKAL) Chip("🦴 افتح بهيكل") { openHaykal(c) }
