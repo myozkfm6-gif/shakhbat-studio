@@ -181,6 +181,7 @@ def log_event(e):
         threading.Thread(target=lambda: os.system(f"python3 {hook} event >/dev/null 2>&1"), daemon=True).start()
 
 AGENTS_URL = os.environ.get("AGENTS_URL", "http://127.0.0.1:8095")
+RISHA_URL = os.environ.get("RISHA_URL", "http://127.0.0.1:8097")
 
 
 class H(BaseHTTPRequestHandler):
@@ -223,6 +224,23 @@ class H(BaseHTTPRequestHandler):
         self.send_response(r.status); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(body)))
         self.end_headers(); self.wfile.write(body)
 
+    def _risha(self, method):
+        """/risha/... → فريق وكلاء ريشة (127.0.0.1:8097). ريشة تتحقق بنفسها من رمز جهازها؛ البوابة بس تمرر (بدون مفتاح شخبط)."""
+        n = int(self.headers.get("Content-Length", "0") or 0)
+        if n > 60 * 1024 * 1024: return self._send(413, {"error": "too large"})
+        data = self.rfile.read(n) if n else None
+        h = {"Content-Type": self.headers.get("Content-Type") or "application/json"}
+        if self.headers.get("Authorization"): h["Authorization"] = self.headers["Authorization"]
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(RISHA_URL + self.path, data, h, method=method), timeout=120)
+            code, body, ctype = r.status, r.read(), r.headers.get("Content-Type", "application/json")
+        except urllib.error.HTTPError as e:
+            code, body, ctype = e.code, e.read()[:4000], "application/json; charset=utf-8"
+        except Exception:
+            return self._send(503, {"error": "فريق ريشة مو شغال"})
+        self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(body)))
+        self.end_headers(); self.wfile.write(body)
+
     def do_DELETE(self):
         if urlparse(self.path).path.startswith("/team/"): return self._team("DELETE")
         self._send(404, {"error": "not found"})
@@ -248,6 +266,7 @@ class H(BaseHTTPRequestHandler):
         return urllib.request.urlopen(urllib.request.Request(MODEL + path, data, h, method=method), timeout=1800)
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path.startswith("/risha/"): return self._risha("GET")
         if u.path.startswith("/team/"): return self._team("GET")
         if u.path == "/health":
             try: ok = self._model("/health").status == 200
@@ -267,6 +286,7 @@ class H(BaseHTTPRequestHandler):
         self._send(404, {"error": "not found"})
     def do_POST(self):
         u = urlparse(self.path)
+        if u.path.startswith("/risha/"): return self._risha("POST")
         if u.path.startswith("/team/"): return self._team("POST")
         if u.path == "/pair":
             # التطبيق يبدل رمز الربط (من بوت تيليجرام، 15 دقيقة، مرة وحدة) بالمفاتيح؛ بدون مفتاح لأن هذا هو الغرض
