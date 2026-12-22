@@ -1,0 +1,111 @@
+  mem start:  TOTAL PSS: 65043 TOTAL RSS: 179576 TOTAL SWAP (KB): 776
+openbone: 12-22 03:39:56.367  4366  4366 I MERSAM  : openbone open synfig-eye-rig.obone bones=7 anims=6 sm=0
+12-22 03:40:07.659  4366  7280 I MERSAM  : obedit bridge ready
+12-22 03:40:08.122  4366  4366 I MERSAM  : obedit page /
+12-22 03:40:46.154  4366  7280 I MERSAM  : haykal bridge ready
+12-22 03:40:46.415  4366  4366 I MERSAM  : haykal page /
+== 01-idea: هلا شخبط، أريد بطريق كيوت لابس نظارة شمسية ووشاح أحمر
+   llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+   llm ok provider=kilo ms=4344 chars=2385 out=1204
+   agent round=0 acts=34 rejected=0 next=wait new=false doc=35 problems=0
+   agent exec key=studio project=null knownLayers=0 ops=35 newLayers=6 clears=0 frames=0 parts=[body, scarf, hair, head, eyes, mouth]
+   dcp start project=74d87b97 total=35 known=0
+   dcp finished state=DONE done=35/35 failed=0 layers=6 review=المراجعة: خطوط «الوشاح» ناقصة (49٪)؛ خطوط «النظارة» ناقصة (30٪)
+   agent result key=studio project=74d87b97 state=DONE done=35/35 failed=0
+penguin project=74d87b97
+== 03-edit: كبّر عيونه وخلي فمه مفتوح
+   dcp start project=74d87b97 total=35 known=0
+   dcp finished state=DONE done=35/35 failed=0 layers=6 review=المراجعة: خطوط «الوشاح» ناقصة (49٪)؛ خطوط «النظارة» ناقصة (30٪)
+   agent result key=studio project=74d87b97 state=DONE done=35/35 failed=0
+   llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+   llm ok provider=kilo ms=2069 chars=886 out=460
+   agent round=0 acts=8 rejected=0 next=wait new=false doc=9 problems=0
+   agent exec key=studio project=74d87b97 knownLayers=6 ops=9 newLayers=0 clears=0 frames=0 parts=[body, scarf, hair, head, eyes, mouth]
+   dcp start project=74d87b97 total=9 known=6
+   dcp finished state=DONE done=9/9 failed=0 layers=6 review=المراجعة: كل المناطق مطابقة للخطة
+   agent result key=studio project=74d87b97 state=DONE done=9/9 failed=0
+edit: 12-22 03:43:57.476  4366  4484 I MERSAM  : agent exec key=studio project=74d87b97 knownLayers=6 ops=9 newLayers=0 clears=0 frames=0 parts=[body, scarf, hair, head, eyes, mouth]
+== 04-revert: لا، رجّع الفم مثل قبل
+   agent result key=studio project=74d87b97 state=DONE done=35/35 failed=0
+   llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+   llm ok provider=kilo ms=2069 chars=886 out=460
+   agent round=0 acts=8 rejected=0 next=wait new=false doc=9 problems=0
+   agent exec key=studio project=74d87b97 knownLayers=6 ops=9 newLayers=0 clears=0 frames=0 parts=[body, scarf, hair, head, eyes, mouth]
+   dcp start project=74d87b97 total=9 known=6
+   dcp finished state=DONE done=9/9 failed=0 layers=6 review=المراجعة: كل المناطق مطابقة للخطة
+   agent result key=studio project=74d87b97 state=DONE done=9/9 failed=0
+   llm ok provider=kilo ms=9690 chars=178 out=512
+   agent round=0 acts=1 rejected=0 next=wait new=false doc=null problems=0
+== 05-chat: شكد صارلك ترسم؟
+   llm ok provider=kilo ms=2069 chars=886 out=460
+   agent round=0 acts=8 rejected=0 next=wait new=false doc=9 problems=0
+   agent exec key=studio project=74d87b97 knownLayers=6 ops=9 newLayers=0 clears=0 frames=0 parts=[body, scarf, hair, head, eyes, mouth]
+   dcp start project=74d87b97 total=9 known=6
+   dcp finished state=DONE done=9/9 failed=0 layers=6 review=المراجعة: كل المناطق مطابقة للخطة
+   agent result key=studio project=74d87b97 state=DONE done=9/9 failed=0
+   llm ok provider=kilo ms=9690 chars=178 out=512
+   agent round=0 acts=1 rejected=0 next=wait new=false doc=null problems=0
+   llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+   llm ok provider=kilo ms=2334 chars=66 out=34
+chat: no drawing ✓
+pause/resume: 12-22 03:44:55.876  4366  4366 I MERSAM  : dcp control pause at=0 | 12-22 03:45:06.088  4366  4366 I MERSAM  : dcp control resume at=1
+== 07-reopen: زيد قبعة صغيرة فوك راسه
+   llm ok provider=kilo ms=38508 chars=437 out=2199
+   llm ok provider=kilo ms=20889 chars=351 out=1352
+   agent round=0 acts=3 rejected=0 next=wait new=false doc=4 problems=0
+   agent exec key=studio project=74d87b97 knownLayers=7 ops=4 newLayers=1 clears=0 frames=0 parts=[body, scarf, hair, head, eyes, mouth, snow, hat]
+   dcp start project=74d87b97 total=4 known=7
+   dcp finished state=DONE done=4/4 failed=0 layers=8 review=المراجعة: خطوط «القبعة» ناقصة (14٪)
+   agent result key=studio project=74d87b97 state=DONE done=4/4 failed=0
+reopen: 12-22 03:46:29.261  8059  8087 I MERSAM  : agent exec key=studio project=74d87b97 knownLayers=7 ops=4 newLayers=1 clears=0 frames=0 parts=[body, scarf, hair, head, eyes, mouth, snow, hat]
+reopen: same project ✓
+== 08-ref: شوف هاي الصورة المرجعية، شنو بيها؟
+   llm ok provider=kilo ms=38508 chars=437 out=2199
+   llm ok provider=kilo ms=20889 chars=351 out=1352
+   agent round=0 acts=3 rejected=0 next=wait new=false doc=4 problems=0
+   agent exec key=studio project=74d87b97 knownLayers=7 ops=4 newLayers=1 clears=0 frames=0 parts=[body, scarf, hair, head, eyes, mouth, snow, hat]
+   dcp start project=74d87b97 total=4 known=7
+   dcp finished state=DONE done=4/4 failed=0 layers=8 review=المراجعة: خطوط «القبعة» ناقصة (14٪)
+   agent result key=studio project=74d87b97 state=DONE done=4/4 failed=0
+   llm ok provider=kilo ms=5067 chars=247 out=304
+   agent image sent=false
+   agent round=0 acts=0 rejected=0 next=wait new=false doc=null problems=0
+ref: 12-22 03:47:05.143  8059  8089 I MERSAM  : agent image sent=false
+== 09-new: هسه فكرة ثانية تماماً: ارسم صاروخ طاير بالفضاء ويا نجوم، ابدأ
+   agent round=0 acts=0 rejected=0 next=wait new=false doc=null problems=0
+   llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+   llm ok provider=kilo ms=4097 chars=1965 out=1048
+   llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+   llm ok provider=kilo ms=4692 chars=1697 out=838
+   agent round=0 acts=24 rejected=0 next=wait new=true doc=31 problems=0
+   agent exec key=studio project=null knownLayers=0 ops=31 newLayers=7 clears=0 frames=0 parts=[sky, stars, body, nose, window, flame, rocket_side]
+   dcp start project=3c33492e total=31 known=0
+   dcp finished state=DONE done=31/31 failed=0 layers=7 review=المراجعة: خطوط «السماء» ناقصة (0٪)
+   agent result key=studio project=3c33492e state=DONE done=31/31 failed=0
+new idea: 12-22 03:49:17.746  8059  8089 I MERSAM  : agent exec key=studio project=null knownLayers=0 ops=31 newLayers=7 clears=0 frames=0 parts=[sky, stars, body, nose, window, flame, rocket_side]
+new idea: new canvas ✓
+== 10-anim: حرك كرة حمرة تنط على الأرض، 4 إطارات، ابدأ
+   dcp finished state=DONE done=3/3 failed=0 layers=1 review=المراجعة: كل المناطق مطابقة للخطة
+   agent result key=harrikha project=770faad9 state=DONE done=3/3 failed=0
+   llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+   llm ok provider=kilo ms=1620 chars=513 out=224
+   llm ok provider=kilo ms=11895 chars=374 out=695
+   agent round=1 acts=3 rejected=0 next=wait new=false doc=4 problems=0
+   agent exec key=harrikha project=770faad9 knownLayers=1 ops=4 newLayers=1 clears=0 frames=0 parts=[ground, ball]
+   dcp start project=770faad9 total=4 known=1
+   dcp finished state=DONE done=4/4 failed=0 layers=2 review=المراجعة: كل المناطق مطابقة للخطة
+   agent result key=harrikha project=770faad9 state=DONE done=4/4 failed=0
+frames: 
+animation frame ops: 0
+  mem after-agent:  TOTAL PSS: 151484 TOTAL RSS: 261428 TOTAL SWAP PSS: 234
+video: 12-22 03:54:38.972  8059  8863 I MERSAM  : production 261222-035416-352 result=DONE frames=144/144 video=/data/user/0/com.shakhbat.studio/files/mersam/productions/261222-035416-352/out/تأخر_الولد_-352.mp4 error=null
+freeimggen: 12-22 03:55:00.344  8059  8863 I MERSAM  : imgjob done bytes=59439 work=w-mxy67ek3-ccfq
+scene: 12-22 03:55:39.858  8059  9577 I MERSAM  : scene export sun_moon in 10s -> ✓ تم التحقق من الفيديو: المدة 20.00 ث (المطلوب 20.00)، المقاس 1280×720 (المطلوب 1280×720)، الإطارات 480 (المطلوب 480)، فيه صوت انحفظ «الشمس النعسانة والقمر» بمعرض الشخابيط وبمعرض الهاتف (Movies/ShakhbatStudio).
+sceneproj: 12-22 03:56:01.861  8059 10094 I MERSAM  : sceneproj sun_moon in 12s -> OK layers=6 names=السماء|الخلفية|شمسة|قمور|أشياء كدام|المقدمة والطقس cells=534 files=532 mb=6 frames=160 audio=true
+export: export MP4 bytes=12929 -> ✓ تم التحقق من الفيديو: المدة 2.00 ث (المطلوب 2.00)، المقاس 320×240 (المطلوب 320×240)، الإطارات 24 (المطلوب 24)، بلا صوت
+export: export WEBM bytes=13333 -> ✓ تم التحقق من الفيديو: المدة 2.00 ث (المطلوب 2.00)، المقاس 320×240 (المطلوب 320×240)، عدد الإطارات غير متاح بهذا الإصدار من أندرويد، بلا صوت
+export: export PNG bytes=32394 -> ✓ تم التحقق من تسلسل PNG: 24 صورة (المطلوب 24)، المقاس 320×240، الخلفية شفافة
+provider: 12-22 03:56:10.512  8059 10130 I MERSAM  : probe kilo -> فشل: رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+provider: 12-22 03:56:10.512  8059 10130 I MERSAM  : probe end
+gallery: 12-22 03:56:19.791  8059 10152 I MERSAM  : works n=7 kinds={project=2, video=1, reference=1, animation=1, drawing=2} editable=5
+  mem end:  TOTAL PSS: 162796 TOTAL RSS: 279616 TOTAL SWAP PSS: 171

@@ -1,0 +1,85 @@
+--------- beginning of main
+12-22 03:45:14.898  8059  8059 I MERSAM  : smoke hook page=null say=null
+12-22 03:45:14.898  8059  8059 I MERSAM  : smoke extras say=null
+12-22 03:45:29.795  8059  8059 I MERSAM  : smoke extras say=زيد قبعة صغيرة فوك راسه
+12-22 03:46:08.359  8059  8087 I MERSAM  : llm ok provider=kilo ms=38508 chars=437 out=2199
+12-22 03:46:29.257  8059  8087 I MERSAM  : llm ok provider=kilo ms=20889 chars=351 out=1352
+12-22 03:46:29.258  8059  8087 I MERSAM  : agent round=0 acts=3 rejected=0 next=wait new=false doc=4 problems=0
+12-22 03:46:29.261  8059  8087 I MERSAM  : agent exec key=studio project=74d87b97 knownLayers=7 ops=4 newLayers=1 clears=0 frames=0 parts=[body, scarf, hair, head, eyes, mouth, snow, hat]
+12-22 03:46:30.716  8059  8059 I MERSAM  : dcp start project=74d87b97 total=4 known=7
+12-22 03:46:51.598  8059  8059 I MERSAM  : dcp finished state=DONE done=4/4 failed=0 layers=8 review=المراجعة: خطوط «القبعة» ناقصة (14٪)
+12-22 03:46:51.636  8059  8089 I MERSAM  : agent result key=studio project=74d87b97 state=DONE done=4/4 failed=0
+12-22 03:46:51.649  8059  8089 I MERSAM  : agent work end visible=true notified=false
+12-22 03:46:51.650  8059  8089 I MERSAM  : agent idle key=studio
+12-22 03:46:59.006  8059  8059 I MERSAM  : smoke extras say=null
+12-22 03:47:00.051  8059  8059 I MERSAM  : smoke extras say=شوف هاي الصورة المرجعية، شنو بيها؟
+12-22 03:47:05.141  8059  8089 I MERSAM  : llm ok provider=kilo ms=5067 chars=247 out=304
+12-22 03:47:05.143  8059  8089 I MERSAM  : agent image sent=false
+12-22 03:47:05.143  8059  8089 I MERSAM  : agent round=0 acts=0 rejected=0 next=wait new=false doc=null problems=0
+12-22 03:47:05.145  8059  8089 I MERSAM  : agent work end visible=true notified=false
+12-22 03:47:05.145  8059  8089 I MERSAM  : agent idle key=studio
+12-22 03:47:13.335  8059  8059 I MERSAM  : smoke extras say=هسه فكرة ثانية تماماً: ارسم صاروخ طاير بالفضاء ويا نجوم، ابدأ
+12-22 03:48:15.134  8059  8089 I MERSAM  : llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+12-22 03:48:15.135  8059  8089 I MERSAM  : llm retry provider=kilo model=upstage/solar-mini-4-5-free
+12-22 03:48:19.232  8059  8089 I MERSAM  : llm ok provider=kilo ms=4097 chars=1965 out=1048
+12-22 03:49:13.047  8059  8089 I MERSAM  : llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+12-22 03:49:13.048  8059  8089 I MERSAM  : llm retry provider=kilo model=upstage/solar-mini-4-5-free
+12-22 03:49:17.741  8059  8089 I MERSAM  : llm ok provider=kilo ms=4692 chars=1697 out=838
+12-22 03:49:17.744  8059  8089 I MERSAM  : agent round=0 acts=24 rejected=0 next=wait new=true doc=31 problems=0
+12-22 03:49:17.746  8059  8089 I MERSAM  : agent exec key=studio project=null knownLayers=0 ops=31 newLayers=7 clears=0 frames=0 parts=[sky, stars, body, nose, window, flame, rocket_side]
+12-22 03:49:18.155  8059  8059 I MERSAM  : dcp start project=3c33492e total=31 known=0
+12-22 03:49:49.824  8059  8059 I MERSAM  : dcp finished state=DONE done=31/31 failed=0 layers=7 review=المراجعة: خطوط «السماء» ناقصة (0٪)
+12-22 03:49:49.825  8059  8087 I MERSAM  : agent result key=studio project=3c33492e state=DONE done=31/31 failed=0
+12-22 03:49:49.839  8059  8087 I MERSAM  : agent work end visible=true notified=false
+12-22 03:49:49.840  8059  8087 I MERSAM  : agent idle key=studio
+12-22 03:49:53.228  8059  8059 I MERSAM  : smoke extras say=حرك كرة حمرة تنط على الأرض، 4 إطارات، ابدأ
+12-22 03:50:54.329  8059  8087 I MERSAM  : llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+12-22 03:50:54.330  8059  8087 I MERSAM  : llm retry provider=kilo model=upstage/solar-mini-4-5-free
+12-22 03:50:55.912  8059  8087 I MERSAM  : llm ok provider=kilo ms=1581 chars=535 out=239
+12-22 03:51:46.930  8059  8087 I MERSAM  : llm ok provider=kilo ms=51017 chars=396 out=4000
+12-22 03:51:46.932  8059  8087 I MERSAM  : agent round=0 acts=2 rejected=0 next=continue new=false doc=3 problems=0
+12-22 03:51:46.932  8059  8087 I MERSAM  : agent exec key=harrikha project=null knownLayers=0 ops=3 newLayers=1 clears=0 frames=0 parts=[ground]
+12-22 03:51:47.481  8059  8059 I MERSAM  : dcp start project=770faad9 total=3 known=0
+12-22 03:52:03.514  8059  8059 I MERSAM  : dcp finished state=DONE done=3/3 failed=0 layers=1 review=المراجعة: كل المناطق مطابقة للخطة
+12-22 03:52:03.706  8059  8087 I MERSAM  : agent result key=harrikha project=770faad9 state=DONE done=3/3 failed=0
+12-22 03:53:19.119  8059  8087 I MERSAM  : llm fail provider=kilo status=0 رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+12-22 03:53:19.120  8059  8087 I MERSAM  : llm retry provider=kilo model=upstage/solar-mini-4-5-free
+12-22 03:53:20.740  8059  8087 I MERSAM  : llm ok provider=kilo ms=1620 chars=513 out=224
+12-22 03:53:32.637  8059  8087 I MERSAM  : llm ok provider=kilo ms=11895 chars=374 out=695
+12-22 03:53:32.638  8059  8087 I MERSAM  : agent round=1 acts=3 rejected=0 next=wait new=false doc=4 problems=0
+12-22 03:53:32.639  8059  8087 I MERSAM  : agent exec key=harrikha project=770faad9 knownLayers=1 ops=4 newLayers=1 clears=0 frames=0 parts=[ground, ball]
+12-22 03:53:32.671  8059  8059 I MERSAM  : dcp start project=770faad9 total=4 known=1
+12-22 03:53:49.335  8059  8059 I MERSAM  : dcp finished state=DONE done=4/4 failed=0 layers=2 review=المراجعة: كل المناطق مطابقة للخطة
+12-22 03:53:49.417  8059  8863 I MERSAM  : agent result key=harrikha project=770faad9 state=DONE done=4/4 failed=0
+12-22 03:53:49.421  8059  8863 I MERSAM  : agent work end visible=true notified=false
+12-22 03:53:49.421  8059  8863 I MERSAM  : agent idle key=harrikha
+12-22 03:53:53.858  8059  8059 I MERSAM  : smoke extras say=null
+12-22 03:54:16.001  8059  8863 I MERSAM  : llm ok provider=kilo ms=22137 chars=1047 out=1907
+12-22 03:54:16.003  8059  8863 I MERSAM  : reply production=261222-035416-352 mode=VIDEO action=null pending=false
+12-22 03:54:16.005  8059  8863 I MERSAM  : stage ANALYZE 261222-035416-352
+12-22 03:54:16.006  8059  8863 I MERSAM  : stage SCRIPT 261222-035416-352
+12-22 03:54:16.007  8059  8863 I MERSAM  : stage STORYBOARD 261222-035416-352
+12-22 03:54:16.026  8059  8863 I MERSAM  : stage CHARACTERS 261222-035416-352
+12-22 03:54:16.154  8059  8863 I MERSAM  : stage BACKGROUNDS 261222-035416-352
+12-22 03:54:16.155  8059  8863 I MERSAM  : stage AUDIO 261222-035416-352
+12-22 03:54:19.032  8059  8863 I MERSAM  : stage LIPSYNC 261222-035416-352
+12-22 03:54:19.034  8059  8863 I MERSAM  : stage FRAMES 261222-035416-352
+12-22 03:54:34.395  8059  8863 I MERSAM  : stage VALIDATE 261222-035416-352
+12-22 03:54:34.489  8059  8863 I MERSAM  : stage ASSEMBLE 261222-035416-352
+12-22 03:54:34.518  8059  8863 I MERSAM  : stage EXPORT 261222-035416-352
+12-22 03:54:38.972  8059  8863 I MERSAM  : production 261222-035416-352 result=DONE frames=144/144 video=/data/user/0/com.shakhbat.studio/files/mersam/productions/261222-035416-352/out/تأخر_الولد_-352.mp4 error=null
+12-22 03:54:44.209  8059  8059 I MERSAM  : smoke extras say=null
+12-22 03:55:00.344  8059  8863 I MERSAM  : imgjob done bytes=59439 work=w-mxy67ek3-ccfq
+12-22 03:55:04.436  8059  8059 I MERSAM  : smoke extras say=null
+12-22 03:55:04.506  8059  9473 I MERSAM  : export MP4 bytes=12929 -> ✓ تم التحقق من الفيديو: المدة 2.00 ث (المطلوب 2.00)، المقاس 320×240 (المطلوب 320×240)، الإطارات 24 (المطلوب 24)، بلا صوت
+12-22 03:55:04.608  8059  9473 I MERSAM  : export WEBM bytes=13333 -> ✓ تم التحقق من الفيديو: المدة 2.00 ث (المطلوب 2.00)، المقاس 320×240 (المطلوب 320×240)، عدد الإطارات غير متاح بهذا الإصدار من أندرويد، بلا صوت
+12-22 03:55:04.683  8059  9473 I MERSAM  : export PNG bytes=32394 -> ✓ تم التحقق من تسلسل PNG: 24 صورة (المطلوب 24)، المقاس 320×240، الخلفية شفافة
+12-22 03:55:29.459  8059  8059 I MERSAM  : smoke extras say=null
+12-22 03:55:39.858  8059  9577 I MERSAM  : scene export sun_moon in 10s -> ✓ تم التحقق من الفيديو: المدة 20.00 ث (المطلوب 20.00)، المقاس 1280×720 (المطلوب 1280×720)، الإطارات 480 (المطلوب 480)، فيه صوت انحفظ «الشمس النعسانة والقمر» بمعرض الشخابيط وبمعرض الهاتف (Movies/ShakhbatStudio).
+12-22 03:55:49.591  8059  8059 I MERSAM  : smoke extras say=null
+12-22 03:56:01.861  8059 10094 I MERSAM  : sceneproj sun_moon in 12s -> OK layers=6 names=السماء|الخلفية|شمسة|قمور|أشياء كدام|المقدمة والطقس cells=534 files=532 mb=6 frames=160 audio=true
+12-22 03:56:09.716  8059  8059 I MERSAM  : smoke extras say=null
+12-22 03:56:10.512  8059 10130 I MERSAM  : probe kilo -> فشل: رد فارغ من المزود (النموذج صرف الرد بالتفكير)
+12-22 03:56:10.512  8059 10130 I MERSAM  : probe end
+12-22 03:56:19.790  8059  8059 I MERSAM  : smoke extras say=null
+12-22 03:56:19.791  8059 10152 I MERSAM  : works n=7 kinds={project=2, video=1, reference=1, animation=1, drawing=2} editable=5
